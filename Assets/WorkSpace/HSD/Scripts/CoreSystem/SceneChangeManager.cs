@@ -83,6 +83,14 @@ public class SceneChangeManager
             await SceneManager.LoadSceneAsync(i).ToUniTask(progress: progress);
             return;
         }
+#if UNITY_EDITOR
+        if (sceneName == "ShopTestLobby")
+        {
+            await UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Scenes/ShopTestLobby.unity", new LoadSceneParameters(LoadSceneMode.Single)).ToUniTask(progress: progress);
+            return;
+        }
+#endif
         try
         {
             await Addressables.LoadSceneAsync(sceneName).ToUniTask(progress: progress);

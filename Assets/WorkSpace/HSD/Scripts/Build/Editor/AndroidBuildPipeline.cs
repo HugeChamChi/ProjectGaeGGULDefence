@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -17,8 +18,7 @@ namespace GaeGGUL.Build.Editor
         private static bool _internalBundle;
 
         private static string SigningPassword() => Environment.GetEnvironmentVariable(KeystorePasswordEnvVar)
-            ?? Environment.GetEnvironmentVariable(KeystorePasswordEnvVar, EnvironmentVariableTarget.User)
-            ?? "123456";
+            ?? Environment.GetEnvironmentVariable(KeystorePasswordEnvVar, EnvironmentVariableTarget.User);
 
         [MenuItem("GaeGGUL/Build/Android AAB (Internal Test)")]
         public static void BuildInternalAab() => QueueInternalAab();
@@ -79,7 +79,7 @@ namespace GaeGGUL.Build.Editor
                 File.WriteAllText(InternalResult, "{\"result\":\"Building\"}");
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { "Assets/Scenes/ShopTestTitle.unity" },
+                    scenes = new[] { "Assets/Scenes/ShopTestTitle.unity", "Assets/Scenes/ShopTestLobby.unity" },
                     locationPathName = InternalOutput,
                     target = BuildTarget.Android,
                     targetGroup = BuildTargetGroup.Android,
@@ -131,41 +131,63 @@ namespace GaeGGUL.Build.Editor
 
         private static void Build(bool buildAppBundle, string outputPath)
         {
+            string outputDirectory = Path.GetDirectoryName(outputPath);
+            string attemptDirectory = Path.Combine(outputDirectory, ".attempt-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(attemptDirectory);
+            string stagedPath = Path.Combine(attemptDirectory, Path.GetFileName(outputPath));
+            if (File.Exists(outputPath))
+                File.Move(outputPath, Path.Combine(attemptDirectory, Path.GetFileName(outputPath) + ".previous"));
+
             string password = SigningPassword();
-            if (string.IsNullOrEmpty(password))
+            if (!string.IsNullOrEmpty(password))
             {
-                Debug.LogError($"[AndroidBuildPipeline] 환경변수 '{KeystorePasswordEnvVar}'가 설정되어 있지 않아 빌드를 중단합니다.");
+                PlayerSettings.Android.keystorePass = password;
+                PlayerSettings.Android.keyaliasPass = password;
+            }
+            if (string.IsNullOrEmpty(PlayerSettings.Android.keystorePass) || string.IsNullOrEmpty(PlayerSettings.Android.keyaliasPass))
+            {
+                Debug.LogError($"[AndroidBuildPipeline] 환경변수 '{KeystorePasswordEnvVar}' 또는 Publishing Settings에서 서명 비밀번호를 설정해 주세요.");
                 return;
             }
-
-            PlayerSettings.Android.keystorePass = password;
-            PlayerSettings.Android.keyaliasPass = password;
-            EditorUserBuildSettings.buildAppBundle = buildAppBundle;
-
-            Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
 
             var scenes = EditorBuildSettings.scenes
                 .Where(s => s.enabled)
                 .Select(s => s.path)
                 .ToArray();
 
-            BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            bool previousBundle = EditorUserBuildSettings.buildAppBundle;
+            bool previousCustomKeystore = PlayerSettings.Android.useCustomKeystore;
+            try
             {
-                scenes = scenes,
-                locationPathName = outputPath,
-                target = BuildTarget.Android,
-                targetGroup = BuildTargetGroup.Android,
-                options = BuildOptions.None
-            });
+                EditorUserBuildSettings.buildAppBundle = buildAppBundle;
+                PlayerSettings.Android.useCustomKeystore = true;
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = scenes,
+                    locationPathName = stagedPath,
+                    target = BuildTarget.Android,
+                    targetGroup = BuildTargetGroup.Android,
+                    options = BuildOptions.None
+                });
 
-            BuildSummary summary = report.summary;
-            if (summary.result == BuildResult.Succeeded)
-            {
-                Debug.Log($"[AndroidBuildPipeline] 빌드 성공: {outputPath} ({summary.totalSize / (1024 * 1024)}MB, 경고 {summary.totalWarnings}개)");
+                var summary = report.summary;
+                if (summary.result != BuildResult.Succeeded || !File.Exists(stagedPath))
+                {
+                    Debug.LogError($"[AndroidBuildPipeline] 빌드 실패: {summary.result} (에러 {summary.totalErrors}개, 경고 {summary.totalWarnings}개)");
+                    return;
+                }
+
+                using var sha = SHA256.Create();
+                string hash;
+                using (var artifact = File.OpenRead(stagedPath))
+                    hash = BitConverter.ToString(sha.ComputeHash(artifact)).Replace("-", "").ToLowerInvariant();
+                File.Move(stagedPath, outputPath);
+                Debug.Log($"[AndroidBuildPipeline] 빌드 성공: {outputPath}, {PlayerSettings.bundleVersion} ({PlayerSettings.Android.bundleVersionCode}), SHA-256 {hash}");
             }
-            else
+            finally
             {
-                Debug.LogError($"[AndroidBuildPipeline] 빌드 실패: {outputPath} (에러 {summary.totalErrors}개, 경고 {summary.totalWarnings}개)");
+                EditorUserBuildSettings.buildAppBundle = previousBundle;
+                PlayerSettings.Android.useCustomKeystore = previousCustomKeystore;
             }
         }
     }
