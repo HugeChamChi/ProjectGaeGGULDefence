@@ -178,7 +178,15 @@ namespace GaeGGUL.Tutorial
                 Debug.Log("[IngameTutorial] Complete", this);
             }
             catch (OperationCanceledException) { _entryPreparation.TrySetCanceled(); }
-            catch (Exception e) { _entryPreparation.TrySetException(e); Debug.LogException(e, this); }
+            catch (Exception e)
+            {
+                if (!_entryPreparation.TrySetException(e))
+                {
+                    _game.FailPreparation("튜토리얼 진행 중 문제가 발생했습니다.");
+                    _loadingScreen?.ShowRetry("튜토리얼을 진행하지 못했어요. 다시 시도해 주세요.");
+                }
+                Debug.LogException(e, this);
+            }
             finally
             {
                 Restore();
@@ -186,8 +194,17 @@ namespace GaeGGUL.Tutorial
             }
             if (IsComplete)
             {
-                HoldCompletionScreen();
-                _progress.Complete();
+                try
+                {
+                    HoldCompletionScreen();
+                    _progress.Complete();
+                }
+                catch (Exception e)
+                {
+                    IsComplete = false;
+                    _loadingScreen?.ShowRetry("튜토리얼을 완료하지 못했어요. 다시 시도해 주세요.");
+                    Debug.LogException(e, this);
+                }
             }
         }
 

@@ -116,12 +116,17 @@ public sealed class AppLoadingScreen : MonoBehaviour
         catch (OperationCanceledException) { }
         catch (Exception error)
         {
-            Show(_shopTest ? "상점 테스트 로딩 실패\n" + error.Message : _failureMessage);
-            if (_progressBar != null) _progressBar.SetActive(false);
-            if (_retryButton != null) _retryButton.gameObject.SetActive(true);
+            ShowRetry(_shopTest ? "상점 테스트 로딩 실패\n" + error.Message : _failureMessage);
             Debug.LogWarning("[AppLoadingScreen] Startup preparation failed: " + error.Message);
         }
         finally { _loading = false; }
+    }
+
+    public void ShowRetry(string message)
+    {
+        Show(message);
+        if (_progressBar != null) _progressBar.SetActive(false);
+        if (_retryButton != null) _retryButton.gameObject.SetActive(true);
     }
 
     /// <summary>Shows an opaque, input-blocking cover above scene UI while preparation runs.</summary>
