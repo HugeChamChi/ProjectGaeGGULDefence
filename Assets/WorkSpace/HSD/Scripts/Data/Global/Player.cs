@@ -61,7 +61,7 @@ public static class Player
         if (!PlayerData.IsReady) throw new InvalidOperationException("플레이어 데이터를 불러오지 못했거나 저장 충돌 확인이 필요합니다.");
         await UniTask.WhenAll(Characters.InitializeAsync(), LobbyProgress.InitializeAsync());
         RequireCurrentInitialization(owner, generation);
-        await RoundRecords.InitializeAsync();
+        await RoundRecords.InitializeAsync(owner, _backendData?.GetLoadedBestRounds(owner));
         RequireCurrentInitialization(owner, generation);
 
         // 2. 서버 시간과 비교하여 새로운 날인지 판단

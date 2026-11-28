@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using BackEnd;
 using LitJson;
@@ -26,6 +27,7 @@ public class BackendGameData
     private string _owner;
     private string _serverSaveId;
     private bool _hasSaveId;
+    private Dictionary<string, int> _loadedBestRounds;
     private readonly System.Collections.Generic.HashSet<string> _submittedSaveIds = new();
     public bool HasWriteConflict { get; private set; }
     private int _session;
@@ -35,7 +37,10 @@ public class BackendGameData
     protected virtual TimeSpan WriteResponseTimeout => TimeSpan.FromSeconds(15);
 
     /// <summary>Invalidates a row from a previous account before starting a new session.</summary>
-    public void ClearSession() { _session++; _inDate = null; _owner = null; _serverSaveId = null; _hasSaveId = false; _submittedSaveIds.Clear(); HasWriteConflict = false; }
+    public void ClearSession() { _session++; _inDate = null; _owner = null; _loadedBestRounds = null; _serverSaveId = null; _hasSaveId = false; _submittedSaveIds.Clear(); HasWriteConflict = false; }
+
+    internal Dictionary<string, int> GetLoadedBestRounds(string owner) =>
+        owner == _owner && owner == CurrentOwner ? _loadedBestRounds : null;
 
     // 기획 데이터(회복 주기/기본 최대치)는 Resources/StaminaConfig에서 읽어와 코드 수정 없이 조절 가능하게 한다.
     private static StaminaConfig _staminaConfig;
@@ -61,6 +66,7 @@ public class BackendGameData
     // -------------------------
     public virtual void GameDataGet(Action<PlayerData> onComplete = null)
     {
+        _loadedBestRounds = null;
         string owner = Backend.UserInDate;
         int session = _session;
         Backend.GameData.GetMyData(TABLE_NAME, new Where(), bro =>
@@ -83,6 +89,8 @@ public class BackendGameData
                 catch (Exception error) { Debug.LogWarning("PlayerData format: " + error.GetType().Name + ": " + error.Message); onComplete?.Invoke(null); return; }
                 _inDate = rows[0]["inDate"].ToString();
                 _owner = owner;
+                try { _loadedBestRounds = RoundRecordBackendStore.ReadBestRounds(rows[0]); }
+                catch (Exception error) { Debug.LogWarning("PlayerData round snapshot: " + error.GetType().Name); }
                 _serverSaveId = data.SaveId ?? string.Empty;
                 _hasSaveId = rows[0].ContainsKey("PlayerSaveId") && rows[0]["PlayerSaveId"] != null;
                 onComplete?.Invoke(data);
@@ -131,6 +139,7 @@ public class BackendGameData
             {
                 _inDate = bro.GetInDate();
                 _owner = owner;
+                _loadedBestRounds = RoundRecordBackendStore.ReadBestRounds(null);
                 _serverSaveId = newData.SaveId ?? string.Empty; _hasSaveId = true;
                 Debug.Log("PlayerData 생성 성공");
                 onComplete?.Invoke(newData);
