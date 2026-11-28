@@ -14,7 +14,7 @@ namespace GaeGGUL.Shop
     /// </summary>
     public static class ShopAds
     {
-        private const int LoadTimeoutSeconds = 15;
+        private const int RequestTimeoutSeconds = 15;
 
         /// <summary>Google's public rewarded test unit (Android).</summary>
         public const string TestRewardedUnitAndroid = "ca-app-pub-3940256099942544/5224354917";
@@ -34,13 +34,24 @@ namespace GaeGGUL.Shop
         /// <summary>True on platforms where the AdMob SDK can show a rewarded ad.</summary>
         public static bool IsAvailable => Application.isEditor || Application.platform == RuntimePlatform.Android;
 
-        private static UniTask InitializeAsync()
+        private static async UniTask InitializeAsync(CancellationToken token)
         {
-            if (_initialized != null) return _initialized.Task;
-            _initialized = new UniTaskCompletionSource();
-            MobileAds.RaiseAdEventsOnUnityMainThread = true;
-            MobileAds.Initialize(_ => _initialized.TrySetResult());
-            return _initialized.Task;
+            if (_initialized == null)
+            {
+                var attempt = new UniTaskCompletionSource();
+                _initialized = attempt;
+                try
+                {
+                    MobileAds.RaiseAdEventsOnUnityMainThread = true;
+                    MobileAds.Initialize(_ => attempt.TrySetResult());
+                    await attempt.Task.AttachExternalCancellation(token);
+                }
+                catch
+                {
+                    _initialized = null;
+                    throw;
+                }
+            }
         }
 
         /// <summary>Loads and shows one rewarded ad; true only when the reward was earned.</summary>
@@ -52,19 +63,29 @@ namespace GaeGGUL.Shop
             RewardedAd ad = null;
             try
             {
-                await InitializeAsync().AttachExternalCancellation(token);
+                token.ThrowIfCancellationRequested();
+                using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
+                using (timeout.CancelAfterSlim(TimeSpan.FromSeconds(RequestTimeoutSeconds), DelayType.Realtime))
+                    await InitializeAsync(timeout.Token);
+
                 using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
                 // 타이머를 CTS보다 먼저 정리한다. 남겨 두면 제한 시간 뒤 이미 정리된 CTS를 취소하려다 ObjectDisposedException이 난다.
-                using (timeout.CancelAfterSlim(TimeSpan.FromSeconds(LoadTimeoutSeconds), DelayType.Realtime))
+                using (timeout.CancelAfterSlim(TimeSpan.FromSeconds(RequestTimeoutSeconds), DelayType.Realtime))
                 {
                     var loaded = new UniTaskCompletionSource<RewardedAd>();
-                    RewardedAd.Load(adUnitId, new AdRequest(), (result, error) =>
+                    using (timeout.Token.Register(() => loaded.TrySetCanceled(timeout.Token)))
                     {
-                        if (error != null) Debug.LogWarning("[ShopAds] Load failed: " + error.GetMessage());
-                        loaded.TrySetResult(error == null ? result : null);
-                    });
-                    ad = await loaded.Task.AttachExternalCancellation(timeout.Token);
+                        timeout.Token.ThrowIfCancellationRequested();
+                        RewardedAd.Load(adUnitId, new AdRequest(), (result, error) =>
+                        {
+                            if (error != null) Debug.LogWarning("[ShopAds] Load failed: " + error.GetMessage());
+                            if (error != null || !loaded.TrySetResult(result)) result?.Destroy();
+                            if (error != null) loaded.TrySetResult(null);
+                        });
+                        ad = await loaded.Task;
+                    }
                 }
+                token.ThrowIfCancellationRequested();
                 if (ad == null || !ad.CanShowAd()) return false;
 
                 bool earned = false;
