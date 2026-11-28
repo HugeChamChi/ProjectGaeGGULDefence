@@ -19,6 +19,12 @@ public class MailManager : Global.IClearable
     private readonly MailGateway _gateway;
     private readonly HashSet<PostType> _failedTypes = new();
     private static readonly PostType[] MailTypes = { PostType.Admin, PostType.Rank, PostType.Coupon };
+    [Serializable]
+    private sealed class PendingClaims
+    {
+        public int Version;
+        public List<MailClaimJournal> Claims;
+    }
     /// <summary>Only failed list requests require a background reload.</summary>
     public bool NeedsReload => _failedTypes.Count > 0;
     /// <summary>Whether a captured successful response can be retried without submitting a claim again.</summary>
@@ -27,7 +33,7 @@ public class MailManager : Global.IClearable
         get
         {
             if (string.IsNullOrEmpty(_owner) || _owner != _gateway.Owner) return false;
-            try { return !string.IsNullOrEmpty(JsonUtility.FromJson<MailClaimJournal>(SignedPrefs.GetString(PendingPrefix + _owner, "{}"))?.Response); }
+            try { return ReadPending(PendingPrefix + _owner).Exists(claim => !string.IsNullOrEmpty(claim.Response)); }
             catch (Exception) { return false; }
         }
     }
@@ -45,8 +51,7 @@ public class MailManager : Global.IClearable
         {
             if (string.IsNullOrEmpty(_owner) || _owner != _gateway.Owner) return "";
             string key = PendingPrefix + _owner;
-            if (!SignedPrefs.HasKey(key)) return "";
-            try { return JsonUtility.FromJson<MailClaimJournal>(SignedPrefs.GetString(key))?.Id ?? ""; }
+            try { return ReadPending(key).Find(claim => true)?.Id ?? ""; }
             catch (Exception) { return ""; }
         }
     }
@@ -123,7 +128,7 @@ public class MailManager : Global.IClearable
             }
             if (!Current(owner, generation)) return;
             if (NeedsReload) Publish("일부 우편을 확인하지 못했어요. 잠시 후 자동으로 다시 확인합니다.");
-            else if (recovered) Publish("");
+            else if (recovered && !IsDirty) Publish("");
         }
         catch (OperationCanceledException) { if (Current(owner, generation)) Publish("연결을 기다리고 있어요. 잠시 후 자동으로 다시 확인합니다."); }
         catch (Exception error) { if (Current(owner, generation)) { Debug.LogWarning("[Mail] " + error.GetType().Name); Publish("우편 정보를 불러오지 못했습니다."); } }
@@ -157,28 +162,45 @@ public class MailManager : Global.IClearable
         if (!await RecoverCoreAsync(owner, generation) || !Current(owner, generation)) return false;
         if (_gateway.Balances.Data.CouponHistory?.Exists(receipt => receipt.Id == post.Key) == true)
         { _posts.RemoveAll(item => item.Key == post.Key); Publish("이미 수령한 우편입니다."); return true; }
+        string key = PendingPrefix + owner;
+        if (ReadPending(key).Exists(item => item.Id == post.Key))
+        { Publish("이 우편의 수령 결과는 고객지원에서 확인해 주세요."); return false; }
         if (!post.isCanReceive || post.IsExpired) { Publish(post.IsExpired ? "기간이 만료된 우편입니다." : post.ValidationError); return false; }
         if (!await _gateway.Balances.TrySaveAsync() || !Current(owner, generation)) { if (Current(owner, generation)) Publish("기존 재화 저장을 완료한 뒤 다시 시도해 주세요."); return false; }
         var data = _gateway.Balances.Data;
         if (post.Reward == null || (long)data.Gold + post.Reward.Gold > int.MaxValue || (long)data.Diamond + post.Reward.Diamond > int.MaxValue || (long)data.Stamina + post.Reward.Stamina > int.MaxValue)
         { Publish("재화 보유 한도를 확인해 주세요."); return false; }
-        string key = PendingPrefix + owner;
         var journal = new MailClaimJournal { Id = post.Key, Title = post.title };
-        Persist(key, journal); IsDirty = true; Publish("보상 수령 중…");
+        var pending = ReadPending(key);
+        pending.Add(journal);
+        Persist(key, pending); IsDirty = true; Publish("보상 수령 중…");
         var completion = new UniTaskCompletionSource<MailResponse>();
         _gateway.Claim(post.Type, post.inDate, response =>
         {
             // Capture late success even after a UI timeout/account change, under the original owner.
-            if (response.IsSuccess()) { journal.Response = response.GetReturnValuetoJSON().ToJson(); Persist(key, journal); }
-            // A rejection proves this request did not grant. Ambiguous network/server errors retain evidence.
-            else if (response.StatusCode >= 400 && response.StatusCode < 500 && response.StatusCode != 408 && response.StatusCode != 429)
-            { SignedPrefs.DeleteKey(key); PlayerPrefs.Save(); }
+            var current = ReadPending(key);
+            var entry = current.Find(item => item.Id == journal.Id);
+            if (entry != null)
+            {
+                if (response.IsSuccess())
+                {
+                    entry.Response = response.Json;
+                    Persist(key, current);
+                }
+                // Definitive rejection clears only this mail. Ambiguous results retain evidence.
+                else if (response.StatusCode >= 400 && response.StatusCode < 500 && response.StatusCode != 408 && response.StatusCode != 429)
+                {
+                    current.Remove(entry);
+                    Persist(key, current);
+                }
+            }
             completion.TrySetResult(response);
         });
         var result = await WaitAsync(completion, _lifetime.Token);
         if (!Current(owner, generation)) return false;
         if (!result.IsSuccess()) { _failedTypes.Add(post.Type); Publish("수령을 완료하지 못했어요. 우편 상태를 다시 확인합니다."); return false; }
-        return await RecoverCoreAsync(owner, generation);
+        return await RecoverCoreAsync(owner, generation) && Current(owner, generation)
+            && !ReadPending(key).Exists(item => item.Id == post.Key);
     }
     /// <summary>Sequential claims stop on the first failure, preserving individual confirmations.</summary>
     public void ReceiveAllPost(PostType type) => ClaimAllAsync(type).Forget();
@@ -195,7 +217,8 @@ public class MailManager : Global.IClearable
         {
             foreach (var post in new List<Post>(_posts))
             {
-                if ((type.HasValue && post.Type != type.Value) || !post.isCanReceive || post.IsExpired) continue;
+                if ((type.HasValue && post.Type != type.Value) || !post.isCanReceive || post.IsExpired
+                    || ReadPending(PendingPrefix + owner).Exists(item => item.Id == post.Key)) continue;
                 if (!await ClaimCoreAsync(post, owner, generation)) return;
                 count++;
             }
@@ -217,19 +240,33 @@ public class MailManager : Global.IClearable
     {
         string key = PendingPrefix + owner;
         if (!Current(owner, generation)) return false;
-        if (!SignedPrefs.HasKey(key)) { IsDirty = false; return true; }
-        IsDirty = true;
-        var journal = JsonUtility.FromJson<MailClaimJournal>(SignedPrefs.GetString(key));
-        if (journal == null || string.IsNullOrEmpty(journal.Response)) { Publish("수령 결과 확인 필요, 고객지원에 문의해 주세요. 자동으로 다시 지급하지 않습니다."); return false; }
-        var json = JsonMapper.ToObject(journal.Response);
-        if (!json.ContainsKey("postItems") || !MailParser.TryRewards(json["postItems"], journal.Id, _config, out var receipt, out _))
-        { Publish("보상 설정 확인 필요, 수령 응답은 보관 중입니다."); return false; }
+        var pending = ReadPending(key);
+        IsDirty = pending.Count > 0;
+        foreach (var journal in pending)
+        {
+            if (string.IsNullOrEmpty(journal.Response)) continue;
+            await RecoverClaimAsync(key, journal, owner, generation);
+            if (!Current(owner, generation)) return false;
+        }
+        if (IsDirty) Publish("일부 우편의 수령 결과는 고객지원에서 확인해 주세요.");
+        return true;
+    }
+
+    private async UniTask RecoverClaimAsync(string key, MailClaimJournal journal, string owner, int generation)
+    {
+        JsonData json;
+        try { json = JsonMapper.ToObject(journal.Response); }
+        catch (JsonException) { return; }
+        if (json == null || !json.IsObject || !json.ContainsKey("postItems")
+            || !MailParser.TryRewards(json["postItems"], journal.Id, _config, out var receipt, out _)) return;
         receipt.Title = journal.Title;
         // Existing balance+receipt snapshot is shared with coupons; mail IDs are explicitly namespaced.
-        if (!_gateway.Balances.TryApplyCoupon(receipt)) { Publish("보상 적용 대기, 계정과 보유 한도 확인 필요"); return false; }
-        if (!await _gateway.Balances.TrySaveAsync() || !Current(owner, generation)) { if (Current(owner, generation)) Publish("보상 저장을 기다리고 있어요. 연결되면 자동으로 이어집니다."); return false; }
-        SignedPrefs.DeleteKey(key); PlayerPrefs.Save(); IsDirty = false;
-        _posts.RemoveAll(post => post.Key == journal.Id); Publish("보상 수령 완료"); return true;
+        if (!_gateway.Balances.TryApplyCoupon(receipt)) return;
+        if (!await _gateway.Balances.TrySaveAsync() || !Current(owner, generation)) return;
+        var current = ReadPending(key);
+        current.RemoveAll(item => item.Id == journal.Id);
+        Persist(key, current); IsDirty = current.Count > 0;
+        _posts.RemoveAll(post => post.Key == journal.Id); Publish("보상 수령 완료");
     }
     private static async UniTask<MailResponse> WaitAsync(UniTaskCompletionSource<MailResponse> completion, CancellationToken token)
     {
@@ -237,7 +274,25 @@ public class MailManager : Global.IClearable
         using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(15), DelayType.Realtime);
         return await completion.Task.AttachExternalCancellation(timeout.Token);
     }
-    private static void Persist(string key, MailClaimJournal journal) { SignedPrefs.SetString(key, JsonUtility.ToJson(journal)); PlayerPrefs.Save(); }
+    private static List<MailClaimJournal> ReadPending(string key)
+    {
+        if (!SignedPrefs.HasKey(key)) return new List<MailClaimJournal>();
+        string json = SignedPrefs.GetString(key);
+        var envelope = JsonUtility.FromJson<PendingClaims>(json);
+        var pending = envelope?.Version == 2
+            ? envelope.Claims
+            : new List<MailClaimJournal> { JsonUtility.FromJson<MailClaimJournal>(json) };
+        if (pending == null || pending.Count == 0 || pending.Exists(item => item == null || string.IsNullOrEmpty(item.Id)))
+            throw new FormatException("Invalid mail claim journal.");
+        return pending;
+    }
+
+    private static void Persist(string key, List<MailClaimJournal> pending)
+    {
+        if (pending.Count == 0) SignedPrefs.DeleteKey(key);
+        else SignedPrefs.SetString(key, JsonUtility.ToJson(new PendingClaims { Version = 2, Claims = pending }));
+        PlayerPrefs.Save();
+    }
     /// <summary>Returns a snapshot so UI sorting cannot change claim identity.</summary>
     public List<Post> GetCurrentPostList()
     {
