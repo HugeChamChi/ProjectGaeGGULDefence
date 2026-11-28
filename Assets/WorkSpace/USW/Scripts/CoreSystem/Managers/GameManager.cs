@@ -31,7 +31,9 @@ public class GameManager : MonoBehaviour
     private string _recordAccount;
     private string _recordMode;
     private string _eventRunKey;
+    private AccountExperienceTicket _battleTicket;
     private bool _savingStart;
+    public bool IsSavingBattleStart => _savingStart;
     /// <summary>Committed terminal state; late combat, reward and production callbacks must not mutate a run.</summary>
     public bool IsFinished => CurrentState == GameState.Win || CurrentState == GameState.Lose || CurrentState == GameState.Faulted;
     /// <summary>마지막 유예 동안 딜표와 설정 외 플레이어 조작을 차단하는 공통 상태.</summary>
@@ -122,28 +124,36 @@ public class GameManager : MonoBehaviour
 
         CurrentState = GameState.Playing;
         _eventRunKey = IsProductionBattle ? Player.PlayerData.Data.PendingEntryId : null;
-        if (IsProductionBattle) Player.PlayerData.ConsumeEntryReservation();
         // Only production endless battles contribute. Capture ownership before callbacks can outlive login.
         _recordAccount = IsProductionBattle && Player.RoundRecords.OwnsAccount ? Player.RoundRecords.Account : null;
-        _recordMode = IsProductionBattle ? "NORMAL" : null;
-        _accountExperience.Begin(IsProductionBattle);
+        _recordMode = IsProductionBattle ? (gameObject.scene.name == "HardIngameScene" ? "HARD" : "NORMAL") : null;
+        _battleTicket = _accountExperience.Begin(IsProductionBattle);
 
         if (IsProductionBattle)
         {
+            if (_battleTicket == null)
+            {
+                FailPreparation("출격 시작 상태를 만들지 못했습니다. 다시 접속해 주세요.");
+                return;
+            }
+            var player = Player.PlayerData;
+            int entryCost = player.Data.PendingEntryCost;
             _savingStart = true;
-            string runId = Player.PlayerData.Data.AccountExperienceRunId;
             Player.BeginBattle();
+            player.ConsumeEntryReservation();
             try { await Player.UpdateDirtyDataAsync(); }
             catch (Exception saveError) { Debug.LogException(saveError); }
+            bool readyToStart = this != null && CurrentState == GameState.Playing && player.IsReady
+                && !player.IsDirty && player.OwnsAccountExperienceRun(_battleTicket);
+            if (!readyToStart)
+                player.RestoreEntryReservation(_eventRunKey, entryCost, _battleTicket);
             if (this == null) return;
             _savingStart = false;
-            if (!Player.PlayerData.IsReady || Player.PlayerData.IsDirty
-                || Player.PlayerData.Data.AccountExperienceRunId != runId)
+            if (!readyToStart)
             {
                 FailPreparation("출격 시작 상태를 저장하지 못했습니다. 연결 확인 후 다시 시도해 주세요.");
                 return;
             }
-            if (CurrentState != GameState.Playing) return;
         }
 
         _uiManager.HideStartButton();
@@ -202,12 +212,14 @@ public class GameManager : MonoBehaviour
         _timerManager?.CancelTimeVault();
         if (_resolver.TryResolve<DamageContributionLedger>(out var damageLedger)) damageLedger.FinalizeRun();
         _resultSnapshot = CaptureResult();
-        if (IsProductionBattle && _recordAccount == Player.RoundRecords.Account)
+        if (IsProductionBattle && _recordAccount == Player.RoundRecords.Account
+            && Player.PlayerData.OwnsAccountExperienceRun(_battleTicket))
         {
             try
             {
                 GGD.Events.EventDataBridge.BattleCompleted(_recordAccount, _eventRunKey,
-                    gameObject.scene.name == "HardIngameScene", _resultSnapshot.SurvivalSeconds, _resultSnapshot.Round);
+                    gameObject.scene.name == "HardIngameScene", _resultSnapshot.SurvivalSeconds, _resultSnapshot.Round,
+                    _battleTicket.Sequence);
             }
             catch (Exception error) { Debug.LogException(error); }
         }

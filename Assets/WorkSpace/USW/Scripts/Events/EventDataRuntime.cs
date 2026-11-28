@@ -34,6 +34,7 @@ namespace GGD.Events
     public sealed class DataOccurrence
     {
         public string AccountKey, OccurrenceKey;
+        public long BattleSequence;
         public EventHookKey Hook;
         public DateTimeOffset OccurredAt;
         public double PlaySeconds, ReachedRound;

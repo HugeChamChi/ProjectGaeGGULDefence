@@ -79,7 +79,14 @@ namespace HSD.UI.Setting
             // View를 통해 로컬 확인 팝업 호출
             _view.ShowConfirm("알림", $"진행중인 게임이 종료되며\n게임이 {"다시 시작".ToColor(Color.yellow)}됩니다.", () =>
             {
-                NavigateAsync(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name).Forget();
+                string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                if (scene == "IngameScene" || scene == "HardIngameScene")
+                {
+                    if (!_navigationStarted && _scenes?.IsTransitioning != true)
+                        UnityEngine.Object.FindFirstObjectByType<UIManager>()?.RequestBattleRestart();
+                }
+                else
+                    NavigateAsync(scene).Forget();
             });
         }
 
@@ -88,13 +95,15 @@ namespace HSD.UI.Setting
             // View를 통해 로컬 확인 팝업 호출
             _view.ShowConfirm("알림", $"진행중인 게임이 종료되며\n{"로비".ToColor(Color.yellow)}로 돌아갑니다.", () =>
             {
+                if (UnityEngine.Object.FindFirstObjectByType<UIManager>()?.IsBattleNavigationBusy == true)
+                    return;
                 NavigateAsync("LobbyScene").Forget();
             });
         }
 
         private async UniTaskVoid NavigateAsync(string scene)
         {
-            if (_navigationStarted) return;
+            if (_navigationStarted || _scenes?.IsTransitioning == true) return;
             if (_scenes == null)
             {
                 Debug.LogWarning("[UI_SettingPresenter] SceneChangeManager 미주입 — 씬 이동 불가");

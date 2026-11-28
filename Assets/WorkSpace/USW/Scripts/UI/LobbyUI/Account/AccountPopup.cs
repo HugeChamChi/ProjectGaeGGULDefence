@@ -183,7 +183,10 @@ public sealed class AccountPopup : UI_Base
         var data = Player.PlayerData;
         if (data == null || !data.HasSaveConflict) { Message("저장 충돌이 없어요."); return; }
         if (!_confirmServer) { _confirmServer = true; Message("이 기기에 남은 변경을 버리고 서버 기록을 사용해요. 한 번 더 누르면 적용돼요."); return; }
-        _confirmServer = false; data.AcceptServerAfterConflict(); RefreshSync(); Message("서버 기록을 적용했어요.");
+        _confirmServer = false;
+        bool applied = data.AcceptServerAfterConflict();
+        RefreshSync();
+        Message(applied ? "서버 기록을 적용했어요." : "재접속하여 서버 기록을 먼저 확인해 주세요.");
     }
 
     // Returning from the OS notification permission dialog or browser updates the shown state.

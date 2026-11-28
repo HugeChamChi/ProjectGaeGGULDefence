@@ -273,7 +273,7 @@ public class BackendGameData
                 System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int number) || number < 0))
                 throw new FormatException("Invalid saved amount: " + column);
         }
-        foreach (string column in new[] { COLUMN_LAST_STAMINA_RECOVERY_TIME, "AccountExperienceSequence" })
+        foreach (string column in new[] { COLUMN_LAST_STAMINA_RECOVERY_TIME, "AccountExperienceSequence", "EventMissionLastBattleSequence" })
         {
             if (data.ContainsKey(column) && (!long.TryParse(data.GetString(column, null),
                 System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out long number) || number < 0))
@@ -314,6 +314,7 @@ public class BackendGameData
             LastResetDate = data.GetString(COLUMN_LAST_RESET_DATE, string.Empty),
             EventMissions = JsonMapper.ToObject<System.Collections.Generic.List<GGD.Events.SavedMission>>(data.GetString("EventMissions", "[]")),
             EventMissionReceipts = JsonMapper.ToObject<System.Collections.Generic.List<string>>(data.GetString("EventMissionReceipts", "[]")),
+            EventMissionLastBattleSequence = data.GetLong("EventMissionLastBattleSequence", 0),
             EventAttendance = JsonMapper.ToObject<System.Collections.Generic.List<GGD.Events.AttendanceEventProgress>>(data.GetString("EventAttendance", "[]")),
             AttendanceCount = data.GetInt(COLUMN_ATTENDANCE_COUNT, 0),
             AttendancePendingDays = data.GetInt("AttendancePendingDays", 0),
@@ -361,6 +362,7 @@ public class BackendGameData
         param.Add(COLUMN_LAST_RESET_DATE, data.LastResetDate);
         param.Add("EventMissions", JsonMapper.ToJson(data.EventMissions));
         param.Add("EventMissionReceipts", JsonMapper.ToJson(data.EventMissionReceipts));
+        param.Add("EventMissionLastBattleSequence", data.EventMissionLastBattleSequence);
         param.Add("EventAttendance", JsonMapper.ToJson(data.EventAttendance ?? new System.Collections.Generic.List<GGD.Events.AttendanceEventProgress>()));
         param.Add(COLUMN_ATTENDANCE_COUNT, data.AttendanceCount);
         param.Add("AttendancePendingDays", data.AttendancePendingDays);

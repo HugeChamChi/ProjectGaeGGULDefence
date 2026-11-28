@@ -151,14 +151,15 @@ public class PlayerDataController : IDisposable, Global.IClearable
         finally { done?.Invoke(); }
     }
     /// <summary>Explicit user choice to retain the loaded server state after a conflict.</summary>
-    public void AcceptServerAfterConflict()
+    public bool AcceptServerAfterConflict()
     {
-        if (!HasSaveConflict || _account != _accountProvider()) return;
-        if (_backendData.HasWriteConflict) { SetStatus("재접속하여 서버 기록을 먼저 확인해 주세요."); return; }
+        if (!HasSaveConflict || _account != _accountProvider()) return false;
+        if (_backendData.HasWriteConflict) { SetStatus("재접속하여 서버 기록을 먼저 확인해 주세요."); return false; }
         _accountProgression?.Apply(_data.PlayerLevel, _data.PlayerExp, 0, out _, out _);
         DeleteJournal(); HasSaveConflict = false; IsDirty = false;
         NormalizeAccountProgression();
         SetStatus(IsDirty ? "저장 대기" : ""); RefreshUI(_data); RecoverStamina();
+        return true;
     }
     private void NormalizeAccountProgression()
     {
@@ -354,6 +355,15 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Actual production battle start consumes a prepaid reservation.</summary>
     public void ConsumeEntryReservation()
     { if (!IsReady || string.IsNullOrEmpty(_data.PendingEntryId)) return; _data.PendingEntryId = ""; _data.PendingEntryCost = 0; SaveAndRefresh(); }
+
+    /// <summary>Reuses the prepaid entry when its battle never started.</summary>
+    public void RestoreEntryReservation(string entryId, int cost, AccountExperienceTicket ticket)
+    {
+        if (!OwnsAccountExperienceRun(ticket) || !string.IsNullOrEmpty(_data.PendingEntryId)) return;
+        _data.PendingEntryId = entryId;
+        _data.PendingEntryCost = cost;
+        SaveAndRefresh();
+    }
 
     /// <summary>Reserves a monotonic run in the existing account journal; old runs cannot replace it.</summary>
     public AccountExperienceTicket BeginAccountExperienceRun()

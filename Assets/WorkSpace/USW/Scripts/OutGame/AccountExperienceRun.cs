@@ -32,15 +32,16 @@ public sealed class AccountExperienceRun
     { _player = player; _config = config; }
 
     /// <summary>Starts only production play; tutorial/labs never reserve a reward.</summary>
-    public void Begin(bool production)
+    public AccountExperienceTicket Begin(bool production)
     {
         Cancel(); _bosses.Clear(); _tracked.Clear(); _receipt = null; Progress = 0;
-        if (!production) return;
+        if (!production) return null;
         _config.Validate();
         _ticket = _player.BeginAccountExperienceRun();
         _closed = _ticket == null;
         _winExperience = _config.CurrentWinBossExperience; _loseExperience = _config.CurrentLoseBossExperience;
         _grantWin = _config.GrantOnWin; _grantLose = _config.GrantOnLose;
+        return _ticket;
     }
 
     /// <summary>Wires the existing boss events before UI/death cleanup; remembers the initial quantized max HP.</summary>

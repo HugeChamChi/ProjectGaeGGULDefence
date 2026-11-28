@@ -490,9 +490,18 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    private void OnRetryButtonPressed()
+    private void OnRetryButtonPressed() => RequestBattleRestart();
+
+    public bool IsBattleNavigationBusy => _navigationStarted || _gameManager.IsSavingBattleStart;
+
+    public void RequestBattleRestart()
     {
         if (_navigationStarted) return;
+        if (_gameManager.IsSavingBattleStart)
+        {
+            ShowNavigationFailure("출격 상태를 저장 중입니다. 잠시 후 다시 시도해 주세요.");
+            return;
+        }
         RetryAsync().Forget();
     }
 
@@ -526,7 +535,7 @@ public class UIManager : MonoBehaviour
                 token.ThrowIfCancellationRequested();
             }
             // Keep the result pause until preflight and durable reservation have succeeded.
-            _gameManager.CancelEndPresentation();
+            if (_gameManager.IsFinished) _gameManager.CancelEndPresentation();
             if (paid)
                 await VContainer.IObjectResolverExtensions.Resolve<SceneChangeManager>(_resolver).TransitionToSceneAsync(scene);
             else

@@ -68,15 +68,24 @@ namespace GGD.Events
         }
         public static bool Battle(PlayerData data,DataOccurrence occurrence)
         {
-            data.EventMissionReceipts ??= new List<string>();
-            if(data.EventMissionReceipts.Contains(occurrence.OccurrenceKey))return false;
+            if (occurrence.BattleSequence > 0)
+            {
+                if (occurrence.BattleSequence <= data.EventMissionLastBattleSequence) return false;
+            }
+            else
+            {
+                data.EventMissionReceipts ??= new List<string>();
+                if (data.EventMissionReceipts.Contains(occurrence.OccurrenceKey)) return false;
+            }
             foreach(var m in Missions.Where(m=>m.DataKey!="AttendanceDays"&&CanProgress(m,occurrence.OccurredAt))){
                 bool hard=occurrence.Hook==EventHookKey.BattleEnd_Hard;
                 double value=m.DataKey=="BattleCount_All"||m.DataKey==(hard?"BattleCount_Hard":"BattleCount_Normal")?1:!hard&&m.DataKey=="PlaySeconds_Normal"?occurrence.PlaySeconds:!hard&&m.DataKey=="BestRound_Normal"?occurrence.ReachedRound:0;
                 if(value<=0)continue;
                 var s=State(data,m,occurrence.OccurredAt,true);s.progress=Math.Min(m.Target,m.DataKey=="BestRound_Normal"?Math.Max(s.progress,value):s.progress+value);
             }
-            data.EventMissionReceipts.Add(occurrence.OccurrenceKey);return true;
+            if (occurrence.BattleSequence > 0) data.EventMissionLastBattleSequence = occurrence.BattleSequence;
+            else data.EventMissionReceipts.Add(occurrence.OccurrenceKey);
+            return true;
         }
         public static bool Claim(PlayerData data,string key,DateTimeOffset now)
         {
