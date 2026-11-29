@@ -11,6 +11,7 @@ import { readChartXlsx } from './xlsx.mjs';
 import { verifyLiveBundle } from './live-bundle.mjs';
 import { chartTarget, deploymentPlan } from './deployment.mjs';
 import { readResearch, validateResearch, exportResearch } from './research.mjs';
+import { functionSetup, configureFunction, functionList, functionBuild, functionDeployment } from './functions.mjs';
 
 const server = new McpServer({ name: 'ggd-backnd', version: '0.1.0' });
 const file = z.string().min(1).describe('Unity 프로젝트 기준 상대 파일 경로.');
@@ -111,5 +112,25 @@ register('upload_chart', '엑셀/CSV 파일을 뒤끝 콘솔의 DEV_ 또는 LIVE
   file, confirmLive: z.boolean().default(false),
 }, ({ environment, chart, file, confirmLive }) =>
   chartUpload(['upload', '--env', environment, '--chart', chart, '--file', localFile(file), ...(confirmLive ? ['--confirm-live'] : [])]), false, true, true);
+
+register('backnd_function_setup', '공식 뒤끝펑션 CLI와 지정 환경의 인증 등록 상태를 확인합니다. 인증 값은 반환하지 않습니다.', {
+  environment,
+}, ({ environment }) => functionSetup(environment));
+
+register('list_backnd_functions', '지정한 뒤끝펑션 프로필의 배포 함수 목록을 확인합니다. 테스트 계정 로그인이 필요합니다.', {
+  environment,
+}, ({ environment }) => functionList(environment), true, true);
+
+register('configure_google_purchase_function', '선택한 환경과 뒤끝 데이터베이스 UUID를 로컬 펑션 빌드에 설정합니다. 서비스 계정 인증 값은 콘솔의 서버 전용 PurchaseSettings 행에서 관리합니다.', {
+  environment: z.enum(['DEV', 'LIVE']), databaseId: z.uuid(),
+}, ({ environment, databaseId }) => configureFunction(environment, databaseId), false);
+
+register('build_google_purchase_function', 'Google Play 결제 펑션 배포 패키지를 로컬에서 빌드합니다.', {
+  environment,
+}, ({ environment }) => functionBuild(environment), false);
+
+register('deploy_google_purchase_function', '기본값은 배포 계획 조회입니다. confirm=true로 지정한 환경의 결제 펑션을 빌드하고 배포합니다.', {
+  environment: z.enum(['DEV', 'LIVE']), confirm: z.boolean().default(false),
+}, ({ environment, confirm }) => functionDeployment(environment, confirm), false, true, true);
 
 await server.connect(new StdioServerTransport());

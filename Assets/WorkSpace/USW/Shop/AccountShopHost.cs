@@ -57,6 +57,7 @@ namespace GaeGGUL.Shop.UI
                             if (_iap == null) _iap = gameObject.AddComponent<IAPManager>();
                             _iap.ProductsChanged += Refresh;
                         }
+                        _iap.CheckPaymentAvailability();
                         if (!_buying && Player.Shop.IsInitialized &&
                             (Time.realtimeSinceStartup >= _nextStockRetry || Player.Shop.Daily.IsReady))
                         {
@@ -86,7 +87,17 @@ namespace GaeGGUL.Shop.UI
 
         private void RefreshRemoveAds()
         {
+            if (_iap != null && _iap.HasPendingPurchases)
+            {
+                page.SetRemoveAds("구매 복구", _iap.CanRecoverPurchases && !_buying);
+                return;
+            }
             if (Player.PlayerData.IsReady && Player.PlayerData.HasRemoveAds) { page.SetRemoveAds("광고 제거됨", false); return; }
+            if (_iap != null && !_iap.PaymentReady)
+            {
+                page.SetRemoveAds("결제 준비 중", false);
+                return;
+            }
             if (_iap != null && _iap.TryGetProductListing(RemoveAdsIap.ProductId, out string price, out bool available))
                 page.SetRemoveAds("광고 제거 " + price, available && !_buying && !_purchaseUncertain);
             else page.SetRemoveAds("광고 제거", true); // Not listed yet: a tap explains it is not ready.
@@ -94,6 +105,11 @@ namespace GaeGGUL.Shop.UI
 
         private void BuyRemoveAds()
         {
+            if (_iap != null && _iap.HasPendingPurchases)
+            {
+                if (_iap.TryRecoverPurchases()) Say("구매 내역 확인 중…");
+                return;
+            }
             if (!Player.PlayerData.IsReady || Player.PlayerData.HasRemoveAds || _buying || _purchaseUncertain) return;
             if (_iap == null || !_iap.TryGetProductListing(RemoveAdsIap.ProductId, out _, out bool available) || !available) { Say("준비 중이에요"); return; }
             _iap.PurchaseProduct(RemoveAdsIap.ProductId);
@@ -155,9 +171,11 @@ namespace GaeGGUL.Shop.UI
                     // Remove-ads owners get the reward without watching; the daily limit still applies.
                     if (!Player.PlayerData.HasRemoveAds)
                     {
+                        int generation = Player.PlayerData.SessionGeneration;
                         Say("광고 불러오는 중…");
                         // The reward is granted only after the SDK reports an earned reward.
                         bool watched = await ShopAds.ShowAsync(settings.RewardedAdUnitIdAndroid, this.GetCancellationTokenOnDestroy());
+                        if (!Player.PlayerData.IsReady || !Player.PlayerData.OwnsSession(generation)) return;
                         if (!watched) { Say("광고를 끝까지 보면 받을 수 있어요"); return; }
                     }
                     success = await Player.Shop.Daily.BuyItem(product.ShopId);

@@ -15,6 +15,7 @@ namespace GaeGGUL.Shop
     public static class ShopAds
     {
         private const int RequestTimeoutSeconds = 15;
+        private const int PresentationTimeoutSeconds = 180;
 
         /// <summary>Google's public rewarded test unit (Android).</summary>
         public const string TestRewardedUnitAndroid = "ca-app-pub-3940256099942544/5224354917";
@@ -92,9 +93,22 @@ namespace GaeGGUL.Shop
                 var closed = new UniTaskCompletionSource();
                 ad.OnAdFullScreenContentClosed += () => closed.TrySetResult();
                 ad.OnAdFullScreenContentFailed += error => { Debug.LogWarning("[ShopAds] Show failed: " + error.GetMessage()); closed.TrySetResult(); };
+                using var presentation = CancellationTokenSource.CreateLinkedTokenSource(token);
+                using var presentationTimer = presentation.CancelAfterSlim(TimeSpan.FromSeconds(PresentationTimeoutSeconds), DelayType.Realtime);
                 ad.Show(_ => earned = true);
-                await closed.Task.AttachExternalCancellation(token);
-                return earned;
+                try
+                {
+                    await closed.Task.AttachExternalCancellation(presentation.Token);
+                    // Mediation adapters can report the reward after their close callback.
+                    if (!earned)
+                    {
+                        using var grace = CancellationTokenSource.CreateLinkedTokenSource(presentation.Token);
+                        using var graceTimer = grace.CancelAfterSlim(TimeSpan.FromSeconds(2), DelayType.Realtime);
+                        await UniTask.WaitUntil(() => earned, cancellationToken: grace.Token);
+                    }
+                }
+                catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
+                return earned && !token.IsCancellationRequested;
             }
             catch (OperationCanceledException) { return false; }
             finally

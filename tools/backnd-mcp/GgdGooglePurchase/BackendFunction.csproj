@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>BackendFunction</AssemblyName>
+    <RootNamespace>BackendFunction</RootNamespace>
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <DefaultItemExcludes>$(DefaultItemExcludes);.backend/**</DefaultItemExcludes>
+    <DebugType>portable</DebugType>
+    <AWSProjectType>Lambda</AWSProjectType>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../../Assets/Resources/IAPProductCatalog.json" LogicalName="IapCatalog.json" />
+    <EmbeddedResource Include="purchase-runtime.$(GGD_PURCHASE_ENVIRONMENT).local.json" LogicalName="PurchaseRuntime.json"
+                      Condition="Exists('purchase-runtime.$(GGD_PURCHASE_ENVIRONMENT).local.json')" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Backend"><HintPath>dll/Backend.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="LitJson"><HintPath>dll/LitJson.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>dll/Newtonsoft.Json.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="Amazon.Lambda.Core"><HintPath>dll/Amazon.Lambda.Core.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="Amazon.Lambda.APIGatewayEvents"><HintPath>dll/Amazon.Lambda.APIGatewayEvents.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="Amazon.Lambda.Serialization.Json"><HintPath>dll/Amazon.Lambda.Serialization.Json.dll</HintPath><Private>true</Private></Reference>
+    <PackageReference Include="System.Text.Json" Version="9.0.0" />
+  </ItemGroup>
+</Project>

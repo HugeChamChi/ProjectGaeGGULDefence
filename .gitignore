@@ -170,3 +170,25 @@ Assets/WorkSpace/HSD/GEMINI.md.meta
 **/ArtTools/team.json
 **/art-rclone.conf
 /Tools
+!/tools/
+/tools/*
+!/tools/backnd-mcp/
+!/tools/backnd-mcp/GgdGooglePurchase/BackendFunction.csproj
+
+# Local credentials, signing material, and authenticated tool sessions
+**/.env
+**/.env.*
+!**/.env.example
+**/client_secret*.json
+**/*service-account*.json
+**/*service_account*.json
+**/credentials*.json
+**/.token.json
+**/token.json
+**/*.keystore
+**/*.jks
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/backnd-console-profile/

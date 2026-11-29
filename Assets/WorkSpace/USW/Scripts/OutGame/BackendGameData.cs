@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using BackEnd;
 using LitJson;
@@ -28,6 +29,24 @@ public class BackendGameData
     private string _serverSaveId;
     private bool _hasSaveId;
     private Dictionary<string, int> _loadedBestRounds;
+    private readonly ConditionalWeakTable<PlayerData, LoadedRow> _loadedRows = new();
+    private sealed class LoadedRow
+    {
+        public readonly string InDate;
+        public readonly string Owner;
+        public readonly bool HasSaveId;
+        public readonly int Session;
+        public readonly Dictionary<string, int> BestRounds;
+
+        public LoadedRow(string inDate, string owner, bool hasSaveId, int session, Dictionary<string, int> bestRounds)
+        {
+            InDate = inDate;
+            Owner = owner;
+            HasSaveId = hasSaveId;
+            Session = session;
+            BestRounds = bestRounds;
+        }
+    }
     private readonly System.Collections.Generic.HashSet<string> _submittedSaveIds = new();
     public bool HasWriteConflict { get; private set; }
     private int _session;
@@ -41,6 +60,19 @@ public class BackendGameData
 
     internal Dictionary<string, int> GetLoadedBestRounds(string owner) =>
         owner == _owner && owner == CurrentOwner ? _loadedBestRounds : null;
+
+    // A refresh can finish after a local mutation or timeout. Only an accepted snapshot
+    // can change the version used by conditional writes.
+    internal void AcceptLoadedRow(PlayerData data)
+    {
+        if (!_loadedRows.TryGetValue(data, out var row) || row.Session != _session || row.Owner != CurrentOwner) return;
+        _loadedRows.Remove(data);
+        _inDate = row.InDate;
+        _owner = row.Owner;
+        _hasSaveId = row.HasSaveId;
+        _serverSaveId = data.SaveId ?? string.Empty;
+        _loadedBestRounds = row.BestRounds;
+    }
 
     // 기획 데이터(회복 주기/기본 최대치)는 Resources/StaminaConfig에서 읽어와 코드 수정 없이 조절 가능하게 한다.
     private static StaminaConfig _staminaConfig;
@@ -66,7 +98,6 @@ public class BackendGameData
     // -------------------------
     public virtual void GameDataGet(Action<PlayerData> onComplete = null)
     {
-        _loadedBestRounds = null;
         string owner = Backend.UserInDate;
         int session = _session;
         Backend.GameData.GetMyData(TABLE_NAME, new Where(), bro =>
@@ -87,12 +118,11 @@ public class BackendGameData
                 PlayerData data;
                 try { data = ParsePlayerData(rows[0]); }
                 catch (Exception error) { Debug.LogWarning("PlayerData format: " + error.GetType().Name + ": " + error.Message); onComplete?.Invoke(null); return; }
-                _inDate = rows[0]["inDate"].ToString();
-                _owner = owner;
-                try { _loadedBestRounds = RoundRecordBackendStore.ReadBestRounds(rows[0]); }
+                Dictionary<string, int> bestRounds = null;
+                try { bestRounds = RoundRecordBackendStore.ReadBestRounds(rows[0]); }
                 catch (Exception error) { Debug.LogWarning("PlayerData round snapshot: " + error.GetType().Name); }
-                _serverSaveId = data.SaveId ?? string.Empty;
-                _hasSaveId = rows[0].ContainsKey("PlayerSaveId") && rows[0]["PlayerSaveId"] != null;
+                _loadedRows.Add(data, new LoadedRow(rows[0]["inDate"].ToString(), owner,
+                    rows[0].ContainsKey("PlayerSaveId") && rows[0]["PlayerSaveId"] != null, session, bestRounds));
                 onComplete?.Invoke(data);
             }
             else
@@ -137,10 +167,8 @@ public class BackendGameData
             if (session != _session || owner != Backend.UserInDate) { onComplete?.Invoke(null); return; }
             if (bro.IsSuccess())
             {
-                _inDate = bro.GetInDate();
-                _owner = owner;
-                _loadedBestRounds = RoundRecordBackendStore.ReadBestRounds(null);
-                _serverSaveId = newData.SaveId ?? string.Empty; _hasSaveId = true;
+                _loadedRows.Add(newData, new LoadedRow(bro.GetInDate(), owner, true, session,
+                    RoundRecordBackendStore.ReadBestRounds(null)));
                 Debug.Log("PlayerData 생성 성공");
                 onComplete?.Invoke(newData);
             }

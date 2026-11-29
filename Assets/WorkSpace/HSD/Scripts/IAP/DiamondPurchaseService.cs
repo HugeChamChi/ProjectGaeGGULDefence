@@ -10,6 +10,13 @@ namespace GaeGGUL.IAP
 {
     public sealed class DiamondPurchaseService
     {
+// The current SDK embeds the Function auth key. Enable only in controlled Android tests.
+#if GGD_SERVER_IAP && UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || INTERNAL_TEST_BUILD)
+        internal const bool ServerEnabled = true;
+#else
+        internal const bool ServerEnabled = false;
+#endif
+        private const string ServerFunction = "GgdGooglePurchaseDev";
         private readonly PlayerDataController _balances;
         private readonly Func<string, string, UniTask<bool>> _verify;
         private bool _busy;
@@ -133,6 +140,52 @@ namespace GaeGGUL.IAP
             var result = await done.Task.AttachExternalCancellation(timeout.Token);
             // UsedReceipt without a matching durable grant is ambiguous; never manufacture a reward or confirm it.
             return owner == Backend.UserInDate && result.IsSuccess();
+        }
+
+        internal static async UniTask<bool> IsServerReadyAsync()
+        {
+            if (!ServerEnabled) return false;
+            var request = new Param(); request.Add("operation", "status");
+            var result = await InvokeServerAsync(request);
+            return (string)result?["status"] == "ready";
+        }
+
+        internal UniTask<bool> FulfillOnServerAsync(string id, string productId, string receipt)
+        {
+            var unified = JObject.Parse(receipt);
+            var payload = JObject.Parse((string)unified["Payload"]);
+            var purchase = JObject.Parse((string)payload["json"]);
+            var request = new Param();
+            request.Add("operation", "grant");
+            request.Add("productId", productId);
+            request.Add("purchaseToken", (string)purchase["purchaseToken"]);
+            return _balances.ApplyServerPurchaseAsync(id, productId, async () =>
+            {
+                var result = await InvokeServerAsync(request);
+                return (string)result?["status"] == "granted" && (string)result?["receiptId"] == id
+                    && (string)result?["productId"] == productId;
+            });
+        }
+
+        private static async UniTask<JObject> InvokeServerAsync(Param request)
+        {
+            if (!Backend.IsLogin) return null;
+            string owner = Backend.UserInDate;
+            var done = new UniTaskCompletionSource<BackendReturnObject>();
+            using var timeout = new CancellationTokenSource();
+            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(15), DelayType.Realtime);
+            try
+            {
+                Backend.BFunc.InvokeFunction(ServerFunction, request, result => done.TrySetResult(result));
+                var response = await done.Task.AttachExternalCancellation(timeout.Token);
+                if (!response.IsSuccess() || owner != Backend.UserInDate) return null;
+                return JObject.Parse(response.GetReturnValuetoJSON().ToJson())["result"] as JObject;
+            }
+            catch (Exception)
+            {
+                // A timed out function may still have written the grant. The account reload reconciles it.
+                return null;
+            }
         }
     }
 }

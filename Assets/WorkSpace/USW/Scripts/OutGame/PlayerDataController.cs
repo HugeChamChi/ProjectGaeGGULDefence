@@ -23,6 +23,9 @@ public class PlayerDataController : IDisposable, Global.IClearable
     private double _retryAfter;
     private int _failureCount;
     private int _generation;
+    private int _resumeRequest;
+    internal int SessionGeneration => _generation;
+    internal bool OwnsSession(int generation) => Matches(generation);
     private long _revision;
     private AccountProgressionConfig _accountProgression;
     private const int SaveTimeoutSeconds = 15;
@@ -120,6 +123,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
             var value = await completion.Task.AttachExternalCancellation(timeout.Token);
             if (!Matches(generation)) return;
             if (value == null) { SetStatus("재화 조회 실패, 다시 시도해 주세요."); return; }
+            _backendData.AcceptLoadedRow(value);
             _data = value; _confirmedSaveId = value.SaveId ?? "";
             if (SignedPrefs.HasKey(JournalKey))
             {
@@ -569,6 +573,49 @@ public class PlayerDataController : IDisposable, Global.IClearable
         return await CommitCharacterChangeAsync(next, characterRow, characterJson);
     }
 
+    // A server purchase updates the same snapshot used by normal saves.
+    internal async UniTask<bool> ApplyServerPurchaseAsync(string receiptId, string productId, Func<UniTask<bool>> grant)
+    {
+        int generation = _generation;
+        if (IsReady && string.IsNullOrEmpty(_confirmedSaveId)) MarkDirty();
+        if (!IsReady || _backendData == null || !await TrySaveAsync() ||
+            !Matches(generation) || !IsReady || IsDirty) return false;
+
+        _characterPurchase = true;
+        try
+        {
+            bool granted = await grant();
+            if (!Matches(generation)) return false;
+
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_sessionCts.Token);
+            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(SaveTimeoutSeconds), DelayType.Realtime);
+            var completion = new UniTaskCompletionSource<PlayerData>();
+            _backendData.GameDataGet(value => completion.TrySetResult(value));
+            var remote = await completion.Task.AttachExternalCancellation(timeout.Token);
+            if (!Matches(generation) || remote == null) return false;
+
+            _accountProgression?.Apply(remote.PlayerLevel, remote.PlayerExp, 0, out _, out _);
+            _backendData.AcceptLoadedRow(remote);
+            _data = remote;
+            _confirmedSaveId = remote.SaveId ?? "";
+            _revision++;
+            return granted && remote.DiamondPurchases.Exists(receipt => receipt.Id == receiptId && receipt.ProductId == productId);
+        }
+        catch (Exception error)
+        {
+            if (Matches(generation)) Debug.LogWarning("[PlayerData] Purchase reconciliation failed: " + error.GetType().Name);
+            return false;
+        }
+        finally
+        {
+            if (Matches(generation))
+            {
+                _characterPurchase = false;
+                RefreshUI(_data);
+            }
+        }
+    }
+
     public async UniTask<bool> TryCommitTestCharacterOwnershipAsync(AccountJsonStore.Row characterRow, string characterJson, int[] unitIds, bool owned)
     {
         if (IsReady && string.IsNullOrEmpty(_confirmedSaveId)) MarkDirty();
@@ -732,10 +779,14 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public async UniTask ResumeAsync()
     {
         if (!IsReady) { if (_data == null) await InitalizeAsync(); return; }
+        int generation = _generation;
+        int request = ++_resumeRequest;
         // The phone clock may have changed while paused; re-anchor before any recovery.
         if (!_externalClock) { ServerClock.Invalidate(); await SyncClockAsync(); }
+        if (!Matches(generation) || !IsReady || request != _resumeRequest) return;
         if (IsDirty && !await TrySaveAsync()) return;
-        int generation = _generation; long revision = _revision;
+        if (!Matches(generation) || !IsReady || request != _resumeRequest) return;
+        long revision = _revision;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_sessionCts.Token);
         using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(SaveTimeoutSeconds), DelayType.Realtime);
         try
@@ -743,15 +794,16 @@ public class PlayerDataController : IDisposable, Global.IClearable
             var completion = new UniTaskCompletionSource<PlayerData>();
             _backendData.GameDataGet(value => completion.TrySetResult(value));
             var value = await completion.Task.AttachExternalCancellation(timeout.Token);
-            if (!Matches(generation) || IsDirty || revision != _revision) return;
+            if (!Matches(generation) || !IsReady || IsDirty || revision != _revision || request != _resumeRequest) return;
             if (value == null) { SetStatus("재조회 실패, 마지막 확인 값 표시 중"); return; }
             _accountProgression?.Apply(value.PlayerLevel, value.PlayerExp, 0, out _, out _);
+            _backendData.AcceptLoadedRow(value);
             _confirmedSaveId = value.SaveId ?? ""; _data = value;
             NormalizeAccountProgression();
             RefreshUI(_data); SetStatus(IsDirty ? "저장 대기" : "");
             RecoverStamina(); if (IsDirty) await TrySaveAsync();
         }
-        catch (Exception) { if (Matches(generation)) SetStatus("재조회 실패, 마지막 확인 값 표시 중"); }
+        catch (Exception) { if (Matches(generation) && request == _resumeRequest) SetStatus("재조회 실패, 마지막 확인 값 표시 중"); }
     }
     private bool Matches(int generation) => generation == _generation && _account == _accountProvider();
     private string JournalKey => _journalPrefix + _account;

@@ -27,12 +27,27 @@ namespace GaeGGUL.IAP
         private bool _sellsRemoveAds;
         private bool Sells(string productId) => _diamondPayouts.ContainsKey(productId) || _packagePayouts.ContainsKey(productId)
             || (_sellsRemoveAds && RemoveAdsIap.IsRemoveAds(productId));
-        private readonly List<Button> _spawnedButtons = new();
+        private readonly List<(Button Button, string ProductId)> _spawnedButtons = new();
         private DiamondPurchaseService _purchases;
         private string _owner;
+        private int _accountGeneration;
         private bool _busy;
         private readonly Dictionary<string, PendingOrder> _pending = new();
+        private readonly Dictionary<string, float> _confirming = new();
+        private float _recoveryUntil;
         private bool _connected;
+        private bool _productsFetched;
+        private bool _purchasesLoaded;
+        private bool _paymentReady;
+        private bool _checkingPayment;
+        private float _nextPaymentCheck;
+        public bool PaymentReady => _purchasesLoaded && _paymentReady
+            && (EditorFakeStore || Time.realtimeSinceStartup < _paymentReadyUntil);
+        private float _paymentReadyUntil;
+        public bool HasPendingPurchases => _pending.Count != 0;
+        private bool HasPendingProduct(string productId) => _pending.Values.Any(order =>
+            order.CartOrdered.Items().Any(item => item.Product.definition.id == productId));
+        public bool CanRecoverPurchases => _connected && IsCurrentAccount() && !_busy && Time.realtimeSinceStartup >= _recoveryUntil;
         public event Action ProductsChanged;
         public string ListingStatus { get; private set; } = "스토어 초기화 대기";
         private string _listingDetails = "IAP 초기화를 기다리고 있습니다.";
@@ -73,7 +88,7 @@ namespace GaeGGUL.IAP
             var product = _store.GetProductById(productId);
             if (product == null || string.IsNullOrEmpty(product.metadata.localizedPriceString)) return false;
             price = product.metadata.localizedPriceString;
-            available = IsCurrentAccount() && product.availableToPurchase && !_busy && _pending.Count == 0;
+            available = PaymentReady && IsCurrentAccount() && product.availableToPurchase && !_busy && !HasPendingProduct(productId);
             return true;
         }
 
@@ -109,11 +124,14 @@ namespace GaeGGUL.IAP
         private void InitializeStore()
         {
             _owner = BackEnd.Backend.UserInDate;
+            _accountGeneration = Player.PlayerData.SessionGeneration;
+            _paymentReady = EditorFakeStore;
             _purchases = EditorFakeStore
                 ? new DiamondPurchaseService(Player.PlayerData, (_, _) => UniTask.FromResult(true))
                 : new DiamondPurchaseService(Player.PlayerData);
 
             _store = UnityIAPServices.StoreController();
+            _store.ProcessPendingOrdersOnPurchasesFetched(false);
             _store.GooglePlayStoreExtendedService?.SetObfuscatedAccountId(DiamondPurchaseService.AccountHash(_owner));
 
             _store.OnStoreConnected += OnStoreConnected;
@@ -173,6 +191,10 @@ namespace GaeGGUL.IAP
         private void OnStoreDisconnected(StoreConnectionFailureDescription failure)
         {
             _connected = false;
+            _productsFetched = false;
+            _purchasesLoaded = false;
+            _recoveryUntil = 0;
+            _paymentReady = EditorFakeStore;
             SetListingStatus("스토어 연결 실패", $"SDK 오류: {failure.Message}\n재시도 가능: {failure.IsRetryable}");
             RefreshButtons();
             SetStatus("Disconnected");
@@ -184,7 +206,33 @@ namespace GaeGGUL.IAP
             if (ListingStatus != "상품 조회 실패") SetListingStatus("상품 응답 수신", $"상품 {products.Count}개 응답 수신");
             Log($"상품 {products.Count}개 로드 완료");
             BuildProductButtons(products);
-            _store.FetchPurchases();
+            _productsFetched = true;
+            CheckPaymentAvailability();
+        }
+
+        public void CheckPaymentAvailability()
+        {
+            if (_productsFetched && !_purchasesLoaded) TryRecoverPurchases();
+            if (!EditorFakeStore && DiamondPurchaseService.ServerEnabled && _connected && !_checkingPayment
+                && Time.realtimeSinceStartup >= _nextPaymentCheck)
+                CheckPaymentAvailabilityAsync().Forget();
+        }
+
+        private async UniTaskVoid CheckPaymentAvailabilityAsync()
+        {
+            _checkingPayment = true;
+            _nextPaymentCheck = Time.realtimeSinceStartup + 45f;
+            try
+            {
+                bool ready = await DiamondPurchaseService.IsServerReadyAsync();
+                if (_connected && IsCurrentAccount())
+                {
+                    _paymentReady = ready;
+                    _paymentReadyUntil = Time.realtimeSinceStartup + 60f;
+                    RefreshButtons();
+                }
+            }
+            finally { _checkingPayment = false; }
         }
 
         private void OnProductsFetchFailed(ProductFetchFailed failure)
@@ -197,9 +245,9 @@ namespace GaeGGUL.IAP
         private void BuildProductButtons(List<Product> products)
         {
             if (productButtonTemplate == null || productListContent == null) { RefreshButtons(); return; }
-            foreach (var button in _spawnedButtons)
+            foreach (var entry in _spawnedButtons)
             {
-                if (button != null) Destroy(button.gameObject);
+                if (entry.Button != null) Destroy(entry.Button.gameObject);
             }
             _spawnedButtons.Clear();
 
@@ -215,14 +263,15 @@ namespace GaeGGUL.IAP
                 string productId = product.definition.id;
                 button.onClick.AddListener(() => PurchaseProduct(productId));
 
-                _spawnedButtons.Add(button);
+                _spawnedButtons.Add((button, productId));
             }
             RefreshButtons();
         }
 
         public void PurchaseProduct(string productId)
         {
-            if (!_connected || _store == null || !IsCurrentAccount() || _busy || _pending.Count > 0 || !Sells(productId)) return;
+            if (!_connected || !PaymentReady || _store == null || !IsCurrentAccount() || _busy
+                || HasPendingProduct(productId) || !Sells(productId)) return;
             var product = _store.GetProductById(productId);
             if (product == null || !product.availableToPurchase)
             {
@@ -243,7 +292,7 @@ namespace GaeGGUL.IAP
 
         private async UniTaskVoid HandlePendingAsync(PendingOrder order)
         {
-            while (_busyProcessing && IsCurrentAccount()) await UniTask.Yield();
+            while (_busyProcessing && OwnsStoreSession()) await UniTask.Yield();
             if (!IsCurrentAccount()) return;
             _busyProcessing = true; _busy = true; RefreshButtons();
             try
@@ -258,18 +307,25 @@ namespace GaeGGUL.IAP
                     ? "Editor:" + order.Info.TransactionID
                     : DiamondPurchaseService.GoogleReceiptId(order.Info.Receipt, product.definition.storeSpecificId,
                         order.Info.TransactionID, DiamondPurchaseService.AccountHash(_owner), Application.identifier);
+                if (_confirming.TryGetValue(id, out float until) && Time.realtimeSinceStartup < until) return;
                 _pending[id] = order;
                 // A paid order is always granted, even past a shop display limit; limits are enforced before purchase.
-                bool granted = isRemoveAds
+                bool alreadySaved = !Player.PlayerData.IsDirty && Player.PlayerData.Data.DiamondPurchases.Exists(
+                    receipt => receipt.Id == id && receipt.ProductId == product.definition.id);
+                bool granted = alreadySaved || (!EditorFakeStore
+                    ? DiamondPurchaseService.ServerEnabled && await _purchases.FulfillOnServerAsync(id, product.definition.id, order.Info.Receipt)
+                    : isRemoveAds
                     ? await _purchases.FulfillRemoveAdsAsync(id, order.Info.Receipt)
                     : isPackage
                     ? await _purchases.FulfillPackageAsync(id, product.definition.id, package, PackagePeriodKey(), order.Info.Receipt)
-                    : await _purchases.FulfillAsync(id, product.definition.id, _diamondPayouts[product.definition.id], order.Info.Receipt);
+                    : await _purchases.FulfillAsync(id, product.definition.id, _diamondPayouts[product.definition.id], order.Info.Receipt));
                 if (!granted || !IsCurrentAccount())
                 { SetStatus("지급 확인 대기 · 구매 복구로 재시도"); return; }
                 RefreshDiamondText();
-                _store.ConfirmPurchase(order);
-                SetStatus(isRemoveAds ? "광고 제거 저장 완료" : isPackage ? "패키지 지급 저장 완료" : "다이아 지급 저장 완료");
+                _confirming[id] = Time.realtimeSinceStartup + 20f;
+                SetStatus("지급 저장 완료 · 스토어 확인 중");
+                try { _store.ConfirmPurchase(order); }
+                catch { _confirming.Remove(id); throw; }
             }
             catch (Exception) { SetStatus("결제 확인 대기 · 자동 지급하지 않았습니다"); }
             finally { _busyProcessing = false; _busy = false; RefreshButtons(); }
@@ -281,14 +337,19 @@ namespace GaeGGUL.IAP
 
         private void OnPurchaseConfirmed(Order order)
         {
+            var keys = _pending.Where(pair => pair.Value.Info.TransactionID == order.Info.TransactionID)
+                .Select(pair => pair.Key).ToArray();
+            foreach (var key in keys) _confirming.Remove(key);
             switch (order)
             {
                 case ConfirmedOrder confirmed:
-                    foreach (var key in _pending.Where(pair => pair.Value.Info.TransactionID == confirmed.Info.TransactionID).Select(pair => pair.Key).ToArray()) _pending.Remove(key);
+                    foreach (var key in keys) _pending.Remove(key);
+                    SetStatus("구매 확정 완료");
                     string id = confirmed.CartOrdered.Items().FirstOrDefault()?.Product.definition.id;
                     Log($"구매 확정: {id}");
                     break;
                 case FailedOrder failed:
+                    SetStatus("스토어 확인 대기 · 구매 복구로 재시도");
                     Log($"구매 확정 실패: {failed.FailureReason} - {failed.Details}");
                     break;
             }
@@ -307,29 +368,60 @@ namespace GaeGGUL.IAP
             _busy = false; RefreshButtons();
         }
 
-        private void OnRestoreClicked()
+        private void OnRestoreClicked() => TryRecoverPurchases();
+
+        public bool TryRecoverPurchases()
         {
-            if (_store == null || !IsCurrentAccount() || _busyProcessing) return;
-            Log("구매 복원 요청...");
-            _store.RestoreTransactions((success, error) =>
+            if (!CanRecoverPurchases) return false;
+            _recoveryUntil = Time.realtimeSinceStartup + 20f;
+            try
             {
-                Log(success ? "구매 복원 완료" : $"구매 복원 실패: {error}");
-                if (success) _store.FetchPurchases();
-            });
+                _store.FetchPurchases();
+                RefreshButtons();
+                return true;
+            }
+            catch (Exception)
+            {
+                _recoveryUntil = 0;
+                return false;
+            }
         }
 
         private void OnPurchasesFetched(Orders orders)
         {
+            _recoveryUntil = 0;
+            if (!OwnsStoreSession()) return;
+            _purchasesLoaded = true;
+            foreach (var confirmed in orders.ConfirmedOrders) OnPurchaseConfirmed(confirmed);
+            if (Player.PlayerData.IsReady && !Player.PlayerData.IsDirty)
+            {
+                var active = orders.PendingOrders.Select(order => order.Info.TransactionID)
+                    .Concat(orders.DeferredOrders.Select(order => order.Info.TransactionID)).ToHashSet();
+                // A consumed item can disappear from Play's active orders before its callback arrives.
+                foreach (var entry in _pending.ToArray())
+                {
+                    if (active.Contains(entry.Value.Info.TransactionID)
+                        || (_confirming.TryGetValue(entry.Key, out float until) && Time.realtimeSinceStartup < until)
+                        || !Player.PlayerData.Data.DiamondPurchases.Exists(receipt => receipt.Id == entry.Key)) continue;
+                    _pending.Remove(entry.Key);
+                    _confirming.Remove(entry.Key);
+                }
+            }
             Log($"기존 구매 {orders.PendingOrders.Count}건 확인");
             foreach (var order in orders.PendingOrders) HandlePendingAsync(order).Forget();
+            RefreshButtons();
         }
 
-        private bool IsCurrentAccount() => this != null && !string.IsNullOrEmpty(_owner)
-            && _owner == BackEnd.Backend.UserInDate && Player.PlayerData.IsReady;
+        private bool OwnsStoreSession() => this != null && !string.IsNullOrEmpty(_owner)
+            && _owner == BackEnd.Backend.UserInDate
+            && Player.PlayerData.OwnsSession(_accountGeneration);
+        private bool IsCurrentAccount() => OwnsStoreSession() && Player.PlayerData.IsReady;
 
         private void RefreshButtons()
         {
-            foreach (var button in _spawnedButtons) if (button != null) button.interactable = _connected && IsCurrentAccount() && !_busy && _pending.Count == 0;
+            foreach (var entry in _spawnedButtons)
+                if (entry.Button != null)
+                    entry.Button.interactable = _connected && PaymentReady && IsCurrentAccount() && !_busy && !HasPendingProduct(entry.ProductId);
             ProductsChanged?.Invoke();
         }
 
@@ -351,6 +443,8 @@ namespace GaeGGUL.IAP
 
         private void OnPurchasesFetchFailed(PurchasesFetchFailureDescription failure)
         {
+            _recoveryUntil = _purchasesLoaded ? 0 : Time.realtimeSinceStartup + 10f;
+            RefreshButtons();
             Log($"구매 내역 조회 실패: {failure.Message}");
         }
 

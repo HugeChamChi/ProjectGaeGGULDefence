@@ -1,5 +1,16 @@
 # GGD 뒤끝 관리 MCP
 
+## Google Play 결제 펑션
+
+`GgdGooglePurchase`의 서버 프로젝트는 Google Play에서 구매 상태·상품·수량·계정을 재조회합니다. 앱 카탈로그를 배포 패키지에 포함하고, 지급과 주문 기록을 같은 PlayerData 쓰기에 넣습니다. Unity는 펑션 응답과 서버에 저장된 영수증을 확인한 후 Google 주문을 확정합니다.
+
+1. 공식 [BACKND Function CLI](https://docs.backnd.com/sdk-docs/function/work-in-windows/install/) 1.1.1을 설치합니다. MCP `backnd_function_setup`으로 설치와 프로필 상태를 확인합니다. DEV는 `ggd-dev` 프로필을 사용합니다. 인증은 로컬 터미널의 `backend config --profile ggd-dev`에서 진행합니다. PATH 없이 설치한 경우 PowerShell에서 `& "$env:LOCALAPPDATA/AFI/Function/bin/backend.exe" config --profile ggd-dev`를 실행합니다. Function 키 및 테스트 로그인은 MCP 요청이나 프로젝트 파일에 넣지 않습니다.
+2. 뒤끝 Database에 서버 전용 Flexible Table `PurchaseSettings`를 만들고 클라이언트 읽기·쓰기 권한을 모두 해제합니다. 함수가 조회하는 컬럼은 문자열 기본 키 `Id`, `ServiceAccountEmail`, `ServiceAccountPrivateKey`, `TestAccountInDate`입니다. `DEV` 행의 마지막 값은 전용 뒤끝 테스트 계정의 inDate입니다. Google 서비스 계정에는 해당 Play 앱의 상품·결제 조회 권한이 필요합니다. 키는 콘솔의 보호 테이블에만 입력합니다.
+3. `configure_google_purchase_function`에 `environment=DEV`와 해당 Database UUID를 넣습니다. `build_google_purchase_function`은 새 체크아웃에서 공식 템플릿 SDK를 복원하고 기록된 SHA-256을 대조합니다. 빌드 뒤 `deploy_google_purchase_function`을 먼저 dry-run으로 호출해 이름 `GgdGooglePurchaseDev`와 프로필을 대조합니다. 배포와 테스트는 대상 인증이 준비된 뒤 진행합니다. 같은 MCP에서 환경별 설정이 분리되며 빌드·배포 중 설정 변경이 차단됩니다.
+4. 별도 테스트 프로젝트에서 발급된 호출 키의 권한을 확인한 다음, Android 내부 테스트 빌드에 `GGD_SERVER_IAP`를 추가합니다. Play 라이선스 테스트 계정과 보호 테이블의 뒤끝 계정으로 설치합니다. 가격 조회, 다이아·패키지·광고 제거, 응답 유실·재진입·동시 요청·Google 확정을 확인합니다. 유료 상품 지급 이력이 없는 이전의 이미 소비된 주문은 운영 대조가 필요합니다.
+
+현재 Unity SDK 5.18.3은 호출할 때 Function 인증키를 전송하며, 공급사 문서에는 같은 종류의 키가 CLI 배포에도 쓰입니다. 공개 Android 빌드에서는 새 유료 구매가 비활성화됩니다. 공개 활성화 전에 호출 전용 인증 또는 서버 중계, 기존 PlayerData 직접 쓰기 권한, 동시 지급 CAS, Google 확정·환불 복구를 확인해야 합니다.
+
 2026-11-14: **차트 업로드·적용 자동화 추가** (`chart-upload.mjs`, MCP `upload_chart`·`console_chart_status`). 뒤끝은 공개 업로드 API가 없어 콘솔 웹(console.thebackend.io)을 Playwright로 연다. 엑셀 해석은 콘솔 페이지 자신의 코드가 하고(파일 입력에 파일을 넣음), 서버 처리 완료 대기 → 저장된 행이 콘솔이 보낸 행과 같은지 대조 → 적용 → 선택 파일 변경 확인 순서다. 대조가 틀리면 적용하지 않는다. 콘솔 내부 API(`consoleapi.thebackend.io/{project}/project/chart/...`)는 비공개라 콘솔 개편 시 깨질 수 있다.
 
 ```powershell

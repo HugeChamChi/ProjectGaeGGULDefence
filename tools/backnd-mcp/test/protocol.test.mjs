@@ -13,7 +13,9 @@ test('real stdio client lists tools and validates/exports/verifies/compares with
   await client.connect(transport);
   t.after(() => client.close());
   const list = await client.listTools();
-  assert.equal(list.tools.length,14);
+  for (const name of ['backnd_function_setup', 'configure_google_purchase_function', 'list_backnd_functions',
+    'build_google_purchase_function', 'deploy_google_purchase_function'])
+    assert.ok(list.tools.some(tool => tool.name === name), `missing ${name}`);
   assert.ok(!list.tools.some(tool => /delete|create_table/.test(tool.name)));
   const fixtures = path.join(projectRoot,'outputs/backnd-mcp');
   fs.mkdirSync(fixtures,{recursive:true});
@@ -23,6 +25,8 @@ test('real stdio client lists tools and validates/exports/verifies/compares with
   fs.writeFileSync(input,JSON.stringify(workbook.engine().Studio.create()));
   t.after(() => { fs.rmSync(input,{force:true}); fs.rmSync(path.join(fixtures,id),{recursive:true,force:true}); });
   const call = (name,args) => client.callTool({name,arguments:args});
+  const invalidDeployment = await call('deploy_google_purchase_function', { environment: 'PROD' });
+  assert.equal(invalidDeployment.isError, true);
   const research = await call('validate_research_balance',{sourceFile:'Assets/WorkSpace/USW/Resources/ResearchBalance.json'});
   assert.ok(!research.isError,research.content[0].text);
   assert.equal(JSON.parse(research.content[0].text).nodes,61);

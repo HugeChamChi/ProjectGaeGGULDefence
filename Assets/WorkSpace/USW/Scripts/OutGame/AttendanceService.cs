@@ -58,16 +58,21 @@ public sealed class AttendanceService
         try
         {
             if (_data == null || !_data.IsReady) return (ClaimResult.NotReady, 0);
+            int generation = _data.SessionGeneration;
             // Pick up a claim another device already saved before deciding.
             await _data.ResumeAsync();
             token.ThrowIfCancellationRequested();
-            if (!_data.IsReady) return (ClaimResult.NotReady, 0);
-            if (!await RefreshAsync(token)) return (ClaimResult.TimeUnavailable, 0);
+            if (!_data.IsReady || !_data.OwnsSession(generation)) return (ClaimResult.NotReady, 0);
+            bool clockReady = await RefreshAsync(token);
+            token.ThrowIfCancellationRequested();
+            if (!_data.IsReady || !_data.OwnsSession(generation)) return (ClaimResult.NotReady, 0);
+            if (!clockReady) return (ClaimResult.TimeUnavailable, 0);
             if(missionKey!=null){
                 var now=new DateTimeOffset(LastServerUtc.Value,TimeSpan.Zero);
                 _data.VisitEventMissions(now);
                 if(!_data.ClaimEventMission(missionKey,now))return (ClaimResult.AlreadyClaimed,0);
                 bool savedMission=await _data.TrySaveAsync();
+                if (!_data.OwnsSession(generation)) return (ClaimResult.NotReady, 0);
                 return (savedMission?ClaimResult.Claimed:ClaimResult.ClaimedSavePending,1);
             }
             string today = Config.DayKey(LastServerUtc.Value);
@@ -76,6 +81,7 @@ public sealed class AttendanceService
             int day = _data.TryClaimAttendance(Config, today);
             if (day == 0) return (ClaimResult.Invalid, 0);
             bool saved = await _data.TrySaveAsync();
+            if (!_data.OwnsSession(generation)) return (ClaimResult.NotReady, 0);
             return (saved ? ClaimResult.Claimed : ClaimResult.ClaimedSavePending, day);
         }
         finally { _busy = false; }
