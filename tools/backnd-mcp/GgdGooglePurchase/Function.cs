@@ -93,8 +93,6 @@ public class BFunc
 
         var purchase = await ReadPurchaseAsync(token, settings);
         if (purchase == null) return Status("invalid_purchase");
-        bool testPurchase = purchase["testPurchaseContext"] is JObject;
-        if (testPurchase != (environment == "DEV")) return Status("wrong_environment");
         if (!JToken.DeepEquals(purchase["obfuscatedExternalAccountId"], new JValue(Hash(owner)))
             || (string)purchase["purchaseStateContext"]?["purchaseState"] != "PURCHASED"
             || purchase["productLineItem"] is not JArray lines || lines.Count != 1

@@ -16,7 +16,7 @@ namespace GaeGGUL.IAP
 #else
         internal const bool ServerEnabled = false;
 #endif
-        private const string ServerFunction = "GgdGooglePurchaseDev";
+        private const string ServerFunction = "GgdGooglePurchase";
         private readonly PlayerDataController _balances;
         private readonly Func<string, string, UniTask<bool>> _verify;
         private bool _busy;
