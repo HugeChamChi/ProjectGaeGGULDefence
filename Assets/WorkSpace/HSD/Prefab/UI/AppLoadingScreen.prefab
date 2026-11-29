@@ -48,6 +48,7 @@ MonoBehaviour:
   _cover: {fileID: 4384033052818037310}
   _message: {fileID: 1141577291213492342}
   _retryButton: {fileID: 8548232949832164305}
+  _actionLabel: {fileID: 3202531242288243306}
   _tutorialScene: TutorialScene
   _lobbyScene: LobbyScene
   _startupMessage: "\uD29C\uD1A0\uB9AC\uC5BC \uC900\uBE44 \uC911\u2026"
