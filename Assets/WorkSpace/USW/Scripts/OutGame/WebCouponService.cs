@@ -50,6 +50,7 @@ public sealed class WebCouponService
     /// <summary>Opens the browser exactly once per tap interval; never submits a coupon or reports success.</summary>
     public bool TryOpen(out string message)
     {
+        if (EconomyGateway.Enabled) { message = "서버 쿠폰 지급을 준비 중입니다."; return false; }
         if (!IsAuthenticated) { message = "로그인한 뒤 쿠폰을 등록해 주세요."; return false; }
         if (_gateway.Now - _lastLaunch < LaunchCooldownSeconds) { message = "쿠폰 페이지를 여는 중입니다."; return false; }
         if (_config == null || !TryBuildUrl(_config.PageUrl, _gateway.Uid, out string url))

@@ -35,6 +35,7 @@ namespace GaeGGUL.IAP
         private readonly Dictionary<string, PendingOrder> _pending = new();
         private readonly Dictionary<string, float> _confirming = new();
         private float _recoveryUntil;
+        private float _nextPendingRecovery;
         private bool _connected;
         private bool _productsFetched;
         private bool _purchasesLoaded;
@@ -213,6 +214,9 @@ namespace GaeGGUL.IAP
         public void CheckPaymentAvailability()
         {
             if (_productsFetched && !_purchasesLoaded) TryRecoverPurchases();
+            if (DiamondPurchaseService.ServerEnabled && _purchasesLoaded && HasPendingPurchases
+                && Time.realtimeSinceStartup >= _nextPendingRecovery && TryRecoverPurchases())
+                _nextPendingRecovery = Time.realtimeSinceStartup + 45f;
             if (!EditorFakeStore && DiamondPurchaseService.ServerEnabled && _connected && !_checkingPayment
                 && Time.realtimeSinceStartup >= _nextPaymentCheck)
                 CheckPaymentAvailabilityAsync().Forget();
@@ -309,8 +313,9 @@ namespace GaeGGUL.IAP
                         order.Info.TransactionID, DiamondPurchaseService.AccountHash(_owner), Application.identifier);
                 if (_confirming.TryGetValue(id, out float until) && Time.realtimeSinceStartup < until) return;
                 _pending[id] = order;
+                _nextPendingRecovery = Time.realtimeSinceStartup + 45f;
                 // A paid order is always granted, even past a shop display limit; limits are enforced before purchase.
-                bool alreadySaved = !Player.PlayerData.IsDirty && Player.PlayerData.Data.DiamondPurchases.Exists(
+                bool alreadySaved = EditorFakeStore && !Player.PlayerData.IsDirty && Player.PlayerData.Data.DiamondPurchases.Exists(
                     receipt => receipt.Id == id && receipt.ProductId == product.definition.id);
                 bool granted = alreadySaved || (!EditorFakeStore
                     ? DiamondPurchaseService.ServerEnabled && await _purchases.FulfillOnServerAsync(id, product.definition.id, order.Info.Receipt)
@@ -320,14 +325,17 @@ namespace GaeGGUL.IAP
                     ? await _purchases.FulfillPackageAsync(id, product.definition.id, package, PackagePeriodKey(), order.Info.Receipt)
                     : await _purchases.FulfillAsync(id, product.definition.id, _diamondPayouts[product.definition.id], order.Info.Receipt));
                 if (!granted || !IsCurrentAccount())
-                { SetStatus("지급 확인 대기 · 구매 복구로 재시도"); return; }
+                {
+                    SetStatus("지급 확인 대기 · 구매 복구로 재시도");
+                    return;
+                }
                 RefreshDiamondText();
                 _confirming[id] = Time.realtimeSinceStartup + 20f;
                 SetStatus("지급 저장 완료 · 스토어 확인 중");
                 try { _store.ConfirmPurchase(order); }
                 catch { _confirming.Remove(id); throw; }
             }
-            catch (Exception) { SetStatus("결제 확인 대기 · 자동 지급하지 않았습니다"); }
+            catch (Exception) { SetStatus("결제 확인 대기 · 구매 복구로 재시도"); }
             finally { _busyProcessing = false; _busy = false; RefreshButtons(); }
         }
         private bool _busyProcessing;
@@ -350,7 +358,7 @@ namespace GaeGGUL.IAP
                     break;
                 case FailedOrder failed:
                     SetStatus("스토어 확인 대기 · 구매 복구로 재시도");
-                    Log($"구매 확정 실패: {failed.FailureReason} - {failed.Details}");
+                    Log($"구매 확정 실패: {failed.FailureReason}");
                     break;
             }
             RefreshButtons();
@@ -445,7 +453,7 @@ namespace GaeGGUL.IAP
         {
             _recoveryUntil = _purchasesLoaded ? 0 : Time.realtimeSinceStartup + 10f;
             RefreshButtons();
-            Log($"구매 내역 조회 실패: {failure.Message}");
+            Log("구매 내역 조회 실패");
         }
 
         private void RefreshDiamondText()

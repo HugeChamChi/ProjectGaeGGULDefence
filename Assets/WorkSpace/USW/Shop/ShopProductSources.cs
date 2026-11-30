@@ -48,6 +48,17 @@ namespace GaeGGUL.Shop.UI
             switch (section)
             {
                 case ShopSection.Daily:
+                    if (EconomyGateway.Enabled)
+                    {
+                        if (!ServerClock.IsSynced || !Player.PlayerData.HasEconomySnapshot) return Array.Empty<ShopProductViewData>();
+                        string day = DailyShopManager.GetPeriodKey(ServerClock.UtcNow, weekly: false);
+                        var offers = Table.Shop.Catalog.Products(ShopCategory.Daily).Where(p => p.Item.CurrencyType != CurrencyType.Ad).ToList();
+                        int Count(int id) => Player.PlayerData.EconomyShopCount(day, id);
+                        var soldOut = offers.Where(p => Count(p.Item.ShopID) >= p.Limit).Select(p => p.Item.ShopID).ToHashSet();
+                        var views = ShopProductLists.FromCatalog(offers, soldOut, data, _settings, Count);
+                        foreach (var view in views) view.CatalogDay = day;
+                        return views;
+                    }
                     // A failed account load must not display stock left from a previous account or a partial selection.
                     var daily = Player.Shop.Daily;
                     if (!daily.IsReady) return Array.Empty<ShopProductViewData>();
@@ -177,6 +188,9 @@ namespace GaeGGUL.Shop.UI
                     Amount = item.Amount.ToString("N0"), CostCurrency = item.CurrencyType, CostIcon = settings.CostIcon(item.CurrencyType),
                     Icon = settings.Pile(reward, daily ? 0 : i), Tag = p.Tag, SoldOut = purchased.Contains(item.ShopID)
                 };
+                if (daily || p.Section == ShopCategory.Gold || p.Section == ShopCategory.Essence)
+                    view.CatalogQuote = EconomyGateway.Quote(item.ShopID, p.Section.ToString(), item.CurrencyType,
+                        item.Price, reward, item.Amount, p.Limit);
                 foreach (var extra in p.Rewards)
                     view.Rewards.Add(new ShopRewardView { Icon = settings.Pile(extra.Currency, 0), Amount = extra.Amount.ToString("N0") });
                 switch (item.CurrencyType)

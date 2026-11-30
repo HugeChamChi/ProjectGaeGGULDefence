@@ -10,6 +10,7 @@ using System.Threading;
 public class BackendGameData
 {
     private const string TABLE_NAME = "PlayerData";
+    private static string SaveIdColumn => EconomyGateway.Enabled ? "EconomySettingsSaveId" : "PlayerSaveId";
     private const string COLUMN_PLAYER_NAME = "PlayerName";
     private const string COLUMN_GOLD = "Gold";
     private const string COLUMN_DIAMOND = "Diamond";
@@ -109,6 +110,7 @@ public class BackendGameData
 
                 if (rows.Count <= 0)
                 {
+                    if (EconomyGateway.Enabled) { onComplete?.Invoke(null); return; }
                     Debug.Log("PlayerData 없음 → 신규 생성");
                     GameDataInsert(onComplete);
                     return;
@@ -122,7 +124,7 @@ public class BackendGameData
                 try { bestRounds = RoundRecordBackendStore.ReadBestRounds(rows[0]); }
                 catch (Exception error) { Debug.LogWarning("PlayerData round snapshot: " + error.GetType().Name); }
                 _loadedRows.Add(data, new LoadedRow(rows[0]["inDate"].ToString(), owner,
-                    rows[0].ContainsKey("PlayerSaveId") && rows[0]["PlayerSaveId"] != null, session, bestRounds));
+                    rows[0].ContainsKey(SaveIdColumn) && rows[0][SaveIdColumn] != null, session, bestRounds));
                 onComplete?.Invoke(data);
             }
             else
@@ -258,7 +260,7 @@ public class BackendGameData
         void Completed(BackendReturnObject response) => callback(response.IsSuccess(), response.GetStatusCode());
         if (conditional)
         {
-            var where = new Where(); where.Equal("PlayerSaveId", expected);
+            var where = new Where(); where.Equal(SaveIdColumn, expected);
             Backend.GameData.Update(TABLE_NAME, where, param, Completed);
         }
         else Backend.GameData.UpdateV2(TABLE_NAME, _inDate, _owner, param, Completed); // One-time legacy column bootstrap until the server migration (TODO Q-G09-LEGACY).
@@ -271,7 +273,7 @@ public class BackendGameData
         {
             if (!response.IsSuccess()) { callback(false, null); return; }
             var rows = response.FlattenRows();
-            callback(true, rows.Count == 1 ? rows[0].GetString("PlayerSaveId", "") : null);
+            callback(true, rows.Count == 1 ? rows[0].GetString(SaveIdColumn, "") : null);
         });
     }
 
@@ -280,6 +282,7 @@ public class BackendGameData
     // -------------------------
     public virtual async UniTask<bool> CommitCharacterUpgradeAsync(PlayerData next, string expectedSaveId, AccountJsonStore.Row row, string json)
     {
+        if (EconomyGateway.Enabled) return false;
         string owner = _owner; int session = _session;
         if (string.IsNullOrEmpty(_inDate) || owner != Backend.UserInDate || string.IsNullOrEmpty(row.InDate) || expectedSaveId != _serverSaveId) return false;
         var playerWhere = new Where(); playerWhere.Equal("PlayerSaveId", expectedSaveId);
@@ -320,7 +323,7 @@ public class BackendGameData
         {
             UpgradeProgress = ParseUpgradeProgress(data.GetString("UpgradeProgressJson", "{\"SchemaVersion\":1,\"Trees\":[],\"LocalImportId\":\"\"}")),
             PlayerUid = Backend.UID,
-            SaveId = data.GetString("PlayerSaveId", string.Empty),
+            SaveId = data.GetString(SaveIdColumn, string.Empty),
             WeeklyShopPurchasePeriod = data.GetString("WeeklyShopPurchasePeriod", string.Empty),
             WeeklyShopPurchases = JsonMapper.ToObject<System.Collections.Generic.List<int>>(data.GetString("WeeklyShopPurchases", "[]")),
             ShopPurchaseDay = data.GetString("ShopPurchaseDay", string.Empty),
@@ -364,6 +367,16 @@ public class BackendGameData
 
     private Param PlayerDataToParam(PlayerData data)
     {
+        if (EconomyGateway.Enabled)
+        {
+            var settings = new Param();
+            settings.Add(SaveIdColumn, data.SaveId ?? string.Empty);
+            settings.Add("SelectedIconId", data.SelectedIconId);
+            settings.Add("SelectedFrameId", data.SelectedFrameId);
+            settings.Add(COLUMN_SHOW_DAMAGE_NUMBERS, data.ShowDamageNumbers ? 1 : 0);
+            settings.Add(COLUMN_VIBRATION_ENABLED, data.VibrationEnabled ? 1 : 0);
+            return settings;
+        }
         data.UpgradeProgress.Validate();
         Param param = new Param();
         // LitJson serializes ResearchSaveData.CurrentVersion (a const), then cannot deserialize it.

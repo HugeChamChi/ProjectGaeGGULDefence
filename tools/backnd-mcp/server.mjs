@@ -121,9 +121,11 @@ register('list_backnd_functions', '지정한 뒤끝펑션 프로필의 배포 �
   environment,
 }, ({ environment }) => functionList(environment), true, true);
 
-register('configure_google_purchase_function', '선택한 환경과 뒤끝 데이터베이스 UUID를 로컬 펑션 빌드에 설정합니다. 서비스 계정 인증 값은 콘솔의 서버 전용 PurchaseSettings 행에서 관리합니다.', {
+register('configure_google_purchase_function', '뒤끝 데이터베이스 UUID와 Play Billing RSA 공개키, DEV 뒤끝 테스트 계정을 로컬 펑션 빌드에 설정합니다. 서비스 계정 JWT JSON은 뒤끝 콘솔에서 관리합니다.', {
   environment: z.enum(['DEV', 'LIVE']), databaseId: z.uuid(),
-}, ({ environment, databaseId }) => configureFunction(environment, databaseId), false);
+  googlePlayPublicKey: z.string().min(1).max(2048), testAccountInDate: z.string().max(128).optional(),
+}, ({ environment, databaseId, googlePlayPublicKey, testAccountInDate }) =>
+  configureFunction(environment, databaseId, googlePlayPublicKey, testAccountInDate), false);
 
 register('build_google_purchase_function', 'Google Play 결제 펑션 배포 패키지를 로컬에서 빌드합니다.', {
   environment,

@@ -52,7 +52,7 @@ public sealed class AttendanceService
     /// <summary>Re-reads the account and server day, then grants today's reward once.</summary>
     public async UniTask<(ClaimResult result, int day)> ClaimAsync(CancellationToken token, string missionKey = null)
     {
-        if (_busy) return (ClaimResult.NotReady, 0);
+        if (EconomyGateway.Enabled || _busy) return (ClaimResult.NotReady, 0);
         if (missionKey == null && (Config == null || !Config.IsValid)) return (ClaimResult.Invalid, 0);
         _busy = true;
         try

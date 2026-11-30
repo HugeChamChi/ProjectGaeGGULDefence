@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { projectRoot } from './balance.mjs';
@@ -10,9 +10,10 @@ const project = path.join(projectRoot, 'tools/backnd-mcp/GgdGooglePurchase');
 const runtimePath = environment => path.join(project, `purchase-runtime.${environment}.local.json`);
 let building = false;
 
-export const functionTarget = environment => environment === 'LIVE'
-  ? { profile: 'ggd-live', name: 'GgdGooglePurchase' }
-  : { profile: 'ggd-dev', name: 'GgdGooglePurchaseDev' };
+export const functionTarget = environment => ({
+  profile: environment === 'LIVE' ? 'ggd-live' : 'ggd-dev',
+  name: 'GgdGooglePurchase'
+});
 
 async function backend(args, environment = '') {
   const installed = process.env.LOCALAPPDATA
@@ -48,7 +49,9 @@ export async function functionSetup(environment) {
   const doctor = await backend(['doctor']);
   const setupCommand = `backend config --profile ${target.profile}`;
   const runtimeFile = runtimePath(environment);
-  const runtimeConfigured = fs.existsSync(runtimeFile) && JSON.parse(fs.readFileSync(runtimeFile, 'utf8')).environment === environment;
+  const runtime = fs.existsSync(runtimeFile) ? JSON.parse(fs.readFileSync(runtimeFile, 'utf8')) : null;
+  const runtimeConfigured = runtime?.environment === environment && Boolean(runtime.databaseId && runtime.googlePlayPublicKey
+    && (environment !== 'DEV' || (runtime.testAccountInDate && runtime.qaPurchasesFromUtc)));
   const result = { ...target, setupCommand, runtimeConfigured, cliVersion: doctor.version, dotnetReady: doctor.dotnet?.ready === true };
   try {
     const configuration = await backend(['config', 'show', '--profile', target.profile]);
@@ -61,10 +64,30 @@ export async function functionSetup(environment) {
   }
 }
 
-export function configureFunction(environment, databaseId) {
+export function configureFunction(environment, databaseId, googlePlayPublicKey, testAccountInDate = '') {
   if (building) throw new Error('FUNCTION_BUILD_BUSY: Wait for the current function build or deployment.');
-  fs.writeFileSync(runtimePath(environment), JSON.stringify({ environment, databaseId }) + '\n');
-  return { environment, configured: true, settingsTable: 'PurchaseSettings', settingsId: environment };
+  if (!['DEV', 'LIVE'].includes(environment) || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(databaseId))
+    throw new Error('FUNCTION_SETTINGS_INVALID: Select DEV or LIVE and provide a valid database UUID.');
+  testAccountInDate = testAccountInDate.trim();
+  if (environment === 'DEV' && !testAccountInDate)
+    throw new Error('FUNCTION_SETTINGS_INVALID: Provide the designated DEV BACKND user inDate.');
+  googlePlayPublicKey = googlePlayPublicKey.replace(/\s/g, '');
+  try {
+    const der = Buffer.from(googlePlayPublicKey, 'base64');
+    const key = createPublicKey({ key: der, format: 'der', type: 'spki' });
+    if (key.asymmetricKeyType !== 'rsa' || key.asymmetricKeyDetails.modulusLength < 2048
+        || key.export({ format: 'der', type: 'spki' }).toString('base64') !== googlePlayPublicKey)
+      throw new Error();
+  } catch {
+    throw new Error('FUNCTION_SETTINGS_INVALID: Provide the base64 Google Play Billing RSA public key.');
+  }
+  const file = runtimePath(environment);
+  const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+  const qaPurchasesFromUtc = previous?.databaseId === databaseId && previous.testAccountInDate === testAccountInDate
+    && previous.qaPurchasesFromUtc ? previous.qaPurchasesFromUtc : new Date().toISOString();
+  fs.writeFileSync(file, JSON.stringify({ environment, databaseId, googlePlayPublicKey, testAccountInDate, qaPurchasesFromUtc }) + '\n');
+  return { environment, configured: true,
+    tables: ['EconomyState', 'EconomyOperation', 'GooglePurchaseVerification', 'GooglePurchaseGrant'] };
 }
 
 export async function functionList(environment) {
@@ -123,10 +146,11 @@ export async function functionDeployment(environment, confirm) {
     const plan = await backend([...args, '--dry-run']);
     return { dryRun: true, profile, function: name, buildRequired: plan.buildRequired === true };
   }
+  if (environment === 'LIVE') throw new Error('FUNCTION_LIVE_BLOCKED: The protected economy release checks have not passed.');
   return withBuild(async () => {
     const result = await functionSetup(environment);
     if (!result.deployConfigured) throw new Error(`AUTH_REQUIRED: ${result.setupCommand}`);
-    if (!result.runtimeConfigured) throw new Error('FUNCTION_SETTINGS_REQUIRED: Configure the database ID for the selected environment.');
+    if (!result.runtimeConfigured) throw new Error('FUNCTION_SETTINGS_REQUIRED: Configure the receipt verification runtime for the selected environment.');
     await ensureSdk();
     await backend([...args, '--yes'], environment);
     return { deployed: true, profile, function: name };

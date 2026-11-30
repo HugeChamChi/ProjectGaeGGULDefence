@@ -22,6 +22,8 @@ namespace GaeGGUL.Shop.UI
         public string Title;
         public string Amount;
         public string Price;
+        public string CatalogQuote;
+        public string CatalogDay;
         public Sprite Icon;
         public Sprite CostIcon;
         public CurrencyType CostCurrency;

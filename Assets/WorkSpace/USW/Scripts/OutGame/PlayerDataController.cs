@@ -9,6 +9,12 @@ public class PlayerDataController : IDisposable, Global.IClearable
 {
     private PlayerData _data;
     private bool _characterPurchase;
+    private (long Revision, int Diamond, int Gold, int Essence, bool RemoveAds)? _economySnapshot;
+    private string _economyShopDay;
+    private Newtonsoft.Json.Linq.JObject _economyShopPurchases;
+    internal bool HasEconomySnapshot => IsReady && _economySnapshot.HasValue;
+    internal int EconomyShopCount(string day, int offerId) => HasEconomySnapshot && day == _economyShopDay
+        ? (int?)_economyShopPurchases[offerId.ToString(System.Globalization.CultureInfo.InvariantCulture)] ?? 0 : 0;
     private BackendGameData _backendData;
     private CancellationTokenSource _sessionCts;
     private UniTaskCompletionSource<bool> _save;
@@ -93,7 +99,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Invalidates callbacks while retaining the owner's pending journal on disk.</summary>
     public void Clear()
     {
-        _generation++; _characterPurchase = false;
+        _generation++; _characterPurchase = false; _economySnapshot = null;
+        _economyShopDay = null; _economyShopPurchases = null;
         _sessionCts?.Cancel(); _sessionCts?.Dispose(); _sessionCts = null;
         _save?.TrySetResult(false); _save = null;
         _data = null; _account = null; IsDirty = false; HasSaveConflict = false;
@@ -128,7 +135,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
             if (SignedPrefs.HasKey(JournalKey))
             {
                 PlayerDataJournal pending = null;
-                try { pending = JsonUtility.FromJson<PlayerDataJournal>(SignedPrefs.GetString(JournalKey)); }
+                try { pending = ReadJournal(value); }
                 catch (ArgumentException) { HasSaveConflict = true; }
                 if (pending?.Data == null || string.IsNullOrEmpty(pending.Data.SaveId)) HasSaveConflict = true;
                 else if (pending.Data.SaveId == _confirmedSaveId) DeleteJournal();
@@ -146,6 +153,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
             }
             SetStatus(HasSaveConflict ? "저장 충돌, 서버 기록 확인 필요" : IsDirty ? "저장 재시도 대기" : "");
             RefreshUI(_data);
+            if (EconomyGateway.Enabled) await EconomyGateway.RefreshAsync(this);
+            if (!Matches(generation)) return;
             RecoveryLoopAsync(generation, token).Forget();
         }
         catch (Exception error)
@@ -177,7 +186,37 @@ public class PlayerDataController : IDisposable, Global.IClearable
     }
     /// <summary>Publishes current state without changing amounts.</summary>
     public void RefreshUI(PlayerData data)
-    { _data = data; OnUpdateUI?.Invoke(data); OnPlayerProfilePopupUpdated?.Invoke(data); OnPresentationSettingsChanged?.Invoke(); }
+    {
+        if (EconomyGateway.Enabled && data != null)
+        {
+            data.Diamond = _economySnapshot?.Diamond ?? 0;
+            data.Gold = _economySnapshot?.Gold ?? 0;
+            data.RewardInventory = new RewardInventory();
+            if (_economySnapshot?.Essence > 0) AddEssence(data, _economySnapshot.Value.Essence);
+        }
+        _data = data;
+        OnUpdateUI?.Invoke(data);
+        OnPlayerProfilePopupUpdated?.Invoke(data);
+        OnPresentationSettingsChanged?.Invoke();
+    }
+
+    internal bool ApplyEconomySnapshot(int generation, Newtonsoft.Json.Linq.JObject snapshot)
+    {
+        if (!EconomyGateway.Enabled || !IsReady || !Matches(generation) || snapshot == null) return false;
+        long revision = (long?)snapshot["revision"] ?? -1;
+        int diamond = (int?)snapshot["diamond"] ?? -1;
+        int gold = (int?)snapshot["gold"] ?? -1;
+        int essence = (int?)snapshot["essence"] ?? -1;
+        bool? removeAds = (bool?)snapshot["removeAds"];
+        if (revision < 1 || diamond < 0 || gold < 0 || essence < 0 || !removeAds.HasValue
+            || snapshot["dailyShopPurchases"] is not Newtonsoft.Json.Linq.JObject purchases) return false;
+        if (_economySnapshot.HasValue && revision <= _economySnapshot.Value.Revision) return true;
+        _economySnapshot = (revision, diamond, gold, essence, removeAds.Value);
+        _economyShopDay = (string)snapshot["dailyShopDay"];
+        _economyShopPurchases = purchases;
+        RefreshUI(_data);
+        return true;
+    }
     private async UniTaskVoid RecoveryLoopAsync(int generation, CancellationToken token)
     {
         try
@@ -203,15 +242,15 @@ public class PlayerDataController : IDisposable, Global.IClearable
         _data.Stamina = result.stamina; _data.LastStaminaRecoveryTime = result.recoveryTime; SaveAndRefresh();
     }
     /// <summary>Grants positive Gold without overflow.</summary>
-    public void AddGold(int amount) { if (CanAdd(_data?.Gold ?? 0, amount)) { _data.Gold += amount; SaveAndRefresh(); } }
+    public void AddGold(int amount) { if (!EconomyGateway.Enabled && CanAdd(_data?.Gold ?? 0, amount)) { _data.Gold += amount; SaveAndRefresh(); } }
     /// <summary>Spends positive Gold if sufficiently funded.</summary>
-    public bool SpendGold(int amount) { if (!CanSpend(_data?.Gold ?? 0, amount)) return false; _data.Gold -= amount; SaveAndRefresh(); return true; }
+    public bool SpendGold(int amount) { if (EconomyGateway.Enabled || !CanSpend(_data?.Gold ?? 0, amount)) return false; _data.Gold -= amount; SaveAndRefresh(); return true; }
     /// <summary>Grants positive Diamond without overflow.</summary>
-    public void AddDiamond(int amount) { if (CanAdd(_data?.Diamond ?? 0, amount)) { _data.Diamond += amount; SaveAndRefresh(); } }
+    public void AddDiamond(int amount) { if (!EconomyGateway.Enabled && CanAdd(_data?.Diamond ?? 0, amount)) { _data.Diamond += amount; SaveAndRefresh(); } }
     /// <summary>Spends positive Diamond if sufficiently funded.</summary>
-    public bool SpendDiamond(int amount) { if (!CanSpend(_data?.Diamond ?? 0, amount)) return false; _data.Diamond -= amount; SaveAndRefresh(); return true; }
+    public bool SpendDiamond(int amount) { if (EconomyGateway.Enabled || !CanSpend(_data?.Diamond ?? 0, amount)) return false; _data.Diamond -= amount; SaveAndRefresh(); return true; }
     /// <summary>Grants stamina, preserving purchased over-cap amounts.</summary>
-    public void AddStamina(int amount) { if (CanAdd(_data?.Stamina ?? 0, amount)) { _data.Stamina += amount; SaveAndRefresh(); } }
+    public void AddStamina(int amount) { if (!EconomyGateway.Enabled && CanAdd(_data?.Stamina ?? 0, amount)) { _data.Stamina += amount; SaveAndRefresh(); } }
     /// <summary>Consumes stamina; leaving full capacity starts a fresh recovery interval.</summary>
     public bool UseStamina(int amount)
     {
@@ -224,13 +263,13 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public bool TryRefillStamina(StaminaConfig config)
     {
         RecoverStamina();
-        if (config == null || !CanSpend(_data?.Diamond ?? 0, config.CurrentDiamondCostForRefill) || !CanAdd(_data?.Stamina ?? 0, config.CurrentRefillAmount)) return false;
+        if (EconomyGateway.Enabled || config == null || !CanSpend(_data?.Diamond ?? 0, config.CurrentDiamondCostForRefill) || !CanAdd(_data?.Stamina ?? 0, config.CurrentRefillAmount)) return false;
         _data.Diamond -= config.CurrentDiamondCostForRefill; _data.Stamina += config.CurrentRefillAmount; SaveAndRefresh(); return true;
     }
     /// <summary>Atomically applies one server coupon receipt and its amounts to the local durable snapshot.</summary>
     public bool TryApplyCoupon(CouponReceipt receipt)
     {
-        if (!IsReady || receipt == null || string.IsNullOrEmpty(receipt.Id)) return false;
+        if (EconomyGateway.Enabled || !IsReady || receipt == null || string.IsNullOrEmpty(receipt.Id)) return false;
         _data.CouponHistory ??= new System.Collections.Generic.List<CouponReceipt>();
         if (_data.CouponHistory.Exists(item => item.Id == receipt.Id)) return true;
         if (receipt.Gold < 0 || receipt.Diamond < 0 || receipt.Stamina < 0
@@ -242,7 +281,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Applies a verified store purchase and its deduplication ID to one durable balance snapshot.</summary>
     public bool TryApplyDiamondPurchase(GaeGGUL.IAP.DiamondPurchaseReceipt receipt)
     {
-        if (!IsReady || receipt == null || string.IsNullOrWhiteSpace(receipt.Id)
+        if (EconomyGateway.Enabled || !IsReady || receipt == null || string.IsNullOrWhiteSpace(receipt.Id)
             || string.IsNullOrWhiteSpace(receipt.ProductId) || receipt.Diamond <= 0) return false;
         _data.DiamondPurchases ??= new System.Collections.Generic.List<GaeGGUL.IAP.DiamondPurchaseReceipt>();
         var previous = _data.DiamondPurchases.Find(value => value.Id == receipt.Id);
@@ -257,7 +296,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Grants a verified package receipt (diamonds, gold, essence) once per receipt id.</summary>
     public bool TryApplyPackagePurchase(GaeGGUL.IAP.DiamondPurchaseReceipt receipt)
     {
-        if (!IsReady || receipt == null || string.IsNullOrWhiteSpace(receipt.Id) || string.IsNullOrWhiteSpace(receipt.ProductId)
+        if (EconomyGateway.Enabled || !IsReady || receipt == null || string.IsNullOrWhiteSpace(receipt.Id) || string.IsNullOrWhiteSpace(receipt.ProductId)
             || receipt.Diamond <= 0 || receipt.Gold < 0 || receipt.Essence < 0) return false;
         _data.DiamondPurchases ??= new System.Collections.Generic.List<GaeGGUL.IAP.DiamondPurchaseReceipt>();
         var previous = _data.DiamondPurchases.Find(value => value.Id == receipt.Id);
@@ -278,7 +317,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Records the verified non-consumable "remove ads" receipt (no currency) once per account.</summary>
     public bool TryApplyRemoveAdsPurchase(string receiptId)
     {
-        if (!IsReady || string.IsNullOrWhiteSpace(receiptId)) return false;
+        if (EconomyGateway.Enabled || !IsReady || string.IsNullOrWhiteSpace(receiptId)) return false;
         _data.DiamondPurchases ??= new System.Collections.Generic.List<GaeGGUL.IAP.DiamondPurchaseReceipt>();
         var previous = _data.DiamondPurchases.Find(value => value.Id == receiptId);
         if (previous != null) return GaeGGUL.IAP.RemoveAdsIap.IsRemoveAds(previous.ProductId);
@@ -288,7 +327,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     }
 
     /// <summary>True once this account owns "remove ads": shop ad rewards are granted without watching.</summary>
-    public bool HasRemoveAds => StorePurchaseCount(GaeGGUL.IAP.RemoveAdsIap.ProductId) > 0;
+    public bool HasRemoveAds => EconomyGateway.Enabled ? _economySnapshot?.RemoveAds == true : StorePurchaseCount(GaeGGUL.IAP.RemoveAdsIap.ProductId) > 0;
 
     /// <summary>Granted purchases of a store product; with a period key, only those in that period.</summary>
     public int StorePurchaseCount(string productId, string period = null) => !IsReady || _data.DiamondPurchases == null ? 0
@@ -298,17 +337,17 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <returns>The claimed day (1-7), or 0 when nothing was granted.</returns>
     public void VisitEventMissions(DateTimeOffset now) { if(IsReady && GGD.Events.EventMissions.Visit(_data,now))SaveAndRefresh(); }
     public void RecordEventBattle(GGD.Events.DataOccurrence occurrence) { if(IsReady && GGD.Events.EventMissions.Battle(_data,occurrence))SaveAndRefresh(); }
-    public bool ClaimEventMission(string key,DateTimeOffset now) { if(!IsReady || !GGD.Events.EventMissions.Claim(_data,key,now))return false;SaveAndRefresh();return true; }
+    public bool ClaimEventMission(string key,DateTimeOffset now) { if(EconomyGateway.Enabled || !IsReady || !GGD.Events.EventMissions.Claim(_data,key,now))return false;SaveAndRefresh();return true; }
     public int TryClaimAttendanceEvent(GGD.Events.AttendanceEventDefinition definition, DateTimeOffset now)
     {
-        if (!IsReady) return 0;
+        if (EconomyGateway.Enabled || !IsReady) return 0;
         int day = GGD.Events.AttendanceEventRuntime.Claim(_data, definition, now);
         if (day > 0) SaveAndRefresh();
         return day;
     }
     public int TryClaimAttendance(AttendanceConfig config, string today)
     {
-        if (!IsReady || config == null || !config.IsValid) return 0;
+        if (EconomyGateway.Enabled || !IsReady || config == null || !config.IsValid) return 0;
         RegisterAttendanceVisit(today);
         var status = AttendanceRules.Evaluate(_data, today);
         if (!status.CanClaim) return 0;
@@ -347,7 +386,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Reserves one paid entry. Failed navigation/retry reuses the reservation without charging twice.</summary>
     public async UniTask<bool> ReserveEntryAsync(int cost)
     {
-        if (!IsReady || cost <= 0) return false;
+        if (EconomyGateway.Enabled || !IsReady || cost <= 0) return false;
         if (string.IsNullOrEmpty(_data.PendingEntryId))
         {
             RecoverStamina(); if (!CanSpend(_data.Stamina, cost)) return false;
@@ -372,7 +411,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Reserves a monotonic run in the existing account journal; old runs cannot replace it.</summary>
     public AccountExperienceTicket BeginAccountExperienceRun()
     {
-        if (!IsReady || _data.AccountExperienceSequence < 0 || _data.AccountExperienceSequence == long.MaxValue) return null;
+        if (EconomyGateway.Enabled || !IsReady || _data.AccountExperienceSequence < 0 || _data.AccountExperienceSequence == long.MaxValue) return null;
         _data.AccountExperienceSequence++;
         _data.AccountExperienceRunId = Guid.NewGuid().ToString("N");
         SaveAndRefresh();
@@ -418,7 +457,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public int ApplyBattleAdBonus(AccountExperienceTicket ticket, AccountProgressionConfig config,
         RewardCatalog catalog, RewardAmount[] rewards, int experience)
     {
-        if (!OwnsFinishedAccountExperienceRun(ticket) || config == null || catalog == null || experience < 0) return 0;
+        if (EconomyGateway.Enabled || !OwnsFinishedAccountExperienceRun(ticket) || config == null || catalog == null || experience < 0) return 0;
         var next = RewardInventory.Apply(_data, catalog, "battle-ad:" + ticket.RunId, rewards);
         if (next == null) return 0;
         int actual = config.Apply(next.PlayerLevel, next.PlayerExp, experience, out int level, out int remaining);
@@ -466,7 +505,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Gold and the next level enter one local journal immediately; existing debounce sends the snapshot.</summary>
     public bool TryPurchaseResearch(ResearchTreeData tree, ResearchNodeData node, ResearchSaveData before)
     {
-        if (!IsReady || !_data.UpgradeProgress.AccountSnapshotMigrated || tree == null || node == null || before == null
+        if (EconomyGateway.Enabled || !IsReady || !_data.UpgradeProgress.AccountSnapshotMigrated || tree == null || node == null || before == null
             || node.CostItemId != "Gold" || tree.Find(node.Id) != node) return false;
         var levels = before.GetLevels(tree.TreeKey);
         var saved = _data.UpgradeProgress.Trees.Find(x => x.TreeKey == tree.TreeKey);
@@ -507,7 +546,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Price, reward and period receipt commit in one durable/account snapshot.</summary>
     public bool TryPurchaseShopItem(ShopItemData item, string day, bool weekly = false, bool repeatable = false, int limit = 1)
     {
-        if (!IsReady || item == null || item.ItemID < 0 || string.IsNullOrEmpty(day)) return false;
+        if (EconomyGateway.Enabled || !IsReady || item == null || item.ItemID < 0 || string.IsNullOrEmpty(day)) return false;
         if (item.Type == ItemType.Character && item.ItemID == 0) return false;
         if (!repeatable && ShopPurchaseCount(day, item.ShopID, weekly) >= Math.Max(1, limit)) return limit <= 1; // single-purchase receipt is idempotent
         var next = JsonUtility.FromJson<PlayerData>(JsonUtility.ToJson(_data));
@@ -566,6 +605,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
 
     public async UniTask<bool> TryCommitCharacterUpgradeAsync(int cost, AccountJsonStore.Row characterRow, string characterJson, string currency = "Gold")
     {
+        if (EconomyGateway.Enabled) return false;
         if (IsReady && string.IsNullOrEmpty(_confirmedSaveId)) MarkDirty();
         if (cost <= 0 || !IsReady || _backendData == null || !await TrySaveAsync() || !IsReady || GaeGGUL.DeckUpgrade.DeckUpgradeCurrency.Balance(_data, currency) < cost) return false;
         var next = JsonUtility.FromJson<PlayerData>(JsonUtility.ToJson(_data));
@@ -618,6 +658,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
 
     public async UniTask<bool> TryCommitTestCharacterOwnershipAsync(AccountJsonStore.Row characterRow, string characterJson, int[] unitIds, bool owned)
     {
+        if (EconomyGateway.Enabled) return false;
         if (IsReady && string.IsNullOrEmpty(_confirmedSaveId)) MarkDirty();
         if (!IsReady || _backendData == null || !await TrySaveAsync() || !IsReady) return false;
         var next = JsonUtility.FromJson<PlayerData>(JsonUtility.ToJson(_data));
@@ -682,21 +723,21 @@ public class PlayerDataController : IDisposable, Global.IClearable
     }
     public void AddOwnedCharacter(int id, int count)
     {
-        if (!IsReady || id <= 0 || count <= 0) return;
+        if (EconomyGateway.Enabled || !IsReady || id <= 0 || count <= 0) return;
         int existing = _data.RewardInventory.Count(RewardType.Unit, id);
         if ((long)existing + count < 0 || (long)existing + count > int.MaxValue) return;
         AddPurchasedUnit(_data, id, count); SaveAndRefresh();
     }
     public async UniTask<bool> ClaimRoundRewardAsync(RoundReachRewards.Definition reward)
     {
-        if (!IsReady || !Player.RoundRecords.OwnsAccount || Player.RoundRecords.Account != _account) return false;
+        if (EconomyGateway.Enabled || !IsReady || !Player.RoundRecords.OwnsAccount || Player.RoundRecords.Account != _account) return false;
         if (!RoundReachRewards.Apply(_data, reward, Player.RoundRecords.GetConfirmedBest("NORMAL"))) return false;
         SaveAndRefresh();
         return await TrySaveAsync();
     }
     public async UniTask<bool> GrantRewardAsync(RewardCatalog catalog, string grantId, RewardAmount[] rewards)
     {
-        if (!IsReady) return false;
+        if (EconomyGateway.Enabled || !IsReady) return false;
         var next = RewardInventory.Apply(_data, catalog, grantId, rewards);
         if (next != null) { _data = next; SaveAndRefresh(); }
         return await TrySaveAsync();
@@ -705,7 +746,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public async UniTask<bool> GrantBattleRewardAsync(RewardCatalog catalog, string runId, RewardAmount[] rewards,
         ResearchRunBonuses bonuses)
     {
-        if (!IsReady || bonuses == null || !bonuses.CanGrantBattleRewards(_account) || string.IsNullOrWhiteSpace(runId)) return false;
+        if (EconomyGateway.Enabled || !IsReady || bonuses == null || !bonuses.CanGrantBattleRewards(_account) || string.IsNullOrWhiteSpace(runId)) return false;
         var next = RewardInventory.Apply(_data, catalog, "battle:" + runId, rewards,
             Mathf.RoundToInt(bonuses.Get(ResearchStat.BattleGoldGain) * 10000f),
             Mathf.RoundToInt(bonuses.Get(ResearchStat.BattleUpgradeTokenGain) * 10000f));
@@ -806,8 +847,36 @@ public class PlayerDataController : IDisposable, Global.IClearable
         catch (Exception) { if (Matches(generation) && request == _resumeRequest) SetStatus("재조회 실패, 마지막 확인 값 표시 중"); }
     }
     private bool Matches(int generation) => generation == _generation && _account == _accountProvider();
-    private string JournalKey => _journalPrefix + _account;
-    private void PersistJournal() { SignedPrefs.SetString(JournalKey, JsonUtility.ToJson(new PlayerDataJournal { BaseSaveId = _confirmedSaveId, AttemptedSaveIds = _attemptedSaveIds, Data = _data })); PlayerPrefs.Save(); }
+    private string JournalKey => _journalPrefix + (EconomyGateway.Enabled ? "EconomySettings." : "") + _account;
+
+    private PlayerDataJournal ReadJournal(PlayerData remote)
+    {
+        string json = SignedPrefs.GetString(JournalKey);
+        if (!EconomyGateway.Enabled) return JsonUtility.FromJson<PlayerDataJournal>(json);
+        var pending = JsonUtility.FromJson<EconomySettingsJournal>(json);
+        if (pending == null || string.IsNullOrEmpty(pending.SaveId)) return null;
+        var data = JsonUtility.FromJson<PlayerData>(JsonUtility.ToJson(remote));
+        data.SaveId = pending.SaveId;
+        data.SelectedIconId = pending.SelectedIconId;
+        data.SelectedFrameId = pending.SelectedFrameId;
+        data.ShowDamageNumbers = pending.ShowDamageNumbers;
+        data.VibrationEnabled = pending.VibrationEnabled;
+        return new PlayerDataJournal { BaseSaveId = pending.BaseSaveId, AttemptedSaveIds = pending.AttemptedSaveIds, Data = data };
+    }
+
+    private void PersistJournal()
+    {
+        string json = EconomyGateway.Enabled
+            ? JsonUtility.ToJson(new EconomySettingsJournal
+            {
+                BaseSaveId = _confirmedSaveId, AttemptedSaveIds = _attemptedSaveIds, SaveId = _data.SaveId,
+                SelectedIconId = _data.SelectedIconId, SelectedFrameId = _data.SelectedFrameId,
+                ShowDamageNumbers = _data.ShowDamageNumbers, VibrationEnabled = _data.VibrationEnabled
+            })
+            : JsonUtility.ToJson(new PlayerDataJournal { BaseSaveId = _confirmedSaveId, AttemptedSaveIds = _attemptedSaveIds, Data = _data });
+        SignedPrefs.SetString(JournalKey, json);
+        PlayerPrefs.Save();
+    }
     private void DeleteJournal() { SignedPrefs.DeleteKey(JournalKey); PlayerPrefs.Save(); }
     private void SetStatus(string status) { SaveStatus = status; OnSaveStatusChanged?.Invoke(); }
 }

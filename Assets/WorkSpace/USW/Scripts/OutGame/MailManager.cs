@@ -150,6 +150,7 @@ public class MailManager : Global.IClearable
     /// <summary>Claims one stable identity and waits for reward persistence.</summary>
     public async UniTask<bool> ClaimAsync(Post post)
     {
+        if (EconomyGateway.Enabled) return false;
         if (_busy || !EnsureOwner() || post == null || !_posts.Contains(post)) return false;
         string owner = _owner; int generation = _generation;
         _busy = true; OnChanged?.Invoke();
@@ -159,6 +160,7 @@ public class MailManager : Global.IClearable
     }
     private async UniTask<bool> ClaimCoreAsync(Post post, string owner, int generation)
     {
+        if (EconomyGateway.Enabled) return false;
         if (!await RecoverCoreAsync(owner, generation) || !Current(owner, generation)) return false;
         if (_gateway.Balances.Data.CouponHistory?.Exists(receipt => receipt.Id == post.Key) == true)
         { _posts.RemoveAll(item => item.Key == post.Key); Publish("이미 수령한 우편입니다."); return true; }
@@ -210,7 +212,7 @@ public class MailManager : Global.IClearable
     public UniTask ClaimAllAsync() => ClaimBatchAsync(null);
     private async UniTask ClaimBatchAsync(PostType? type)
     {
-        if (_busy || !EnsureOwner()) return;
+        if (EconomyGateway.Enabled || _busy || !EnsureOwner()) return;
         string owner = _owner; int generation = _generation; int count = 0;
         _busy = true; OnChanged?.Invoke();
         try
@@ -230,6 +232,7 @@ public class MailManager : Global.IClearable
     /// <summary>Retries captured reward saving without resubmitting an uncertain claim.</summary>
     public async UniTask RecoverPendingAsync()
     {
+        if (EconomyGateway.Enabled) return;
         if (_busy || !EnsureOwner()) return;
         string owner = _owner; int generation = _generation; _busy = true; OnChanged?.Invoke();
         try { await RecoverCoreAsync(owner, generation); }

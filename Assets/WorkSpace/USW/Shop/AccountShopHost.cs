@@ -26,12 +26,14 @@ namespace GaeGGUL.Shop.UI
         private bool _purchaseUncertain;
         private CancellationTokenSource _visible;
         private float _nextStockRetry;
+        private float _nextEconomyRefresh;
 
         private void OnEnable()
         {
             page.PurchaseRequested += Purchase;
             page.RemoveAdsRequested += BuyRemoveAds;
             if (_iap != null) _iap.ProductsChanged += Refresh;
+            _nextEconomyRefresh = 0;
             Say("", 0f);
             _visible = new CancellationTokenSource();
             RefreshLoop(_visible.Token).Forget();
@@ -58,7 +60,12 @@ namespace GaeGGUL.Shop.UI
                             _iap.ProductsChanged += Refresh;
                         }
                         _iap.CheckPaymentAvailability();
-                        if (!_buying && Player.Shop.IsInitialized &&
+                        if (EconomyGateway.Enabled && !_buying && Time.realtimeSinceStartup >= _nextEconomyRefresh)
+                        {
+                            _nextEconomyRefresh = Time.realtimeSinceStartup + 30f;
+                            await EconomyGateway.RefreshAsync(Player.PlayerData);
+                        }
+                        if (!EconomyGateway.Enabled && !_buying && Player.Shop.IsInitialized &&
                             (Time.realtimeSinceStartup >= _nextStockRetry || Player.Shop.Daily.IsReady))
                         {
                             await Player.Shop.Daily.RefreshIfNeededAsync();
@@ -145,6 +152,32 @@ namespace GaeGGUL.Shop.UI
             if (product.ComingSoon) { Say("준비 중이에요"); return; }
             if (product.Locked) { Say((product.CostCurrency == CurrencyType.Gold ? "골드" : "다이아") + "가 부족해요"); return; }
             if (_buying || _purchaseUncertain || !Player.PlayerData.IsReady) return;
+            if (EconomyGateway.Enabled)
+            {
+                bool daily = section == ShopSection.Daily && product.CostCurrency != CurrencyType.Ad;
+                if (!daily && section != ShopSection.Gold && section != ShopSection.Essence) { Say("준비 중이에요"); return; }
+                if (daily && (!ServerClock.IsSynced || string.IsNullOrEmpty(product.CatalogDay)))
+                { Say("상점 날짜를 확인 중이에요."); return; }
+                _buying = true;
+                try
+                {
+                    Say("구매 확인 중…");
+                    string status = await EconomyGateway.BuyShopAsync(Player.PlayerData, product.ShopId, product.CatalogQuote,
+                        daily ? product.CatalogDay : "");
+                    Say(status switch
+                    {
+                        "committed" => "구매 완료",
+                        "offer_changed" => "상품 정보가 바뀌었어요. 앱을 다시 열어 확인해 주세요.",
+                        "insufficient_balance" => "재화가 부족해요",
+                        "purchase_limit" => "오늘 구매할 수 있는 횟수를 모두 사용했어요.",
+                        "account_not_ready" => "서버 재화를 불러오지 못했어요",
+                        _ => "구매 결과 확인 대기 · 같은 상품으로 다시 시도해 주세요"
+                    });
+                }
+                catch (Exception) { Say("구매 결과를 확인하지 못했어요. 다시 시도해 주세요."); }
+                finally { _buying = false; if (this != null) Refresh(); }
+                return;
+            }
             if (section == ShopSection.Diamond || section == ShopSection.Package)
             {
                 _iap?.PurchaseProduct(product.StoreId);

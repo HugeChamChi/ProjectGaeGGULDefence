@@ -22,6 +22,7 @@ public sealed class CouponManager
     /// <summary>Validates input, prevents overlapping requests and confirms reward saving before reporting completion.</summary>
     public async UniTask<(bool Success, string Message)> RedeemAsync(string code)
     {
+        if (EconomyGateway.Enabled) return (false, "서버 쿠폰 지급을 준비 중입니다.");
         code = code?.Trim();
         if (string.IsNullOrEmpty(code)) return (false, "쿠폰 코드를 입력해 주세요.");
         if (code.Length > 256 || ContainsControl(code)) return (false, "쿠폰 코드 형식을 확인해 주세요.");
@@ -62,6 +63,7 @@ public sealed class CouponManager
     /// <summary>Replays a captured response only; never submits the coupon again.</summary>
     public async UniTask<(bool Success, string Message)> RecoverPendingAsync()
     {
+        if (EconomyGateway.Enabled) return (false, "");
         if (_busy || !Player.PlayerData.IsReady) return (false, "계정 데이터를 불러오는 중입니다.");
         string owner = Backend.UserInDate;
         string key = JournalPrefix + owner;

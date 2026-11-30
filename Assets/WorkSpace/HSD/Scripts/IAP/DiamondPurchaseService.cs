@@ -12,16 +12,17 @@ namespace GaeGGUL.IAP
     {
 // The current SDK embeds the Function auth key. Enable only in controlled Android tests.
 #if GGD_SERVER_IAP && UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || INTERNAL_TEST_BUILD)
-        internal const bool ServerEnabled = true;
+        internal static readonly bool ServerEnabled = true;
 #else
-        internal const bool ServerEnabled = false;
+        internal static readonly bool ServerEnabled = false;
 #endif
         private const string ServerFunction = "GgdGooglePurchase";
+        private const int ReceiptVersion = 2;
         private readonly PlayerDataController _balances;
         private readonly Func<string, string, UniTask<bool>> _verify;
         private bool _busy;
         public DiamondPurchaseService(PlayerDataController balances, Func<string, string, UniTask<bool>> verify = null)
-        { _balances = balances; _verify = verify ?? VerifyGoogleAsync; }
+        { _balances = balances; _verify = verify ?? ((_, _) => UniTask.FromResult(false)); }
 
         public static string AccountHash(string account)
         {
@@ -129,36 +130,25 @@ namespace GaeGGUL.IAP
             finally { _busy = false; }
         }
 
-        private static async UniTask<bool> VerifyGoogleAsync(string receipt, string productId)
-        {
-            if (!Backend.IsLogin) return false;
-            string owner = Backend.UserInDate;
-            var done = new UniTaskCompletionSource<BackendReturnObject>();
-            Backend.Receipt.IsValidateGooglePurchase(receipt, "Diamond:" + productId, false, response => done.TrySetResult(response));
-            using var timeout = new CancellationTokenSource();
-            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(15), DelayType.Realtime);
-            var result = await done.Task.AttachExternalCancellation(timeout.Token);
-            // UsedReceipt without a matching durable grant is ambiguous; never manufacture a reward or confirm it.
-            return owner == Backend.UserInDate && result.IsSuccess();
-        }
-
         internal static async UniTask<bool> IsServerReadyAsync()
         {
             if (!ServerEnabled) return false;
-            var request = new Param(); request.Add("operation", "status");
+            var request = new Param();
+            request.Add("operation", "status");
+            request.Add("receiptVersion", ReceiptVersion);
             var result = await InvokeServerAsync(request);
-            return (string)result?["status"] == "ready";
+            return (string)result?["status"] == "ready" && (int?)result["receiptVersion"] == ReceiptVersion;
         }
 
         internal UniTask<bool> FulfillOnServerAsync(string id, string productId, string receipt)
         {
-            var unified = JObject.Parse(receipt);
-            var payload = JObject.Parse((string)unified["Payload"]);
-            var purchase = JObject.Parse((string)payload["json"]);
+            if (!ServerEnabled) return UniTask.FromResult(false);
             var request = new Param();
             request.Add("operation", "grant");
+            request.Add("receiptVersion", ReceiptVersion);
             request.Add("productId", productId);
-            request.Add("purchaseToken", (string)purchase["purchaseToken"]);
+            request.Add("receipt", receipt);
+            if (EconomyGateway.Enabled) return FulfillProtectedReceiptAsync(request, id, productId);
             return _balances.ApplyServerPurchaseAsync(id, productId, async () =>
             {
                 var result = await InvokeServerAsync(request);
@@ -167,7 +157,16 @@ namespace GaeGGUL.IAP
             });
         }
 
-        private static async UniTask<JObject> InvokeServerAsync(Param request)
+        private async UniTask<bool> FulfillProtectedReceiptAsync(Param request, string id, string productId)
+        {
+            int generation = _balances.SessionGeneration;
+            var result = await InvokeServerAsync(request);
+            return (string)result?["status"] == "granted" && (string)result["receiptId"] == id
+                && (string)result["productId"] == productId && !string.IsNullOrEmpty((string)result["operationId"])
+                && _balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject);
+        }
+
+        internal static async UniTask<JObject> InvokeServerAsync(Param request)
         {
             if (!Backend.IsLogin) return null;
             string owner = Backend.UserInDate;
