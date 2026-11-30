@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Amazon.Lambda.Core;
 using BackEnd;
@@ -121,8 +122,11 @@ public class BFunc
         using var rsa = GoogleReceipt.ImportPublicKey(publicKey);
         if (operation is "status" or "grant")
             return Status(environment == "DEV" ? "purchase_activation_blocked" : "live_disabled");
-        bool qa = operation is "qa_status" or "qa_grant";
+        bool playQa = operation == "qa_play_grant";
+        bool qa = operation is "qa_status" or "qa_grant" || playQa;
         if (qa && environment != "DEV") return Status("live_disabled");
+        if (playQa && Environment.GetEnvironmentVariable("GGD_ENABLE_PLAY_ORDER_QA") != "1")
+            return Status("purchase_activation_blocked");
         DateTimeOffset qaCutover = default;
         if (qa && !DateTimeOffset.TryParseExact((string)runtime["qaPurchasesFromUtc"], "yyyy-MM-dd'T'HH:mm:ss.fff'Z'",
             CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out qaCutover)) return Status("not_configured");
@@ -137,7 +141,7 @@ public class BFunc
             await db.From<EconomyImportedPurchase>().Where(x => x.ReceiptId == "schema-probe").FirstOrDefault();
             return new JObject { ["status"] = "qa_ready", ["receiptVersion"] = ReceiptVersion };
         }
-        if (operation != "qa_grant") return Status("invalid_request");
+        if (operation != "qa_grant" && !playQa) return Status("invalid_request");
 
         string rawReceipt = (string)request["receipt"];
         var receipt = GoogleReceipt.Read(rawReceipt, owner, rsa);
@@ -147,6 +151,16 @@ public class BFunc
         string receiptId = receipt.Id;
         if (await db.From<EconomyImportedPurchase>().Where(x => x.ReceiptId == receiptId).FirstOrDefault() != null)
             return Status("review_required");
+        using var playBudget = playQa ? new CancellationTokenSource(TimeSpan.FromSeconds(5)) : null;
+        GooglePlayOrders play = null;
+        GooglePlayOrders.Order order = null;
+        if (playQa)
+        {
+            play = GooglePlayOrders.ForDev(playBudget.Token);
+            var (lookupStatus, latest) = await play.GetAsync(receipt, owner);
+            if (lookupStatus != null) return Status(lookupStatus);
+            order = latest;
+        }
         var verification = await FindVerification(db, receiptId);
         if (verification != null && !verification.Matches(receipt, owner, environment)) return Status("review_required");
 
@@ -157,8 +171,11 @@ public class BFunc
             var storedOperation = await economy.ReadOperationAsync(storedGrant.OperationKey);
             if (storedOperation == null) return Status("review_required");
             var replay = await economy.ReplayAsync(storedOperation, owner, "google_purchase", PurchaseInput(storedGrant));
-            return FormatQaGrant(replay, receiptId, productId);
+            return playQa ? await FinishPlayQaAsync(economy, play, order, replay, storedGrant, receipt, owner)
+                : FormatQaGrant(replay, receiptId, productId);
         }
+        if (order?.Voided == true) return Status("purchase_voided");
+        if (order?.Acknowledged == true || order?.Consumed == true) return Status("review_required");
         if (receipt.Acknowledged || receipt.PurchaseTimeMs < qaCutover.ToUnixTimeMilliseconds()) return Status("review_required");
         if (await economy.ReadStateAsync(owner) == null) return Status("account_not_ready");
         var row = ReadPlayer(out string readFailure);
@@ -202,14 +219,46 @@ public class BFunc
             var payout = new Payout(verification.Diamond, verification.Gold, verification.Essence);
             var (packageStatus, offer) = ShopExchange.FindPackageOffer(productId, payout);
             if (packageStatus != null) return Status(packageStatus);
-            period = offer.PeriodKey(DateTimeOffset.FromUnixTimeMilliseconds(receipt.PurchaseTimeMs));
+            period = offer.PeriodKey(order?.CompletedAt ?? DateTimeOffset.FromUnixTimeMilliseconds(receipt.PurchaseTimeMs));
             packageLimit = new PackagePurchaseLimit(ShopExchange.PackageCountKey(owner, productId, period), offer.Limit);
         }
         var grant = GooglePurchaseGrant.Create(verification, period);
         var plan = new EconomyPlan(grant.OperationKey, "google_purchase", PurchaseInput(grant), verification.Diamond,
             verification.Gold, verification.Essence, grant.ProductId == "remove_ads", Purchase: grant, PackageLimit: packageLimit);
         var committed = await economy.CommitAsync(owner, plan);
-        return FormatQaGrant(committed, receiptId, productId);
+        return playQa ? await FinishPlayQaAsync(economy, play, order, committed, grant, receipt, owner)
+            : FormatQaGrant(committed, receiptId, productId);
+    }
+
+    private static async Task<JObject> FinishPlayQaAsync(EconomyService economy, GooglePlayOrders play, GooglePlayOrders.Order order,
+        JObject committed, GooglePurchaseGrant grant, GoogleReceipt receipt, string owner)
+    {
+        if ((string)committed["status"] != "committed") return committed;
+        string status = await play.FinalizeAsync(receipt, owner, order);
+        if (status != "purchase_voided")
+        {
+            var response = FormatQaGrant(committed, grant.ReceiptId, grant.ProductId);
+            response["playStatus"] = status;
+            return response;
+        }
+
+        var plan = MakeRefundPlan(grant);
+        if (plan == null) return Status("review_required");
+        var refund = await economy.CommitAsync(owner, plan);
+        return (string)refund["status"] switch
+        {
+            "committed" => new JObject { ["status"] = "qa_play_refunded", ["snapshot"] = refund["snapshot"] },
+            "insufficient_balance" => Status("review_required"),
+            _ => refund
+        };
+    }
+
+    internal static EconomyPlan MakeRefundPlan(GooglePurchaseGrant grant)
+    {
+        if (grant.ProductId == "remove_ads" || grant.Diamond is < 1 or > int.MaxValue ||
+            grant.Gold is < 0 or > int.MaxValue || grant.Essence is < 0 or > int.MaxValue) return null;
+        return new EconomyPlan(EconomyService.HashParts("google_refund", grant.ReceiptId), "google_refund", PurchaseInput(grant),
+            Diamond: -(int)grant.Diamond, Gold: -(int)grant.Gold, Essence: -(int)grant.Essence, Refund: true);
     }
 
     private static JObject ReadPlayer(out string failure)

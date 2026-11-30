@@ -1,6 +1,10 @@
 using System;
+using System.Net;
+using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using BackendFunction;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -140,5 +144,68 @@ Check(BFunc.FindPayout("package_first_adventure") == new BFunc.Payout(500, 20000
 Check(BFunc.FindPayout("package_weekly_growth") == new BFunc.Payout(300, 100000, 30), "Server catalog weekly growth package");
 Check(BFunc.FindPayout("remove_ads") == new BFunc.Payout(0, 0, 0), "Remove ads is an entitlement with no currency");
 Check(BFunc.FindPayout("unknown-sku") == null, "Unlisted SKU has no payout");
+
+var playOrder = JObject.Parse("""
+    {"orderId":"fixture-order", "purchaseStateContext":{"purchaseState":"PURCHASED"},
+     "testPurchaseContext":{"fopType":"TEST"}, "purchaseCompletionTime":"2026-11-29T02:30:00.000Z",
+     "acknowledgementState":"ACKNOWLEDGEMENT_STATE_PENDING", "productLineItem":[{"productId":"diamond_100",
+     "productOfferDetails":{"quantity":1,"refundableQuantity":1,"consumptionState":"CONSUMPTION_STATE_YET_TO_BE_CONSUMED"}}]}
+    """);
+playOrder["obfuscatedExternalAccountId"] = ownerHash;
+var offers = playOrder["productLineItem"][0]["productOfferDetails"];
+Check(GooglePlayOrders.Read(playOrder, receipt, owner) is (null, { Voided: false, Consumed: false }),
+    "A matching one-unit license test order can be settled");
+Check(GooglePlayOrders.Read(playOrder, receipt, "another-owner").Status == "review_required", "Play account must match the login");
+var realOrder = (JObject)playOrder.DeepClone();
+realOrder.Remove("testPurchaseContext");
+Check(GooglePlayOrders.Read(realOrder, receipt, owner).Status == "review_required", "Real Play orders cannot enter the QA flow");
+offers["quantity"] = 2;
+Check(GooglePlayOrders.Read(playOrder, receipt, owner).Status == "review_required", "Multi-quantity purchases require review");
+offers["quantity"] = 1;
+offers["refundableQuantity"] = 0;
+Check(GooglePlayOrders.Read(playOrder, receipt, owner).Order.Voided, "Fully refunded purchased token is voided");
+offers["refundableQuantity"] = 1;
+playOrder["purchaseStateContext"]["purchaseState"] = "PENDING";
+Check(GooglePlayOrders.Read(playOrder, receipt, owner).Status == "purchase_pending", "Pending Play orders cannot grant");
+playOrder["purchaseStateContext"]["purchaseState"] = "CANCELLED";
+Check(GooglePlayOrders.Read(playOrder, receipt, owner).Order.Voided, "Canceled orders are never finalized");
+playOrder["purchaseStateContext"]["purchaseState"] = "PURCHASED";
+
+var currentPlayOrder = GooglePlayOrders.Read(playOrder, receipt, owner).Order;
+int requests = 0;
+using var simulated = new HttpClient(new FakePublisher(request =>
+{
+    requests++;
+    Check(request.Headers.Authorization?.Parameter == "local-fixture", "Play request uses server-provided credentials");
+    if (request.Method == HttpMethod.Post)
+    {
+        Check(request.RequestUri.AbsolutePath.EndsWith(":consume"), "Consumable uses Play consume");
+        offers["consumptionState"] = "CONSUMPTION_STATE_CONSUMED";
+        throw new HttpRequestException("Simulated loss after consumption");
+    }
+    return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(playOrder.ToString()) };
+}));
+var orders = new GooglePlayOrders(simulated, _ => Task.FromResult("local-fixture"));
+Check(await orders.FinalizeAsync(receipt, owner, currentPlayOrder) == "qa_play_finalized" && requests == 2,
+    "Lost consume response is resolved by reading the latest order state");
+Check(await orders.FinalizeAsync(receipt, owner, GooglePlayOrders.Read(playOrder, receipt, owner).Order)
+    == "qa_play_finalized" && requests == 2, "Finalized order skips duplicate consume");
+using var ackHttp = new HttpClient(new FakePublisher(request =>
+{
+    Check(request.Method == HttpMethod.Post && request.RequestUri.AbsolutePath.EndsWith(":acknowledge"),
+        "Non-consumable uses Play acknowledgement");
+    return new HttpResponseMessage(HttpStatusCode.NoContent);
+}));
+Check(await new GooglePlayOrders(ackHttp, _ => Task.FromResult("local-fixture")).FinalizeAsync(
+    receipt with { ProductId = "remove_ads" }, owner, currentPlayOrder) == "qa_play_finalized", "Play acknowledgement succeeds");
+Check(BFunc.MakeRefundPlan(grant)?.Diamond == -100, "Refund uses the durable grant amounts");
+grant.ProductId = "remove_ads";
+Check(BFunc.MakeRefundPlan(grant) == null, "Advertising entitlement refunds require review");
 Console.WriteLine($"PASS {passed} Google Play purchase checks");
 await EconomyChecks.RunAsync();
+
+sealed class FakePublisher(Func<HttpRequestMessage, HttpResponseMessage> send) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        => Task.FromResult(send(request));
+}

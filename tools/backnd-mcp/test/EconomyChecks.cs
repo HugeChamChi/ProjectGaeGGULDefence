@@ -174,6 +174,18 @@ internal static class EconomyChecks
         Check((string)(await service.CommitAsync(openingOwner, settled))["status"] == "committed"
             && (await store.ReadPackageCount("opening-week")).Count == 1, "Package replay does not increment the tally");
 
+        const string refundOwner = "refund-account";
+        var originalGrant = new GooglePurchaseGrant { ReceiptId = "refund-receipt", ProductId = "diamond_100", Diamond = 100 };
+        var originalPayment = new EconomyPlan("refund-seed", "google_purchase", "verified", Diamond: 100, Purchase: originalGrant);
+        await service.CommitAsync(refundOwner, originalPayment, allowNewAccount: true);
+        var refund = BFunc.MakeRefundPlan(originalGrant);
+        store.DropNextResponse = true;
+        var refunds = await Task.WhenAll(service.CommitAsync(refundOwner, refund), service.CommitAsync(refundOwner, refund));
+        Check(refunds.All(x => (string)x["status"] == "committed") && (await store.ReadState(refundOwner)).Diamond == 0,
+            "Repeated void processing with a lost ACK reverses the paid grant once");
+        var spent = BFunc.MakeRefundPlan(new GooglePurchaseGrant { ReceiptId = "spent-diamond", ProductId = "diamond_100", Diamond = 100 });
+        Check((string)(await service.CommitAsync(refundOwner, spent))["status"] == "insufficient_balance"
+            && await store.ReadOperation(spent.Key) == null, "An insolvent refund keeps the wallet intact and available for review");
         Console.WriteLine($"PASS {passed} economy checks");
     }
 

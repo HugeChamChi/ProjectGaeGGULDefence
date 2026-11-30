@@ -8,7 +8,8 @@ namespace BackendFunction;
 
 internal sealed record GoogleReceipt(string Id, string OrderHash, string ProductId, bool Acknowledged, long PurchaseTimeMs)
 {
-    private const string PackageName = "com.GaeGGUL";
+    internal const string PackageName = "com.GaeGGUL";
+    internal string PurchaseToken { get; private init; }
     private static readonly JsonLoadSettings RejectDuplicates = new() { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
 
     internal static RSA ImportPublicKey(string key)
@@ -59,7 +60,8 @@ internal sealed record GoogleReceipt(string Id, string OrderHash, string Product
                 return null;
             long purchaseTime = (long)purchase["purchaseTime"];
             if (purchaseTime <= 0 || purchaseTime > DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeMilliseconds()) return null;
-            return new GoogleReceipt("GooglePlay:" + Hash(token), Hash(order), product, (bool)purchase["acknowledged"], purchaseTime);
+            return new GoogleReceipt("GooglePlay:" + Hash(token), Hash(order), product, (bool)purchase["acknowledged"], purchaseTime)
+                { PurchaseToken = token };
         }
         catch (Exception error) when (error is JsonException or FormatException or CryptographicException or OverflowException)
         {

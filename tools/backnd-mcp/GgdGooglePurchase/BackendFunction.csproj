@@ -23,5 +23,6 @@
     <Reference Include="Amazon.Lambda.APIGatewayEvents"><HintPath>dll/Amazon.Lambda.APIGatewayEvents.dll</HintPath><Private>true</Private></Reference>
     <Reference Include="Amazon.Lambda.Serialization.Json"><HintPath>dll/Amazon.Lambda.Serialization.Json.dll</HintPath><Private>true</Private></Reference>
     <PackageReference Include="System.Text.Json" Version="9.0.0" />
+    <PackageReference Include="Google.Apis.Auth" Version="1.78.0" />
   </ItemGroup>
 </Project>

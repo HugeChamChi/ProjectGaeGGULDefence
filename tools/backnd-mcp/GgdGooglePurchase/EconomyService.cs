@@ -62,7 +62,7 @@ internal sealed record PackagePurchaseLimit(string Key, int Limit);
 internal sealed record EconomyPlan(string Key, string Action, string InputHash, int Diamond = 0, int Gold = 0,
     int Essence = 0, bool UnlockRemoveAds = false, IReadOnlyDictionary<string, int> Items = null,
     GooglePurchaseGrant Purchase = null, DailyShopPurchase DailyShop = null, int OpeningVersion = 0,
-    PackagePurchaseLimit PackageLimit = null,
+    PackagePurchaseLimit PackageLimit = null, bool Refund = false,
     IReadOnlyDictionary<string, int> OpeningPackageCounts = null);
 
 internal interface IEconomyStore
@@ -151,8 +151,8 @@ internal sealed class EconomyService(IEconomyStore store)
             var (error, next) = Apply(owner, current, plan);
             if (error != null)
             {
-                // Verified Play payments stay recoverable after a temporary balance limit.
-                if (plan.Purchase != null)
+                // Verified Play payments and refunds stay recoverable after a temporary balance limit.
+                if (plan.Purchase != null || plan.Refund)
                 {
                     existing = await store.ReadOperation(plan.Key);
                     return existing == null ? Status(error) : await ReplayAsync(existing, owner, plan.Action, plan.InputHash);
