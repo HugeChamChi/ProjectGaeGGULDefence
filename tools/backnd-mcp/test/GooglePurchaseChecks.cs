@@ -130,8 +130,8 @@ var grant = GooglePurchaseGrant.Create(verification);
 Check(grant.Matches(receipt, owner, "DEV") && !grant.Matches(receipt, owner, "LIVE") && grant.Diamond == 100
     && grant.Period == "", "Grant identity and amount are copied from the verification row");
 verification.ProductId = "package_fixture";
-Check(DateOnly.TryParseExact(GooglePurchaseGrant.Create(verification).Period, "yyyy-MM-dd", out var period)
-    && period.DayOfWeek == DayOfWeek.Monday, "Package grant retains the existing weekly period");
+Check(GooglePurchaseGrant.Create(verification, "2026-11-23").Period == "2026-11-23"
+    && GooglePurchaseGrant.Create(verification, "account").Period == "account", "Package grant retains the server-selected period");
 Check(BFunc.FindPayout("diamond_100") == new BFunc.Payout(100, 0, 0), "Server catalog diamond reward");
 Check(BFunc.FindPayout("diamond_550") == new BFunc.Payout(550, 0, 0), "Server catalog 550 diamond reward");
 Check(BFunc.FindPayout("diamond_1200") == new BFunc.Payout(1200, 0, 0), "Server catalog 1200 diamond reward");

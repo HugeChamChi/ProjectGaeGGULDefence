@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using BackendFunction;
 using Newtonsoft.Json.Linq;
@@ -41,15 +42,15 @@ internal static class EconomyChecks
         Check((string)(await service.CommitAsync("other-account", winner))["status"] == "operation_conflict",
             "Other account cannot replay a stored result");
 
-        var add = new EconomyPlan("item-test", "fixture", "item-42", Items: new Dictionary<int, int> { [42] = 3 });
+        var add = new EconomyPlan("item-test", "fixture", "item-42", Items: new Dictionary<string, int> { ["unit:42"] = 3 });
         store.DropNextResponse = true;
         var replayed = await service.CommitAsync(owner, add);
-        Check((string)replayed["status"] == "committed" && (int)replayed["snapshot"]["items"]["42"] == 3,
+        Check((string)replayed["status"] == "committed" && (int)replayed["snapshot"]["items"]["unit:42"] == 3,
             "Response loss after a commit preserves the operation identity");
         Check((await store.ReadState(owner)).Revision == 3 && store.Operations.Count == 4, "Unknown result is never applied twice");
-        var remove = add with { Key = "item-remove", Items = new Dictionary<int, int> { [42] = -4 } };
+        var remove = add with { Key = "item-remove", Items = new Dictionary<string, int> { ["unit:42"] = -4 } };
         Check((string)(await service.CommitAsync(owner, remove))["status"] == "insufficient_items", "Cannot consume missing items");
-        Check((await store.ReadState(owner)).Items == "{\"42\":3}", "Rejected item operation cannot change inventory");
+        Check((await store.ReadState(owner)).Items == "{\"unit:42\":3}", "Rejected item operation cannot change inventory");
         var corruptPurchase = seed with { Key = "different-operation" };
         Check((string)(await service.CommitAsync(owner, corruptPurchase))["status"] == "retry" && (await store.ReadState(owner)).Diamond == 30,
             "Purchase primary-key failure rolls back state and operation");
@@ -65,6 +66,18 @@ internal static class EconomyChecks
         invalidRow["ShopID"] = "62"; invalidRow["Price"] = "-5";
         Check(ShopExchange.Parse(new JArray(row, invalidRow)) == null, "Malformed catalog rejected as a whole");
         Check(ShopExchange.Parse(new JArray(row, row.DeepClone())) == null, "Duplicate catalog entries rejected");
+        var packageRow = JObject.Parse("""
+            {"ShopID":"70","Enabled":"1","Price":"5","Amount":"250","Limit":"1","SortOrder":"0",
+             "Section":"Package","CurrencyType":"Cash","RewardCurrency":"Diamond","LimitPeriod":"Account",
+             "Tag":"test","ExtraRewards":"Diamond:250;Gold:20000"}
+            """);
+        var configuredPackage = (JObject)packageRow.DeepClone();
+        configuredPackage["ShopID"] = "71";
+        configuredPackage["StoreID"] = "package_first_adventure";
+        var packageOffers = new Dictionary<string, ShopExchange.PackageOffer>();
+        Check(ShopExchange.Parse(new JArray(row, packageRow, configuredPackage), packages: packageOffers)?.ContainsKey(61) == true
+            && packageOffers.Count == 1 && packageOffers["package_first_adventure"].Payout == new BFunc.Payout(500, 20000, 0),
+            "A SKU-less placeholder does not disable other offers and duplicate currencies are summed");
         var off = (JObject)row.DeepClone(); off["Enabled"] = "0";
         Check(ShopExchange.Parse(new JArray(off)).Count == 0, "Disabled offer cannot be purchased");
         var daily = (JObject)row.DeepClone();
@@ -106,6 +119,61 @@ internal static class EconomyChecks
         await service.CommitAsync(full, new EconomyPlan("full-wallet-spend", action, "spend", Diamond: -1));
         Check((string)(await service.CommitAsync(full, paid))["status"] == "committed" && store.Purchases.Contains("waiting-token"),
             "The same verified token is recoverable once there is room");
+
+        var many = Enumerable.Range(1, 315).ToDictionary(id => "unit:" + id, _ => 1);
+        var largePlan = add with { Key = "many-items", Items = many };
+        var largeReply = await service.CommitAsync(owner, largePlan);
+        Check((string)largeReply["status"] == "committed" && store.Operations[largePlan.Key].Result == "{}",
+            "Large inventory is stored once and never serialized to the operation result");
+        Check(Encoding.UTF8.GetByteCount(largeReply["snapshot"].ToString(Newtonsoft.Json.Formatting.None)) > 4000,
+            "Fixture has a snapshot too large for the configured database string budget");
+        var oversized = largePlan with { Key = "too-many-items", Items = new Dictionary<string, int> { ["chief:9000"] = int.MaxValue } };
+        Check((string)(await service.CommitAsync(owner, oversized))["status"] == "inventory_limit", "Inventory limit has a terminal outcome");
+        var oldOperation = store.Operations[winner.Key];
+        oldOperation.Result = "{\"oldSnapshot\":true}";
+        Check((long)(await service.CommitAsync(owner, winner))["snapshot"]["revision"] == (await store.ReadState(owner)).Revision,
+            "Old ledger rows replay the latest protected state");
+        oldOperation.Revision = long.MaxValue;
+        Check((string)(await service.CommitAsync(owner, winner))["status"] == "retry", "Stale state read keeps the transaction pending");
+
+        const string openingOwner = "opening-account";
+        var approved = new EconomyOpeningBalance { Owner = openingOwner, Version = 1, Gold = 123, Items = "{\"chief:3\":1}",
+            PackageCounts = "{\"package_first_adventure:account\":1}" };
+        var opening = EconomyAccountOpening.MakePlan(openingOwner, approved);
+        Check(opening != null && EconomyAccountOpening.MakePlan(owner, approved) == null, "Opening requires an approval for the authenticated account");
+        store.DropNextResponse = true;
+        var opened = await Task.WhenAll(service.CommitAsync(openingOwner, opening, allowNewAccount: true),
+            service.CommitAsync(openingOwner, opening, allowNewAccount: true));
+        Check(opened.All(x => (string)x["status"] == "committed") && (await store.ReadState(openingOwner)).Gold == 123
+            && (await store.ReadState(openingOwner)).MigrationVersion == 1, "Concurrent initialization and lost ACK credit exactly once");
+        string importedCountKey = ShopExchange.PackageCountKey(openingOwner, "package_first_adventure", "account");
+        Check((await store.ReadPackageCount(importedCountKey)).Count == 1, "Approved package history opens with the wallet");
+        approved.Gold = 999;
+        Check((string)(await service.CommitAsync(openingOwner, EconomyAccountOpening.MakePlan(openingOwner, approved), allowNewAccount: true))["status"]
+            == "operation_conflict", "A changed approval cannot reseed a wallet");
+        approved.Items = "{\"chief:3\":1,\"chief:3\":2}";
+        Check(EconomyAccountOpening.MakePlan(openingOwner, approved) == null, "Duplicate item keys are rejected");
+
+        var package = new ShopExchange.PackageOffer("Weekly", 1, new BFunc.Payout(1, 0, 0));
+        var boundary = new DateTimeOffset(2026, 11, 29, 20, 0, 0, TimeSpan.Zero);
+        Check(package.PeriodKey(boundary.AddSeconds(-1)) == "2026-11-23" && package.PeriodKey(boundary) == "2026-11-30",
+            "Weekly limit resets on Monday at 05:00 KST");
+        Check((package with { Period = "Account" }).PeriodKey(boundary) == "account", "Account limit has no reset");
+        var packagePlan = new EconomyPlan("package-a", "google_purchase", "package-a", Diamond: 1,
+            Purchase: new GooglePurchaseGrant { ReceiptId = "package-receipt-a" }, PackageLimit: new PackagePurchaseLimit("opening-week", 1));
+        var anotherPackage = packagePlan with { Key = "package-b", InputHash = "package-b",
+            Purchase = new GooglePurchaseGrant { ReceiptId = "package-receipt-b" } };
+        var legacyPackage = packagePlan with { Key = "package-imported-limit", PackageLimit = new PackagePurchaseLimit(importedCountKey, 1) };
+        Check((string)(await service.CommitAsync(openingOwner, legacyPackage))["status"] == "purchase_limit",
+            "A fresh token cannot bypass an imported account limit");
+        var packageResults = await Task.WhenAll(service.CommitAsync(openingOwner, packagePlan), service.CommitAsync(openingOwner, anotherPackage));
+        Check(packageResults.Count(x => (string)x["status"] == "committed") == 1 &&
+            packageResults.Count(x => (string)x["status"] == "purchase_limit") == 1 &&
+            (await store.ReadState(openingOwner)).Diamond == 1, "Concurrent receipts cannot exceed the package limit");
+        var settled = (string)packageResults[0]["status"] == "committed" ? packagePlan : anotherPackage;
+        Check((string)(await service.CommitAsync(openingOwner, settled))["status"] == "committed"
+            && (await store.ReadPackageCount("opening-week")).Count == 1, "Package replay does not increment the tally");
+
         Console.WriteLine($"PASS {passed} economy checks");
     }
 
@@ -113,6 +181,7 @@ internal static class EconomyChecks
     {
         private readonly object gate = new();
         private readonly Dictionary<string, EconomyState> states = new();
+        private readonly Dictionary<string, EconomyPackagePurchaseCount> packageCounts = new();
         internal readonly Dictionary<string, EconomyOperation> Operations = new();
         internal readonly HashSet<string> Purchases = new();
         internal bool DropNextResponse;
@@ -129,16 +198,29 @@ internal static class EconomyChecks
             lock (gate) return Operations.GetValueOrDefault(key);
         }
 
-        public async Task<bool> TryCommit(EconomyState current, EconomyState next, EconomyOperation operation, GooglePurchaseGrant purchase)
+        public Task<EconomyPackagePurchaseCount> ReadPackageCount(string key)
+        {
+            lock (gate) return Task.FromResult(packageCounts.GetValueOrDefault(key));
+        }
+
+        public async Task<bool> TryCommit(EconomyState current, EconomyState next, EconomyOperation operation, GooglePurchaseGrant purchase,
+            string packageKey, int? packageCount, IReadOnlyDictionary<string, int> openingPackageCounts)
         {
             await Task.Yield();
             lock (gate)
             {
                 if (states.GetValueOrDefault(next.Owner)?.Revision != current?.Revision || Operations.ContainsKey(operation.Key)
-                    || (purchase != null && Purchases.Contains(purchase.ReceiptId))) return false;
+                    || (purchase != null && Purchases.Contains(purchase.ReceiptId))
+                    || (packageKey != null && packageCounts.GetValueOrDefault(packageKey)?.Count != packageCount)
+                    || (openingPackageCounts != null && openingPackageCounts.Keys.Any(packageCounts.ContainsKey))) return false;
                 states[next.Owner] = next;
                 Operations.Add(operation.Key, operation);
                 if (purchase != null) Purchases.Add(purchase.ReceiptId);
+                if (packageKey != null)
+                    packageCounts[packageKey] = new EconomyPackagePurchaseCount { Key = packageKey, Count = (packageCount ?? 0) + 1 };
+                if (openingPackageCounts != null)
+                    foreach (var openingCount in openingPackageCounts)
+                        packageCounts.Add(openingCount.Key, new EconomyPackagePurchaseCount { Key = openingCount.Key, Count = openingCount.Value });
                 if (!DropNextResponse) return true;
                 DropNextResponse = false;
                 return false;

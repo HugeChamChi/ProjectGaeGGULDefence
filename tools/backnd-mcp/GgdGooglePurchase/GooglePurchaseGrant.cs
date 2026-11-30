@@ -31,19 +31,16 @@ public class GooglePurchaseGrant : BaseModel
     [Column]
     public string OperationKey { get; set; }
 
-    internal static GooglePurchaseGrant Create(GooglePurchaseVerification verification)
+    internal static GooglePurchaseGrant Create(GooglePurchaseVerification verification, string period = "")
     {
         DateTime now = DateTime.UtcNow;
-        DateTime day = now.AddHours(4).Date;
-        DateTime monday = day.AddDays(-((int)day.DayOfWeek + 6) % 7);
         return new GooglePurchaseGrant
         {
             ReceiptId = verification.ReceiptId, OrderHash = verification.OrderHash, Owner = verification.Owner,
             Environment = verification.Environment, ProductId = verification.ProductId, Diamond = verification.Diamond,
             Gold = verification.Gold, Essence = verification.Essence, GrantedAt = now.ToString("O", CultureInfo.InvariantCulture),
             OperationKey = EconomyService.HashParts("google_purchase", verification.ReceiptId),
-            Period = verification.ProductId.StartsWith("package_", StringComparison.Ordinal)
-                ? monday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : ""
+            Period = period
         };
     }
 

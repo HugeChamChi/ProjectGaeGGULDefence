@@ -113,8 +113,7 @@ public class BFunc
             if (environment != "DEV") return Status("live_disabled");
             if ((int?)request["economyVersion"] != 1) return Status("client_update_required");
             if (operation != "economy_snapshot") return await ShopExchange.BuyAsync(economy, owner, request, operation == "buy_daily");
-            var state = await economy.ReadStateAsync(owner);
-            return state == null ? Status("account_not_ready") : new JObject { ["status"] = "ready", ["snapshot"] = state.Snapshot() };
+            return await EconomyAccountOpening.SnapshotAsync(economy, db, owner);
         }
         if ((int?)request["receiptVersion"] != ReceiptVersion) return Status("client_update_required");
         string publicKey = (string)runtime["googlePlayPublicKey"];
@@ -132,7 +131,10 @@ public class BFunc
             await FindVerification(db, "schema-probe");
             await economy.ReadStateAsync(owner);
             await economy.ReadOperationAsync("schema-probe");
+            await economy.ReadPackageCountAsync("schema-probe");
             await FindGrant(db, "schema-probe");
+            await db.From<EconomyOpeningBalance>().Where(x => x.Owner == owner).FirstOrDefault();
+            await db.From<EconomyImportedPurchase>().Where(x => x.ReceiptId == "schema-probe").FirstOrDefault();
             return new JObject { ["status"] = "qa_ready", ["receiptVersion"] = ReceiptVersion };
         }
         if (operation != "qa_grant") return Status("invalid_request");
@@ -143,6 +145,8 @@ public class BFunc
         string productId = (string)request["productId"];
         if (productId != receipt.ProductId) return Status("invalid_purchase");
         string receiptId = receipt.Id;
+        if (await db.From<EconomyImportedPurchase>().Where(x => x.ReceiptId == receiptId).FirstOrDefault() != null)
+            return Status("review_required");
         var verification = await FindVerification(db, receiptId);
         if (verification != null && !verification.Matches(receipt, owner, environment)) return Status("review_required");
 
@@ -152,10 +156,11 @@ public class BFunc
             if (!storedGrant.Matches(receipt, owner, environment)) return Status("review_required");
             var storedOperation = await economy.ReadOperationAsync(storedGrant.OperationKey);
             if (storedOperation == null) return Status("review_required");
-            return FormatQaGrant(EconomyService.Replay(storedOperation, owner, "google_purchase", PurchaseInput(storedGrant)),
-                receiptId, productId);
+            var replay = await economy.ReplayAsync(storedOperation, owner, "google_purchase", PurchaseInput(storedGrant));
+            return FormatQaGrant(replay, receiptId, productId);
         }
         if (receipt.Acknowledged || receipt.PurchaseTimeMs < qaCutover.ToUnixTimeMilliseconds()) return Status("review_required");
+        if (await economy.ReadStateAsync(owner) == null) return Status("account_not_ready");
         var row = ReadPlayer(out string readFailure);
         if (row == null) return Status(readFailure);
         string previousGrant = CheckGrant(ReadArray(row, "DiamondPurchases"), receiptId, productId);
@@ -190,10 +195,21 @@ public class BFunc
                 return Status("retry");
         }
 
-        var grant = GooglePurchaseGrant.Create(verification);
+        string period = "";
+        PackagePurchaseLimit packageLimit = null;
+        if (productId.StartsWith("package_", StringComparison.Ordinal))
+        {
+            var payout = new Payout(verification.Diamond, verification.Gold, verification.Essence);
+            var (packageStatus, offer) = ShopExchange.FindPackageOffer(productId, payout);
+            if (packageStatus != null) return Status(packageStatus);
+            period = offer.PeriodKey(DateTimeOffset.FromUnixTimeMilliseconds(receipt.PurchaseTimeMs));
+            packageLimit = new PackagePurchaseLimit(ShopExchange.PackageCountKey(owner, productId, period), offer.Limit);
+        }
+        var grant = GooglePurchaseGrant.Create(verification, period);
         var plan = new EconomyPlan(grant.OperationKey, "google_purchase", PurchaseInput(grant), verification.Diamond,
-            verification.Gold, verification.Essence, grant.ProductId == "remove_ads", Purchase: grant);
-        return FormatQaGrant(await economy.CommitAsync(owner, plan, allowNewAccount: true), receiptId, productId);
+            verification.Gold, verification.Essence, grant.ProductId == "remove_ads", Purchase: grant, PackageLimit: packageLimit);
+        var committed = await economy.CommitAsync(owner, plan);
+        return FormatQaGrant(committed, receiptId, productId);
     }
 
     private static JObject ReadPlayer(out string failure)

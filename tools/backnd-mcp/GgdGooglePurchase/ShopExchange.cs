@@ -10,6 +10,19 @@ namespace BackendFunction;
 
 internal static class ShopExchange
 {
+    internal sealed record PackageOffer(string Period, int Limit, BFunc.Payout Payout)
+    {
+        internal string PeriodKey(DateTimeOffset purchaseTime)
+        {
+            if (Period == "Account") return "account";
+            DateTime day = purchaseTime.UtcDateTime.AddHours(4).Date;
+            return day.AddDays(-((int)day.DayOfWeek + 6) % 7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+    }
+
+    internal static string PackageCountKey(string owner, string productId, string period) =>
+        EconomyService.HashParts("package_purchase", owner, productId, period);
+
     internal sealed record Offer(int Id, string Section, int Price, int Amount, string Cost, string Reward, int Limit)
     {
         internal string Quote => string.Create(CultureInfo.InvariantCulture, $"{Id}:{Section}:{Cost}:{Price}:{Reward}:{Amount}:{Limit}");
@@ -29,7 +42,7 @@ internal static class ShopExchange
         string key = EconomyService.HashParts("request", owner, id.ToString("N"));
         string input = EconomyService.HashParts(offerId.ToString(CultureInfo.InvariantCulture), quote, day);
         var previous = await economy.ReadOperationAsync(key);
-        if (previous != null) return EconomyService.Replay(previous, owner, action, input);
+        if (previous != null) return await economy.ReplayAsync(previous, owner, action, input);
         if (daily && day != DateTime.UtcNow.AddHours(4).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
             return await economy.DeclineAsync(owner, key, action, input, "offer_changed");
 
@@ -43,7 +56,15 @@ internal static class ShopExchange
             DailyShop: daily ? new DailyShopPurchase(day, offerId, offer.Limit, offer.Cost, offer.Price) : null));
     }
 
-    private static Dictionary<int, Offer> ReadOffers(bool daily)
+    internal static (string Status, PackageOffer Offer) FindPackageOffer(string productId, BFunc.Payout expected)
+    {
+        var packages = new Dictionary<string, PackageOffer>(StringComparer.Ordinal);
+        if (ReadOffers(false, packages) == null) return ("catalog_unavailable", null);
+        if (!packages.TryGetValue(productId, out var offer) || offer.Payout != expected) return ("review_required", null);
+        return (null, offer);
+    }
+
+    private static Dictionary<int, Offer> ReadOffers(bool daily, Dictionary<string, PackageOffer> packages = null)
     {
         var list = Backend.CDN.Content.Table.Get();
         if (!list.IsSuccess()) return null;
@@ -63,14 +84,15 @@ internal static class ShopExchange
             if (!charts.TryGetValue(table.chartId, out var chart) || chart.selectedChartFileId != table.selectedChartFileId
                 || !string.IsNullOrEmpty(chart.errorString)) return null;
             bool isDaily = table.chartName == "DEV_ShopDailyList";
-            var offers = Parse(JArray.Parse(chart.contentJson.ToJson()), isDaily, ids, stores);
+            var offers = Parse(JArray.Parse(chart.contentJson.ToJson()), isDaily, ids, stores, packages);
             if (offers == null) return null;
             if (isDaily == daily) selected = offers;
         }
         return selected;
     }
 
-    internal static Dictionary<int, Offer> Parse(JArray rows, bool daily = false, HashSet<int> ids = null, HashSet<string> stores = null)
+    internal static Dictionary<int, Offer> Parse(JArray rows, bool daily = false, HashSet<int> ids = null, HashSet<string> stores = null,
+        Dictionary<string, PackageOffer> packages = null)
     {
         var offers = new Dictionary<int, Offer>();
         ids ??= new HashSet<int>();
@@ -100,29 +122,38 @@ internal static class ShopExchange
                 }),
                 "Gold" or "Essence" => cost == "Diamond" && price > 0 && reward == section && limit == 0 && store == "",
                 "InApp" => cost == "Cash" && price == 0 && reward == "Diamond" && limit == 0 && store != "",
-                "Package" => cost == "Cash" && price > 0 && limit > 0 && period is "Account" or "Weekly" && Field("Tag") != ""
-                    && ValidExtras(extras),
+                "Package" => cost == "Cash" && price > 0 && limit > 0 && period is "Account" or "Weekly" && Field("Tag") != "",
                 _ => false
             };
             if (!valid || (section != "Package" && (period != "" || extras != ""))) return null;
+            var packagePayout = section == "Package" ? ReadPackagePayout(reward, amount, extras) : null;
+            if (section == "Package" && packagePayout == null) return null;
             if (enabled == 0) continue;
             counts[section] = counts.GetValueOrDefault(section) + 1;
             if (counts[section] > (section == "Package" ? 2 : 3)) return null;
             if (section is "Gold" or "Essence" || (section == "Daily" && cost != "Ad"))
                 offers.Add(id, new Offer(id, section, price, amount, cost, reward, limit));
+            if (packagePayout != null && store != "" && packages != null)
+                packages.Add(store, new PackageOffer(period, limit, packagePayout));
         }
         return offers;
     }
 
-    private static bool ValidExtras(string extras)
+    private static BFunc.Payout ReadPackagePayout(string reward, int amount, string extras)
     {
-        if (extras == "") return true;
-        var entries = extras.Split(';');
-        return entries.Length <= 2 && entries.All(entry =>
+        var amounts = new Dictionary<string, int> { [reward] = amount };
+        var entries = extras == "" ? Array.Empty<string>() : extras.Split(';');
+        if (entries.Length > 2) return null;
+        foreach (string entry in entries)
         {
             var parts = entry.Split(':');
-            return parts.Length == 2 && parts[0].Trim() is "Gold" or "Diamond" or "Essence"
-                && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int count) && count > 0;
-        });
+            if (parts.Length != 2 || parts[0].Trim() is not ("Gold" or "Diamond" or "Essence")
+                || !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int count) || count <= 0) return null;
+            string currency = parts[0].Trim();
+            long combined = (long)amounts.GetValueOrDefault(currency) + count;
+            if (combined > int.MaxValue) return null;
+            amounts[currency] = (int)combined;
+        }
+        return new BFunc.Payout(amounts.GetValueOrDefault("Diamond"), amounts.GetValueOrDefault("Gold"), amounts.GetValueOrDefault("Essence"));
     }
 }
