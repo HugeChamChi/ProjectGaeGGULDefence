@@ -28,6 +28,15 @@ test('protected Unity save is an explicit non-economy allowlist', () => {
   assert.match(journal, /JsonUtility\.ToJson\(new EconomySettingsJournal/);
 });
 
+test('public Android preflight prevents packaging the deploy key or using the legacy wallet', () => {
+  const code = read('../../../Assets/WorkSpace/HSD/Scripts/Build/Editor/AndroidBuildPipeline.cs');
+  assert.match(code, /IPreprocessBuildWithReport/);
+  assert.match(code, /field\.name == "functionAuthKey"[\s\S]*?throw new BuildFailedException/);
+  assert.match(code, /if \(android && !AndroidBuildPipeline\.IsInternalShopBuild && \(report\.summary\.options & BuildOptions\.Development\) == 0\)\s*RequirePublicReleaseReady\(\)/);
+  const login = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/LoginSceneManager.cs');
+  assert.doesNotMatch(login, /Custom(?:Login|SignUp)\(\s*"/);
+});
+
 test('mail claims are blocked before the provider can consume the reward in a protected build', () => {
   const code = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/MailManager.cs');
   assert.match(code, /ClaimCoreAsync\(Post post, string owner, int generation\)\s*\{\s*if \(EconomyGateway\.Enabled\) return false;/);

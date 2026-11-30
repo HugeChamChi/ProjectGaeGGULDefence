@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -16,6 +17,7 @@ namespace GaeGGUL.Build.Editor
         private const string InternalResult = "outputs/internal-release-prep/build-result.json";
         private static bool _internalQueued;
         private static bool _internalBundle;
+        internal static bool IsInternalShopBuild { get; private set; }
 
         private static string SigningPassword() => Environment.GetEnvironmentVariable(KeystorePasswordEnvVar)
             ?? Environment.GetEnvironmentVariable(KeystorePasswordEnvVar, EnvironmentVariableTarget.User);
@@ -77,6 +79,7 @@ namespace GaeGGUL.Build.Editor
                 PlayerSettings.Android.bundleVersionCode = Math.Max(2, PlayerSettings.Android.bundleVersionCode);
                 AssetDatabase.SaveAssets();
                 File.WriteAllText(InternalResult, "{\"result\":\"Building\"}");
+                IsInternalShopBuild = true;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { "Assets/Scenes/ShopTestTitle.unity", "Assets/Scenes/ShopTestLobby.unity" },
@@ -108,6 +111,7 @@ namespace GaeGGUL.Build.Editor
             }
             finally
             {
+                IsInternalShopBuild = false;
                 EditorUserBuildSettings.buildAppBundle = bundle;
                 EditorUserBuildSettings.development = development;
                 EditorUserBuildSettings.allowDebugging = debugging;
@@ -131,6 +135,7 @@ namespace GaeGGUL.Build.Editor
 
         private static void Build(bool buildAppBundle, string outputPath)
         {
+            AndroidReleasePreflight.RequirePublicReleaseReady();
             string outputDirectory = Path.GetDirectoryName(outputPath);
             string attemptDirectory = Path.Combine(outputDirectory, ".attempt-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(attemptDirectory);
@@ -189,6 +194,35 @@ namespace GaeGGUL.Build.Editor
                 EditorUserBuildSettings.buildAppBundle = previousBundle;
                 PlayerSettings.Android.useCustomKeystore = previousCustomKeystore;
             }
+        }
+    }
+
+    internal sealed class AndroidReleasePreflight : IPreprocessBuildWithReport
+    {
+        public int callbackOrder => -100;
+
+        internal static void RequirePublicReleaseReady()
+        {
+            throw new BuildFailedException("Android release is blocked pending the server economy cutover. See tools/backnd-mcp/ECONOMY-RELEASE.md.");
+        }
+
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            bool android = report.summary.platform == BuildTarget.Android;
+            foreach (string guid in AssetDatabase.FindAssets("t:ScriptableObject", new[] { "Assets/TheBackend/Resources" }))
+            {
+                var settings = AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GUIDToAssetPath(guid));
+                if (settings == null) continue;
+                using var serialized = new SerializedObject(settings);
+                var field = serialized.GetIterator();
+                while (field.Next(true))
+                    if (field.name == "functionAuthKey" && field.propertyType == SerializedPropertyType.String
+                        && !string.IsNullOrWhiteSpace(field.stringValue))
+                        throw new BuildFailedException("Clear the BACKND Function Auth Key before building a player.");
+            }
+
+            if (android && !AndroidBuildPipeline.IsInternalShopBuild && (report.summary.options & BuildOptions.Development) == 0)
+                RequirePublicReleaseReady();
         }
     }
 }
