@@ -32,10 +32,18 @@
 
 운영 앱에서 테스트 주문을 자동 제외하거나, 소비·승인 상태를 지급 직전에도 조회해야 한다면 뒤끝에 공식 응답 또는 조회 API 지원을 요청하세요. 지원 전 자동화가 필요하다면 Google Developer API로 필요한 상태만 조회하는 서버 보완책이 있습니다. 사후 환불에는 뒤끝 환불 관리와 베이스 SDK의 `GetRefundList`를 검토할 수 있습니다. 이 조회가 결제 시점의 상태를 대신할 수 있는지는 별도 검증이 필요합니다. [뒤끝펑션 ValidateReceipt](https://docs.backnd.com/sdk-docs/function/backnd-features/receipt-check/validate-receipt/) · [뒤끝 Legacy 검증](https://docs.backnd.com/sdk-docs/function/backnd-features/receipt-check/google/) · [Google ProductPurchaseV2](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.productsv2) · [Play Billing 테스트](https://developer.android.com/google/play/billing/test) · [뒤끝 환불 조회](https://docs.backnd.com/en/sdk-docs/backend/base/receipt/refund/get-refund-list/)
 
+### DEV 주문 수명주기 검사
+
+`qa_play_grant`는 `GGD_ENABLE_PLAY_ORDER_QA=1`과 서버 Application Default Credentials가 있는 DEV 실행 환경에서 지정 계정만 사용할 수 있다. 실제 뒤끝 호스트에서 환경·자격 증명 제공과 Play Developer API 접근이 가능한지는 확인이 필요하다. 서비스 계정 키와 Play 토큰은 Unity 리소스나 펑션 바이너리의 설정에 넣지 않는다.
+
+기존 QA의 `receiptVersion`, `productId`, `receipt`를 쓰고 `operation`만 `qa_play_grant`로 지정한다. 지갑을 먼저 준비한다. 함수는 Play Products V2로 해당 계정의 수량 1인 라이선스 테스트 주문을 조회한다. 지급이 커밋된 뒤 소비 상품은 소비시키고 광고 제거는 승인한다. `playStatus`가 `qa_play_finalized`가 될 때까지 같은 영수증으로 상태를 대조한다. `confirm`은 계속 false이므로 Unity가 별도로 확정하지 않는다.
+
+Play 테스트 주문을 전액 환불하고 같은 영수증으로 재호출하면 지급 원장과 비교해 해당 지급량을 한 번 회수한다. 잔액이 부족하거나 광고 제거 주문이면 `review_required`로 남긴다. DEV에서 이 경로와 Play 권한을 확인한 뒤, LIVE에는 음수 잔액·권한 회수 정책 및 정기 재조정 또는 RTDN을 별도 연결해야 한다. [Play 일회성 구매 수명주기](https://developer.android.com/google/play/billing/lifecycle/one-time) · [Play Voided Purchases](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.voidedpurchases/list)
+
 ## 콘솔과 테이블
 
 1. DEV 뒤끝 프로젝트의 서버 설정에서 Android 패키지 `com.GaeGGUL`과 구글 스토어의 서비스 계정 JWT JSON 및 Play Billing RSA 공개키를 확인합니다. 기존 등록은 그대로 사용할 수 있습니다. 해당 서비스 계정의 앱·주문 조회 권한을 확인합니다. 로컬 펑션 빌드에는 RSA **공개키**만 복사합니다. JWT JSON은 뒤끝 콘솔에서 관리합니다. [뒤끝 Google Play 스토어 설정](https://docs.backnd.com/guide/console-guide/server-setting/store/googlestore/)
-2. DEV 뒤끝 데이터베이스를 활성화하고 UUID를 확인합니다. 아래 테이블은 모두 자유 테이블로 만들고 클라이언트 읽기·쓰기 권한을 해제합니다. 기본 키는 자동 증가 없이 문자열로 설정합니다. 같은 Play 앱에서 지급을 활성화하는 함수는 하나의 원장을 공유해야 합니다. 서로 다른 DB에 만든 원장은 각 DB 내에서 중복을 제어합니다. [뒤끝펑션 데이터베이스](https://docs.backnd.com/sdk-docs/function/backnd-features/database/)
+2. DEV 뒤끝 데이터베이스를 활성화하고 UUID를 확인합니다. [경제 스키마](ECONOMY-RELEASE.md#dev-콘솔-스키마)에 있는 모든 테이블을 만들고 클라이언트 읽기·쓰기 권한을 해제합니다. 기본 키는 자동 증가 없이 문자열로 설정합니다. 같은 Play 앱에서 지급을 활성화하는 함수는 하나의 원장을 공유해야 합니다. 서로 다른 DB에 만든 원장은 각 DB 내에서 중복을 제어합니다. [뒤끝펑션 데이터베이스](https://docs.backnd.com/sdk-docs/function/backnd-features/database/)
 
 | 테이블 | 기본 키 | 나머지 컬럼 |
 | --- | --- | --- |
@@ -43,7 +51,7 @@
 | `EconomyState`, `EconomyOperation` | `Owner`, `Key` | 공통 상태 및 작업 원장. 실제 타입은 [경제 스키마](ECONOMY-RELEASE.md#dev-콘솔-스키마)를 따릅니다. |
 | `GooglePurchaseGrant` | `ReceiptId` | string `OrderHash`, `Owner`, `Environment`, `ProductId`, `Period`, `GrantedAt`, `OperationKey`. long `Diamond`, `Gold`, `Essence`. |
 
-`ReceiptId`는 `GooglePlay:`와 토큰 SHA-256을 결합한 값입니다. `OrderHash`는 서명된 주문 ID의 SHA-256입니다. `Owner`는 뒤끝 사용자 inDate입니다. `VerifiedAt`의 빈 문자열은 검증 대기입니다. `Period`는 기존 주간 패키지 형식입니다.
+`ReceiptId`는 `GooglePlay:`와 토큰 SHA-256을 결합한 값입니다. `OrderHash`는 서명된 주문 ID의 SHA-256입니다. `Owner`는 뒤끝 사용자 inDate입니다. `VerifiedAt`의 빈 문자열은 검증 대기입니다. `Period`에는 계정 한도인 `account`, 주간 한도인 월요일 날짜, 일반 상품의 빈 문자열을 기록합니다.
 
 3. 기존 게임 정보 `PlayerData` 테이블은 유지합니다. 새 펑션은 과거 주문 확인을 위해 계정당 유효 행 한 개와 문자열 JSON `DiamondPurchases`를 읽습니다.
 4. 기존 DEV v1 빌드가 있다면 남은 주문을 정산하고 같은 Play 앱에서 v1 지급 경로부터 비활성화하세요. QA에서는 전용 뒤끝 계정과 구성 시각 이후에 생성된 Play 주문만 처리합니다. 예전 미지급·소비·검증 주문은 뒤끝 이력, Play 주문, 계정 지급 기록을 대조합니다. 구형 `PurchaseSettings` 키를 사용하는 펑션을 모두 교체한 뒤 해당 키를 회수하세요.
