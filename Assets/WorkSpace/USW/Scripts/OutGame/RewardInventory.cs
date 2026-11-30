@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 [Serializable] public sealed class RewardOwnedEntry { public RewardType Type; public int TargetId; public int Count; }
@@ -11,6 +13,32 @@ using UnityEngine;
     public int BattleGoldRemainder;
     public int BattleUpgradeTokenRemainder;
     public int Count(RewardType type,int target) { int count = Owned.Find(x=>x.Type==type && x.TargetId==target)?.Count ?? 0; return type == RewardType.Unit && count > 0 ? 1 : count; }
+
+    internal static bool TryReadEconomyItems(JToken token, out List<RewardOwnedEntry> items)
+    {
+        items = new List<RewardOwnedEntry>();
+        if (token is not JObject inventory) return false;
+        foreach (var property in inventory.Properties())
+        {
+            string key = property.Name;
+            int separator = key.IndexOf(':');
+            if (separator < 1 || !int.TryParse(key.Substring(separator + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int id)
+                || id <= 0 || key.Substring(separator + 1) != id.ToString(CultureInfo.InvariantCulture)
+                || property.Value.Type != JTokenType.Integer
+                || !int.TryParse(property.Value.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out int count) || count <= 0)
+                return false;
+            var type = key.Substring(0, separator) switch
+            {
+                "unit" => RewardType.Unit,
+                "chief" => RewardType.Chief,
+                "deck" => RewardType.DeckUnlock,
+                _ => RewardType.None
+            };
+            if (type == RewardType.None) return false;
+            items.Add(new RewardOwnedEntry { Type = type, TargetId = id, Count = count });
+        }
+        return true;
+    }
 
     // Apply to a detached snapshot first: any invalid item leaves the original untouched.
     public static PlayerData Apply(PlayerData current,RewardCatalog catalog,string grantId,RewardAmount[] rewards,

@@ -373,6 +373,8 @@ public class BackendGameData
             settings.Add(SaveIdColumn, data.SaveId ?? string.Empty);
             settings.Add("SelectedIconId", data.SelectedIconId);
             settings.Add("SelectedFrameId", data.SelectedFrameId);
+            settings.Add("CompletedTutorials", JsonMapper.ToJson(data.CompletedTutorials));
+            settings.Add("SelectedChiefId", data.SelectedChiefId);
             settings.Add(COLUMN_SHOW_DAMAGE_NUMBERS, data.ShowDamageNumbers ? 1 : 0);
             settings.Add(COLUMN_VIBRATION_ENABLED, data.VibrationEnabled ? 1 : 0);
             return settings;

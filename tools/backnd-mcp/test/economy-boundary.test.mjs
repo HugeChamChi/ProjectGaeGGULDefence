@@ -21,11 +21,21 @@ test('protected Unity save is an explicit non-economy allowlist', () => {
   const body = code.match(/PlayerDataToParam\(PlayerData data\)\s*\{\s*if \(EconomyGateway\.Enabled\)\s*\{([\s\S]*?)return settings;/)?.[1];
   assert.ok(body);
   assert.deepEqual([...body.matchAll(/settings\.Add\(([^,]+),/g)].map(match => match[1].trim()).sort(),
-    ['SaveIdColumn', '"SelectedFrameId"', '"SelectedIconId"', 'COLUMN_SHOW_DAMAGE_NUMBERS', 'COLUMN_VIBRATION_ENABLED'].sort());
+    ['SaveIdColumn', '"CompletedTutorials"', '"SelectedChiefId"', '"SelectedFrameId"', '"SelectedIconId"',
+      'COLUMN_SHOW_DAMAGE_NUMBERS', 'COLUMN_VIBRATION_ENABLED'].sort());
   assert.match(code, /EconomyGateway\.Enabled \? "EconomySettingsSaveId" : "PlayerSaveId"/);
   const journal = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/PlayerDataController.cs');
   assert.match(journal, /EconomyGateway\.Enabled \? "EconomySettings\." : ""/);
   assert.match(journal, /JsonUtility\.ToJson\(new EconomySettingsJournal/);
+});
+
+test('protected character initialization and selection do not write legacy ownership', () => {
+  const player = read('../../../Assets/WorkSpace/HSD/Scripts/Data/Global/Player.cs');
+  assert.match(player, /EconomyGateway\.Enabled \? UniTask\.CompletedTask : Characters\.InitializeAsync\(\)/);
+  const chief = read('../../../Assets/WorkSpace/HSD/Scripts/Chief/PlayerChiefManager.cs');
+  assert.match(chief, /if \(EconomyGateway\.Enabled\)[\s\S]*?GetChiefCount\(id\)[\s\S]*?return;[\s\S]*?AddChief\(SelectedChiefId\)/);
+  const characters = read('../../../Assets/WorkSpace/HSD/Scripts/Gacha/PlayerCharacterManager.cs');
+  assert.match(characters, /private void AddRecord[\s\S]*?if \(EconomyGateway\.Enabled \|\|/);
 });
 
 test('public Android preflight prevents packaging the deploy key or using the legacy wallet', () => {

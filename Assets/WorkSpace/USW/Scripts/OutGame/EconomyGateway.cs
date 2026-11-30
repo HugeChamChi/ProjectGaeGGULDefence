@@ -76,7 +76,7 @@ internal static class EconomyGateway
         if (status == "committed" && !balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject))
             return "retry";
         if ((status is "committed" or "offer_changed" or "insufficient_balance" or "operation_conflict"
-            or "economy_limit" or "inventory_limit" or "invalid_request" or "purchase_limit") && SignedPrefs.HasKey(key)
+            or "economy_limit" or "inventory_limit" or "purchase_history_limit" or "invalid_request" or "purchase_limit") && SignedPrefs.HasKey(key)
             && ReadPending(key)?.RequestId == pending.RequestId)
         {
             SignedPrefs.DeleteKey(key);

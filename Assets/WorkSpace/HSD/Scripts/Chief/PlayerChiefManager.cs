@@ -42,9 +42,11 @@ public class PlayerChiefManager : Global.IClearable
         IsDirty = false;
     }
 
-    public void SetSelectedChief(int id)
+    public bool SetSelectedChief(int id)
     {
-        if (Player.PlayerData.SelectChief(id)) SelectedChiefId = id;
+        if (!Player.PlayerData.SelectChief(id)) return false;
+        SelectedChiefId = id;
+        return true;
     }
 
     public UniTask SaveAsync() => Player.PlayerData.SaveAsync();
@@ -53,6 +55,13 @@ public class PlayerChiefManager : Global.IClearable
     {
         int generation = ++_generation;
         string owner = Backend.UserInDate;
+        if (EconomyGateway.Enabled)
+        {
+            int id = Player.PlayerData.Data?.SelectedChiefId ?? 0;
+            SelectedChiefId = id > 0 && Player.Character.GetChiefCount(id) > 0 ? id : 0;
+            onCompleted?.Invoke();
+            return;
+        }
         if (Player.PlayerData.IsReady && Player.PlayerData.Data.SelectedChiefId >= 0)
         {
             SelectedChiefId = Player.PlayerData.Data.SelectedChiefId;

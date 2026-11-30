@@ -12,6 +12,7 @@ namespace GaeGGUL.DeckUpgrade
         private int _generation;
         public DeckUpgradeProgress Load()
         {
+            if (EconomyGateway.Enabled) return new DeckUpgradeProgress { money = Player.PlayerData.Data?.Gold ?? 0 };
             if (!Player.Characters.IsReady) throw new InvalidOperationException("Character data is not loaded.");
             _generation = Player.Characters.Generation;
             return new DeckUpgradeProgress { money = Player.PlayerData.Data?.Gold ?? 0,
@@ -27,6 +28,7 @@ namespace GaeGGUL.DeckUpgrade
         public void Save(DeckUpgradeProgress progress) => throw new InvalidOperationException("Account upgrades require the gold transaction.");
         public async UniTask<bool> TryUpgradeAsync(string id)
         {
+            if (EconomyGateway.Enabled) return false;
             var document = Player.Characters;
             if (!document.IsReady || _generation != document.Generation || !Player.PlayerData.IsReady || !IsOwned(id)) return false;
             if (!await Player.PlayerData.TrySaveAsync()) return false;

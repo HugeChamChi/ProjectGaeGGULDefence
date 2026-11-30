@@ -66,9 +66,8 @@ public class UI_ChiefArtifactPresenter
     {
         if (_selectedChief == null || _selectedChief == _currentAppliedChief) return;
         
-        // 실제 데이터에 적용 및 서버 저장
+        if (!Player.Chief.SetSelectedChief(_selectedChief.Id)) return;
         _currentAppliedChief = _selectedChief;
-        Player.Chief.SetSelectedChief(_currentAppliedChief.Id);
         
         RefreshUI();
         

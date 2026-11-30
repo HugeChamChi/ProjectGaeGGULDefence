@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using BackEnd;
 using Cysharp.Threading.Tasks;
@@ -9,7 +10,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
 {
     private PlayerData _data;
     private bool _characterPurchase;
-    private (long Revision, int Diamond, int Gold, int Essence, bool RemoveAds)? _economySnapshot;
+    private (long Revision, int Diamond, int Gold, int Essence, bool RemoveAds, List<RewardOwnedEntry> Items)? _economySnapshot;
     private string _economyShopDay;
     private Newtonsoft.Json.Linq.JObject _economyShopPurchases;
     internal bool HasEconomySnapshot => IsReady && _economySnapshot.HasValue;
@@ -192,6 +193,9 @@ public class PlayerDataController : IDisposable, Global.IClearable
             data.Diamond = _economySnapshot?.Diamond ?? 0;
             data.Gold = _economySnapshot?.Gold ?? 0;
             data.RewardInventory = new RewardInventory();
+            if (_economySnapshot.HasValue)
+                foreach (var item in _economySnapshot.Value.Items)
+                    data.RewardInventory.Owned.Add(new RewardOwnedEntry { Type = item.Type, TargetId = item.TargetId, Count = item.Count });
             if (_economySnapshot?.Essence > 0) AddEssence(data, _economySnapshot.Value.Essence);
         }
         _data = data;
@@ -211,10 +215,12 @@ public class PlayerDataController : IDisposable, Global.IClearable
         if (revision < 1 || diamond < 0 || gold < 0 || essence < 0 || !removeAds.HasValue
             || snapshot["dailyShopPurchases"] is not Newtonsoft.Json.Linq.JObject purchases) return false;
         if (_economySnapshot.HasValue && revision <= _economySnapshot.Value.Revision) return true;
-        _economySnapshot = (revision, diamond, gold, essence, removeAds.Value);
+        if (!RewardInventory.TryReadEconomyItems(snapshot["items"], out var items)) return false;
+        _economySnapshot = (revision, diamond, gold, essence, removeAds.Value, items);
         _economyShopDay = (string)snapshot["dailyShopDay"];
         _economyShopPurchases = purchases;
         RefreshUI(_data);
+        Player.Chief.Load();
         return true;
     }
     private async UniTaskVoid RecoveryLoopAsync(int generation, CancellationToken token)
@@ -711,6 +717,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public bool SelectChief(int id)
     {
         if (!IsReady || id < 0) return false;
+        if (EconomyGateway.Enabled && id != 0 && Player.Character.GetChiefCount(id) == 0) return false;
         if (_data.SelectedChiefId != id) { _data.SelectedChiefId = id; SaveAndRefresh(); }
         return true;
     }
@@ -825,6 +832,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
         // The phone clock may have changed while paused; re-anchor before any recovery.
         if (!_externalClock) { ServerClock.Invalidate(); await SyncClockAsync(); }
         if (!Matches(generation) || !IsReady || request != _resumeRequest) return;
+        if (EconomyGateway.Enabled) await EconomyGateway.RefreshAsync(this);
+        if (!Matches(generation) || !IsReady || request != _resumeRequest) return;
         if (IsDirty && !await TrySaveAsync()) return;
         if (!Matches(generation) || !IsReady || request != _resumeRequest) return;
         long revision = _revision;
@@ -842,6 +851,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
             _confirmedSaveId = value.SaveId ?? ""; _data = value;
             NormalizeAccountProgression();
             RefreshUI(_data); SetStatus(IsDirty ? "저장 대기" : "");
+            if (EconomyGateway.Enabled) Player.Chief.Load();
             RecoverStamina(); if (IsDirty) await TrySaveAsync();
         }
         catch (Exception) { if (Matches(generation) && request == _resumeRequest) SetStatus("재조회 실패, 마지막 확인 값 표시 중"); }
@@ -859,6 +869,11 @@ public class PlayerDataController : IDisposable, Global.IClearable
         data.SaveId = pending.SaveId;
         data.SelectedIconId = pending.SelectedIconId;
         data.SelectedFrameId = pending.SelectedFrameId;
+        if (pending.CompletedTutorials != null)
+        {
+            data.CompletedTutorials = pending.CompletedTutorials;
+            data.SelectedChiefId = pending.SelectedChiefId;
+        }
         data.ShowDamageNumbers = pending.ShowDamageNumbers;
         data.VibrationEnabled = pending.VibrationEnabled;
         return new PlayerDataJournal { BaseSaveId = pending.BaseSaveId, AttemptedSaveIds = pending.AttemptedSaveIds, Data = data };
@@ -871,6 +886,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
             {
                 BaseSaveId = _confirmedSaveId, AttemptedSaveIds = _attemptedSaveIds, SaveId = _data.SaveId,
                 SelectedIconId = _data.SelectedIconId, SelectedFrameId = _data.SelectedFrameId,
+                CompletedTutorials = _data.CompletedTutorials, SelectedChiefId = _data.SelectedChiefId,
                 ShowDamageNumbers = _data.ShowDamageNumbers, VibrationEnabled = _data.VibrationEnabled
             })
             : JsonUtility.ToJson(new PlayerDataJournal { BaseSaveId = _confirmedSaveId, AttemptedSaveIds = _attemptedSaveIds, Data = _data });

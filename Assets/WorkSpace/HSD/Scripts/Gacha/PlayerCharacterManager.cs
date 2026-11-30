@@ -11,16 +11,22 @@ public class PlayerCharacterManager : Global.IClearable
     public static string ChiefId(int id) => "chief:" + id.ToString(CultureInfo.InvariantCulture);
     public int GetCount(int id)
     {
-        int count = Player.Characters.Data?.Characters.Find(x => x.Id == UnitId(id))?.Count ?? 0;
         int rewards = Player.PlayerData.IsReady ? Player.PlayerData.Data.RewardInventory.Count(RewardType.Unit, id) : 0;
+        if (EconomyGateway.Enabled) return rewards > 0 ? 1 : 0;
+        int count = Player.Characters.Data?.Characters.Find(x => x.Id == UnitId(id))?.Count ?? 0;
         return count > 0 || rewards > 0 ? 1 : 0;
     }
-    public int GetChiefCount(int id) => (Player.Characters.Data?.Characters.Find(x => x.Id == ChiefId(id))?.Count ?? 0) > 0 ? 1 : 0;
+    public int GetChiefCount(int id)
+    {
+        if (EconomyGateway.Enabled)
+            return Player.PlayerData.HasEconomySnapshot && (id == 0 || Player.PlayerData.Data.RewardInventory.Count(RewardType.Chief, id) > 0) ? 1 : 0;
+        return (Player.Characters.Data?.Characters.Find(x => x.Id == ChiefId(id))?.Count ?? 0) > 0 ? 1 : 0;
+    }
     public void AddChief(int id, int count = 1) => AddRecord(ChiefId(id), count);
     public void AddCharacter(int id, int count = 1) { if (Player.Characters.IsReady) Player.PlayerData.AddOwnedCharacter(id, count); }
     private void AddRecord(string id, int count)
     {
-        if (!Player.Characters.IsReady || count <= 0) return;
+        if (EconomyGateway.Enabled || !Player.Characters.IsReady || count <= 0) return;
         var entries = Player.Characters.Data.Characters;
         var entry = entries.Find(x => x.Id == id);
         if (entry != null && entry.Count == 1) return;
@@ -32,11 +38,12 @@ public class PlayerCharacterManager : Global.IClearable
     public void AddCharacters(ICharacterData[] characters) { foreach (var character in characters) AddCharacter(character); }
     public async UniTask SaveAsync()
     {
-        await Player.Characters.SaveAsync();
+        if (!EconomyGateway.Enabled) await Player.Characters.SaveAsync();
         await Player.PlayerData.SaveAsync();
     }
     public async UniTask InitalizeAsync()
     {
+        if (EconomyGateway.Enabled) return;
         if (!Player.Characters.IsReady) throw new InvalidOperationException("Character data is not ready.");
         bool normalized = false;
         foreach (var entry in Player.Characters.Data.Characters)

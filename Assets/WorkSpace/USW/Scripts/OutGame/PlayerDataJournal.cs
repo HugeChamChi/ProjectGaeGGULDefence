@@ -20,6 +20,8 @@ internal sealed class EconomySettingsJournal
     public string SaveId;
     public int SelectedIconId;
     public int SelectedFrameId;
+    public System.Collections.Generic.List<string> CompletedTutorials;
+    public int SelectedChiefId;
     public bool ShowDamageNumbers;
     public bool VibrationEnabled;
 }
