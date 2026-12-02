@@ -8,12 +8,16 @@ const read = relative => fs.readFileSync(new URL(relative, functionDir), 'utf8')
 test('protected balance, operation and grant writes use the common transaction', () => {
   for (const file of fs.readdirSync(functionDir).filter(name => name.endsWith('.cs') && name !== 'EconomyService.cs')) {
     const code = read(file);
-    assert.doesNotMatch(code, /\.From<(?:EconomyState|EconomyOperation|GooglePurchaseGrant)>\(\)[^;]*\.(?:Insert|Update|Delete|Inc|Dec)\(/s, file);
+    assert.doesNotMatch(code, /\.From<(?:EconomyState|EconomyOperation)>\(\)[^;]*\.(?:Insert|Update|Delete|Inc|Dec)\(/s, file);
+    // Reservation and verification are written outside, but only the shared transaction may grant or revoke.
+    assert.doesNotMatch(code, /PurchaseState\s*(?:,|=)\s*"(?:granted|revoked)"/, file);
+    assert.doesNotMatch(code, /\.From<IapPurchase>\(\)[^;]*\.Delete\(/s, file);
   }
   const core = read('EconomyService.cs');
   assert.match(core, /x\.Owner == owner && x\.Revision == revision/);
-  assert.match(core, /transaction\.From<GooglePurchaseGrant>\(\)\.Insert\(purchase\)/);
-  assert.match(core, /transaction\.From<EconomyOperation>\(\)\.Insert\(operation\)\.Commit\(\)/);
+  assert.match(core, /transaction\.From<IapPurchase>\(\)\s*\.Where\(x => x\.ReceiptId == receiptId && x\.Owner == purchaseOwner && x\.PurchaseState == "verified"\)\s*\.Set\(x => x\.PurchaseState, "granted"\)/);
+  assert.match(core, /\.Set\(x => x\.PackageCounts, next\.PackageCounts\)\.Update\(\)/);
+  assert.match(core, /return await CommitAsync\(transaction\.From<EconomyOperation>\(\)\.Insert\(operation\)\);/);
 });
 
 test('protected Unity save is an explicit non-economy allowlist', () => {
@@ -47,7 +51,13 @@ test('public Android preflight prevents packaging the deploy key or using the le
   assert.doesNotMatch(login, /Custom(?:Login|SignUp)\(\s*"/);
 });
 
-test('mail claims are blocked before the provider can consume the reward in a protected build', () => {
+test('protected mail only uses the authenticated economy gateway', () => {
   const code = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/MailManager.cs');
-  assert.match(code, /ClaimCoreAsync\(Post post, string owner, int generation\)\s*\{\s*if \(EconomyGateway\.Enabled\) return false;/);
+  assert.match(code, /ClaimCoreAsync\(Post post, string owner, int generation\)\s*\{\s*if \(EconomyGateway\.Enabled\) return await ClaimProtectedAdminAsync/);
+  assert.match(code, /if \(!post\.IsProtectedAdminMail \|\| post\.Type != PostType\.Admin\) return false;\s*Publish[^;]+;\s*string outcome = await EconomyGateway\.ClaimAdminMailAsync/);
+  // The server keeps mail closed until a mail table and reward checks are restored.
+  const server = read('Function.cs');
+  assert.match(server, /if \(operation is "mail_list" or AdminMail\.Action\) return Status\("mail_disabled"\);/);
+  for (const file of fs.readdirSync(functionDir).filter(name => name.endsWith('.cs')))
+    assert.doesNotMatch(read(file), /\[Table\("[^"]*mail/i, file);
 });
