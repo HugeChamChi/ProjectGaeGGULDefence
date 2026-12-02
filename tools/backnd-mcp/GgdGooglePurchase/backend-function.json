@@ -1,8 +1,8 @@
 {
-  "schemaVersion": 1,
-  "functionName": "GgdGooglePurchase",
   "description": "",
+  "functionName": "GgdGooglePurchase",
   "projectFile": "BackendFunction.csproj",
-  "sdkVersion": "snapshot-d6ef1b2188e3ac9b",
-  "toolchainVersion": "1.1.1"
+  "schemaVersion": 1,
+  "sdkVersion": "snapshot-6518033f7ad60596",
+  "toolchainVersion": "1.2.0"
 }

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Amazon.Lambda.Core;
 using BackEnd;
@@ -16,51 +15,30 @@ using Newtonsoft.Json.Linq;
 
 namespace BackendFunction;
 
-[Table("GooglePurchaseVerification", TableType.FlexibleTable, ClientAccess = false,
-    ReadPermissions = new TablePermission[0], WritePermissions = new TablePermission[0])]
-public class GooglePurchaseVerification : BaseModel
-{
-    [PrimaryKey, Column]
-    public string ReceiptId { get; set; }
-    [Column]
-    public string OrderHash { get; set; }
-    [Column]
-    public string Owner { get; set; }
-    [Column]
-    public string Environment { get; set; }
-    [Column]
-    public string ProductId { get; set; }
-    [Column]
-    public string VerificationNonce { get; set; }
-    [Column]
-    public string VerifiedAt { get; set; }
-    [Column]
-    public int Diamond { get; set; }
-    [Column]
-    public int Gold { get; set; }
-    [Column]
-    public int Essence { get; set; }
-
-    internal bool Matches(GoogleReceipt receipt, string owner, string environment) =>
-        ReceiptId == receipt.Id && OrderHash == receipt.OrderHash && ProductId == receipt.ProductId
-        && Owner == owner && Environment == environment;
-}
-
 public class BFunc
 {
     private const string PlayerTable = "PlayerData";
     private const int ReceiptVersion = 2;
+    // Set only in DEV so database refusal reasons never reach LIVE replies.
+    private static BackndEconomyStore devStore;
 
     public Stream Function(Stream stream, ILambdaContext context)
     {
         try
         {
             Backend.Initialize(ref stream);
+            devStore = null;
             var result = RunAsync().GetAwaiter().GetResult();
+            if ((string)result["status"] == "retry" && devStore?.LastFailure is { } failure) result["dbError"] = failure;
             string status = (string)result["status"];
-            if (status is "review_required" or "account_data_conflict" or "play_permission_denied")
+            if (status is "review_required" or "account_data_conflict")
                 LogPurchaseError(context, status);
             return Backend.StringToStream(result.ToString(Formatting.None));
+        }
+        catch (DatabaseException error)
+        {
+            context?.Logger?.LogLine("Economy database: " + error.FailureKind);
+            return Backend.StringToStream("{\"status\":\"retry\"}");
         }
         catch (Exception)
         {
@@ -87,10 +65,12 @@ public class BFunc
 
     private static async Task<JObject> RunAsync()
     {
+        var requestTime = DateTimeOffset.UtcNow;
         using var runtimeStream = typeof(BFunc).Assembly.GetManifestResourceStream("PurchaseRuntime.json");
         if (runtimeStream == null) return Status("not_configured");
         using var runtimeReader = new StreamReader(runtimeStream);
-        var runtime = JObject.Parse(runtimeReader.ReadToEnd());
+        using var runtimeJson = new JsonTextReader(runtimeReader) { DateParseHandling = DateParseHandling.None };
+        var runtime = JObject.Load(runtimeJson);
         string environment = (string)runtime["environment"];
         if (!Guid.TryParse((string)runtime["databaseId"], out Guid database) || (environment != "DEV" && environment != "LIVE"))
             return Status("not_configured");
@@ -107,14 +87,24 @@ public class BFunc
 
         var request = JObject.Parse(Backend.Content.ToJson());
         var db = new Client(database.ToString());
-        var economy = new EconomyService(new BackndEconomyStore(db));
+        var store = new BackndEconomyStore(db);
+        if (environment == "DEV") devStore = store;
+        var economy = new EconomyService(store);
         string operation = (string)request["operation"];
-        if (operation is "economy_snapshot" or "buy_exchange" or "buy_daily")
+        if (operation == "qa_cas_probe")
+            return environment == "DEV" ? await store.ProbeStaleRevisionAsync(owner) : Status("live_disabled");
+        if (operation is "economy_snapshot" or "buy_exchange" or "buy_daily" or "mail_list" or AdminMail.Action or Attendance.Claim)
         {
             if (environment != "DEV") return Status("live_disabled");
             if ((int?)request["economyVersion"] != 1) return Status("client_update_required");
+            if (operation is "mail_list" or AdminMail.Action) return Status("mail_disabled");
+            if (operation == Attendance.Claim)
+                return await Attendance.ClaimAsync(economy, owner, request, requestTime,
+                    Attendance.ParseRewards(runtime["attendanceRewards"]));
             if (operation != "economy_snapshot") return await ShopExchange.BuyAsync(economy, owner, request, operation == "buy_daily");
-            return await EconomyAccountOpening.SnapshotAsync(economy, db, owner);
+            var snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpenInDev: environment == "DEV");
+            return await Attendance.RecordVisitAsync(economy, owner, snapshot, requestTime,
+                Attendance.ParseRewards(runtime["attendanceRewards"]));
         }
         if ((int?)request["receiptVersion"] != ReceiptVersion) return Status("client_update_required");
         string publicKey = (string)runtime["googlePlayPublicKey"];
@@ -122,26 +112,17 @@ public class BFunc
         using var rsa = GoogleReceipt.ImportPublicKey(publicKey);
         if (operation is "status" or "grant")
             return Status(environment == "DEV" ? "purchase_activation_blocked" : "live_disabled");
-        bool playQa = operation == "qa_play_grant";
-        bool qa = operation is "qa_status" or "qa_grant" || playQa;
-        if (qa && environment != "DEV") return Status("live_disabled");
-        if (playQa && Environment.GetEnvironmentVariable("GGD_ENABLE_PLAY_ORDER_QA") != "1")
-            return Status("purchase_activation_blocked");
-        DateTimeOffset qaCutover = default;
-        if (qa && !DateTimeOffset.TryParseExact((string)runtime["qaPurchasesFromUtc"], "yyyy-MM-dd'T'HH:mm:ss.fff'Z'",
-            CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out qaCutover)) return Status("not_configured");
+        if (operation is not ("qa_status" or "qa_grant")) return Status("invalid_request");
+        if (environment != "DEV") return Status("live_disabled");
+        if (!DateTimeOffset.TryParseExact((string)runtime["qaPurchasesFromUtc"], "yyyy-MM-dd'T'HH:mm:ss.fff'Z'",
+            CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var qaCutover)) return Status("not_configured");
         if (operation == "qa_status")
         {
-            await FindVerification(db, "schema-probe");
+            await FindPurchase(db, "schema-probe");
             await economy.ReadStateAsync(owner);
             await economy.ReadOperationAsync("schema-probe");
-            await economy.ReadPackageCountAsync("schema-probe");
-            await FindGrant(db, "schema-probe");
-            await db.From<EconomyOpeningBalance>().Where(x => x.Owner == owner).FirstOrDefault();
-            await db.From<EconomyImportedPurchase>().Where(x => x.ReceiptId == "schema-probe").FirstOrDefault();
             return new JObject { ["status"] = "qa_ready", ["receiptVersion"] = ReceiptVersion };
         }
-        if (operation != "qa_grant" && !playQa) return Status("invalid_request");
 
         string rawReceipt = (string)request["receipt"];
         var receipt = GoogleReceipt.Read(rawReceipt, owner, rsa);
@@ -149,116 +130,113 @@ public class BFunc
         string productId = (string)request["productId"];
         if (productId != receipt.ProductId) return Status("invalid_purchase");
         string receiptId = receipt.Id;
-        if (await db.From<EconomyImportedPurchase>().Where(x => x.ReceiptId == receiptId).FirstOrDefault() != null)
-            return Status("review_required");
-        using var playBudget = playQa ? new CancellationTokenSource(TimeSpan.FromSeconds(5)) : null;
-        GooglePlayOrders play = null;
-        GooglePlayOrders.Order order = null;
-        if (playQa)
-        {
-            play = GooglePlayOrders.ForDev(playBudget.Token);
-            var (lookupStatus, latest) = await play.GetAsync(receipt, owner);
-            if (lookupStatus != null) return Status(lookupStatus);
-            order = latest;
-        }
-        var verification = await FindVerification(db, receiptId);
-        if (verification != null && !verification.Matches(receipt, owner, environment)) return Status("review_required");
 
-        var storedGrant = await FindGrant(db, receiptId);
-        if (storedGrant != null)
+        var purchase = await FindPurchase(db, receiptId);
+        if (purchase != null)
         {
-            if (!storedGrant.Matches(receipt, owner, environment)) return Status("review_required");
-            var storedOperation = await economy.ReadOperationAsync(storedGrant.OperationKey);
-            if (storedOperation == null) return Status("review_required");
-            var replay = await economy.ReplayAsync(storedOperation, owner, "google_purchase", PurchaseInput(storedGrant));
-            return playQa ? await FinishPlayQaAsync(economy, play, order, replay, storedGrant, receipt, owner)
-                : FormatQaGrant(replay, receiptId, productId);
+            if (!purchase.Matches(receipt, owner)) return Status("review_required");
+            if (purchase.PurchaseState == "granted")
+                return await ReplayGrantedAsync(economy, purchase, owner, environment, receiptId, productId);
+            if (purchase.PurchaseState is "revoked" or "review_required" || purchase.PurchaseState is not ("reserved" or "verified"))
+                return Status("review_required");
         }
-        if (order?.Voided == true) return Status("purchase_voided");
-        if (order?.Acknowledged == true || order?.Consumed == true) return Status("review_required");
-        if (receipt.Acknowledged || receipt.PurchaseTimeMs < qaCutover.ToUnixTimeMilliseconds()) return Status("review_required");
-        if (await economy.ReadStateAsync(owner) == null) return Status("account_not_ready");
-        var row = ReadPlayer(out string readFailure);
-        if (row == null) return Status(readFailure);
-        string previousGrant = CheckGrant(ReadArray(row, "DiamondPurchases"), receiptId, productId);
-        if (previousGrant != null) return Status("review_required");
-        if (verification == null)
+        else
         {
+            if (receipt.Acknowledged || receipt.PurchaseTimeMs < qaCutover.ToUnixTimeMilliseconds()) return Status("review_required");
+            if (await economy.ReadStateAsync(owner) == null) return Status("account_not_ready");
+            var row = ReadPlayer(out string readFailure);
+            if (row == null) return Status(readFailure);
+            string previousGrant = CheckGrant(ReadArray(row, "DiamondPurchases"), receiptId, productId);
+            if (previousGrant != null) return Status("review_required");
+
             var payout = FindPayout(receipt.ProductId);
             if (payout == null) return Status("unknown_product");
-            verification = await ReserveVerification(db, receipt, owner, environment, payout);
-            if (verification == null) return Status("retry");
-            if (!verification.Matches(receipt, owner, environment)) return Status("review_required");
+            string reservedPeriod = null;
+            if (productId.StartsWith("package_", StringComparison.Ordinal))
+            {
+                var (packageStatus, offer) = ShopExchange.FindPackageOffer(productId, payout);
+                if (packageStatus != null) return Status(packageStatus);
+                reservedPeriod = offer.PeriodKey(DateTimeOffset.FromUnixTimeMilliseconds(receipt.PurchaseTimeMs));
+            }
+            purchase = await ReservePurchase(db, receipt, owner, payout, reservedPeriod);
+            if (purchase == null) return Status("retry");
+            if (!purchase.Matches(receipt, owner)) return Status("review_required");
+            if (purchase.PurchaseState == "granted")
+                return await ReplayGrantedAsync(economy, purchase, owner, environment, receiptId, productId);
+            if (purchase.PurchaseState is not ("reserved" or "verified")) return Status("review_required");
         }
 
-        var param = new ReceiptParam("google", rawReceipt)
-            .AddDetail("ggdVerification", verification.VerificationNonce)
-            .AddDetail("ggdReceipt", receiptId)
-            .AddDetail("ggdOrder", verification.OrderHash)
-            .AddDetail("ggdOwner", GoogleReceipt.Hash(verification.Owner))
-            .AddDetail("ggdEnvironment", verification.Environment)
-            .AddDetailItemId(verification.ProductId);
-        var validated = Backend.Receipt.ValidateReceipt(param);
-        string errorCode = validated.GetErrorCode();
-        JObject body = validated.IsSuccess() || errorCode is "UsedReceipt" or "BadParameterException"
-            ? JObject.Parse(validated.GetReturnValuetoJSON().ToJson()) : null;
-        var (status, verifiedAt) = EvaluateVerification(verification, validated.IsSuccess(), errorCode, body);
-        if (status != null) return Status(status);
-        if (string.IsNullOrEmpty(verification.VerifiedAt))
+        if (purchase.PurchaseState == "reserved")
         {
-            var saved = await db.From<GooglePurchaseVerification>().Where(x => x.ReceiptId == receiptId)
-                .Set(x => x.VerifiedAt, verifiedAt).Update();
-            if (saved.AffectedRows != 1 && string.IsNullOrEmpty((await FindVerification(db, receiptId))?.VerifiedAt))
-                return Status("retry");
+            var param = new ReceiptParam("google", rawReceipt)
+                .AddDetail("ggdVerification", purchase.VerificationNonce)
+                .AddDetail("ggdReceipt", receiptId)
+                .AddDetail("ggdOrder", purchase.OrderHash)
+                .AddDetail("ggdOwner", GoogleReceipt.Hash(purchase.Owner))
+                .AddDetail("ggdEnvironment", environment)
+                .AddDetailItemId(purchase.ProductId);
+            var validated = Backend.Receipt.ValidateReceipt(param);
+            string errorCode = validated.GetErrorCode();
+            JObject body = validated.IsSuccess() || errorCode is "UsedReceipt" or "BadParameterException"
+                ? JObject.Parse(validated.GetReturnValuetoJSON().ToJson()) : null;
+            var (status, verifiedAt) = EvaluateVerification(purchase, environment, validated.IsSuccess(), errorCode, body);
+            if (status != null) return Status(status);
+
+            var saved = await db.From<IapPurchase>()
+                .Where(x => x.ReceiptId == receiptId && x.PurchaseState == "reserved")
+                .Set(x => x.PurchaseState, "verified")
+                .Set(x => x.VerifiedAt, verifiedAt)
+                .Update();
+            if (saved.AffectedRows != 1)
+            {
+                purchase = await FindPurchase(db, receiptId);
+                if (purchase == null) return Status("retry");
+                if (!purchase.Matches(receipt, owner)) return Status("review_required");
+                if (purchase.PurchaseState == "granted")
+                    return await ReplayGrantedAsync(economy, purchase, owner, environment, receiptId, productId);
+                if (purchase.PurchaseState != "verified") return Status("review_required");
+            }
+            else
+            {
+                purchase.PurchaseState = "verified";
+                purchase.VerifiedAt = verifiedAt;
+            }
         }
 
-        string period = "";
+        if (!IapPurchase.TryParseGrantPayload(purchase.GrantPayload, out int diamond, out int gold, out int essence, out bool removeAds))
+            return Status("review_required");
+
+        string period = null;
         PackagePurchaseLimit packageLimit = null;
         if (productId.StartsWith("package_", StringComparison.Ordinal))
         {
-            var payout = new Payout(verification.Diamond, verification.Gold, verification.Essence);
+            var payout = new Payout(diamond, gold, essence);
             var (packageStatus, offer) = ShopExchange.FindPackageOffer(productId, payout);
             if (packageStatus != null) return Status(packageStatus);
-            period = offer.PeriodKey(order?.CompletedAt ?? DateTimeOffset.FromUnixTimeMilliseconds(receipt.PurchaseTimeMs));
-            packageLimit = new PackagePurchaseLimit(ShopExchange.PackageCountKey(owner, productId, period), offer.Limit);
+            period = string.IsNullOrEmpty(purchase.PackagePeriod)
+                ? offer.PeriodKey(DateTimeOffset.FromUnixTimeMilliseconds(receipt.PurchaseTimeMs))
+                : purchase.PackagePeriod;
+            purchase.PackagePeriod = period;
+            packageLimit = new PackagePurchaseLimit(ShopExchange.PackageCountKey(productId, period), offer.Limit, () => requestTime);
         }
-        var grant = GooglePurchaseGrant.Create(verification, period);
-        var plan = new EconomyPlan(grant.OperationKey, "google_purchase", PurchaseInput(grant), verification.Diamond,
-            verification.Gold, verification.Essence, grant.ProductId == "remove_ads", Purchase: grant, PackageLimit: packageLimit);
+        else
+        {
+            purchase.PackagePeriod = null;
+        }
+
+        var plan = new EconomyPlan(purchase.OperationKey, "google_purchase", PurchaseInput(environment, purchase),
+            diamond, gold, essence, removeAds, Purchase: purchase, PackageLimit: packageLimit);
         var committed = await economy.CommitAsync(owner, plan);
-        return playQa ? await FinishPlayQaAsync(economy, play, order, committed, grant, receipt, owner)
-            : FormatQaGrant(committed, receiptId, productId);
+        return FormatQaGrant(committed, receiptId, productId);
     }
 
-    private static async Task<JObject> FinishPlayQaAsync(EconomyService economy, GooglePlayOrders play, GooglePlayOrders.Order order,
-        JObject committed, GooglePurchaseGrant grant, GoogleReceipt receipt, string owner)
+    private static async Task<JObject> ReplayGrantedAsync(EconomyService economy, IapPurchase purchase, string owner,
+        string environment, string receiptId, string productId)
     {
-        if ((string)committed["status"] != "committed") return committed;
-        string status = await play.FinalizeAsync(receipt, owner, order);
-        if (status != "purchase_voided")
-        {
-            var response = FormatQaGrant(committed, grant.ReceiptId, grant.ProductId);
-            response["playStatus"] = status;
-            return response;
-        }
-
-        var plan = MakeRefundPlan(grant);
-        if (plan == null) return Status("review_required");
-        var refund = await economy.CommitAsync(owner, plan);
-        return (string)refund["status"] switch
-        {
-            "committed" => new JObject { ["status"] = "qa_play_refunded", ["snapshot"] = refund["snapshot"] },
-            "insufficient_balance" => Status("review_required"),
-            _ => refund
-        };
-    }
-
-    internal static EconomyPlan MakeRefundPlan(GooglePurchaseGrant grant)
-    {
-        if (grant.ProductId == "remove_ads" || grant.Diamond is < 1 or > int.MaxValue ||
-            grant.Gold is < 0 or > int.MaxValue || grant.Essence is < 0 or > int.MaxValue) return null;
-        return new EconomyPlan(EconomyService.HashParts("google_refund", grant.ReceiptId), "google_refund", PurchaseInput(grant),
-            Diamond: -(int)grant.Diamond, Gold: -(int)grant.Gold, Essence: -(int)grant.Essence, Refund: true);
+        var storedOperation = await economy.ReadOperationAsync(purchase.OperationKey);
+        if (storedOperation == null) return Status("review_required");
+        var replay = await economy.ReplayAsync(storedOperation, owner, "google_purchase", PurchaseInput(environment, purchase));
+        return FormatQaGrant(replay, receiptId, productId);
     }
 
     private static JObject ReadPlayer(out string failure)
@@ -278,14 +256,14 @@ public class BFunc
         return matches.Length == 1 && (string)matches[0]["ProductId"] == productId ? "granted" : "account_data_conflict";
     }
 
-    private static Task<GooglePurchaseVerification> FindVerification(Client db, string receiptId) =>
-        db.From<GooglePurchaseVerification>().Where(x => x.ReceiptId == receiptId).FirstOrDefault();
+    private static Task<IapPurchase> FindPurchase(Client db, string receiptId) =>
+        db.From<IapPurchase>().Where(x => x.ReceiptId == receiptId).FirstOrDefault();
 
-    private static Task<GooglePurchaseGrant> FindGrant(Client db, string receiptId) =>
-        db.From<GooglePurchaseGrant>().Where(x => x.ReceiptId == receiptId).FirstOrDefault();
+    private static string PurchaseInput(IapPurchase purchase, string environment) =>
+        EconomyService.HashParts(environment, purchase.ProductId, purchase.ReceiptId, purchase.OrderHash);
 
-    private static string PurchaseInput(GooglePurchaseGrant grant) =>
-        EconomyService.HashParts(grant.Environment, grant.ProductId, grant.ReceiptId, grant.OrderHash);
+    private static string PurchaseInput(string environment, IapPurchase purchase) =>
+        PurchaseInput(purchase, environment);
 
     private static JObject FormatQaGrant(JObject result, string receiptId, string productId)
     {
@@ -293,34 +271,44 @@ public class BFunc
         result["status"] = "qa_granted";
         result["receiptId"] = receiptId;
         result["productId"] = productId;
+        result["confirm"] = false;
         return result;
     }
 
-    private static async Task<GooglePurchaseVerification> ReserveVerification(Client db, GoogleReceipt receipt,
-        string owner, string environment, Payout payout)
+    private static async Task<IapPurchase> ReservePurchase(Client db, GoogleReceipt receipt,
+        string owner, Payout payout, string packagePeriod)
     {
-        var reservation = new GooglePurchaseVerification
+        var reservation = new IapPurchase
         {
-            ReceiptId = receipt.Id, OrderHash = receipt.OrderHash, Owner = owner, Environment = environment,
-            ProductId = receipt.ProductId, VerificationNonce = Guid.NewGuid().ToString("N"), VerifiedAt = "",
-            Diamond = payout.Diamond, Gold = payout.Gold, Essence = payout.Essence,
+            ReceiptId = receipt.Id,
+            Owner = owner,
+            ProductId = receipt.ProductId,
+            OrderHash = receipt.OrderHash,
+            VerificationNonce = Guid.NewGuid().ToString("N"),
+            PurchaseState = "reserved",
+            StoreState = "pending",
+            GrantPayload = IapPurchase.SerializeGrantPayload(payout.Diamond, payout.Gold, payout.Essence, receipt.ProductId == "remove_ads"),
+            PackagePeriod = string.IsNullOrEmpty(packagePeriod) ? null : packagePeriod,
+            VerifiedAt = null,
+            GrantedAt = null,
+            RevokedAt = null
         };
         try
         {
-            var inserted = await db.From<GooglePurchaseVerification>().Insert(reservation);
+            var inserted = await db.From<IapPurchase>().Insert(reservation);
             if (inserted.AffectedRows == 1) return reservation;
         }
         catch (DatabaseException)
         {
             // A concurrent insert or an ambiguous response can leave the winning reservation in the database.
-            var existing = await FindVerification(db, receipt.Id);
+            var existing = await FindPurchase(db, receipt.Id);
             if (existing == null) throw;
             return existing;
         }
-        return await FindVerification(db, receipt.Id);
+        return await FindPurchase(db, receipt.Id);
     }
 
-    internal static (string Status, string VerifiedAt) EvaluateVerification(GooglePurchaseVerification verification,
+    internal static (string Status, string VerifiedAt) EvaluateVerification(IapPurchase purchase, string environment,
         bool success, string errorCode, JObject body)
     {
         if (success)
@@ -332,19 +320,20 @@ public class BFunc
         {
             var info = body?["errorData"]?["receiptInfo"] as JObject;
             string usedDate = (string)info?["inDate"];
-            if (!IsVerificationDate(usedDate) || info["details"]?.Type != JTokenType.String)
+            if (!IsVerificationDate(usedDate) || info["details"]?.Type != JTokenType.String
+                || string.IsNullOrEmpty(purchase.VerificationNonce))
                 return ("review_required", null);
             JObject details;
             try { details = JObject.Parse((string)info["details"]); }
             catch (JsonException) { return ("review_required", null); }
 
             // Details can be supplied by other BACKND callers. The server-only nonce ties them to our reservation.
-            bool matches = (string)details["ggdVerification"] == verification.VerificationNonce
-                && (string)details["ggdReceipt"] == verification.ReceiptId
-                && (string)details["ggdOrder"] == verification.OrderHash
-                && (string)details["ggdOwner"] == GoogleReceipt.Hash(verification.Owner)
-                && (string)details["ggdEnvironment"] == verification.Environment
-                && (string)details["itemId"] == verification.ProductId;
+            bool matches = (string)details["ggdVerification"] == purchase.VerificationNonce
+                && (string)details["ggdReceipt"] == purchase.ReceiptId
+                && (string)details["ggdOrder"] == purchase.OrderHash
+                && (string)details["ggdOwner"] == GoogleReceipt.Hash(purchase.Owner)
+                && (string)details["ggdEnvironment"] == environment
+                && (string)details["itemId"] == purchase.ProductId;
             return matches ? (null, usedDate) : ("review_required", null);
         }
         if (errorCode == "AbnormalReceipt") return ("invalid_purchase", null);
@@ -388,5 +377,4 @@ public class BFunc
         if (removeAds ? payouts.Count != 0 || (int?)product["type"] != 1 : diamonds <= 0 || (int?)product["type"] != 0) return null;
         return new Payout(diamonds, amounts.GetValueOrDefault("Gold"), amounts.GetValueOrDefault("Essence"));
     }
-
 }

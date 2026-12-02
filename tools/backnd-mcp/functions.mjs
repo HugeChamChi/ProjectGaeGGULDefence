@@ -87,7 +87,7 @@ export function configureFunction(environment, databaseId, googlePlayPublicKey, 
     && previous.qaPurchasesFromUtc ? previous.qaPurchasesFromUtc : new Date().toISOString();
   fs.writeFileSync(file, JSON.stringify({ environment, databaseId, googlePlayPublicKey, testAccountInDate, qaPurchasesFromUtc }) + '\n');
   return { environment, configured: true,
-    tables: ['EconomyState', 'EconomyOperation', 'GooglePurchaseVerification', 'GooglePurchaseGrant'] };
+    tables: ['economystate', 'iap_purchase', 'economyoperation'] };
 }
 
 export async function functionList(environment) {

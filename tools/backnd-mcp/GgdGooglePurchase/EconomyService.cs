@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -11,68 +12,80 @@ using Newtonsoft.Json.Linq;
 
 namespace BackendFunction;
 
-[Table("EconomyState", TableType.FlexibleTable, ClientAccess = false,
+[Table("economystate", TableType.FlexibleTable, ClientAccess = false,
     ReadPermissions = new TablePermission[0], WritePermissions = new TablePermission[0])]
 public class EconomyState : BaseModel
 {
-    [PrimaryKey, Column] public string Owner { get; set; }
-    [Column] public long Revision { get; set; }
-    [Column] public int Diamond { get; set; }
-    [Column] public int Gold { get; set; }
-    [Column] public int Essence { get; set; }
-    [Column] public bool RemoveAds { get; set; }
-    [Column] public string Items { get; set; }
-    [Column] public string DailyShopDay { get; set; }
-    [Column] public string DailyShopPurchases { get; set; }
-    [Column] public int MigrationVersion { get; set; }
+    [PrimaryKey, Column("owner")] public string Owner { get; set; }
+    [Column("revision")] public long Revision { get; set; }
+    [Column("diamond")] public int Diamond { get; set; }
+    [Column("gold")] public int Gold { get; set; }
+    [Column("essence")] public int Essence { get; set; }
+    [Column("stamina")] public int Stamina { get; set; }
+    [Column("removeads")] public bool RemoveAds { get; set; }
+    [Column("items")] public string Items { get; set; }
+    [Column("dailyshopday")] public string DailyShopDay { get; set; }
+    [Column("dailyshoppurchases")] public string DailyShopPurchases { get; set; }
+    [Column("packagecounts")] public string PackageCounts { get; set; }
+    [Column("attendancevisitday")] public string AttendanceVisitDay { get; set; }
+    [Column("attendanceclaimday")] public string AttendanceClaimDay { get; set; }
+    [Column("attendancevisits")] public int AttendanceVisits { get; set; }
+    [Column("attendanceclaims")] public int AttendanceClaims { get; set; }
 
     internal JObject Snapshot() => new()
     {
-        ["revision"] = Revision, ["diamond"] = Diamond, ["gold"] = Gold, ["essence"] = Essence,
-        ["removeAds"] = RemoveAds, ["items"] = JObject.Parse(Items), ["dailyShopDay"] = DailyShopDay,
-        ["dailyShopPurchases"] = JObject.Parse(DailyShopPurchases)
+        ["revision"] = Revision,
+        ["diamond"] = Diamond,
+        ["gold"] = Gold,
+        ["essence"] = Essence,
+        ["removeAds"] = RemoveAds,
+        ["items"] = JObject.Parse(string.IsNullOrEmpty(Items) ? "{}" : Items),
+        ["dailyShopDay"] = DailyShopDay ?? "",
+        ["dailyShopPurchases"] = JObject.Parse(string.IsNullOrEmpty(DailyShopPurchases) ? "{}" : DailyShopPurchases),
+        ["packageCounts"] = JObject.Parse(string.IsNullOrEmpty(PackageCounts) ? "{}" : PackageCounts),
+        ["stamina"] = Stamina,
+        ["attendanceVisitDay"] = AttendanceVisitDay ?? "",
+        ["attendanceClaimDay"] = AttendanceClaimDay ?? "",
+        ["attendanceVisits"] = AttendanceVisits,
+        ["attendanceClaims"] = AttendanceClaims
     };
 }
 
-[Table("EconomyOperation", TableType.FlexibleTable, ClientAccess = false,
+[Table("economyoperation", TableType.FlexibleTable, ClientAccess = false,
     ReadPermissions = new TablePermission[0], WritePermissions = new TablePermission[0])]
 public class EconomyOperation : BaseModel
 {
-    [PrimaryKey, Column] public string Key { get; set; }
-    [Column] public string Owner { get; set; }
-    [Column] public string Action { get; set; }
-    [Column] public string InputHash { get; set; }
-    [Column] public long Revision { get; set; }
-    [Column] public string Outcome { get; set; }
-    [Column] public string Result { get; set; }
-    [Column] public string CommittedAt { get; set; }
-}
-
-[Table("EconomyPackagePurchaseCount", TableType.FlexibleTable, ClientAccess = false,
-    ReadPermissions = new TablePermission[0], WritePermissions = new TablePermission[0])]
-public class EconomyPackagePurchaseCount : BaseModel
-{
-    [PrimaryKey, Column] public string Key { get; set; }
-    [Column] public int Count { get; set; }
+    [PrimaryKey, Column("operation_key")] public string Key { get; set; }
+    [Column("owner")] public string Owner { get; set; }
+    [Column("action")] public string Action { get; set; }
+    [Column("inputhash")] public string InputHash { get; set; }
+    [Column("outcome")] public string Outcome { get; set; }
+    [Column("result")] public string Result { get; set; }
+    [Column("committedat")] public string CommittedAt { get; set; }
+    [Column("revision")] public long Revision { get; set; }
 }
 
 // Only authenticated action handlers construct this plan. Client requests carry action inputs.
-internal sealed record DailyShopPurchase(string Day, int OfferId, int Limit, string Cost, int Price);
-internal sealed record PackagePurchaseLimit(string Key, int Limit);
+internal sealed record DailyShopPurchase(string Day, int OfferId, int Limit, string Cost, int Price, Func<DateTimeOffset> Now)
+{
+    internal static string DayAt(DateTimeOffset time) => time.UtcDateTime.AddHours(4).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    internal bool IsCurrent() => Day == DayAt(Now());
+}
+
+internal sealed record PackagePurchaseLimit(string Key, int Limit, Func<DateTimeOffset> Now = null);
+
 internal sealed record EconomyPlan(string Key, string Action, string InputHash, int Diamond = 0, int Gold = 0,
     int Essence = 0, bool UnlockRemoveAds = false, IReadOnlyDictionary<string, int> Items = null,
-    GooglePurchaseGrant Purchase = null, DailyShopPurchase DailyShop = null, int OpeningVersion = 0,
+    IapPurchase Purchase = null, DailyShopPurchase DailyShop = null,
     PackagePurchaseLimit PackageLimit = null, bool Refund = false,
-    IReadOnlyDictionary<string, int> OpeningPackageCounts = null);
+    int Stamina = 0, AttendanceChange Attendance = null);
 
 internal interface IEconomyStore
 {
     Task<EconomyState> ReadState(string owner);
     Task<EconomyOperation> ReadOperation(string key);
-    Task<EconomyPackagePurchaseCount> ReadPackageCount(string key);
-    Task<bool> TryCommit(EconomyState current, EconomyState next, EconomyOperation operation, GooglePurchaseGrant purchase,
-        string packageKey, int? packageCount, IReadOnlyDictionary<string, int> openingPackageCounts);
-    Task<bool> TryRecordDecline(EconomyOperation operation);
+    Task<bool> TryCommit(EconomyState current, EconomyState next, EconomyOperation operation, IapPurchase purchase, bool refund);
+    Task<bool> TryInsertOperation(EconomyOperation operation);
 }
 
 internal sealed class BackndEconomyStore(Client db) : IEconomyStore
@@ -82,14 +95,60 @@ internal sealed class BackndEconomyStore(Client db) : IEconomyStore
 
     public Task<EconomyOperation> ReadOperation(string key) =>
         db.From<EconomyOperation>().Where(x => x.Key == key).FirstOrDefault();
-    public Task<EconomyPackagePurchaseCount> ReadPackageCount(string key) =>
-        db.From<EconomyPackagePurchaseCount>().Where(x => x.Key == key).FirstOrDefault();
 
-    public async Task<bool> TryRecordDecline(EconomyOperation operation) =>
-        (await db.Transaction().From<EconomyOperation>().Insert(operation).Commit()).Success;
+    // DEV diagnostics only: the last database refusal, without request data.
+    internal string LastFailure { get; private set; }
 
-    public async Task<bool> TryCommit(EconomyState current, EconomyState next, EconomyOperation operation, GooglePurchaseGrant purchase,
-        string packageKey, int? packageCount, IReadOnlyDictionary<string, int> openingPackageCounts)
+    public Task<bool> TryInsertOperation(EconomyOperation operation) =>
+        CommitAsync(db.Transaction().From<EconomyOperation>().Insert(operation));
+
+    private async Task<bool> CommitAsync(TransactionBuilder transaction)
+    {
+        try
+        {
+            var result = await transaction.Commit();
+            if (!result.Success)
+                LastFailure = $"commit:{result.Error}:{result.Message}:{result.TotalAffectedRows}/{result.OperationCount}";
+            return result.Success;
+        }
+        catch (DatabaseException error)
+        {
+            LastFailure = $"{error.FailureKind}:{error.TableName}:{error.Operation}:{error.Message}";
+            throw;
+        }
+    }
+
+    // DEV probe: a conditional update that matches no row must abort the whole transaction.
+    internal async Task<JObject> ProbeStaleRevisionAsync(string owner)
+    {
+        var state = await ReadState(owner);
+        if (state == null) return EconomyService.Status("account_not_ready");
+        long revision = state.Revision, stale = state.Revision - 1;
+        var probe = new EconomyOperation
+        {
+            Key = EconomyService.HashParts("qa_cas_probe", owner, Guid.NewGuid().ToString("N")), Owner = owner,
+            Action = "qa_cas_probe", InputHash = "probe", Outcome = "probe", Result = "{}",
+            CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture), Revision = 0
+        };
+        var transaction = db.Transaction();
+        transaction.From<EconomyState>().Where(x => x.Owner == owner && x.Revision == stale)
+            .Set(x => x.Revision, revision + 1).Update();
+        TransactionResult result = null;
+        string error = null;
+        try { result = await transaction.From<EconomyOperation>().Insert(probe).Commit(); }
+        catch (DatabaseException failure) { error = $"{failure.FailureKind}:{failure.Message}"; }
+        string key = probe.Key;
+        bool leaked = await db.From<EconomyOperation>().Where(x => x.Key == key).FirstOrDefault() != null;
+        var after = await ReadState(owner);
+        return new JObject
+        {
+            ["status"] = "qa_probe", ["success"] = result?.Success, ["affectedRows"] = result?.TotalAffectedRows,
+            ["operations"] = result?.OperationCount, ["error"] = error ?? result?.Error, ["message"] = result?.Message,
+            ["probeRowCommitted"] = leaked, ["revisionUnchanged"] = after?.Revision == revision
+        };
+    }
+
+    public async Task<bool> TryCommit(EconomyState current, EconomyState next, EconomyOperation operation, IapPurchase purchase, bool refund)
     {
         var transaction = db.Transaction();
         if (current == null)
@@ -101,36 +160,67 @@ internal sealed class BackndEconomyStore(Client db) : IEconomyStore
             transaction.From<EconomyState>().Where(x => x.Owner == owner && x.Revision == revision)
                 .Set(x => x.Revision, next.Revision).Set(x => x.Diamond, next.Diamond)
                 .Set(x => x.Gold, next.Gold).Set(x => x.Essence, next.Essence)
+                .Set(x => x.Stamina, next.Stamina).Set(x => x.AttendanceVisitDay, next.AttendanceVisitDay)
+                .Set(x => x.AttendanceClaimDay, next.AttendanceClaimDay).Set(x => x.AttendanceVisits, next.AttendanceVisits)
+                .Set(x => x.AttendanceClaims, next.AttendanceClaims)
                 .Set(x => x.RemoveAds, next.RemoveAds).Set(x => x.Items, next.Items)
-                .Set(x => x.DailyShopDay, next.DailyShopDay).Set(x => x.DailyShopPurchases, next.DailyShopPurchases).Update();
+                .Set(x => x.DailyShopDay, next.DailyShopDay).Set(x => x.DailyShopPurchases, next.DailyShopPurchases)
+                .Set(x => x.PackageCounts, next.PackageCounts).Update();
         }
-        if (purchase != null) transaction.From<GooglePurchaseGrant>().Insert(purchase);
-        if (packageKey != null)
+        if (purchase != null)
         {
-            if (packageCount is int count)
-                transaction.From<EconomyPackagePurchaseCount>().Where(x => x.Key == packageKey && x.Count == count)
-                    .Set(x => x.Count, count + 1).Update();
+            string receiptId = purchase.ReceiptId;
+            string purchaseOwner = next.Owner;
+            string committedAt = operation.CommittedAt;
+            if (refund)
+            {
+                transaction.From<IapPurchase>()
+                    .Where(x => x.ReceiptId == receiptId && x.Owner == purchaseOwner && x.PurchaseState == "granted")
+                    .Set(x => x.PurchaseState, "revoked")
+                    .Set(x => x.StoreState, "refunded")
+                    .Set(x => x.RevokedAt, committedAt)
+                    .Update();
+            }
             else
-                transaction.From<EconomyPackagePurchaseCount>().Insert(new EconomyPackagePurchaseCount { Key = packageKey, Count = 1 });
+            {
+                string period = purchase.PackagePeriod;
+                transaction.From<IapPurchase>()
+                    .Where(x => x.ReceiptId == receiptId && x.Owner == purchaseOwner && x.PurchaseState == "verified")
+                    .Set(x => x.PurchaseState, "granted")
+                    .Set(x => x.GrantedAt, committedAt)
+                    .Set(x => x.PackagePeriod, period)
+                    .Update();
+            }
         }
-        if (openingPackageCounts != null)
-            foreach (var openingCount in openingPackageCounts)
-                transaction.From<EconomyPackagePurchaseCount>().Insert(
-                    new EconomyPackagePurchaseCount { Key = openingCount.Key, Count = openingCount.Value });
-        return (await transaction.From<EconomyOperation>().Insert(operation).Commit()).Success;
+        return await CommitAsync(transaction.From<EconomyOperation>().Insert(operation));
     }
 }
 
 internal sealed class EconomyService(IEconomyStore store)
 {
     internal const int StringColumnByteLimit = 4000;
+    private const int PackageHistoryRetentionWeeks = 8;
+    private const string RequestBound = "request_bound";
 
     internal static string HashParts(params string[] parts) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(parts)))).ToLowerInvariant();
 
+    internal static string RequestKey(string owner, Guid requestId) => HashParts("request", owner, requestId.ToString("N"));
+
     internal Task<EconomyOperation> ReadOperationAsync(string key) => store.ReadOperation(key);
     internal Task<EconomyState> ReadStateAsync(string owner) => store.ReadState(owner);
-    internal Task<EconomyPackagePurchaseCount> ReadPackageCountAsync(string key) => store.ReadPackageCount(key);
+
+    // Bind the retry ID separately because different devices can claim the same natural key.
+    internal async Task<string> BindClaimRequestAsync(string owner, Guid requestId, string action, string fingerprint)
+    {
+        string key = RequestKey(owner, requestId);
+        var existing = await store.ReadOperation(key);
+        var binding = existing == null
+            ? await RecordOutcomeAsync(owner, key, action, fingerprint, RequestBound)
+            : await ReplayAsync(existing, owner, action, fingerprint);
+        string status = (string)binding["status"];
+        return status == RequestBound ? null : status;
+    }
 
     internal async Task<JObject> CommitAsync(string owner, EconomyPlan plan, bool allowNewAccount = false)
     {
@@ -139,36 +229,35 @@ internal sealed class EconomyService(IEconomyStore store)
             var existing = await store.ReadOperation(plan.Key);
             if (existing != null) return await ReplayAsync(existing, owner, plan.Action, plan.InputHash);
             var current = await store.ReadState(owner);
-            if (current != null && plan.OpeningVersion > 0) return Status("account_already_initialized");
             if (current == null && !allowNewAccount) return Status("account_not_ready");
-            string packageKey = plan.PackageLimit?.Key;
-            int? packageCount = packageKey == null ? null : (await store.ReadPackageCount(packageKey))?.Count;
-            if (plan.PackageLimit != null && (packageCount ?? 0) >= plan.PackageLimit.Limit)
-            {
-                existing = await store.ReadOperation(plan.Key);
-                return existing == null ? Status("purchase_limit") : await ReplayAsync(existing, owner, plan.Action, plan.InputHash);
-            }
             var (error, next) = Apply(owner, current, plan);
+            if (plan.DailyShop is { } daily && !daily.IsCurrent())
+                return await RecordOutcomeAsync(owner, plan.Key, plan.Action, plan.InputHash, "offer_changed");
             if (error != null)
             {
                 // Verified Play payments and refunds stay recoverable after a temporary balance limit.
-                if (plan.Purchase != null || plan.Refund)
+                if (plan.Purchase != null || plan.Refund || plan.Attendance != null)
                 {
                     existing = await store.ReadOperation(plan.Key);
                     return existing == null ? Status(error) : await ReplayAsync(existing, owner, plan.Action, plan.InputHash);
                 }
-                return await DeclineAsync(owner, plan.Key, plan.Action, plan.InputHash, error);
+                return await RecordOutcomeAsync(owner, plan.Key, plan.Action, plan.InputHash, error);
             }
 
             var operation = new EconomyOperation
             {
-                Key = plan.Key, Owner = owner, Action = plan.Action, InputHash = plan.InputHash,
-                Revision = next.Revision, Outcome = "committed", Result = "{}",
+                Key = plan.Key,
+                Owner = owner,
+                Action = plan.Action,
+                InputHash = plan.InputHash,
+                Revision = next.Revision,
+                Outcome = "committed",
+                Result = "{}",
                 CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
             };
             try
             {
-                if (await store.TryCommit(current, next, operation, plan.Purchase, packageKey, packageCount, plan.OpeningPackageCounts))
+                if (await store.TryCommit(current, next, operation, plan.Purchase, plan.Refund))
                     return Committed(operation, next);
             }
             catch (DatabaseException)
@@ -180,17 +269,22 @@ internal sealed class EconomyService(IEconomyStore store)
         return committed == null ? Status("retry") : await ReplayAsync(committed, owner, plan.Action, plan.InputHash);
     }
 
-    internal async Task<JObject> DeclineAsync(string owner, string key, string action, string fingerprint, string status)
+    internal async Task<JObject> RecordOutcomeAsync(string owner, string key, string action, string fingerprint, string status)
     {
-        var decline = new EconomyOperation
+        var operation = new EconomyOperation
         {
-            Key = key, Owner = owner, Action = action, InputHash = fingerprint,
-            Outcome = status, Result = "{}", CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
+            Key = key,
+            Owner = owner,
+            Action = action,
+            InputHash = fingerprint,
+            Outcome = status,
+            Result = "{}",
+            CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
         };
-        // The same unique key fences an earlier in-flight attempt as well as later retries.
+        // The unique key fences conflicting in-flight attempts and later retries.
         try
         {
-            if (await store.TryRecordDecline(decline)) return Status(status);
+            if (await store.TryInsertOperation(operation)) return Status(status);
         }
         catch (DatabaseException) { }
         var existing = await store.ReadOperation(key);
@@ -207,16 +301,14 @@ internal sealed class EconomyService(IEconomyStore store)
         return state == null || state.Revision < operation.Revision ? Status("retry") : Committed(operation, state);
     }
 
-    private static JObject Committed(EconomyOperation operation, EconomyState state) => new()
-    {
-        ["status"] = "committed", ["operationId"] = operation.Key, ["snapshot"] = state.Snapshot()
-    };
+    private static JObject Committed(EconomyOperation operation, EconomyState state) =>
+        new() { ["status"] = "committed", ["operationId"] = operation.Key, ["snapshot"] = state.Snapshot() };
 
     internal static (string Error, EconomyState State) Apply(string owner, EconomyState current, EconomyPlan plan)
     {
-        var items = JObject.Parse(current?.Items ?? "{}");
+        var items = JObject.Parse(string.IsNullOrEmpty(current?.Items) ? "{}" : current.Items);
         string dailyDay = current?.DailyShopDay ?? "";
-        string dailyPurchases = current?.DailyShopPurchases ?? "{}";
+        string dailyPurchases = string.IsNullOrEmpty(current?.DailyShopPurchases) ? "{}" : current.DailyShopPurchases;
         if (plan.DailyShop is { } daily)
         {
             if (string.CompareOrdinal(daily.Day, dailyDay) < 0) return ("offer_changed", null);
@@ -230,11 +322,42 @@ internal sealed class EconomyService(IEconomyStore store)
             dailyDay = daily.Day;
             dailyPurchases = counts.ToString(Formatting.None);
         }
+        string packageCounts = string.IsNullOrEmpty(current?.PackageCounts) ? "{}" : current.PackageCounts;
+        if (plan.PackageLimit is { } packageLimit)
+        {
+            var counts = JObject.Parse(packageCounts);
+            DateTimeOffset now = (packageLimit.Now ?? (() => DateTimeOffset.UtcNow))();
+            DateTime day = now.UtcDateTime.AddHours(4).Date;
+            DateTime cutoffWeek = day.AddDays(-((int)day.DayOfWeek + 6) % 7).AddDays(-7 * PackageHistoryRetentionWeeks);
+            foreach (var prop in counts.Properties().ToList())
+            {
+                if (prop.Name == packageLimit.Key) continue;
+                int colon = prop.Name.LastIndexOf(':');
+                if (colon < 0) continue;
+                string periodPart = prop.Name[(colon + 1)..];
+                if (periodPart != "account"
+                    && DateTime.TryParseExact(periodPart, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var weekDate)
+                    && weekDate < cutoffWeek)
+                {
+                    prop.Remove();
+                }
+            }
+            int limitColon = packageLimit.Key.LastIndexOf(':');
+            if (limitColon >= 0 && DateTime.TryParseExact(packageLimit.Key[(limitColon + 1)..], "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out var limitWeek) && limitWeek < cutoffWeek)
+                return ("review_required", null);
+            int count = (int?)counts[packageLimit.Key] ?? 0;
+            if (count >= packageLimit.Limit) return ("purchase_limit", null);
+            counts[packageLimit.Key] = count + 1;
+            packageCounts = counts.ToString(Formatting.None);
+            if (Encoding.UTF8.GetByteCount(packageCounts) > StringColumnByteLimit) return ("purchase_history_limit", null);
+        }
         long diamond = (long)(current?.Diamond ?? 0) + plan.Diamond;
         long gold = (long)(current?.Gold ?? 0) + plan.Gold;
         long essence = (long)(current?.Essence ?? 0) + plan.Essence;
-        if (diamond < 0 || gold < 0 || essence < 0) return ("insufficient_balance", null);
-        if (diamond > int.MaxValue || gold > int.MaxValue || essence > int.MaxValue || current?.Revision == long.MaxValue)
+        long stamina = (long)(current?.Stamina ?? 0) + plan.Stamina;
+        if (diamond < 0 || gold < 0 || essence < 0 || stamina < 0) return ("insufficient_balance", null);
+        if (diamond > int.MaxValue || gold > int.MaxValue || essence > int.MaxValue || stamina > int.MaxValue || current?.Revision == long.MaxValue)
             return ("economy_limit", null);
         if (plan.Items != null)
         {
@@ -252,13 +375,26 @@ internal sealed class EconomyService(IEconomyStore store)
         string inventory = items.ToString(Formatting.None);
         if (Encoding.UTF8.GetByteCount(inventory) > StringColumnByteLimit) return ("inventory_limit", null);
         if (Encoding.UTF8.GetByteCount(dailyPurchases) > StringColumnByteLimit) return ("purchase_history_limit", null);
-        return (null, new EconomyState
+        var next = new EconomyState
         {
-            Owner = owner, Revision = (current?.Revision ?? 0) + 1, Diamond = (int)diamond,
-            Gold = (int)gold, Essence = (int)essence, RemoveAds = current?.RemoveAds == true || plan.UnlockRemoveAds,
-            Items = inventory, MigrationVersion = current?.MigrationVersion ?? plan.OpeningVersion,
-            DailyShopDay = dailyDay, DailyShopPurchases = dailyPurchases
-        });
+            Owner = owner,
+            Revision = (current?.Revision ?? 0) + 1,
+            Diamond = (int)diamond,
+            Gold = (int)gold,
+            Essence = (int)essence,
+            Stamina = (int)stamina,
+            RemoveAds = current?.RemoveAds == true || plan.UnlockRemoveAds,
+            Items = inventory,
+            DailyShopDay = dailyDay,
+            DailyShopPurchases = dailyPurchases,
+            PackageCounts = packageCounts,
+            AttendanceVisitDay = current?.AttendanceVisitDay ?? "",
+            AttendanceClaimDay = current?.AttendanceClaimDay ?? "",
+            AttendanceVisits = current?.AttendanceVisits ?? 0,
+            AttendanceClaims = current?.AttendanceClaims ?? 0
+        };
+        string attendanceError = plan.Attendance == null ? null : Attendance.Apply(next, plan.Attendance);
+        return attendanceError == null ? (null, next) : (attendanceError, null);
     }
 
     internal static bool IsItemKey(string key)
