@@ -8,9 +8,10 @@ public class Post
     public long ExpiresAt;
     public bool IsRead;
     public string ValidationError;
+    internal bool IsProtectedAdminMail;
     public CouponReceipt Reward;
     /// <summary>Namespaced receipt identity separate from coupon campaign UUIDs.</summary>
-    public string Key => "mail:" + Type + ":" + inDate;
+    public string Key => (IsProtectedAdminMail ? "economy-mail:" : "mail:") + Type + ":" + inDate;
     /// <summary>Display/preflight only; the server enforces expiry.</summary>
     public bool IsExpired => ExpiresAt > 0 && System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= ExpiresAt;
     /// <summary>Player-facing reward summary.</summary>

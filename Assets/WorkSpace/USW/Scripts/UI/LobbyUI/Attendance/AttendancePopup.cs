@@ -7,7 +7,7 @@ using UnityEngine;
 
 /// <summary>
 /// 7-day attendance popup: days 1-6 in a 2x3 grid and a featured day 7 on the right.
-/// Tapping today's card claims it; progress and reward grants are saved in the account PlayerData snapshot.
+/// Tapping an eligible card claims the next attendance reward.
 /// </summary>
 public sealed class AttendancePopup : UI_Base
 {
@@ -25,12 +25,14 @@ public sealed class AttendancePopup : UI_Base
     private AttendanceService _service;
     private bool _timeReady;
     private bool _claiming;
+    private bool _refreshingProgress;
     private string _renderedDay;
     private float _nextCountdown;
+    private float _nextProgressSync;
     private string _notice;
     [SerializeField] private string _eventKey;
     private MissionDefinition[] _missions=Array.Empty<MissionDefinition>();
-    private bool MissionMode => EventMissions.Missions.Length>0;
+    private bool MissionMode => EventMissions.Missions.Length > 0 && (!EconomyGateway.Enabled || !string.IsNullOrEmpty(_eventKey));
     public string[] BoundMissionKeys => _missions.Select(m=>m.MissionKey).ToArray();
     public void BindEvent(string eventKey){_eventKey=eventKey;Render();}
 
@@ -57,6 +59,20 @@ public sealed class AttendancePopup : UI_Base
     {
         base.Open();
         _notice = null; _timeReady = Service.UseSynchronizedClock(); Render();
+        if (EconomyGateway.Enabled && !MissionMode) RefreshServerProgressAsync().Forget();
+    }
+
+    private async UniTaskVoid RefreshServerProgressAsync()
+    {
+        if (_refreshingProgress) return;
+        _refreshingProgress = true;
+        _nextProgressSync = Time.unscaledTime + 15f;
+        try
+        {
+            await Service.RefreshServerProgressAsync();
+            if (this != null && (_canvas == null || _canvas.enabled)) Render();
+        }
+        finally { _refreshingProgress = false; }
     }
 
     /// <inheritdoc />
@@ -121,10 +137,12 @@ public sealed class AttendancePopup : UI_Base
         if (_footer != null && _config != null) _footer.text = _config.Footer;
         var status = CurrentStatus();
         _renderedDay = _timeReady && _config != null ? _config.DayKey(Service.EstimatedServerUtc) : null;
+        var rewards = EconomyGateway.Enabled ? Service.ServerRewards : _config?.Rewards;
         for (int i = 0; i < _slots.Length; i++)
         {
             if (_slots[i] == null) continue;
-            var reward = _config != null && _config.Rewards != null && i < _config.Rewards.Length ? _config.Rewards[i] : null;
+            if (EconomyGateway.Enabled) _slots[i].gameObject.SetActive(true);
+            var reward = rewards != null && i < rewards.Length ? rewards[i] : null;
             var state = i < status.Claimed ? AttendanceDaySlot.State.Claimed
                 : i + 1 == status.ClaimableDay ? AttendanceDaySlot.State.Claimable
                 : AttendanceDaySlot.State.Locked;
@@ -141,6 +159,14 @@ public sealed class AttendancePopup : UI_Base
     private void RenderMissions()
     {
         if (_footer != null) _footer.text = "완료한 출석 보상은 수령 즉시 지급됩니다.";
+        if (EconomyGateway.Enabled)
+        {
+            _renderedDay = _config?.DayKey(Service.EstimatedServerUtc);
+            _missions = Array.Empty<MissionDefinition>();
+            foreach (var slot in _slots) if (slot != null) slot.gameObject.SetActive(false);
+            SetStatus("이벤트 출석 보상을 준비 중입니다.");
+            return;
+        }
         if(!_timeReady){SetStatus("서버 시간을 확인하는 중입니다.");return;}
         var now=new DateTimeOffset(Service.EstimatedServerUtc,TimeSpan.Zero);
         _renderedDay=AttendanceEventRuntime.DayKey(now);
@@ -160,7 +186,8 @@ public sealed class AttendancePopup : UI_Base
 
     private string StatusText(AttendanceRules.Status status)
     {
-        if (_config == null || !_config.IsValid) return "출석 보상 설정을 확인할 수 없어요.";
+        if (_config == null || (!EconomyGateway.Enabled && !_config.IsValid)) return "출석 보상 설정을 확인할 수 없어요.";
+        if (EconomyGateway.Enabled && Service.ServerRewards == null) return "서버 출석 보상을 확인하는 중입니다.";
         if (!_timeReady || Player.PlayerData?.Data == null) return _notice ?? "";
         string prefix = string.IsNullOrEmpty(_notice) ? "" : _notice + "\n";
         if (status.CanClaim) return prefix + $"오늘의 보상({status.ClaimableDay}일차)을 눌러 받으세요.";
@@ -184,14 +211,18 @@ public sealed class AttendancePopup : UI_Base
         if (!_timeReady) { if (wasReady) Render(); return; }
         if (!wasReady) { Render(); return; }
         // Crossing the reset boundary while open re-evaluates the new day; otherwise only the countdown text changes.
-        if (_config.DayKey(Service.EstimatedServerUtc) != _renderedDay) { _notice = null; Render(); }
+        if (EconomyGateway.Enabled && !MissionMode && _config != null && Time.unscaledTime >= _nextProgressSync
+            && (Service.ServerRewards == null || Player.PlayerData.Data?.AttendanceLastVisitDay != _config.DayKey(Service.EstimatedServerUtc)))
+            RefreshServerProgressAsync().Forget();
+        if (_config != null && _config.DayKey(Service.EstimatedServerUtc) != _renderedDay) { _notice = null; Render(); }
         else if (CurrentStatus().ClaimedToday) SetStatus(StatusText(CurrentStatus()));
     }
 
     private string RewardText(int day)
     {
         if(MissionMode)return string.Join(" + ",_missions[day-1].Rewards.Select(r=>$"{MissionRewardName(r.itemId)} {r.amount:N0}"));
-        var reward = _config.Rewards[day - 1];
+        var reward = (EconomyGateway.Enabled ? Service.ServerRewards : _config.Rewards)?[day - 1];
+        if (reward == null) return "";
         if (reward.Items != null && reward.Items.Length > 0) return DescribeItems(reward.Items);
         string name = reward.Currency switch { MailRewardConfig.Currency.Gold => "골드", MailRewardConfig.Currency.Diamond => "다이아", _ => "스태미나" };
         return $"{name} {reward.Amount:N0}";

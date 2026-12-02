@@ -63,7 +63,15 @@ namespace GaeGGUL.Shop.UI
                         if (EconomyGateway.Enabled && !_buying && Time.realtimeSinceStartup >= _nextEconomyRefresh)
                         {
                             _nextEconomyRefresh = Time.realtimeSinceStartup + 30f;
-                            await EconomyGateway.RefreshAsync(Player.PlayerData);
+                            var balances = Player.PlayerData;
+                            int generation = balances.SessionGeneration;
+                            await EconomyGateway.RefreshAsync(balances);
+                            if (!token.IsCancellationRequested && balances.OwnsSession(generation))
+                            {
+                                if (!balances.HasEconomySnapshot) Say("서버 재화를 불러오지 못했어요. 연결을 확인해 주세요.");
+                                else if (!_buying && !Table.Shop.Catalog.IsReady)
+                                    await Table.Shop.Catalog.InitializeAsync(refresh: true);
+                            }
                         }
                         if (!EconomyGateway.Enabled && !_buying && Player.Shop.IsInitialized &&
                             (Time.realtimeSinceStartup >= _nextStockRetry || Player.Shop.Daily.IsReady))
@@ -87,7 +95,7 @@ namespace GaeGGUL.Shop.UI
             RefreshStoreDiagnostics();
             RefreshRemoveAds();
             if (!_buying && _feedbackUntil > 0f && Time.realtimeSinceStartup >= _feedbackUntil) Say("", 0f);
-            if (_buying || _purchaseUncertain)
+            if (_buying || _purchaseUncertain || (EconomyGateway.Enabled && !Player.PlayerData.HasEconomySnapshot))
                 foreach (var section in page.sections)
                     foreach (var slot in section.Slots) slot.buyButton.interactable = false;
         }
@@ -154,27 +162,43 @@ namespace GaeGGUL.Shop.UI
             if (_buying || _purchaseUncertain || !Player.PlayerData.IsReady) return;
             if (EconomyGateway.Enabled)
             {
+                if (!Table.Shop.Catalog.IsReady) { Say("상품 정보를 불러오는 중이에요."); return; }
                 bool daily = section == ShopSection.Daily && product.CostCurrency != CurrencyType.Ad;
                 if (!daily && section != ShopSection.Gold && section != ShopSection.Essence) { Say("준비 중이에요"); return; }
                 if (daily && (!ServerClock.IsSynced || string.IsNullOrEmpty(product.CatalogDay)))
                 { Say("상점 날짜를 확인 중이에요."); return; }
+                var balances = Player.PlayerData;
+                int generation = balances.SessionGeneration;
                 _buying = true;
                 try
                 {
+                    Refresh();
                     Say("구매 확인 중…");
-                    string status = await EconomyGateway.BuyShopAsync(Player.PlayerData, product.ShopId, product.CatalogQuote,
+                    string status = await EconomyGateway.BuyShopAsync(balances, product.ShopId, product.CatalogQuote,
                         daily ? product.CatalogDay : "");
+                    if (!balances.OwnsSession(generation)) return;
+                    if (status == "offer_changed")
+                    {
+                        Say("바뀐 상품 정보를 불러오는 중이에요…");
+                        await Table.Shop.Catalog.InitializeAsync(refresh: true);
+                        if (!balances.OwnsSession(generation)) return;
+                    }
                     Say(status switch
                     {
                         "committed" => "구매 완료",
-                        "offer_changed" => "상품 정보가 바뀌었어요. 앱을 다시 열어 확인해 주세요.",
+                        "offer_changed" => Table.Shop.Catalog.IsReady ? "새 상품 조건을 확인해 주세요." : "상품 정보를 불러오지 못했어요.",
                         "insufficient_balance" => "재화가 부족해요",
                         "purchase_limit" => "오늘 구매할 수 있는 횟수를 모두 사용했어요.",
                         "account_not_ready" => "서버 재화를 불러오지 못했어요",
+                        "previous_purchase_checked" => "이전 구매 확인을 마쳤어요. 새 상품을 다시 선택해 주세요.",
+                        "previous_purchase_pending" => "이전 구매 결과를 아직 확인 중이에요.",
                         _ => "구매 결과 확인 대기 · 같은 상품으로 다시 시도해 주세요"
                     });
                 }
-                catch (Exception) { Say("구매 결과를 확인하지 못했어요. 다시 시도해 주세요."); }
+                catch (Exception)
+                {
+                    if (balances.OwnsSession(generation)) Say("구매 결과를 확인하지 못했어요. 다시 시도해 주세요.");
+                }
                 finally { _buying = false; if (this != null) Refresh(); }
                 return;
             }

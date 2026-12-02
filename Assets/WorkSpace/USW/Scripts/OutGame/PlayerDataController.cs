@@ -10,7 +10,10 @@ public class PlayerDataController : IDisposable, Global.IClearable
 {
     private PlayerData _data;
     private bool _characterPurchase;
-    private (long Revision, int Diamond, int Gold, int Essence, bool RemoveAds, List<RewardOwnedEntry> Items)? _economySnapshot;
+    private (long Revision, int Diamond, int Gold, int Essence, bool RemoveAds, List<RewardOwnedEntry> Items,
+        int Stamina, int Visits, int Claims, string VisitDay, string ClaimDay)? _economySnapshot;
+    internal AttendanceConfig.Reward[] ServerAttendanceRewards { get; private set; }
+    internal int ServerAttendanceClaims => _economySnapshot?.Claims ?? 0;
     private string _economyShopDay;
     private Newtonsoft.Json.Linq.JObject _economyShopPurchases;
     internal bool HasEconomySnapshot => IsReady && _economySnapshot.HasValue;
@@ -102,6 +105,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     {
         _generation++; _characterPurchase = false; _economySnapshot = null;
         _economyShopDay = null; _economyShopPurchases = null;
+        ServerAttendanceRewards = null;
         _sessionCts?.Cancel(); _sessionCts?.Dispose(); _sessionCts = null;
         _save?.TrySetResult(false); _save = null;
         _data = null; _account = null; IsDirty = false; HasSaveConflict = false;
@@ -192,6 +196,12 @@ public class PlayerDataController : IDisposable, Global.IClearable
         {
             data.Diamond = _economySnapshot?.Diamond ?? 0;
             data.Gold = _economySnapshot?.Gold ?? 0;
+            data.Stamina = _economySnapshot?.Stamina ?? 0;
+            data.AttendanceLastVisitDay = _economySnapshot?.VisitDay ?? "";
+            data.AttendanceLastDay = _economySnapshot?.ClaimDay ?? "";
+            int claims = ServerAttendanceClaims;
+            data.AttendanceCount = claims == 0 ? 0 : (claims - 1) % AttendanceConfig.CycleDays + 1;
+            data.AttendancePendingDays = (_economySnapshot?.Visits ?? 0) - claims;
             data.RewardInventory = new RewardInventory();
             if (_economySnapshot.HasValue)
                 foreach (var item in _economySnapshot.Value.Items)
@@ -211,16 +221,37 @@ public class PlayerDataController : IDisposable, Global.IClearable
         int diamond = (int?)snapshot["diamond"] ?? -1;
         int gold = (int?)snapshot["gold"] ?? -1;
         int essence = (int?)snapshot["essence"] ?? -1;
+        int stamina = (int?)snapshot["stamina"] ?? 0;
+        int visits = (int?)snapshot["attendanceVisits"] ?? 0;
+        int claims = (int?)snapshot["attendanceClaims"] ?? 0;
         bool? removeAds = (bool?)snapshot["removeAds"];
-        if (revision < 1 || diamond < 0 || gold < 0 || essence < 0 || !removeAds.HasValue
+        if (revision < 1 || diamond < 0 || gold < 0 || essence < 0 || stamina < 0 || claims < 0 || visits < claims || !removeAds.HasValue
             || snapshot["dailyShopPurchases"] is not Newtonsoft.Json.Linq.JObject purchases) return false;
         if (_economySnapshot.HasValue && revision <= _economySnapshot.Value.Revision) return true;
         if (!RewardInventory.TryReadEconomyItems(snapshot["items"], out var items)) return false;
-        _economySnapshot = (revision, diamond, gold, essence, removeAds.Value, items);
+        _economySnapshot = (revision, diamond, gold, essence, removeAds.Value, items, stamina, visits, claims,
+            (string)snapshot["attendanceVisitDay"], (string)snapshot["attendanceClaimDay"]);
         _economyShopDay = (string)snapshot["dailyShopDay"];
         _economyShopPurchases = purchases;
         RefreshUI(_data);
         Player.Chief.Load();
+        return true;
+    }
+
+    internal bool ApplyAttendanceRewards(int generation, Newtonsoft.Json.Linq.JArray rows)
+    {
+        if (!OwnsSession(generation)) return false;
+        ServerAttendanceRewards = null;
+        if (rows == null || rows.Count != AttendanceConfig.CycleDays) return false;
+        var rewards = new AttendanceConfig.Reward[rows.Count];
+        for (int i = 0; i < rewards.Length; i++)
+        {
+            string name = (string)rows[i]["currency"];
+            int amount = (int?)rows[i]["amount"] ?? 0;
+            if (name is not ("Gold" or "Diamond" or "Stamina") || amount <= 0) return false;
+            rewards[i] = new AttendanceConfig.Reward { Currency = Enum.Parse<MailRewardConfig.Currency>(name), Amount = amount };
+        }
+        ServerAttendanceRewards = rewards;
         return true;
     }
     private async UniTaskVoid RecoveryLoopAsync(int generation, CancellationToken token)
@@ -231,7 +262,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
             {
                 if (!ClockReady && Time.realtimeSinceStartupAsDouble >= _nextClockSync) await SyncClockAsync();
                 RecoverStamina();
-                OnStaminaRecoveryTimer?.Invoke(ClockReady && _data != null && _data.Stamina < _data.MaxStamina
+                OnStaminaRecoveryTimer?.Invoke(!EconomyGateway.Enabled && ClockReady && _data != null && _data.Stamina < _data.MaxStamina
                     ? _backendData.GetTimeUntilNextStaminaRecovery(_data.LastStaminaRecoveryTime, _clock()) : 0);
                 if (IsDirty && _failureCount > 0 && Time.realtimeSinceStartupAsDouble >= _retryAfter) await TrySaveAsync();
                 await UniTask.Delay(TimeSpan.FromSeconds(1), DelayType.Realtime, cancellationToken: token);
@@ -242,7 +273,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Applies elapsed server-time recovery immediately, including foreground return. Paused while server time is unknown.</summary>
     public void RecoverStamina()
     {
-        if (!IsReady || _backendData == null || !ClockReady || _data.Stamina >= _data.MaxStamina) return;
+        if (EconomyGateway.Enabled || !IsReady || _backendData == null || !ClockReady || _data.Stamina >= _data.MaxStamina) return;
         var result = _backendData.CalculateStaminaRecovery(_data.Stamina, _data.LastStaminaRecoveryTime, _data.MaxStamina, _clock());
         if (result.stamina == _data.Stamina && result.recoveryTime == _data.LastStaminaRecoveryTime) return;
         _data.Stamina = result.stamina; _data.LastStaminaRecoveryTime = result.recoveryTime; SaveAndRefresh();
@@ -260,6 +291,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Consumes stamina; leaving full capacity starts a fresh recovery interval.</summary>
     public bool UseStamina(int amount)
     {
+        if (EconomyGateway.Enabled) return false;
         RecoverStamina();
         if (!CanSpend(_data?.Stamina ?? 0, amount)) return false;
         if (_data.Stamina >= _data.MaxStamina) _data.LastStaminaRecoveryTime = _clock();
@@ -387,7 +419,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     }
     public void RegisterAttendanceVisit(string today)
     {
-        if (IsReady && AttendanceRules.Accrue(_data, today)) SaveAndRefresh();
+        if (!EconomyGateway.Enabled && IsReady && AttendanceRules.Accrue(_data, today)) SaveAndRefresh();
     }
     /// <summary>Reserves one paid entry. Failed navigation/retry reuses the reservation without charging twice.</summary>
     public async UniTask<bool> ReserveEntryAsync(int cost)

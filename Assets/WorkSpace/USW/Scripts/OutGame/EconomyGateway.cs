@@ -26,6 +26,29 @@ internal static class EconomyGateway
     internal static string Quote(int id, string section, CurrencyType cost, int price, CurrencyType reward, int amount, int limit) =>
         string.Format(CultureInfo.InvariantCulture, "{0}:{1}:{2}:{3}:{4}:{5}:{6}", id, section, cost, price, reward, amount, limit);
 
+    internal static async UniTask<JArray> LoadAdminMailAsync(PlayerDataController balances)
+    {
+        int generation = balances.SessionGeneration;
+        var result = await DiamondPurchaseService.InvokeServerAsync(Request("mail_list"));
+        return (string)result?["status"] == "ready" && balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)
+            ? result["posts"] as JArray : null;
+    }
+
+    internal static async UniTask<string> ClaimAdminMailAsync(PlayerDataController balances, string postId)
+    {
+        int generation = balances.SessionGeneration;
+        var request = Request("mail_claim");
+        request.Add("postType", "Admin");
+        request.Add("postId", postId);
+        request.Add("requestId", DiamondPurchaseService.AccountHash("mail_claim:" + Backend.UserInDate + ":" + postId).Substring(0, 32));
+        var result = await DiamondPurchaseService.InvokeServerAsync(request);
+        if (!balances.OwnsSession(generation)) return "retry";
+        string status = (string)result?["status"];
+        if (status != "committed") return status ?? "retry";
+        return balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)
+            ? (string)result["mailOutcome"] ?? "retry" : "retry";
+    }
+
     internal static async UniTask RefreshAsync(PlayerDataController balances)
     {
         if (!Enabled || !Backend.IsLogin) return;
@@ -38,9 +61,30 @@ internal static class EconomyGateway
             if (pending != null) await SubmitAsync(balances, generation, key, pending);
         }
         if (!balances.OwnsSession(generation)) return;
-        var request = Request("economy_snapshot");
+        await RefreshAttendanceAsync(balances);
+    }
+
+    internal static async UniTask<bool> RefreshAttendanceAsync(PlayerDataController balances)
+    {
+        int generation = balances.SessionGeneration;
+        var response = await DiamondPurchaseService.InvokeServerAsync(Request("economy_snapshot"));
+        if ((string)response?["status"] != "ready"
+            || !balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return false;
+        return balances.ApplyAttendanceRewards(generation, response["attendanceRewards"] as JArray);
+    }
+
+    internal static async UniTask<string> ClaimAttendanceAsync(PlayerDataController balances, int claimNumber)
+    {
+        int generation = balances.SessionGeneration;
+        var request = Request("attendance_claim");
+        request.Add("claimNumber", claimNumber);
+        string target = claimNumber.ToString(CultureInfo.InvariantCulture);
+        request.Add("requestId", DiamondPurchaseService.AccountHash("attendance_claim:" + Backend.UserInDate + ":" + target).Substring(0, 32));
         var result = await DiamondPurchaseService.InvokeServerAsync(request);
-        if ((string)result?["status"] == "ready") balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject);
+        if (!balances.OwnsSession(generation)) return "retry";
+        string status = (string)result?["status"];
+        return status == "committed" && !balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)
+            ? "retry" : status ?? "retry";
     }
 
     internal static async UniTask<string> BuyShopAsync(PlayerDataController balances, int offerId, string quote, string day)
@@ -55,7 +99,8 @@ internal static class EconomyGateway
             if (pending == null) return "retry";
             bool same = pending.OfferId == offerId && pending.Quote == quote && pending.Day == day;
             string outcome = await SubmitAsync(balances, generation, key, pending);
-            return same ? outcome : "previous_purchase_checked";
+            if (same || outcome == "offer_changed") return outcome;
+            return SignedPrefs.HasKey(key) ? "previous_purchase_pending" : "previous_purchase_checked";
         }
         var pendingRequest = new PendingExchange { OfferId = offerId, Day = day, Quote = quote, RequestId = Guid.NewGuid().ToString("N") };
         SignedPrefs.SetString(key, JsonUtility.ToJson(pendingRequest));
@@ -81,6 +126,7 @@ internal static class EconomyGateway
         {
             SignedPrefs.DeleteKey(key);
             PlayerPrefs.Save();
+            if (status == "offer_changed") Table.Shop.Catalog.Invalidate();
         }
         return status ?? "retry";
     }

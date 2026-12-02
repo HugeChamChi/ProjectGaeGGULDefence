@@ -4,6 +4,7 @@ using System.Threading;
 using BackEnd;
 using Cysharp.Threading.Tasks;
 using LitJson;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 /// <summary>Account mailbox, serialized claims and durable response recovery.</summary>
@@ -96,6 +97,12 @@ public class MailManager : Global.IClearable
         _busy = true; Publish("우편 불러오는 중…");
         try
         {
+            if (EconomyGateway.Enabled)
+            {
+                if (Array.IndexOf(types, PostType.Admin) >= 0)
+                    await LoadProtectedAdminAsync(owner, generation);
+                return;
+            }
             bool recovered = await RecoverCoreAsync(owner, generation);
             if (!Current(owner, generation)) return;
             foreach (var type in types)
@@ -134,6 +141,34 @@ public class MailManager : Global.IClearable
         catch (Exception error) { if (Current(owner, generation)) { Debug.LogWarning("[Mail] " + error.GetType().Name); Publish("우편 정보를 불러오지 못했습니다."); } }
         finally { if (Current(owner, generation)) { _busy = false; OnChanged?.Invoke(); } }
     }
+
+    private async UniTask LoadProtectedAdminAsync(string owner, int generation)
+    {
+        _failedTypes.Add(PostType.Admin);
+        var result = await EconomyGateway.LoadAdminMailAsync(_gateway.Balances);
+        if (!Current(owner, generation)) return;
+        if (result == null) { Publish("우편을 확인하지 못했어요. 잠시 후 다시 확인합니다."); return; }
+        var loaded = new List<Post>();
+        foreach (JToken entry in result)
+        {
+            string id = (string)entry["id"];
+            long expiry = (long?)entry["expiresAt"] ?? 0;
+            int unitId = (int?)entry["unitId"] ?? 0;
+            if (!Guid.TryParseExact(id, "N", out _) || expiry <= 0 || unitId <= 0) continue;
+            var post = new Post
+            {
+                Type = PostType.Admin, inDate = id, title = (string)entry["title"], content = (string)entry["content"],
+                ExpiresAt = expiry, IsProtectedAdminMail = true, isCanReceive = true
+            };
+            post.postReward[$"유닛 해금 ({unitId})"] = 1;
+            post.IsRead = Player.LobbyProgress.IsReady && Player.LobbyProgress.Data.ReadMail.Contains(post.Key);
+            loaded.Add(post);
+        }
+        _posts.Clear();
+        _posts.AddRange(loaded);
+        _failedTypes.Remove(PostType.Admin);
+        Publish("");
+    }
     /// <summary>Records a detail view as read in account lobby progress.</summary>
     public void MarkRead(Post post)
     {
@@ -150,7 +185,6 @@ public class MailManager : Global.IClearable
     /// <summary>Claims one stable identity and waits for reward persistence.</summary>
     public async UniTask<bool> ClaimAsync(Post post)
     {
-        if (EconomyGateway.Enabled) return false;
         if (_busy || !EnsureOwner() || post == null || !_posts.Contains(post)) return false;
         string owner = _owner; int generation = _generation;
         _busy = true; OnChanged?.Invoke();
@@ -160,7 +194,7 @@ public class MailManager : Global.IClearable
     }
     private async UniTask<bool> ClaimCoreAsync(Post post, string owner, int generation)
     {
-        if (EconomyGateway.Enabled) return false;
+        if (EconomyGateway.Enabled) return await ClaimProtectedAdminAsync(post, owner, generation);
         if (!await RecoverCoreAsync(owner, generation) || !Current(owner, generation)) return false;
         if (_gateway.Balances.Data.CouponHistory?.Exists(receipt => receipt.Id == post.Key) == true)
         { _posts.RemoveAll(item => item.Key == post.Key); Publish("이미 수령한 우편입니다."); return true; }
@@ -204,6 +238,27 @@ public class MailManager : Global.IClearable
         return await RecoverCoreAsync(owner, generation) && Current(owner, generation)
             && !ReadPending(key).Exists(item => item.Id == post.Key);
     }
+
+    private async UniTask<bool> ClaimProtectedAdminAsync(Post post, string owner, int generation)
+    {
+        if (!post.IsProtectedAdminMail || post.Type != PostType.Admin) return false;
+        Publish("보상 수령 중…");
+        string outcome = await EconomyGateway.ClaimAdminMailAsync(_gateway.Balances, post.inDate);
+        if (!Current(owner, generation)) return false;
+        if (outcome is "unlocked" or "already_owned" or "mail_not_found" or "mail_expired")
+            _posts.Remove(post);
+        if (outcome == "retry" || outcome == "mail_expired") _failedTypes.Add(PostType.Admin);
+        Publish(outcome switch
+        {
+            "unlocked" => "유닛이 해금됐습니다.",
+            "already_owned" => "이미 보유한 유닛이에요. 우편을 수령했습니다.",
+            "mail_expired" => "기간이 만료된 우편입니다.",
+            "mail_not_found" => "우편을 찾을 수 없습니다.",
+            "invalid_reward" => "우편의 보상 설정을 확인해 주세요.",
+            _ => "수령 결과를 확인하지 못했어요. 다시 시도해 주세요."
+        });
+        return outcome is "unlocked" or "already_owned";
+    }
     /// <summary>Sequential claims stop on the first failure, preserving individual confirmations.</summary>
     public void ReceiveAllPost(PostType type) => ClaimAllAsync(type).Forget();
     /// <summary>Claims the currently loaded eligible mails of one type, never an unseen mailbox.</summary>
@@ -212,7 +267,7 @@ public class MailManager : Global.IClearable
     public UniTask ClaimAllAsync() => ClaimBatchAsync(null);
     private async UniTask ClaimBatchAsync(PostType? type)
     {
-        if (EconomyGateway.Enabled || _busy || !EnsureOwner()) return;
+        if (_busy || !EnsureOwner()) return;
         string owner = _owner; int generation = _generation; int count = 0;
         _busy = true; OnChanged?.Invoke();
         try
@@ -220,7 +275,7 @@ public class MailManager : Global.IClearable
             foreach (var post in new List<Post>(_posts))
             {
                 if ((type.HasValue && post.Type != type.Value) || !post.isCanReceive || post.IsExpired
-                    || ReadPending(PendingPrefix + owner).Exists(item => item.Id == post.Key)) continue;
+                    || (!EconomyGateway.Enabled && ReadPending(PendingPrefix + owner).Exists(item => item.Id == post.Key))) continue;
                 if (!await ClaimCoreAsync(post, owner, generation)) return;
                 count++;
             }

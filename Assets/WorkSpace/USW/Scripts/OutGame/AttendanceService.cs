@@ -13,6 +13,7 @@ public sealed class AttendanceService
     private readonly Func<CancellationToken, UniTask<DateTime?>> _serverUtc;
     private readonly bool _usesSharedClock;
     private bool _busy;
+    internal AttendanceConfig.Reward[] ServerRewards => _data.ServerAttendanceRewards;
 
     /// <summary>Authored rewards; null when the Resources asset is missing.</summary>
     public AttendanceConfig Config { get; }
@@ -34,9 +35,17 @@ public sealed class AttendanceService
     }
 
     /// <summary>Progress currently held in the account snapshot.</summary>
-    public AttendanceRules.Status Evaluate() =>
-        _data?.Data == null || Config == null || LastServerUtc == null ? default
-        : AttendanceRules.Evaluate(_data.Data, Config.DayKey(EstimatedServerUtc));
+    public AttendanceRules.Status Evaluate()
+    {
+        if (_data?.Data == null || Config == null || LastServerUtc == null) return default;
+        string day = Config.DayKey(EstimatedServerUtc);
+        var status = AttendanceRules.Evaluate(_data.Data, day);
+        if (!EconomyGateway.Enabled) return status;
+        if (ServerRewards == null || _data.Data.AttendanceLastVisitDay != day) return default;
+        return status.ClaimableDay == 1 ? new AttendanceRules.Status(0, 1, false) : status;
+    }
+
+    internal UniTask<bool> RefreshServerProgressAsync() => EconomyGateway.RefreshAttendanceAsync(_data);
 
     /// <summary>Server time advanced locally since the last fetch.</summary>
     public DateTime EstimatedServerUtc => (LastServerUtc ?? DateTime.UtcNow).AddSeconds(Time.realtimeSinceStartup - _observedAt);
@@ -52,12 +61,28 @@ public sealed class AttendanceService
     /// <summary>Re-reads the account and server day, then grants today's reward once.</summary>
     public async UniTask<(ClaimResult result, int day)> ClaimAsync(CancellationToken token, string missionKey = null)
     {
-        if (EconomyGateway.Enabled || _busy) return (ClaimResult.NotReady, 0);
-        if (missionKey == null && (Config == null || !Config.IsValid)) return (ClaimResult.Invalid, 0);
+        if (_busy) return (ClaimResult.NotReady, 0);
+        if (missionKey == null && (Config == null || (!EconomyGateway.Enabled && !Config.IsValid))) return (ClaimResult.Invalid, 0);
         _busy = true;
         try
         {
             if (_data == null || !_data.IsReady) return (ClaimResult.NotReady, 0);
+            if (EconomyGateway.Enabled)
+            {
+                if (missionKey != null) return (ClaimResult.NotReady, 0);
+                int dayToClaim = Evaluate().ClaimableDay;
+                if (dayToClaim == 0) return (ClaimResult.NotReady, 0);
+                int claimNumber = _data.ServerAttendanceClaims + 1;
+                token.ThrowIfCancellationRequested();
+                string result = await EconomyGateway.ClaimAttendanceAsync(_data, claimNumber);
+                if (result == "committed") return (ClaimResult.Claimed, dayToClaim);
+                if (result == "attendance_not_available")
+                {
+                    await RefreshServerProgressAsync();
+                    return (ClaimResult.NotReady, 0);
+                }
+                return (result == "attendance_not_configured" ? ClaimResult.Invalid : ClaimResult.NotReady, 0);
+            }
             int generation = _data.SessionGeneration;
             // Pick up a claim another device already saved before deciding.
             await _data.ResumeAsync();

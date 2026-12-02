@@ -48,12 +48,23 @@ namespace GaeGGUL.Shop
         public static int Capacity(ShopCategory section) => section == ShopCategory.Package ? 2 : section == ShopCategory.Weekly ? 0 : 3;
 
         private List<ShopCatalogProduct> _products = new List<ShopCatalogProduct>();
+        private int _loadRequest;
+        private bool _refreshRequired;
         public bool IsReady { get; private set; }
         public IEnumerable<ShopCatalogProduct> Products(ShopCategory section) => _products.Where(p => p.Section == section);
 
-        public async UniTask InitializeAsync()
+        internal void Invalidate()
         {
+            _loadRequest++;
             IsReady = false;
+            _refreshRequired = true;
+        }
+
+        public async UniTask InitializeAsync(bool refresh = false)
+        {
+            int request = ++_loadRequest;
+            IsReady = false;
+            _refreshRequired |= refresh;
             _products.Clear();
             using var timeout = new CancellationTokenSource();
             using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(20), DelayType.Realtime);
@@ -61,7 +72,8 @@ namespace GaeGGUL.Shop
             {
                 var combined = new JsonData(); combined.SetJsonType(JsonType.Array);
                 var names = new[] { DailyChartName, ChartName };
-                var charts = await BackendChartReader.ReadManyAsync(names, timeout.Token);
+                var charts = await BackendChartReader.ReadManyAsync(names, timeout.Token, _refreshRequired);
+                if (request != _loadRequest) return;
                 foreach (string name in names)
                 {
                     var rows = charts[name];
@@ -73,6 +85,7 @@ namespace GaeGGUL.Shop
                     }
                 }
                 _products = Parse(combined);
+                _refreshRequired = false;
                 IsReady = true;
                 UnityEngine.Debug.Log($"[ShopCatalog] Applied chart: {_products.Count} enabled products.");
             }
