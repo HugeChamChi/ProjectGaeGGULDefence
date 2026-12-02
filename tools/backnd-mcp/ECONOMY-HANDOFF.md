@@ -18,7 +18,7 @@
 
 ## 완료된 구현과 검증
 
-- `GgdGooglePurchase`는 Google Play 서명으로 토큰·SKU·계정을 결합하고 뒤끝 공식 영수증 검증을 실행한다. `UsedReceipt` 복구는 서버가 미리 저장한 최초 검증 정보와 일치할 때만 진행한다. 별도로 켠 `qa_play_grant`만 라이선스 테스트 주문의 Play 상태 조회, 승인·소비 및 환불 재처리를 실행한다.
+- `GgdGooglePurchase`는 Google Play 서명으로 토큰·SKU·계정을 결합하고 뒤끝 공식 영수증 검증을 실행한다. `UsedReceipt` 복구는 서버가 미리 저장한 최초 검증 정보와 일치할 때만 진행한다. Play 상태 조회, 승인·소비 및 환불 재처리는 배포 함수에서 제거했고 별도 검증이 필요하다.
 - `buy_exchange`와 `buy_daily`는 서버 차트에서 가격·수량을 확인한다. 차감, 지급, 구매 횟수와 작업 기록은 함께 커밋된다. 최종 거절도 같은 작업 키로 기록한다. 검증한 결제의 일시적 잔액 상한은 해소 후 같은 토큰으로 복구할 수 있다.
 - 보호 모드는 `GGD_SERVER_ECONOMY`와 `INTERNAL_TEST_BUILD`가 적용된 Android 내부 빌드다. 설정 저장용 `EconomySettingsSaveId`와 재시도 기록을 구형 경제 저장에서 분리했다. 일반 결제 시작과 운영용 지급·확정은 닫혀 있다.
 - 11월 29일 로컬 결과는 Google Play 검사 **43개**, 경제 검사 **31개**, Node 검사 **20개** 통과다. 독립 검토와 수정분 재검증을 완료했다. Unity Editor 및 내부 Android 심볼 조합의 C# 컴파일, 뒤끝 CLI 빌드와 DEV 배포 dry-run도 통과했다. PlayMode, 서명 Android 빌드, 실제 뒤끝 DB 권한·경합, Play 테스트 주문은 미실행이다.

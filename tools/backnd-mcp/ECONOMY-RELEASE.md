@@ -20,13 +20,14 @@
 
 | 행동 | 기존 위치 | 이번 적용과 남은 출시 조건 |
 | --- | --- | --- |
-| Google Play 다이아·패키지·광고 제거 | `IAPManager`, `DiamondPurchaseService`, `GgdGooglePurchase/Function.cs` | `qa_grant`는 뒤끝 공식 검증과 지급만 수행한다. 별도 옵션인 `qa_play_grant`는 Play 상태를 조회하고 테스트 지급 이후 서버에서 승인·소비한다. 일반 `status`와 `grant`는 비활성이다. |
+| Google Play 다이아·패키지·광고 제거 | `IAPManager`, `DiamondPurchaseService`, `GgdGooglePurchase/Function.cs` | `qa_grant`는 뒤끝 공식 검증과 지급을 수행한다. Play 승인·소비 및 환불 검증은 별도 과제로 남아 있다. 일반 `status`와 `grant`는 비활성이다. |
 | 다이아로 골드·정수 교환 | `AccountShopHost.PurchaseAsync`, `PlayerDataController.TryPurchaseShopItem` | 내부 `buy_exchange`. 서버 `DEV_ShopCatalog`에서 고정 상품 전체를 검증해 다이아 차감과 지급을 함께 반영한다. 표시 조건이 바뀐 경우 차감하지 않는다. |
 | 일일 상점 | `DailyShopManager.BuyItem`, `AccountShopHost` | 내부 `buy_daily`. 현재 고정 진열 규칙에 맞춰 `DEV_ShopDailyList`를 읽고 KST 05시 경계의 계정별 구매 한도와 잔액, 지급을 함께 커밋한다. |
 | 광고 상점 | `AccountShopHost`, `ShopAds` | 내부 빌드에서 광고 지급 차단. 광고 서버 검증 이벤트 ID 및 광고 제거 권한·한도의 서버 적용 필요. |
-| 출석·이벤트·퀘스트 | `AttendanceService`, `AttendanceRules`, `EventMissions`, `AttendanceEventRuntime` | 내부 수령 차단. 누적 방문과 7일 순환 자료를 서버로 옮기고 스태미나 지급까지 원자적으로 처리해야 한다. 기존 로컬 이벤트 진행은 서버 수령 근거로 사용하지 않는다. |
-| 우편·쿠폰 | `MailManager`, `MailGateway`, `CouponManager`, `WebCouponService` | 내부 수령 및 새 쿠폰 등록 진입 차단. 공식 소비가 먼저 끝났을 때 복구하기 위해 최초 보상과 안정적 우편·쿠폰 식별자를 지급 원장과 대조해야 한다. |
-| 캐릭터 지급·해금·성장, 연구, 진입권·스태미나 | `DeckUpgradeService`, `AccountDeckUpgradeStore`, `PlayerDataController` | 내부 빌드의 기존 지급·강화·유료 충전·출격 예약 차단. 서버 보유량·레벨·비용, 지급 결과의 인벤토리 표시와 권한 적용 필요. 현재 일반 스태미나 회복은 내부 표시만 갱신하고 보호 저장소에 기록하지 않는다. |
+| 7일 출석 | `AttendanceService`, `Attendance.cs` | 보호 후보는 인증된 스냅샷 조회에서 KST 05시 기준 방문일을 기록한다. 실제 방문 한 번당 수령권 하나가 쌓이고, 일곱 번째 수령 다음에는 1일차 보상이 돌아온다. 수령권 소비·스태미나 등 보상 지급·수령 원장을 함께 저장한다. |
+| 이벤트·퀘스트 | `EventMissions`, `AttendanceEventRuntime` | 내부 수령 차단. 미션별 서버 증빙 확보 후 연결한다. |
+| 관리자 유닛 우편 | `MailManager`, `AdminMail.cs` | 비활성. 3테이블 전환으로 서버 우편 테이블을 제거했고 펑션은 `mail_disabled`를 반환한다. 원래 뒤끝 우편과 쿠폰의 보호 경로는 기존 수령 응답을 복구할 수 있는 계약을 확인한 뒤 연결한다. |
+| 캐릭터 성장, 연구, 진입권·스태미나 소비 | `DeckUpgradeService`, `AccountDeckUpgradeStore`, `PlayerDataController` | 내부 빌드의 기존 지급·강화·유료 충전·출격 예약과 스태미나 시간 회복을 차단한다. 첫 DEV 해금 검증 후 획득 범위와 서버 소비를 확장한다. |
 | 라운드 보상·전투 결과·광고 보너스 | `RoundReachRewards`, `BattleRewardHandoff`, `PlayerDataController` | 내부 기존 지급 차단. 서버의 계정 귀속 run ID, 검증 가능한 결과 및 일괄 정산 필요. 전투 중 임시 아이템과 재화 계산은 그대로 둔다. |
 | 업적·운영자·외부 지급 | 실제 출시 경로와 콘솔 설정 확인 필요 | 현재 공용 지급 RPC가 없다. 권한 있는 행위별 라우트와 승인·감사 계약 확보 후 연결한다. |
 
@@ -41,28 +42,72 @@
 
 ## DEV 콘솔 스키마
 
-모두 자유 테이블이며 클라이언트 읽기·쓰기를 전부 해제한다. PK는 문자열이고 자동 증가는 해제한다. `Items`와 `DailyShopPurchases`는 필드당 UTF-8 4,000바이트를 넘기지 않는다. 원장 `Result`는 호환을 위해 `{}`를 쓰며, 재시도는 원장 리비전 이상의 보호 상태를 읽는다. [뒤끝 DB 자료형 한도](https://docs.backnd.com/sdk-docs/database/data-modeling/)
+보호 경제는 서버 전용 테이블 3개만 사용한다. `qa_status`는 세 테이블을 모두 조회한다. 콘솔에서 만드는 테이블·컬럼 이름은 펑션 모델의 `[Table]`·`[Column]` 소문자 이름과 같아야 한다.
 
-| 테이블 | PK | 나머지 컬럼 |
+모두 자유 테이블이며 클라이언트 읽기·쓰기를 전부 해제한다. PK는 문자열이고 자동 증가는 해제한다. `items`, `dailyshoppurchases`, `packagecounts`는 필드당 UTF-8 4,000바이트를 넘기지 않는다. 재시도는 원장 리비전 이상의 보호 상태를 읽는다. [뒤끝 DB 자료형 한도](https://docs.backnd.com/sdk-docs/database/data-modeling/)
+
+콘솔 C# 모델 코드 보기(`[Column(..., NotNull = true)]`)로 아래 표와 대조한다. **Nullable ✅ = 콘솔에서 NOT NULL(필수) 체크 해제**. 표에 없는 컬럼은 두지 않는다.
+
+뒤끝 DB는 NOT NULL 문자열 컬럼에 빈 문자열 `""`을 넣으면 `column '...' cannot be empty (NOT NULL constraint)`로 트랜잭션 전체를 거절한다. 기본값을 `""`로 둬도 같다. 처음에 값이 없는 컬럼은 반드시 Nullable로 만든다.
+
+**`economystate`** — 계정별 지갑
+
+| 컬럼 | 타입 | Nullable |
 | --- | --- | --- |
-| `EconomyState` | `Owner` | long `Revision`, int `Diamond`, `Gold`, `Essence`, `MigrationVersion`, bool `RemoveAds`, string `Items`, `DailyShopDay`, `DailyShopPurchases` |
-| `EconomyOperation` | `Key` | string `Owner`, `Action`, `InputHash`, `Outcome`, `Result`, `CommittedAt`, long `Revision` |
-| `EconomyOpeningBalance` | `Owner` | int `Version`, `Diamond`, `Gold`, `Essence`, bool `RemoveAds`, string `Items`, `PackageCounts` |
-| `EconomyImportedPurchase` | `ReceiptId` | string `Owner`, `ProductId`, `OrderHash` |
-| `EconomyPackagePurchaseCount` | `Key` | int `Count` |
-| `GooglePurchaseVerification` | `ReceiptId` | string `Owner`, `Environment`, `ProductId`, `OrderHash`, `VerificationNonce`, `VerifiedAt`, int `Diamond`, `Gold`, `Essence` |
-| `GooglePurchaseGrant` | `ReceiptId` | string `Owner`, `Environment`, `ProductId`, `OrderHash`, `Period`, `GrantedAt`, `OperationKey`, long `Diamond`, `Gold`, `Essence` |
+| `owner` (PK) | string | ❌ |
+| `revision` | int64 | ❌ |
+| `diamond`, `gold`, `essence`, `stamina` | int32 | ❌ |
+| `removeads` | bool | ❌ |
+| `items`, `dailyshoppurchases`, `packagecounts` | string (JSON, 항상 `{}` 이상) | ❌ |
+| `attendancevisits`, `attendanceclaims` | int32 | ❌ |
+| `dailyshopday`, `attendancevisitday`, `attendanceclaimday` | string | ✅ |
 
-- DEV 신규 지갑과 기존 잔액 준비에는 운영자가 검산한 `EconomyOpeningBalance`를 사용한다. `Owner`는 지정 계정의 inDate, `Version`은 1로 설정한다. `Items`에는 `{"unit:42":1,"chief:3":1}`처럼 보유 유형과 대상 ID를 기록한다. 이전 실험용 데이터에 숫자 키가 있다면 검증된 유형으로 변환한 뒤 적용한다.
-- `PackageCounts`에는 기존 승인 수량을 `{"package_first_adventure:account":1,"package_weekly_growth:2026-11-30":1}`처럼 넣는다. 주 시작은 KST 월요일 05시다. 아이템과 한도 내역이 비어 있으면 각 필드에 `{}`를 넣는다. 첫 인증 스냅샷 요청은 지갑, 이관 원장, 최대 8개 한도 카운터를 한 트랜잭션에 기록한다. 이미 있는 지갑은 그대로 사용하며 새 유료 주문은 지갑을 초기화할 수 없다.
-- 이전 Play 지급 이력은 검증된 토큰 해시를 `EconomyImportedPurchase`에 먼저 등록한다. `ReceiptId`는 `GooglePlay:`와 토큰의 소문자 SHA-256 해시를 이어 붙인다. 행이 있는 주문은 수동 대조로 넘겨 중복 지급을 막는다. 과거 레거시 데이터의 검산 원본, 운영 이력 적재, 전체 신규 로그인용 `PlayerData` 행 자동 개설은 출시 전 작업이다. [뒤끝 DB 트랜잭션 작업 수 한도](https://docs.backnd.com/sdk-docs/database/transaction/)
+**`iap_purchase`** — Play 결제 1건당 1행
+
+| 컬럼 | 타입 | Nullable |
+| --- | --- | --- |
+| `receipt_id` (PK) | string | ❌ |
+| `owner`, `product_id`, `order_hash`, `verification_nonce` | string | ❌ |
+| `purchase_state`, `store_state`, `grant_payload` | string | ❌ |
+| `package_period`, `verified_at`, `granted_at`, `revoked_at` | string | ✅ |
+
+**`economyoperation`** — 중복 방지 작업 원장
+
+| 컬럼 | 타입 | Nullable |
+| --- | --- | --- |
+| `operation_key` (PK) | string | ❌ |
+| `owner`, `action`, `inputhash`, `outcome`, `result`, `committedat` | string | ❌ |
+| `revision` | int64 | ❌ |
+
+2026-12-02 DEV 콘솔 대조: `economystate`의 Nullable 3개가 NOT NULL이어서 DEV 지갑 개설이 실패했다. 이전 설계의 `economystate` 컬럼 `daily_shop_day`, `migration_version`, `attendance_claims`, `daily_shop_purchases`, `attendance_visits`, `remove_ads`, `attendance_visit_day`, `attendance_claim_day`와 `economyoperation` 컬럼 `committed_at`, `input_hash`가 남아 있어 삭제 대상이다. `iap_purchase`는 일치했다(`verification_nonce`만 Nullable이며 펑션은 항상 값을 넣는다).
+
+DEV 펑션은 커밋 실패 시 응답에 `dbError`(DB 거절 사유, 요청 내용 없음)를 붙이고, `qa_cas_probe`로 조건부 갱신이 0행일 때 트랜잭션 전체가 취소되는지 확인한다. LIVE에서는 둘 다 비활성이다.
+
+- `iap_purchase.purchase_state`는 `reserved` → `verified` → `granted`로만 바뀐다. 환불 회수(`revoked`) 전이는 공통 트랜잭션에 남아 있지만 현재 이를 호출하는 경로가 없다. `reserved`와 `verified`는 펑션이 조건부로 쓰고, `granted`·`revoked`는 `economystate` 갱신·`economyoperation` 기록과 같은 트랜잭션에서만 쓴다. `store_state`는 예약 시 `pending`이며 Play 확정·환불 연동 전까지 다른 값을 쓰지 않는다.
+- `grant_payload`는 예약 시점의 서버 카탈로그 지급액 `{"diamond":0,"gold":0,"essence":0,"removeAds":false}`이다. 지급 단계는 이 값을 다시 읽어 쓰며, 형식이 맞지 않으면 `review_required`로 멈춘다.
+- 패키지 한도는 `economystate.packagecounts` JSON에 `{"package_first_adventure:account":1,"package_weekly_growth:2026-11-30":1}`처럼 기록한다. 주 시작은 KST 월요일 05시다. 패키지 지급 시 8주보다 오래된 주간 키를 정리하고 `account` 키는 유지한다. 한도 초과 결제는 `verified`로 남아 운영 검토 대상이 된다. 보존 기간보다 오래된 주간 기간의 결제는 한도를 다시 셀 수 없으므로 `review_required`로 멈춘다. `verified` 행의 재시도는 영수증을 다시 검증하지 않으므로, LIVE 전에 오래된 `verified` 행의 재검증 또는 만료 처리를 추가한다.
+- DEV는 지정 테스트 계정의 첫 `economy_snapshot`에서 빈 지갑(`revision` 1)을 자동 개설한다. LIVE는 `live_disabled`로 막혀 있으며 자동 개설하지 않는다. DEV 지갑을 초기화할 때는 해당 `owner`의 `economystate` 행, `economyoperation` 행 전부(개설·출석 방문·수령 키 포함), `granted` 상태의 `iap_purchase` 행을 함께 지운다. 원장 행이 남으면 새 지갑보다 리비전이 높아 재생 시 계속 `retry`를 반환한다. 기존 잔액·보유권·과거 주문을 넣는 이관 경로는 아직 없다.
+- 이전 Play 지급 이력은 `PlayerData.DiamondPurchases`와 대조하고, 행이 있는 주문은 `review_required`로 넘긴다. `ReceiptId`는 `GooglePlay:`와 토큰의 소문자 SHA-256 해시를 이어 붙인다. 과거 레거시 데이터의 검산 원본, 운영 이력 적재, 전체 신규 로그인용 `PlayerData` 행 자동 개설은 출시 전 작업이다. [뒤끝 DB 트랜잭션 작업 수 한도](https://docs.backnd.com/sdk-docs/database/transaction/)
+- 트랜잭션의 조건부 갱신(`economystate`의 `revision` 비교, `iap_purchase`의 `purchase_state` 비교)이 0행에 적용되면 커밋 전체가 실패한다는 전제로 구현했다. DEV 배포 후 이 동작을 실제 DB에서 먼저 확인한다.
 - 내부 테스트는 별도 DEV 프로젝트에 기존 로그인용 `PlayerData` 행이 있는 계정을 사용한다. 스키마 지정 테이블에는 문자열 `EconomySettingsSaveId`를 허용해야 한다.
 - 실제 사용자 이관은 DEV에서 쓰기 동결 하에 검산한 승인 스냅샷, 단일 원자적 이관 기록 및 과거 주문 토큰 대조가 필요하다. DEV 롤백은 먼저 플래그와 테스트 함수를 닫고 보호 원장을 보존한다. 원장이 이미 있는 계정에 다시 초기 값을 넣지 않는다.
 - DEV와 LIVE는 분리된 프로젝트·권한으로 관리한다. JWT JSON·Play RSA와 패키지, Play 라이선스 테스터 설정은 [Google Play 운영 가이드](GOOGLE-PLAY-IAP.md)를 따른다.
 
+## 관리자 유닛 우편과 7일 출석 검증
+
+- 관리자 우편은 서버 우편 테이블이 없어 비활성 상태다. 펑션은 `mail_list`·`mail_claim`에 `mail_disabled`를 반환한다. Unity 보호 빌드의 우편 화면은 이 응답을 조회 실패로 처리해 "우편을 확인하지 못했어요" 문구를 표시하고 재조회 대상으로 남긴다. 우편 보상을 다시 열려면 서버 전용 우편 원본과 수령 기록, 보상 정의 검사, DEV 검사를 함께 추가한다.
+- `attendanceRewards`는 승인한 보상의 순서대로 `{"currency":"Stamina","amount":10}` 같은 항목 일곱 개를 입력한다. 통화는 Stamina, Gold, Diamond를 지원한다. 기존 출석 에셋의 값은 시험값이며 운영 값은 원본 승인과 전수 대조 후 설정한다. 클라이언트는 서버가 반환한 일곱 보상의 표시와 다음 수령 순번을 사용한다.
+- DEV 로컬 펑션 호스트에서 지정 계정의 뒤끝 기본 관리자 우편 목록은 HTTP 200이었다. 시험용 우편이 없어서 수령 후 목록·수령 상태 재조회는 실행하지 못했다. 원격 검사용 펑션 배포는 HTTP 403 `explicit deny`였고, 기존 보호 DB 읽기 준비 호출은 뒤끝 `Validation`을 반환했다. DEV 보호 테이블 스키마·ACL, 다중 기기, 재로그인과 원격 유실 시험은 이 환경에서 아직 검증되지 않았다. [관리자 우편 수령 API](https://docs.backnd.com/sdk-docs/backend/base/post/get-one/console-post/)
+
+## 기존 계정 모의 이관
+
+`node tools/backnd-mcp/migration/dry-run.mjs tools/backnd-mcp/migration/sample.json`은 JSON 검산 결과를 표준 출력으로 보낸다. 입력은 계정 명부, 승인 및 레거시 잔액·보유권, 검증된 Play 주문 및 레거시 수령 이력을 제공한다. 주문에는 원본 토큰이나 영수증 대신 기존 원장 규칙과 동일한 토큰·주문 해시를 사용한다.
+
+모의 실행 기준은 독립 검산한 잔액·보유권 승인본과 Play 증빙 및 지급 원장을 대조한 주문본이다. 레거시 데이터는 대조 자료로 사용한다. 중복·누락·불일치·미해결 주문·환불이 발견된 계정은 전체를 보류하고 후보 행에서 제외한다. 귀속 계정을 해석할 수 없는 행이 있으면 배치를 보류한다. 계정 전부의 승인 원본, 원본 동결 시점, 보류 사유별 재대조와 승인 담당자를 실제 이관 전에 확정한다. 샘플은 3개 계정 중 1개의 시작 잔액과 과거 주문 후보를 내보내고, 나머지 2개 계정은 4개 지적으로 보류한다. 도구에는 서버 연결이나 적재 동작이 없다.
+
 ## 빌드와 DEV 연동
 
-저장소 루트 기준이다. DEV 배포는 프로필 프로젝트·인증·사용자 승인 확인 후에만 실행한다.
+저장소 루트 기준이다. DEV 배포는 프로필 프로젝트·인증·사용자 승인 확인 후에만 실행한다. 업로드 절차와 2단계 인증 문제 해결은 [펑션 배포 방법](FUNCTION-DEPLOY.md)을 따른다.
 
 ```powershell
 $backendCli = "$env:LOCALAPPDATA/AFI/Function/bin/backend.exe"
@@ -85,23 +130,41 @@ $env:GGD_PURCHASE_ENVIRONMENT = 'DEV'
 
 ## 확인 결과와 출시 차단 사유
 
+### 2026-12-02 DEV 적용 검증
+
+- 출석에서 계정별 요청 ID를 행동과 입력에 연결한다. 정상 수령은 기존 자연키로 복구되며, 다른 기기의 요청 ID로 재시도해도 재지급되지 않는다. `economyoperation`의 `request_bound` 행은 입력 일치 확인용이다. 관리자 우편은 현재 비활성이다. 수령 원장과 지갑 갱신은 기존 조건부 트랜잭션으로 확정한다.
+- DEV 동시 첫 스냅샷은 같은 개설 작업 키로 빈 지갑을 한 번만 만든다. 일일 상점은 조건부 트랜잭션을 보내기 직전에 서버 시각으로 KST 05시 경계를 다시 확인한다. 전송과 실제 DB 확정 사이에 날짜가 바뀌는 경우는 DEV에서 확인해야 한다.
+- 상점은 직접 구매와 보류 구매 복구에서 견적 변경을 감지하면 적용 중인 두 차트를 다시 읽는다. 새 상품 조건은 상점에 표시하고 다시 선택할 때 구매를 요청한다.
+- `ggd-dev`의 함수 조회에서 `GgdGooglePurchase` 등록을 확인했다. 기존 원격 함수의 `qa_status`는 HTTP 200과 `retry`를 반환했다. 이 결과로 현재 후보 버전이나 DB 스키마를 확인할 수 없다. 콘솔 조회는 로그인 필요 상태였고 배포 dry-run은 콘솔 세션 만료와 2단계 코드 미등록을 반환했다.
+
+| 관문 | 확인 결과 |
+| --- | --- |
+| G0 로컬 기준 | 3테이블 전환 후 C# Google Play 52개와 경제 72개를 통과했다(이전 스키마 기준 43개·81개 12회 연속 통과). Node 25개와 DEV 함수 로컬 빌드·배포 dry-run을 통과했다. 오프라인 미인증 호출은 `account_required`를 반환했다. Unity Bee 참조로 Editor·일반 Android·보호 Android C# 컴파일을 확인했다. 모의 이관 두 실행 결과가 같았고 시작 잔액·주문 후보 각 1건, 보류 계정 2건, 지적 4건을 확인했다. |
+| G1 DEV 환경·권한 | `BLOCKED`. 콘솔 세션, 배포 인증, 지정 DEV 프로젝트와 DB UUID 대조, 배포 버전·보호 스키마·ACL·실제 커밋 증거가 필요하다. APK에 내장 가능한 독립 호출 권한도 확인되지 않았다. |
+| G2 기기 검증 | `BLOCKED`. 연결된 Android 기기가 없고 키 없이 호출할 수 있는 DEV 경로를 확인하지 못했다. |
+| G3 Play 주문 | `BLOCKED`. 라이선스 테스트 주문의 지급·복구·승인·소비·환불 결과가 필요하다. |
+| G4 전환·비용 | `BLOCKED`. DEV 이관 적재·복구 리허설, 실사용 지연·DB 사용량 측정과 출시 승인이 남았다. |
+
+### 이전 확인 결과
+
 2026-11-30에 재실행한 결과다.
 
-- `dotnet run --project tools/backnd-mcp/test/GooglePurchaseChecks.csproj`에서 Google Play 검사 59개와 경제 검사 49개가 통과했다. 여기에는 모의 Play 서버와 저장소 경합 검사가 포함된다.
-- `npm --prefix tools/backnd-mcp test` 22개와 뒤끝 CLI DEV 함수 로컬 빌드가 통과했다.
+- `dotnet run --project tools/backnd-mcp/test/GooglePurchaseChecks.csproj`에서 Google Play 59개와 경제 73개가 통과했다. 보호 경제 모의 저장소에서 우편의 응답 유실과 경합, 출석 날짜 경계와 순환을 검증했다.
+- `npm --prefix tools/backnd-mcp test` 25개와 뒤끝 CLI DEV 로컬 빌드가 통과했다. 모의 이관 샘플 두 실행의 SHA-256이 같았다.
 - 현재 Unity 소스와 Bee 참조로 Editor와 보호 Android 심볼 조합을 C# 컴파일했다. Unity Pipeline 연결이 없어 PlayMode와 실제 Android 패키지 빌드는 실행하지 못했다.
-- 별도 검토와 수정분 검토를 완료했다. 실제 DEV 테이블 ACL·경합·계정 적재, 기기 로그인, Play 주문 및 환불, DEV·LIVE 배포는 실행하지 않았다. `qa_ready`는 테이블 조회만 확인한다.
+- 독립 검토의 지적 5건을 수정했다. 수정분 독립 재검토 및 Node 경계·이관 8개가 통과했다.
+- 실제 DEV 테이블 ACL·경합·계정 적재, 기기 로그인, Play 주문 및 환불은 미검증이다. 원격 DEV 검사용 펑션 배포가 거절됐고 LIVE 배포는 실행하지 않았다. `qa_ready`는 테이블 조회만 확인한다.
 
 | 범위 | 상태 |
 | --- | --- |
 | T02–T04, T06, T12–T14, T16, T22–T24 일부 | 로컬 서명·파서와 저장소 모형으로 계정·수량·재시도·PK 충돌·경합·상한 검증. Play·뒤끝 실제 결과는 미실행. |
 | T01, T05, T07–T11, T15, T21, T27–T28 통합 | 실제 기기, JWT, 뒤끝 테이블 및 ACL, 테스트 주문 필요. 운영 모드의 신규 Play 확정은 비활성. |
-| T17–T20, T25 및 데이터 이관 | 해당 보상·발생 조건과 이관·운영자 정책 구현 전. 개인 데이터나 과거 거래를 변경하지 않았다. |
+| T17–T20, T25 및 데이터 이관 | 관리자 유닛 우편·7일 출석과 모의 이관은 로컬 검증. 그 밖의 지급·소비 증빙, 실제 이관·운영 승인 및 검산이 남아 있다. |
 | T26 | 보호 빌드 저장 필드 허용 목록을 로컬 정적 검사. 구형 앱과 SDK의 보호 저장소 접근은 DEV에서 확인해야 한다. |
 
 1. **P0**. 보호 저장소 권한, 조건부 커밋 및 독립된 DEV·LIVE 프로젝트를 실제 서버에서 확인해야 한다. 기존 운영 빌드의 게임 정보는 본인 쓰기가 허용된다.
 2. **P0**. 유료 재화 이관 기준과 구형 주문 원장 출처를 확정해야 한다. 로컬 과거 지급 기록만으로 주문을 확정하는 경로는 중지했다.
 3. **P0**. 뒤끝 공식 응답에 테스트 여부, 현재 승인·소비 상태·수량이 노출되지 않는다. Play 격리와 환불 정책, 실기기 미확정 주문 및 승인 기한을 검증해야 한다.
-4. **P0**. 출석, 광고 상점, 우편·쿠폰, 강화·성장·강화재료, 전투 영구 정산과 운영자 조정은 내부 빌드에서 활성화할 수 없다. 실존 경로를 이관한 뒤 릴리스 검사를 완료한다.
+4. **P0**. 7일 출석의 DEV 권한과 원자적 지급을 먼저 확인한다. 관리자 유닛 우편은 서버 우편 원본을 다시 추가한 뒤 확인한다. 이벤트·퀘스트, 광고 상점, 기존 우편·쿠폰, 강화·성장·강화재료, 출격, 전투 영구 정산과 운영자 조정은 서버 검증 근거와 연결이 필요하다.
 5. **P1**. 가격 확인에 CDN 목록·콘텐츠 호출이 필요하다. 신규 교환은 인증·원장·상태 읽기와 2작업 트랜잭션을 실행한다. 호출 한도, 원장 보존 정책, 실제 데이터 크기와 응답 지연은 DEV에서 측정한다.
-6. **P0**. Play LIVE 활성화 전 결제 시작 시 구매 자격, 서버 한도 표시, 승인·소비 복구 작업과 RTDN 또는 Voided Purchases를 연결한다. DEV의 수동 재호출로 테스트한 환불은 잔액이 충분한 소비 상품만 회수한다. 이미 쓴 상품, 광고 제거, 기존 주문과 거절된 결제의 운영 환불은 정책 및 실제 콘솔 권한 검증이 필요하다.
+6. **P0**. Play LIVE 활성화 전 결제 시작 시 구매 자격, 서버 한도 표시, 승인·소비 복구 작업과 RTDN 또는 Voided Purchases를 연결한다. 환불 회수 호출 경로는 Play 주문 조회 연동과 함께 제거되어 현재 없다. 이미 쓴 상품, 광고 제거, 기존 주문과 거절된 결제의 운영 환불은 정책 및 실제 콘솔 권한 검증이 필요하다.

@@ -11,8 +11,8 @@
 현재 변경은 **DEV 결제 검증 단계**입니다. 게임 상점의 신규 결제는 DEV와 LIVE 모두 닫혀 있습니다. 실제 게임 재화 이관 전에는 지정 DEV 계정의 격리 지갑에서만 지급 트랜잭션을 검증합니다.
 
 1. Unity는 `PendingOrder.Info.Receipt`와 확인용 상품 ID를 `GgdGooglePurchase`로 보냅니다. 함수는 로그인 사용자 정보를 서버에서 확인하고, Play Billing RSA 공개키로 영수증의 원본 JSON 서명을 확인합니다. 서명된 패키지명, 상품, 주문 ID, 구매 토큰, 난독화 계정 ID, 구매 상태와 수량을 확인합니다.
-2. 함수는 구매 토큰 해시에 해당하는 서버 전용 행을 먼저 생성합니다. 이 행에는 주문 해시, 계정, 환경, 상품, 서버에서 계산한 지급액, 서버 생성 난수가 포함됩니다. `Backend.Receipt.ValidateReceipt(new ReceiptParam("google", receipt))`는 Unity의 원본 영수증을 받아 처리합니다. `UsedReceipt`에서는 최초 검증 시점의 상세 정보가 서버 전용 행과 모두 일치할 때만 미지급 주문을 처리합니다.
-3. DEV 전용 `qa_grant`는 공유 `EconomyService`를 호출합니다. `EconomyState`의 잔액·광고 제거 권한, `EconomyOperation`의 작업 결과, `GooglePurchaseGrant`의 토큰 기본 키 행이 하나의 뒤끝 DB 트랜잭션으로 반영됩니다. QA 결과로 Play 주문을 확정하지 않습니다.
+2. 함수는 구매 토큰 해시를 기본 키로 하는 `iap_purchase` 행을 `reserved` 상태로 먼저 생성합니다. 이 행에는 주문 해시, 계정, 상품, 서버 카탈로그에서 계산한 지급액(`grant_payload`), 서버 생성 난수가 포함됩니다. 영수증 검증이 끝나면 `verified`로 바꿉니다. `Backend.Receipt.ValidateReceipt(new ReceiptParam("google", receipt))`는 Unity의 원본 영수증을 받아 처리합니다. `UsedReceipt`에서는 최초 검증 시점의 상세 정보가 서버 전용 행과 모두 일치할 때만 미지급 주문을 처리합니다.
+3. DEV 전용 `qa_grant`는 공유 `EconomyService`를 호출합니다. `economystate`의 잔액·광고 제거 권한·패키지 한도, `economyoperation`의 작업 결과, `iap_purchase`의 `verified` → `granted` 전이가 하나의 뒤끝 DB 트랜잭션으로 반영됩니다. QA 결과로 Play 주문을 확정하지 않습니다.
 4. 일반 `grant`는 활성화 검증이 끝날 때까지 닫습니다. 이전 `PlayerData.DiamondPurchases` 기록은 대조에 사용하며, 기존 주문을 확정하려면 믿을 수 있는 지급 증거를 서버 원장에 먼저 반영해야 합니다. [출시 경제 구현 기록](ECONOMY-RELEASE.md)
 
 기존 게임 정보의 `SetUpdate(Where)` 조건은 행을 조회하는 데 사용됩니다. 두 기기의 저장이나 지급이 겹치는 경우 쓰기 시점의 버전을 다시 검사한다는 보장이 없습니다. 게임 재화 지급을 열려면 재화 저장·차감과 지급 원장을 서버 전용 뒤끝 데이터베이스에 두고 같은 트랜잭션 경계에서 운영해야 합니다. [게임 정보 SetUpdate](https://docs.backnd.com/sdk-docs/backend/base/game-information/transaction/crud/update/) · [뒤끝 데이터베이스 트랜잭션](https://docs.backnd.com/sdk-docs/function/backnd-features/database/)
@@ -34,11 +34,7 @@
 
 ### DEV 주문 수명주기 검사
 
-`qa_play_grant`는 `GGD_ENABLE_PLAY_ORDER_QA=1`과 서버 Application Default Credentials가 있는 DEV 실행 환경에서 지정 계정만 사용할 수 있다. 실제 뒤끝 호스트에서 환경·자격 증명 제공과 Play Developer API 접근이 가능한지는 확인이 필요하다. 서비스 계정 키와 Play 토큰은 Unity 리소스나 펑션 바이너리의 설정에 넣지 않는다.
-
-기존 QA의 `receiptVersion`, `productId`, `receipt`를 쓰고 `operation`만 `qa_play_grant`로 지정한다. 지갑을 먼저 준비한다. 함수는 Play Products V2로 해당 계정의 수량 1인 라이선스 테스트 주문을 조회한다. 지급이 커밋된 뒤 소비 상품은 소비시키고 광고 제거는 승인한다. `playStatus`가 `qa_play_finalized`가 될 때까지 같은 영수증으로 상태를 대조한다. `confirm`은 계속 false이므로 Unity가 별도로 확정하지 않는다.
-
-Play 테스트 주문을 전액 환불하고 같은 영수증으로 재호출하면 지급 원장과 비교해 해당 지급량을 한 번 회수한다. 잔액이 부족하거나 광고 제거 주문이면 `review_required`로 남긴다. DEV에서 이 경로와 Play 권한을 확인한 뒤, LIVE에는 음수 잔액·권한 회수 정책 및 정기 재조정 또는 RTDN을 별도 연결해야 한다. [Play 일회성 구매 수명주기](https://developer.android.com/google/play/billing/lifecycle/one-time) · [Play Voided Purchases](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.voidedpurchases/list)
+DEV 펑션에서 `qa_play_grant`와 Google Play Developer API 직접 연동을 제거했다. `qa_grant`는 지정 테스트 계정의 영수증 검증과 지급 트랜잭션을 검사하고 `confirm: false`를 반환한다. 주문 확정·소비와 사후 환불·회수는 별도 검증이 필요하다. [Play 일회성 구매 수명주기](https://developer.android.com/google/play/billing/lifecycle/one-time) · [Play Voided Purchases](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.voidedpurchases/list)
 
 ## 콘솔과 테이블
 
@@ -47,11 +43,10 @@ Play 테스트 주문을 전액 환불하고 같은 영수증으로 재호출하
 
 | 테이블 | 기본 키 | 나머지 컬럼 |
 | --- | --- | --- |
-| `GooglePurchaseVerification` | `ReceiptId` | string `OrderHash`, `Owner`, `Environment`, `ProductId`, `VerificationNonce`, `VerifiedAt`. int `Diamond`, `Gold`, `Essence`. |
-| `EconomyState`, `EconomyOperation` | `Owner`, `Key` | 공통 상태 및 작업 원장. 실제 타입은 [경제 스키마](ECONOMY-RELEASE.md#dev-콘솔-스키마)를 따릅니다. |
-| `GooglePurchaseGrant` | `ReceiptId` | string `OrderHash`, `Owner`, `Environment`, `ProductId`, `Period`, `GrantedAt`, `OperationKey`. long `Diamond`, `Gold`, `Essence`. |
+| `iap_purchase` | `receipt_id` | string `owner`, `product_id`, `order_hash`, `verification_nonce`, `purchase_state`, `store_state`, `grant_payload`, `package_period`, `verified_at`, `granted_at`, `revoked_at` |
+| `economystate`, `economyoperation` | `owner`, `operation_key` | 공통 상태 및 작업 원장. 실제 타입은 [경제 스키마](ECONOMY-RELEASE.md#dev-콘솔-스키마)를 따릅니다. |
 
-`ReceiptId`는 `GooglePlay:`와 토큰 SHA-256을 결합한 값입니다. `OrderHash`는 서명된 주문 ID의 SHA-256입니다. `Owner`는 뒤끝 사용자 inDate입니다. `VerifiedAt`의 빈 문자열은 검증 대기입니다. `Period`에는 계정 한도인 `account`, 주간 한도인 월요일 날짜, 일반 상품의 빈 문자열을 기록합니다.
+`receipt_id`는 `GooglePlay:`와 토큰 SHA-256을 결합한 값입니다. `order_hash`는 서명된 주문 ID의 SHA-256입니다. `owner`는 뒤끝 사용자 inDate입니다. `verified_at`·`granted_at`·`revoked_at`은 각 전이 시각이며 그 전에는 비어 있습니다. 환불 회수 호출 경로가 아직 없어 `revoked_at`은 현재 쓰이지 않습니다. `package_period`에는 계정 한도인 `account`, 주간 한도인 월요일 날짜를 기록하고 일반 상품은 비워 둡니다.
 
 3. 기존 게임 정보 `PlayerData` 테이블은 유지합니다. 새 펑션은 과거 주문 확인을 위해 계정당 유효 행 한 개와 문자열 JSON `DiamondPurchases`를 읽습니다.
 4. 기존 DEV v1 빌드가 있다면 남은 주문을 정산하고 같은 Play 앱에서 v1 지급 경로부터 비활성화하세요. QA에서는 전용 뒤끝 계정과 구성 시각 이후에 생성된 Play 주문만 처리합니다. 예전 미지급·소비·검증 주문은 뒤끝 이력, Play 주문, 계정 지급 기록을 대조합니다. 구형 `PurchaseSettings` 키를 사용하는 펑션을 모두 교체한 뒤 해당 키를 회수하세요.
@@ -78,7 +73,7 @@ node --input-type=module -e "import {functionBuild} from './tools/backnd-mcp/fun
 & $backendCli deploy GgdGooglePurchase --project $purchaseProject --profile ggd-live --dry-run --non-interactive
 ```
 
-기본 요청 파일로 `backend invoke GgdGooglePurchase --project $purchaseProject --profile ggd-dev --data default`를 실행하면 지정 계정에서 `qa_ready`를 확인할 수 있습니다. 이 호출은 설정과 테이블 접근을 검사합니다. JWT와 구매 상태 검증은 실제 테스트 주문이 필요합니다. DEV 라이선스 테스터의 전용 Play 테스트 빌드나 하네스에서 구성 후 미확정 주문을 생성하세요. 하네스는 `qa_grant`와 `receiptVersion: 2`, `productId`, `receipt: PendingOrder.Info.Receipt`를 보내며 QA 처리 후에도 주문을 확정하지 않습니다. 일반 내부 빌드는 `GGD_SERVER_IAP`와 `INTERNAL_TEST_BUILD` 또는 `DEVELOPMENT_BUILD`로 기존 주문 복구를 확인할 수 있습니다. [Backend CLI 1.1.1](https://docs.backnd.com/update-note-function/Function-1-1-1/)
+기본 요청 파일로 `backend invoke GgdGooglePurchase --project $purchaseProject --profile ggd-dev --data default`를 실행하면 지정 계정에서 `qa_ready`를 확인할 수 있습니다. 이 호출은 단품 결제용 설정과 테이블 접근을 검사합니다. 패키지 한도와 운영 우편 테이블은 각 기능을 테스트할 때 준비합니다. JWT와 구매 상태 검증은 실제 테스트 주문이 필요합니다. DEV 라이선스 테스터의 전용 Play 테스트 빌드나 하네스에서 구성 후 미확정 주문을 생성하세요. 하네스는 `qa_grant`와 `receiptVersion: 2`, `productId`, `receipt: PendingOrder.Info.Receipt`를 보내며 QA 처리 후에도 주문을 확정하지 않습니다. 일반 내부 빌드는 `GGD_SERVER_IAP`와 `INTERNAL_TEST_BUILD` 또는 `DEVELOPMENT_BUILD`로 기존 주문 복구를 확인할 수 있습니다. [Backend CLI 1.1.1](https://docs.backnd.com/update-note-function/Function-1-1-1/)
 
 ## 결제 QA
 
