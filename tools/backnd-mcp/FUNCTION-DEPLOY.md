@@ -61,7 +61,15 @@ $env:BACKEND_CONSOLE_OTP = '123456'; & $backend deploy GgdGooglePurchase .backen
 '{"operation":"mail_list","economyVersion":1}' | & $backend invoke GgdGooglePurchase --project . --profile ggd-dev --data - --json --non-interactive --yes
 ```
 
-`functionResult`가 각각 `qa_ready`, `mail_disabled`이면 현재 코드가 올라간 것이다. `qa_status`가 `retry`면 이전 버전이거나 DB 테이블·컬럼 이름이 [경제 스키마](ECONOMY-RELEASE.md#dev-콘솔-스키마)와 다르다.
+`functionResult`가 각각 `qa_ready`, `mail_disabled`이면 기본 DEV 경로가 응답하는 상태다. `qa_status`가 `retry`면 이전 버전이거나 DB 테이블·컬럼 이름이 [경제 스키마](ECONOMY-RELEASE.md#dev-콘솔-스키마)와 다르다.
+
+영구 강화가 포함된 배포는 빈 요청으로 진입점을 확인한다. 이 요청은 단계와 배치 ID가 없어 강화 처리 전에 거절된다.
+
+```powershell
+'{"operation":"upgrade_batch","economyVersion":1,"steps":[]}' | & $backend invoke GgdGooglePurchase --project . --profile ggd-dev --data - --json --non-interactive --yes
+```
+
+`invalid_request`가 오면 강화 핸들러가 요청을 받았다. 2026-12-03 업로드 전 원격 함수는 `qa_ready`에 응답하면서도 이 요청에는 `client_update_required`를 반환했다. 실제 골드 차감·강화 확정은 지정 DEV 계정에서 별도로 확인한다.
 
 ## 문제 해결
 
