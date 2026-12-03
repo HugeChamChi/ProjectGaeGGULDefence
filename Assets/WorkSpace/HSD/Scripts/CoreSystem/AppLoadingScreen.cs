@@ -38,9 +38,18 @@ public sealed class AppLoadingScreen : MonoBehaviour
     [Inject] private SceneChangeManager _scenes;
     [Inject] private AppInitialization _initialization;
     [Inject] private IngameTutorialProgress _tutorialProgress;
+    [SerializeField] private string _loginChoiceMessage = "시작할 방법을 골라 주세요.";
+    [SerializeField] private string _googleLoginLabel = "Google로 로그인";
+    [SerializeField] private string _guestLoginLabel = "게스트로 시작";
+    [SerializeField] private string _sessionReplacedMessage = "다른 기기에서 같은 계정으로 로그인해서 연결이 끊겼어요.";
+    [SerializeField] private string _reconnectLabel = "다시 접속";
     private bool _loading;
     private bool _shopTest;
     private bool _updateAvailable;
+    private bool _choosingLogin;
+    private bool _sessionReplacedShown;
+    private AppInitialization.StartLogin _startLogin;
+    private Button _guestButton;
     private string _retryLabel;
 #if UNITY_ANDROID && !UNITY_EDITOR
     private AppUpdateManager _playUpdateManager;
@@ -91,7 +100,36 @@ public sealed class AppLoadingScreen : MonoBehaviour
             OpenStorePage();
             return;
         }
+        // 선택 화면에서는 이 버튼이 Google 로그인, 그 외(실패 재시도·다시 접속)는 저장된 로그인으로 다시 시작한다.
+        _startLogin = _choosingLogin ? AppInitialization.StartLogin.Google : AppInitialization.StartLogin.Remembered;
         BeginStartup();
+    }
+
+    private void OnGuestClicked()
+    {
+        _startLogin = AppInitialization.StartLogin.Guest;
+        BeginStartup();
+    }
+
+    /// <summary>첫 실행: Google(가능한 빌드에서만)과 게스트 버튼을 보여 준다. 게스트 버튼은 재시도 버튼을 복제해 같은 모양을 쓴다.</summary>
+    private void ShowLoginChoice()
+    {
+        ShowRetry(_loginChoiceMessage);
+        _choosingLogin = true;
+        if (_guestButton == null)
+        {
+            _guestButton = Instantiate(_retryButton, _retryButton.transform.parent);
+            _guestButton.name = "GuestLoginButton";
+            _guestButton.onClick = new Button.ButtonClickedEvent();
+            _guestButton.onClick.AddListener(OnGuestClicked);
+            var source = (RectTransform)_retryButton.transform;
+            ((RectTransform)_guestButton.transform).anchoredPosition = source.anchoredPosition - new Vector2(0f, source.rect.height + 24f);
+            var label = _guestButton.GetComponentInChildren<TMP_Text>(true);
+            if (label != null) label.text = _guestLoginLabel;
+        }
+        _guestButton.gameObject.SetActive(true);
+        if (_initialization.CanUseGoogle) { if (_actionLabel != null) _actionLabel.text = _googleLoginLabel; }
+        else _retryButton.gameObject.SetActive(false);
     }
 
     private static void OpenStorePage()
@@ -138,9 +176,17 @@ public sealed class AppLoadingScreen : MonoBehaviour
                 return;
             }
 #endif
+            // 저장된 로그인이 없는 첫 실행은 사용자가 Google/게스트를 고를 때까지 기다린다.
+            if (!_shopTest && _startLogin == AppInitialization.StartLogin.Remembered
+                && SceneManager.GetActiveScene().name == BootSceneName && _initialization.NeedsLoginChoice())
+            {
+                ShowLoginChoice();
+                return;
+            }
             // Restore the existing guest/linked account before consulting its tutorial record.
             // A device-only legacy flag cannot establish completion for the authenticated owner.
-            await _initialization.InitializeAsync(token);
+            await _initialization.InitializeAsync(token, _startLogin);
+            _sessionReplacedShown = false;
             ReportProgress(_initializedProgress);
             if (_shopTest || _tutorialProgress.IsCompleted)
             {
@@ -207,6 +253,8 @@ public sealed class AppLoadingScreen : MonoBehaviour
     public void Show(string message)
     {
         _updateAvailable = false;
+        _choosingLogin = false;
+        if (_guestButton != null) _guestButton.gameObject.SetActive(false);
         if (_actionLabel != null) _actionLabel.text = _retryLabel;
         if (_message != null) _message.text = message;
         if (_retryButton != null) _retryButton.gameObject.SetActive(false);
@@ -228,6 +276,13 @@ public sealed class AppLoadingScreen : MonoBehaviour
 
     private void Update()
     {
+        // 다른 기기 로그인으로 세션이 끊기면 어느 씬이든 커버로 막고, 사용자가 누를 때만 다시 로그인한다(자동 재로그인으로 서로 끊는 반복 방지).
+        if (_initialization != null && _initialization.SessionReplaced && !_sessionReplacedShown && !_loading)
+        {
+            _sessionReplacedShown = true;
+            ShowRetry(_sessionReplacedMessage);
+            if (_actionLabel != null) _actionLabel.text = _reconnectLabel;
+        }
         if (_progressFill == null || _cover == null || !_cover.activeSelf) return;
         // Ease toward a goal short of the next stage so the bar keeps moving without claiming completion.
         float goal = _reportedProgress + (1f - _reportedProgress) * _progressCreepCap;
