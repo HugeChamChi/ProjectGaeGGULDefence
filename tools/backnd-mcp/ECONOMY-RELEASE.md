@@ -5,7 +5,8 @@
 ## 호출 인증과 키
 
 - 뒤끝의 공개 문서에서 배포·삭제와 Unity 호출에 같은 Function Auth Key를 사용한다. 호출만 허용된 키는 공개 문서에서 확인되지 않았다. 보호 DB를 여는 공개 호출 경로에는 뒤끝이 지원하는 사용자 인증 전달 방식과 서버에만 보관하는 Function Auth Key가 필요하다. [뒤끝 키 발급](https://docs.backnd.com/sdk-docs/function/intro/) · [CLI 인증과 권한](https://docs.backnd.com/sdk-docs/function/cli/setting/)
-- Unity 빌드 검사에서 `TheBackend/Resources`의 Function Auth Key가 들어 있는 빌드를 거절한다. 전용 내부 상점 빌드는 일반 Android 출시 차단에서만 제외된다. 키가 필요한 DEV 함수 호출은 운영자 CLI에서 검증한다.
+- 2026-12-03 공식 문서 재확인: 배포와 삭제에는 인증키 외에 소유자·일반 관리자 계정의 콘솔 로그인과 매번의 2단계 인증 코드가 필요하다("콘솔 로그인은 뒤끝펑션 인증키를 대신하지 않습니다"). 따라서 APK에서 추출한 인증키만으로는 배포·삭제가 불가능하다고 읽힌다. 호출 전용 키는 여전히 없다. 펑션은 호출 사용자의 `inDate`를 서버 쪽에서 조회해 소유자로 쓴다. [CLI 로그인](https://docs.backnd.com/sdk-docs/function/cli/login/)
+- 2026-12-03 사용자 결정: 앱이 펑션을 호출하려면 키가 필요하므로 Function Auth Key를 모든 빌드에 포함한다. 그래서 빌드 검사에서 키를 거절하던 부분을 지웠다. 일반 Android 출시 차단(`RequirePublicReleaseReady`)은 그대로이고, 전용 내부 상점 빌드만 여기서 제외된다. 키가 유출되면 생기는 위험은 펑션 호출 남용이다. 펑션은 호출 사용자 인증, DEV 지정 계정 확인, 요청 검증으로 이를 막는다.
 - 사용 중인 테스트 계정의 비밀번호는 계정의 뒤끝 프로젝트를 확인한 후 별도로 교체한다. 로컬 Unity 에디터에는 `GGD_EDITOR_LOGIN_ID`와 `GGD_EDITOR_LOGIN_PASSWORD`를 에디터 프로세스 환경으로 전달한다. 기존 소스에 들어 있던 값은 이미 유출된 것으로 취급한다. [뒤끝 커스텀 비밀번호 변경](https://docs.backnd.com/sdk-docs/backend/base/user/custom/password/)
 
 ## 권한 경계

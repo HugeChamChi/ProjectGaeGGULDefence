@@ -126,6 +126,10 @@ namespace GaeGGUL.Build.Editor
         [MenuItem("GaeGGUL/Build/Android APK (Signed)")]
         public static void BuildApk() => Build(buildAppBundle: false, outputPath: $"{OutputDirectory}/GaeGGUL.apk");
 
+        // BootScene 로그인(Google·게스트·중복 로그인) 기기 확인용. Development 빌드라 출시 차단에 걸리지 않고, 업로드 키로 서명해 Google 로그인 SHA-1이 맞는다.
+        [MenuItem("GaeGGUL/Build/Android APK (Login Test, Development)")]
+        public static void BuildLoginTestApk() => Build(buildAppBundle: false, outputPath: $"{OutputDirectory}/GaeGGUL-LoginTest.apk", development: true);
+
         [MenuItem("GaeGGUL/Build/Android AAB + APK (Signed)")]
         public static void BuildBoth()
         {
@@ -133,9 +137,9 @@ namespace GaeGGUL.Build.Editor
             BuildApk();
         }
 
-        private static void Build(bool buildAppBundle, string outputPath)
+        private static void Build(bool buildAppBundle, string outputPath, bool development = false)
         {
-            AndroidReleasePreflight.RequirePublicReleaseReady();
+            if (!development) AndroidReleasePreflight.RequirePublicReleaseReady();
             string outputDirectory = Path.GetDirectoryName(outputPath);
             string attemptDirectory = Path.Combine(outputDirectory, ".attempt-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(attemptDirectory);
@@ -172,7 +176,7 @@ namespace GaeGGUL.Build.Editor
                     locationPathName = stagedPath,
                     target = BuildTarget.Android,
                     targetGroup = BuildTargetGroup.Android,
-                    options = BuildOptions.None
+                    options = development ? BuildOptions.Development : BuildOptions.None
                 });
 
                 var summary = report.summary;
@@ -208,19 +212,8 @@ namespace GaeGGUL.Build.Editor
 
         public void OnPreprocessBuild(BuildReport report)
         {
+            // Function Auth Key는 앱 호출에 필요해 빌드에 포함한다. 배포·삭제는 콘솔 로그인과 2단계 인증이 추가로 필요하다(ECONOMY-RELEASE.md).
             bool android = report.summary.platform == BuildTarget.Android;
-            foreach (string guid in AssetDatabase.FindAssets("t:ScriptableObject", new[] { "Assets/TheBackend/Resources" }))
-            {
-                var settings = AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GUIDToAssetPath(guid));
-                if (settings == null) continue;
-                using var serialized = new SerializedObject(settings);
-                var field = serialized.GetIterator();
-                while (field.Next(true))
-                    if (field.name == "functionAuthKey" && field.propertyType == SerializedPropertyType.String
-                        && !string.IsNullOrWhiteSpace(field.stringValue))
-                        throw new BuildFailedException("Clear the BACKND Function Auth Key before building a player.");
-            }
-
             if (android && !AndroidBuildPipeline.IsInternalShopBuild && (report.summary.options & BuildOptions.Development) == 0)
                 RequirePublicReleaseReady();
         }

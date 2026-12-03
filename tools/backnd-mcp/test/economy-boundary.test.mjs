@@ -42,10 +42,11 @@ test('protected character initialization and selection do not write legacy owner
   assert.match(characters, /private void AddRecord[\s\S]*?if \(EconomyGateway\.Enabled \|\|/);
 });
 
-test('public Android preflight prevents packaging the deploy key or using the legacy wallet', () => {
+test('public Android preflight prevents using the legacy wallet', () => {
   const code = read('../../../Assets/WorkSpace/HSD/Scripts/Build/Editor/AndroidBuildPipeline.cs');
   assert.match(code, /IPreprocessBuildWithReport/);
-  assert.match(code, /field\.name == "functionAuthKey"[\s\S]*?throw new BuildFailedException/);
+  // 앱 호출용 Function Auth Key는 빌드에 포함한다(배포·삭제는 콘솔 로그인 + 2단계 인증 필요, 2026-12-03 결정).
+  assert.doesNotMatch(code, /field\.name == "functionAuthKey"/);
   assert.match(code, /if \(android && !AndroidBuildPipeline\.IsInternalShopBuild && \(report\.summary\.options & BuildOptions\.Development\) == 0\)\s*RequirePublicReleaseReady\(\)/);
   const login = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/LoginSceneManager.cs');
   assert.doesNotMatch(login, /Custom(?:Login|SignUp)\(\s*"/);
