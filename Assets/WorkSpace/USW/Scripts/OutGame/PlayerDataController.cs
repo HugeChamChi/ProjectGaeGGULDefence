@@ -16,6 +16,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     internal int ServerAttendanceClaims => _economySnapshot?.Claims ?? 0;
     private string _economyShopDay;
     private Newtonsoft.Json.Linq.JObject _economyShopPurchases;
+    private Newtonsoft.Json.Linq.JObject _economyUpgrades;
     internal bool HasEconomySnapshot => IsReady && _economySnapshot.HasValue;
     internal int EconomyShopCount(string day, int offerId) => HasEconomySnapshot && day == _economyShopDay
         ? (int?)_economyShopPurchases[offerId.ToString(System.Globalization.CultureInfo.InvariantCulture)] ?? 0 : 0;
@@ -103,7 +104,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Invalidates callbacks while retaining the owner's pending journal on disk.</summary>
     public void Clear()
     {
-        _generation++; _characterPurchase = false; _economySnapshot = null;
+        _generation++; _characterPurchase = false; _economySnapshot = null; _economyUpgrades = null;
         _economyShopDay = null; _economyShopPurchases = null;
         ServerAttendanceRewards = null;
         _sessionCts?.Cancel(); _sessionCts?.Dispose(); _sessionCts = null;
@@ -207,6 +208,9 @@ public class PlayerDataController : IDisposable, Global.IClearable
                 foreach (var item in _economySnapshot.Value.Items)
                     data.RewardInventory.Owned.Add(new RewardOwnedEntry { Type = item.Type, TargetId = item.TargetId, Count = item.Count });
             if (_economySnapshot?.Essence > 0) AddEssence(data, _economySnapshot.Value.Essence);
+            // Research shows the server levels plus queued upgrades; their gold is held back until the batch commits.
+            data.UpgradeProgress = ResearchUpgradeQueue.Display(_economyUpgrades, out int pendingResearch);
+            data.Gold = Math.Max(0, data.Gold - pendingResearch);
         }
         _data = data;
         OnUpdateUI?.Invoke(data);
@@ -233,6 +237,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
             (string)snapshot["attendanceVisitDay"], (string)snapshot["attendanceClaimDay"]);
         _economyShopDay = (string)snapshot["dailyShopDay"];
         _economyShopPurchases = purchases;
+        _economyUpgrades = snapshot["upgrades"] as Newtonsoft.Json.Linq.JObject;
         RefreshUI(_data);
         Player.Chief.Load();
         return true;
@@ -540,10 +545,12 @@ public class PlayerDataController : IDisposable, Global.IClearable
         SaveAndRefresh();
     }
 
-    /// <summary>Gold and the next level enter one local journal immediately; existing debounce sends the snapshot.</summary>
+    /// <summary>Gold and the next level enter one local journal immediately; existing debounce sends the snapshot.
+    /// Server economy builds queue the step instead and confirm it in an upgrade_batch.</summary>
     public bool TryPurchaseResearch(ResearchTreeData tree, ResearchNodeData node, ResearchSaveData before)
     {
-        if (EconomyGateway.Enabled || !IsReady || !_data.UpgradeProgress.AccountSnapshotMigrated || tree == null || node == null || before == null
+        bool server = EconomyGateway.Enabled;
+        if (!IsReady || (server ? !HasEconomySnapshot : !_data.UpgradeProgress.AccountSnapshotMigrated) || tree == null || node == null || before == null
             || node.CostItemId != "Gold" || tree.Find(node.Id) != node) return false;
         var levels = before.GetLevels(tree.TreeKey);
         var saved = _data.UpgradeProgress.Trees.Find(x => x.TreeKey == tree.TreeKey);
@@ -553,8 +560,24 @@ public class PlayerDataController : IDisposable, Global.IClearable
         var progress = new ResearchProgress(tree, levels);
         int cost = progress.GetUpgradeCost(node);
         if (cost <= 0 || _data.Gold < cost || !progress.TryUpgrade(node)) return false;
+        if (server)
+        {
+            ResearchUpgradeQueue.Enqueue(this, ResearchUpgradeQueue.Up(tree.TreeKey, node.Id, cost, progress.GetLevel(node)));
+            RefreshUI(_data);
+            return true;
+        }
         _data.Gold -= cost;
         SetUpgradeProgress(progress.Capture());
+        return true;
+    }
+
+    /// <summary>Choice reset is free. Server economy builds queue it so the server clears the same branch.</summary>
+    internal bool TryResetResearchChoice(ResearchTreeData tree, ResearchNodeData node, IEnumerable<string> removed)
+    {
+        if (!EconomyGateway.Enabled) return true;
+        if (!IsReady || !HasEconomySnapshot || tree == null || node == null) return false;
+        ResearchUpgradeQueue.Enqueue(this, ResearchUpgradeQueue.Reset(tree.TreeKey, node.Id, removed));
+        RefreshUI(_data);
         return true;
     }
 
@@ -562,6 +585,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     {
         if (!IsReady) throw new InvalidOperationException("Upgrade account is unavailable.");
         if (tree == null || string.IsNullOrWhiteSpace(tree.TreeKey)) throw new ArgumentException("Upgrade tree key required.");
+        if (EconomyGateway.Enabled) return; // Levels come from the server snapshot and the upgrade queue.
         tree.GetLevels(tree.TreeKey);
         var next = JsonUtility.FromJson<ResearchSaveData>(JsonUtility.ToJson(tree));
         var progress = _data.UpgradeProgress;

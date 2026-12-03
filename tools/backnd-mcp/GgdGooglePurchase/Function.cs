@@ -93,7 +93,8 @@ public class BFunc
         string operation = (string)request["operation"];
         if (operation == "qa_cas_probe")
             return environment == "DEV" ? await store.ProbeStaleRevisionAsync(owner) : Status("live_disabled");
-        if (operation is "economy_snapshot" or "buy_exchange" or "buy_daily" or "mail_list" or AdminMail.Action or Attendance.Claim)
+        if (operation is "economy_snapshot" or "buy_exchange" or "buy_daily" or "mail_list" or AdminMail.Action or Attendance.Claim
+            or ResearchUpgrade.Action)
         {
             if (environment != "DEV") return Status("live_disabled");
             if ((int?)request["economyVersion"] != 1) return Status("client_update_required");
@@ -101,6 +102,7 @@ public class BFunc
             if (operation == Attendance.Claim)
                 return await Attendance.ClaimAsync(economy, owner, request, requestTime,
                     Attendance.ParseRewards(runtime["attendanceRewards"]));
+            if (operation == ResearchUpgrade.Action) return await ResearchUpgrade.ApplyAsync(economy, owner, request, environment);
             if (operation != "economy_snapshot") return await ShopExchange.BuyAsync(economy, owner, request, operation == "buy_daily");
             var snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpenInDev: environment == "DEV");
             return await Attendance.RecordVisitAsync(economy, owner, snapshot, requestTime,

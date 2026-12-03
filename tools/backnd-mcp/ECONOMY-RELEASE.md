@@ -28,7 +28,8 @@
 | 7일 출석 | `AttendanceService`, `Attendance.cs` | 보호 후보는 인증된 스냅샷 조회에서 KST 05시 기준 방문일을 기록한다. 실제 방문 한 번당 수령권 하나가 쌓이고, 일곱 번째 수령 다음에는 1일차 보상이 돌아온다. 수령권 소비·스태미나 등 보상 지급·수령 원장을 함께 저장한다. |
 | 이벤트·퀘스트 | `EventMissions`, `AttendanceEventRuntime` | 내부 수령 차단. 미션별 서버 증빙 확보 후 연결한다. |
 | 관리자 유닛 우편 | `MailManager`, `AdminMail.cs` | 비활성. 3테이블 전환으로 서버 우편 테이블을 제거했고 펑션은 `mail_disabled`를 반환한다. 원래 뒤끝 우편과 쿠폰의 보호 경로는 기존 수령 응답을 복구할 수 있는 계약을 확인한 뒤 연결한다. |
-| 캐릭터 성장, 연구, 진입권·스태미나 소비 | `DeckUpgradeService`, `AccountDeckUpgradeStore`, `PlayerDataController` | 내부 빌드의 기존 지급·강화·유료 충전·출격 예약과 스태미나 시간 회복을 차단한다. 첫 DEV 해금 검증 후 획득 범위와 서버 소비를 확장한다. |
+| 영구 강화(연구) | `ResearchProgress`, `PlayerDataController.TryPurchaseResearch`, `ResearchUpgradeQueue`, `ResearchUpgrade.cs` | 내부 `upgrade_batch`. 클라이언트는 누른 즉시 표시하고 2초 무입력(최대 10초)마다 노드 단계만 묶어 보낸다. 서버가 적용 중인 `DEV_ResearchBalance`로 해금·택1·비용을 단계마다 재계산하고 골드 차감과 `economystate.upgrades`를 한 커밋에 쓴다. 거절 시 대기열을 버리고 서버 스냅샷으로 되돌린다. DEV 콘솔 `upgrades` 컬럼 추가·배포·기기 검증과 기존 강화 레벨 이관이 남았다. |
+| 캐릭터 성장, 진입권·스태미나 소비 | `DeckUpgradeService`, `AccountDeckUpgradeStore`, `PlayerDataController` | 내부 빌드의 기존 지급·강화·유료 충전·출격 예약과 스태미나 시간 회복을 차단한다. 첫 DEV 해금 검증 후 획득 범위와 서버 소비를 확장한다. |
 | 라운드 보상·전투 결과·광고 보너스 | `RoundReachRewards`, `BattleRewardHandoff`, `PlayerDataController` | 내부 기존 지급 차단. 서버의 계정 귀속 run ID, 검증 가능한 결과 및 일괄 정산 필요. 전투 중 임시 아이템과 재화 계산은 그대로 둔다. |
 | 업적·운영자·외부 지급 | 실제 출시 경로와 콘솔 설정 확인 필요 | 현재 공용 지급 RPC가 없다. 권한 있는 행위별 라우트와 승인·감사 계약 확보 후 연결한다. |
 

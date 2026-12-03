@@ -171,6 +171,7 @@ public sealed class ResearchProgress
             if (other != null && other.ExclusiveGroup == node.ExclusiveGroup && GetLevel(other) > 0)
                 CollectDescendants(other.Id, toReset);
         if (toReset.Count == 0) return false;
+        if (_wallet != null && !_wallet.TryResetResearchChoice(_tree, node, toReset)) return false;
         foreach (string id in toReset) _levels.Remove(id);
         OnChanged?.Invoke(null);
         return true;

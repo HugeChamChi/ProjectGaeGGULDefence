@@ -31,6 +31,7 @@ public class EconomyState : BaseModel
     [Column("attendanceclaimday")] public string AttendanceClaimDay { get; set; }
     [Column("attendancevisits")] public int AttendanceVisits { get; set; }
     [Column("attendanceclaims")] public int AttendanceClaims { get; set; }
+    [Column("upgrades")] public string Upgrades { get; set; }
 
     internal JObject Snapshot() => new()
     {
@@ -47,7 +48,8 @@ public class EconomyState : BaseModel
         ["attendanceVisitDay"] = AttendanceVisitDay ?? "",
         ["attendanceClaimDay"] = AttendanceClaimDay ?? "",
         ["attendanceVisits"] = AttendanceVisits,
-        ["attendanceClaims"] = AttendanceClaims
+        ["attendanceClaims"] = AttendanceClaims,
+        ["upgrades"] = JObject.Parse(string.IsNullOrEmpty(Upgrades) ? "{}" : Upgrades)
     };
 }
 
@@ -78,7 +80,7 @@ internal sealed record EconomyPlan(string Key, string Action, string InputHash, 
     int Essence = 0, bool UnlockRemoveAds = false, IReadOnlyDictionary<string, int> Items = null,
     IapPurchase Purchase = null, DailyShopPurchase DailyShop = null,
     PackagePurchaseLimit PackageLimit = null, bool Refund = false,
-    int Stamina = 0, AttendanceChange Attendance = null);
+    int Stamina = 0, AttendanceChange Attendance = null, ResearchBatch Research = null);
 
 internal interface IEconomyStore
 {
@@ -165,7 +167,7 @@ internal sealed class BackndEconomyStore(Client db) : IEconomyStore
                 .Set(x => x.AttendanceClaims, next.AttendanceClaims)
                 .Set(x => x.RemoveAds, next.RemoveAds).Set(x => x.Items, next.Items)
                 .Set(x => x.DailyShopDay, next.DailyShopDay).Set(x => x.DailyShopPurchases, next.DailyShopPurchases)
-                .Set(x => x.PackageCounts, next.PackageCounts).Update();
+                .Set(x => x.PackageCounts, next.PackageCounts).Set(x => x.Upgrades, next.Upgrades).Update();
         }
         if (purchase != null)
         {
@@ -391,10 +393,12 @@ internal sealed class EconomyService(IEconomyStore store)
             AttendanceVisitDay = current?.AttendanceVisitDay ?? "",
             AttendanceClaimDay = current?.AttendanceClaimDay ?? "",
             AttendanceVisits = current?.AttendanceVisits ?? 0,
-            AttendanceClaims = current?.AttendanceClaims ?? 0
+            AttendanceClaims = current?.AttendanceClaims ?? 0,
+            Upgrades = string.IsNullOrEmpty(current?.Upgrades) ? "{}" : current.Upgrades
         };
-        string attendanceError = plan.Attendance == null ? null : Attendance.Apply(next, plan.Attendance);
-        return attendanceError == null ? (null, next) : (attendanceError, null);
+        string changeError = plan.Attendance == null ? null : Attendance.Apply(next, plan.Attendance);
+        if (changeError == null && plan.Research != null) changeError = ResearchUpgrade.Apply(next, plan.Research);
+        return changeError == null ? (null, next) : (changeError, null);
     }
 
     internal static bool IsItemKey(string key)

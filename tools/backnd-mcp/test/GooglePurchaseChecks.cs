@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Security.Cryptography;
 using System.Text;
 using BackendFunction;
@@ -150,3 +150,4 @@ Check(BFunc.FindPayout("unknown-sku") == null, "Unlisted SKU has no payout");
 
 Console.WriteLine($"PASS {passed} Google Play purchase checks");
 await EconomyChecks.RunAsync();
+await ResearchUpgradeChecks.RunAsync();

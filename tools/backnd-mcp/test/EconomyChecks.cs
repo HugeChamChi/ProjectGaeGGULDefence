@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -291,7 +291,7 @@ internal static class EconomyChecks
         Console.WriteLine($"PASS {passed} economy checks");
     }
 
-    private sealed class Store : IEconomyStore
+    internal sealed class Store : IEconomyStore
     {
         private readonly object gate = new();
         private readonly Dictionary<string, EconomyState> states = new();

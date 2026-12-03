@@ -62,6 +62,7 @@ internal static class EconomyGateway
         }
         if (!balances.OwnsSession(generation)) return;
         await RefreshAttendanceAsync(balances);
+        if (balances.OwnsSession(generation)) await ResearchUpgradeQueue.FlushAsync(balances);
     }
 
     internal static async UniTask<bool> RefreshAttendanceAsync(PlayerDataController balances)
@@ -131,7 +132,7 @@ internal static class EconomyGateway
         return status ?? "retry";
     }
 
-    private static Param Request(string operation)
+    internal static Param Request(string operation)
     {
         var request = new Param();
         request.Add("operation", operation);
