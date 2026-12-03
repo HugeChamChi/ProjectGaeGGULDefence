@@ -103,7 +103,7 @@ public class BFunc
                 return await Attendance.ClaimAsync(economy, owner, request, requestTime,
                     Attendance.ParseRewards(runtime["attendanceRewards"]));
             if (operation == ResearchUpgrade.Action) return await ResearchUpgrade.ApplyAsync(economy, owner, request, environment);
-            if (operation != "economy_snapshot") return await ShopExchange.BuyAsync(economy, owner, request, operation == "buy_daily");
+            if (operation != "economy_snapshot") return await ShopExchange.BuyAsync(economy, owner, request, operation == "buy_daily", environment);
             var snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpenInDev: environment == "DEV");
             return await Attendance.RecordVisitAsync(economy, owner, snapshot, requestTime,
                 Attendance.ParseRewards(runtime["attendanceRewards"]));
@@ -156,7 +156,7 @@ public class BFunc
             string reservedPeriod = null;
             if (productId.StartsWith("package_", StringComparison.Ordinal))
             {
-                var (packageStatus, offer) = ShopExchange.FindPackageOffer(productId, payout);
+                var (packageStatus, offer) = ShopExchange.FindPackageOffer(environment, productId, payout);
                 if (packageStatus != null) return Status(packageStatus);
                 reservedPeriod = offer.PeriodKey(DateTimeOffset.FromUnixTimeMilliseconds(receipt.PurchaseTimeMs));
             }
@@ -213,7 +213,7 @@ public class BFunc
         if (productId.StartsWith("package_", StringComparison.Ordinal))
         {
             var payout = new Payout(diamond, gold, essence);
-            var (packageStatus, offer) = ShopExchange.FindPackageOffer(productId, payout);
+            var (packageStatus, offer) = ShopExchange.FindPackageOffer(environment, productId, payout);
             if (packageStatus != null) return Status(packageStatus);
             period = string.IsNullOrEmpty(purchase.PackagePeriod)
                 ? offer.PeriodKey(DateTimeOffset.FromUnixTimeMilliseconds(receipt.PurchaseTimeMs))

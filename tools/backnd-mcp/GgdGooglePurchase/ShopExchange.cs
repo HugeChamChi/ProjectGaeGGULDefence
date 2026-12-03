@@ -27,7 +27,11 @@ internal static class ShopExchange
         internal string Quote => string.Create(CultureInfo.InvariantCulture, $"{Id}:{Section}:{Cost}:{Price}:{Reward}:{Amount}:{Limit}");
     }
 
-    internal static async Task<JObject> BuyAsync(EconomyService economy, string owner, JObject request, bool daily)
+    /// <summary>환경별 상점 차트 이름. LIVE는 LIVE_ 차트만 읽는다.</summary>
+    internal static (string Daily, string Catalog) ChartNames(string environment) =>
+        environment == "LIVE" ? ("LIVE_ShopDailyList", "LIVE_ShopCatalog") : ("DEV_ShopDailyList", "DEV_ShopCatalog");
+
+    internal static async Task<JObject> BuyAsync(EconomyService economy, string owner, JObject request, bool daily, string environment)
     {
         string action = daily ? "shop_daily" : "shop_exchange";
         string day = daily ? (string)request["day"] : "";
@@ -45,7 +49,7 @@ internal static class ShopExchange
         if (daily && day != DailyShopPurchase.DayAt(DateTimeOffset.UtcNow))
             return await economy.RecordOutcomeAsync(owner, key, action, input, "offer_changed");
 
-        var offers = ReadOffers(daily);
+        var offers = ReadOffers(environment, daily);
         if (offers == null) return EconomyService.Status("catalog_unavailable");
         if (!offers.TryGetValue(offerId, out var offer) || offer.Quote != quote)
             return await economy.RecordOutcomeAsync(owner, key, action, input, "offer_changed");
@@ -55,20 +59,21 @@ internal static class ShopExchange
             DailyShop: daily ? new DailyShopPurchase(day, offerId, offer.Limit, offer.Cost, offer.Price, () => DateTimeOffset.UtcNow) : null));
     }
 
-    internal static (string Status, PackageOffer Offer) FindPackageOffer(string productId, BFunc.Payout expected)
+    internal static (string Status, PackageOffer Offer) FindPackageOffer(string environment, string productId, BFunc.Payout expected)
     {
         var packages = new Dictionary<string, PackageOffer>(StringComparer.Ordinal);
-        if (ReadOffers(false, packages) == null) return ("catalog_unavailable", null);
+        if (ReadOffers(environment, false, packages) == null) return ("catalog_unavailable", null);
         if (!packages.TryGetValue(productId, out var offer) || offer.Payout != expected) return ("review_required", null);
         return (null, offer);
     }
 
-    private static Dictionary<int, Offer> ReadOffers(bool daily, Dictionary<string, PackageOffer> packages = null)
+    private static Dictionary<int, Offer> ReadOffers(string environment, bool daily, Dictionary<string, PackageOffer> packages = null)
     {
+        var names = ChartNames(environment);
         var list = Backend.CDN.Content.Table.Get();
         if (!list.IsSuccess()) return null;
         var tables = list.GetContentTableItemList()
-            .Where(x => x.chartName is "DEV_ShopDailyList" or "DEV_ShopCatalog").ToList();
+            .Where(x => x.chartName == names.Daily || x.chartName == names.Catalog).ToList();
         if (tables.Count != 2 || tables[0].chartName == tables[1].chartName
             || tables.Any(x => string.IsNullOrEmpty(x.selectedChartFileId) || x.selectedChartFileId == "0"))
             return null;
@@ -82,7 +87,7 @@ internal static class ShopExchange
         {
             if (!charts.TryGetValue(table.chartId, out var chart) || chart.selectedChartFileId != table.selectedChartFileId
                 || !string.IsNullOrEmpty(chart.errorString)) return null;
-            bool isDaily = table.chartName == "DEV_ShopDailyList";
+            bool isDaily = table.chartName == names.Daily;
             var offers = Parse(JArray.Parse(chart.contentJson.ToJson()), isDaily, ids, stores, packages);
             if (offers == null) return null;
             if (isDaily == daily) selected = offers;

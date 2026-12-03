@@ -62,6 +62,8 @@ internal static class EconomyChecks
             {"ShopID":"61","Enabled":"1","Price":"5","Amount":"250","Limit":"0","SortOrder":"0",
              "Section":"Gold","CurrencyType":"Diamond","RewardCurrency":"Gold"}
             """);
+        Check(ShopExchange.ChartNames("LIVE") == ("LIVE_ShopDailyList", "LIVE_ShopCatalog")
+            && ShopExchange.ChartNames("DEV") == ("DEV_ShopDailyList", "DEV_ShopCatalog"), "LIVE prices come only from LIVE shop charts");
         Check(ShopExchange.Parse(new JArray(row))[61].Quote == "61:Gold:Diamond:5:Gold:250:0", "Server quote binds the displayed terms");
         var invalidRow = (JObject)row.DeepClone();
         invalidRow["ShopID"] = "62"; invalidRow["Price"] = "-5";
