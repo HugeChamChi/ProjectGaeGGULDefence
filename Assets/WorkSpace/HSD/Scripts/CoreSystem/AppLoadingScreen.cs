@@ -38,6 +38,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
     [Inject] private SceneChangeManager _scenes;
     [Inject] private AppInitialization _initialization;
     [Inject] private IngameTutorialProgress _tutorialProgress;
+    [Inject] private ResearchSaveService _research;
     [SerializeField] private string _loginChoiceMessage = "시작할 방법을 골라 주세요.";
     [SerializeField] private string _googleLoginLabel = "Google로 로그인";
     [SerializeField] private string _guestLoginLabel = "게스트로 시작";
@@ -191,6 +192,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
             if (_shopTest || _tutorialProgress.IsCompleted)
             {
                 Show(_returningMessage);
+                if (!_shopTest) await PreloadResearchAsync(token);
                 await _scenes.TransitionToSceneAsync(_lobbyScene, afterLoad: () =>
                 {
                     ReportProgress(1f);
@@ -220,6 +222,14 @@ public sealed class AppLoadingScreen : MonoBehaviour
             Debug.LogWarning("[AppLoadingScreen] Startup preparation failed: " + error.Message);
         }
         finally { _loading = false; }
+    }
+
+    // 영구 강화 탭이 열리자마자 그려지도록 진행을 미리 받는다. 실패해도 로비 진입은 막지 않고 탭이 다시 시도한다.
+    private async UniTask PreloadResearchAsync(System.Threading.CancellationToken token)
+    {
+        try { await _research.PreloadAsync(token); }
+        catch (Exception error) when (!(error is OperationCanceledException))
+        { Debug.LogWarning("[AppLoadingScreen] 영구 강화 선로딩 실패: " + error.Message); }
     }
 
 #if UNITY_ANDROID && !UNITY_EDITOR

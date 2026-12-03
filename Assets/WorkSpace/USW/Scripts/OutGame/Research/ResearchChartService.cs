@@ -32,6 +32,9 @@ public sealed class ResearchChartService : IDisposable
         return tree;
     }
 
+    /// <summary>PrepareAsync 완료 후의 차트 트리. 그 전에는 null.</summary>
+    public IReadOnlyCollection<ResearchTreeData> Trees => _trees?.Values;
+
     public async UniTask PrepareAsync(CancellationToken token)
     {
         if (_disposed) throw new ObjectDisposedException(nameof(ResearchChartService));
