@@ -4,6 +4,7 @@ import { createHash, createPublicKey } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { projectRoot } from './balance.mjs';
+import { readSchema } from './db-schema.mjs';
 
 const exec = promisify(execFile);
 const project = path.join(projectRoot, 'tools/backnd-mcp/GgdGooglePurchase');
@@ -87,7 +88,7 @@ export function configureFunction(environment, databaseId, googlePlayPublicKey, 
     && previous.qaPurchasesFromUtc ? previous.qaPurchasesFromUtc : new Date().toISOString();
   fs.writeFileSync(file, JSON.stringify({ environment, databaseId, googlePlayPublicKey, testAccountInDate, qaPurchasesFromUtc }) + '\n');
   return { environment, configured: true,
-    tables: ['economystate', 'iap_purchase', 'economyoperation'] };
+    tables: readSchema(environment).map(t => t.name) };
 }
 
 export async function functionList(environment) {

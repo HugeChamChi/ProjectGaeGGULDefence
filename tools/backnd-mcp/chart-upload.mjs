@@ -7,14 +7,9 @@
 // 결과는 stdout 마지막 줄의 JSON 한 줄이다. 종료 코드 0 성공, 1 실패, 2 로그인 필요.
 import fs from 'node:fs';
 import path from 'node:path';
-import { openConsole, projectRoot } from './console-browser.mjs';
+import { openConsole, projectRoot, CONSOLE, PROJECT_NAME, Fail, apiJson, openProject } from './console-browser.mjs';
 
-const CONSOLE = 'https://console.thebackend.io';
-const API = 'https://consoleapi.thebackend.io';
-const PROJECT_NAME = 'GaeGGULDefence';
 const UPLOAD_TIMEOUT_MS = 120_000;
-
-class Fail extends Error { constructor(code, message, extra) { super(message); this.code = code; this.extra = extra; } }
 
 function parseArgs(argv) {
   const [command, ...rest] = argv;
@@ -28,41 +23,6 @@ function parseArgs(argv) {
     else opts[key] = rest[++i];
   }
   return { command, opts };
-}
-
-// 콘솔 페이지의 로그인 쿠키로 콘솔 API를 호출한다. 토큰은 브라우저 밖으로 나오지 않는다.
-const api = (page, method, apiPath) => page.evaluate(async ([base, m, p]) => {
-  const auth = decodeURIComponent((document.cookie.match(/(?:^|; )authorization=([^;]*)/) || [])[1] || '');
-  const r = await fetch(base + p, { method: m, headers: { Authorization: auth }, signal: AbortSignal.timeout(30_000) });
-  const text = await r.text();
-  return { status: r.status, body: text };
-}, [API, method, apiPath]);
-
-async function apiJson(page, method, apiPath) {
-  const r = await api(page, method, apiPath);
-  if (r.status < 200 || r.status >= 300) throw new Fail('API_ERROR', `${method} ${apiPath.replace(/^\/[0-9a-f]{40,}/, '/{project}')} → ${r.status} ${r.body.slice(0, 300)}`);
-  return r.body ? JSON.parse(r.body) : null;
-}
-
-// 콘솔을 열고 GaeGGULDefence 프로젝트 페이지까지 간다. 로그인이 풀려 있으면 LOGIN_REQUIRED.
-async function openProject({ headless }) {
-  const context = await openConsole({ headless });
-  try {
-    const page = context.pages()[0] ?? await context.newPage();
-    await page.goto(CONSOLE + '/ko/');
-    await page.waitForURL(u => /\/project\/[0-9a-f]+|\/login/.test(u.pathname), { timeout: 30_000 }).catch(() => {});
-    if (!/\/project\/[0-9a-f]+/.test(new URL(page.url()).pathname)) throw new Fail('LOGIN_REQUIRED', '뒤끝 콘솔 로그인이 필요합니다. `chart-upload.mjs login`을 실행하세요.');
-    const projectId = await findProjectId(page);
-    return { context, page, projectId };
-  } catch (e) { await context.close(); throw e; }
-}
-
-async function findProjectId(page) {
-  const all = await apiJson(page, 'GET', '/project/v4.3');
-  const rows = Object.values(all ?? {}).flatMap(region => region?.rows ?? []);
-  const project = rows.find(r => r.title === PROJECT_NAME);
-  if (!project) throw new Fail('PROJECT_NOT_FOUND', `콘솔에서 ${PROJECT_NAME} 프로젝트를 찾지 못했습니다.`);
-  return project.clientAppId;
 }
 
 // 최상위 차트와 폴더 안 차트를 모두 본다.

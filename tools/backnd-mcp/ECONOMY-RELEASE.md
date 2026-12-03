@@ -47,7 +47,7 @@
 
 모두 자유 테이블이며 클라이언트 읽기·쓰기를 전부 해제한다. PK는 문자열이고 자동 증가는 해제한다. `items`, `dailyshoppurchases`, `packagecounts`는 필드당 UTF-8 4,000바이트를 넘기지 않는다. 재시도는 원장 리비전 이상의 보호 상태를 읽는다. [뒤끝 DB 자료형 한도](https://docs.backnd.com/sdk-docs/database/data-modeling/)
 
-콘솔 C# 모델 코드 보기(`[Column(..., NotNull = true)]`)로 아래 표와 대조한다. **Nullable ✅ = 콘솔에서 NOT NULL(필수) 체크 해제**. 표에 없는 컬럼은 두지 않는다.
+콘솔 세팅용 전체 표(기본값·설명 포함)는 [DB 테이블 세팅](DB-SCHEMA.md)을 기준으로 한다. 콘솔 C# 모델 코드 보기(`[Column(..., NotNull = true)]`)로 아래 표와 대조한다. **Nullable ✅ = 콘솔에서 NOT NULL(필수) 체크 해제**. 표에 없는 컬럼은 두지 않는다.
 
 뒤끝 DB는 NOT NULL 문자열 컬럼에 빈 문자열 `""`을 넣으면 `column '...' cannot be empty (NOT NULL constraint)`로 트랜잭션 전체를 거절한다. 기본값을 `""`로 둬도 같다. 처음에 값이 없는 컬럼은 반드시 Nullable로 만든다.
 
@@ -59,7 +59,8 @@
 | `revision` | int64 | ❌ |
 | `diamond`, `gold`, `essence`, `stamina` | int32 | ❌ |
 | `removeads` | bool | ❌ |
-| `items`, `dailyshoppurchases`, `packagecounts` | string (JSON, 항상 `{}` 이상) | ❌ |
+| `items` | json (최대 12KB) | ❌ |
+| `dailyshoppurchases`, `packagecounts` | string (JSON, 항상 `{}` 이상) | ❌ |
 | `attendancevisits`, `attendanceclaims` | int32 | ❌ |
 | `dailyshopday`, `attendancevisitday`, `attendanceclaimday` | string | ✅ |
 
@@ -141,7 +142,7 @@ $env:GGD_PURCHASE_ENVIRONMENT = 'DEV'
 | 관문 | 확인 결과 |
 | --- | --- |
 | G0 로컬 기준 | 3테이블 전환 후 C# Google Play 52개와 경제 72개를 통과했다(이전 스키마 기준 43개·81개 12회 연속 통과). Node 25개와 DEV 함수 로컬 빌드·배포 dry-run을 통과했다. 오프라인 미인증 호출은 `account_required`를 반환했다. Unity Bee 참조로 Editor·일반 Android·보호 Android C# 컴파일을 확인했다. 모의 이관 두 실행 결과가 같았고 시작 잔액·주문 후보 각 1건, 보류 계정 2건, 지적 4건을 확인했다. |
-| G1 DEV 환경·권한 | `BLOCKED`. 콘솔 세션, 배포 인증, 지정 DEV 프로젝트와 DB UUID 대조, 배포 버전·보호 스키마·ACL·실제 커밋 증거가 필요하다. APK에 내장 가능한 독립 호출 권한도 확인되지 않았다. |
+| G1 DEV 환경·권한 | `PARTIAL` (2026-12-03). DEV DB를 `dev_` 접두어 3테이블로 재생성하고 [DB-SCHEMA.md](DB-SCHEMA.md)와 대조해 차이가 없다(`db-table.mjs status --env DEV`). 런타임 DB UUID와 콘솔 DB가 일치한다. `dev_` 빌드를 배포했고, 업로더는 504를 냈지만 반영됐다. `qa_status`는 `qa_ready`, `economy_snapshot`은 `ready`(지갑 revision 1 개설)를 반환했다. `qa_cas_probe`에서 오래된 리비전 조건이 `ConditionalCheckFailed`로 거래 전체를 취소했다(원장 미기록, 리비전 불변). 다른 계정·인증 없는 호출·구형 SDK 직접 쓰기의 거절은 아직 확인하지 않았다. |
 | G2 기기 검증 | `BLOCKED`. 연결된 Android 기기가 없고 키 없이 호출할 수 있는 DEV 경로를 확인하지 못했다. |
 | G3 Play 주문 | `BLOCKED`. 라이선스 테스트 주문의 지급·복구·승인·소비·환불 결과가 필요하다. |
 | G4 전환·비용 | `BLOCKED`. DEV 이관 적재·복구 리허설, 실사용 지연·DB 사용량 측정과 출시 승인이 남았다. |

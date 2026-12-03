@@ -12,7 +12,7 @@ using Newtonsoft.Json.Linq;
 
 namespace BackendFunction;
 
-[Table("economystate", TableType.FlexibleTable, ClientAccess = false,
+[Table(DbTables.EconomyState, TableType.FlexibleTable, ClientAccess = false,
     ReadPermissions = new TablePermission[0], WritePermissions = new TablePermission[0])]
 public class EconomyState : BaseModel
 {
@@ -51,7 +51,7 @@ public class EconomyState : BaseModel
     };
 }
 
-[Table("economyoperation", TableType.FlexibleTable, ClientAccess = false,
+[Table(DbTables.EconomyOperation, TableType.FlexibleTable, ClientAccess = false,
     ReadPermissions = new TablePermission[0], WritePermissions = new TablePermission[0])]
 public class EconomyOperation : BaseModel
 {

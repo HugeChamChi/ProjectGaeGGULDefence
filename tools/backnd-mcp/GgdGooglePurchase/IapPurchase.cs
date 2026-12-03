@@ -5,7 +5,7 @@ using Newtonsoft.Json.Linq;
 
 namespace BackendFunction;
 
-[Table("iap_purchase", TableType.FlexibleTable, ClientAccess = false,
+[Table(DbTables.IapPurchase, TableType.FlexibleTable, ClientAccess = false,
     ReadPermissions = new TablePermission[0], WritePermissions = new TablePermission[0])]
 public class IapPurchase : BaseModel
 {

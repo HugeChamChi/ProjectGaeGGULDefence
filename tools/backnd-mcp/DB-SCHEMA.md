@@ -1,0 +1,88 @@
+# 뒤끝 Database 테이블 세팅 (보호 경제)
+
+뒤끝 콘솔 → 데이터베이스 → 테이블 에디터에서 아래 3개 테이블만 만든다. 이름은 **소문자 그대로** 입력한다. 표에 없는 컬럼은 만들지 않는다.
+
+**DEV/LIVE 분리**: 뒤끝 DB는 프로젝트당 하나라 콘솔 테이블 이름에 환경 접두어를 붙인다. 아래 표의 이름은 접두어를 뺀 기본 이름이다. DEV는 `dev_economystate`, LIVE는 `live_economystate` 식이다. 펑션은 같은 코드를 쓰며, `GgdGooglePurchase/DbTables.cs`가 빌드 전처리로 접두어를 고른다. `GGD_PURCHASE_ENVIRONMENT=LIVE`로 빌드하면 `GGD_LIVE`가 정의되어 `live_`를 쓰고, 그 외 빌드(DEV·로컬·테스트)는 `dev_`를 쓴다.
+
+자동 생성: `node Tools/backnd-mcp/db-table.mjs create --env DEV`(LIVE는 `--env LIVE --confirm-live`, MCP `create_db_tables`)가 이 표를 읽어 없는 테이블을 만들고 대조한다. `status`는 콘솔과 이 표의 차이만 본다. 표 형식(`## N. 이름` 제목, 🔑, ✅/❌, `—`)을 바꾸면 `db-schema.mjs` 파서도 맞춘다.
+
+## 공통 설정 (3개 테이블 모두)
+
+| 항목 | 값 |
+| --- | --- |
+| 테이블 유형 | 자유 테이블 (FlexibleTable) |
+| 클라이언트 접근 | 해제 (`ClientAccess = false`) |
+| 클라이언트 읽기 권한 | 없음 |
+| 클라이언트 쓰기 권한 | 없음 |
+| PK | 문자열, 자동 증가 해제 |
+
+## 컬럼 표 읽는 법
+
+- **Nullable ✅** = null 허용. **Nullable ❌** = 필수 값(NOT NULL).
+- **기본값 `—`** = 기본값을 비워 둔다.
+- Nullable ❌ 문자열 컬럼에 기본값 `""`을 넣지 않는다. 뒤끝 DB는 NOT NULL 컬럼의 빈 문자열을 `cannot be empty (NOT NULL constraint)`로 거절하고 트랜잭션 전체를 실패시킨다.
+- 펑션은 행을 넣을 때 모든 컬럼에 값을 채운다. 기본값은 안전장치일 뿐이다.
+
+---
+
+## 1. `economystate` — 계정별 지갑 (15개 컬럼)
+
+| # | 컬럼 | 타입 | Nullable | 기본값 | 설명 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `owner` 🔑 | string | ❌ | — | 뒤끝 유저 inDate (PK) |
+| 2 | `revision` | int64 | ❌ | `0` | 지갑 버전. 커밋마다 1 증가 |
+| 3 | `diamond` | int32 | ❌ | `0` | 다이아 |
+| 4 | `gold` | int32 | ❌ | `0` | 골드 |
+| 5 | `essence` | int32 | ❌ | `0` | 정수 |
+| 6 | `stamina` | int32 | ❌ | `0` | 스태미나 |
+| 7 | `removeads` | bool | ❌ | `false` | 광고 제거 권한 |
+| 8 | `items` | **json** | ❌ | — | 보유권 `{"unit:42":1,"chief:3":1}` (최대 12KB) |
+| 9 | `dailyshoppurchases` | string | ❌ | `{}` | 오늘 일일상점 구매 수 `{"61":1}` |
+| 10 | `packagecounts` | string | ❌ | `{}` | 패키지 한도 `{"package_first_adventure:account":1}` |
+| 11 | `attendancevisits` | int32 | ❌ | `0` | 누적 방문 일수 |
+| 12 | `attendanceclaims` | int32 | ❌ | `0` | 누적 출석 수령 횟수 |
+| 13 | `dailyshopday` | string | ✅ | — | 일일상점 기준 날짜 `2026-12-02` |
+| 14 | `attendancevisitday` | string | ✅ | — | 마지막 방문 날짜 |
+| 15 | `attendanceclaimday` | string | ✅ | — | 마지막 출석 수령 날짜 |
+
+## 2. `iap_purchase` — Play 결제 1건당 1행 (12개 컬럼)
+
+| # | 컬럼 | 타입 | Nullable | 기본값 | 설명 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `receipt_id` 🔑 | string | ❌ | — | `GooglePlay:` + 구매 토큰 SHA-256 (PK) |
+| 2 | `owner` | string | ❌ | — | 뒤끝 유저 inDate |
+| 3 | `product_id` | string | ❌ | — | Play 상품 ID |
+| 4 | `order_hash` | string | ❌ | — | 주문 ID SHA-256 |
+| 5 | `verification_nonce` | string | ❌ | — | 영수증 검증 대조용 서버 난수 |
+| 6 | `purchase_state` | string | ❌ | — | `reserved` → `verified` → `granted` (`revoked`) |
+| 7 | `store_state` | string | ❌ | — | 예약 시 `pending` |
+| 8 | `grant_payload` | string | ❌ | — | 지급액 `{"diamond":100,"gold":0,"essence":0,"removeAds":false}` |
+| 9 | `package_period` | string | ✅ | — | 패키지 기간 `account` 또는 주 시작 월요일. 일반 상품은 비움 |
+| 10 | `verified_at` | string | ✅ | — | 검증 시각 |
+| 11 | `granted_at` | string | ✅ | — | 지급 시각 |
+| 12 | `revoked_at` | string | ✅ | — | 환불 회수 시각 |
+
+## 3. `economyoperation` — 중복 방지 작업 원장 (8개 컬럼)
+
+| # | 컬럼 | 타입 | Nullable | 기본값 | 설명 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `operation_key` 🔑 | string | ❌ | — | 작업 고유 키 (PK) |
+| 2 | `owner` | string | ❌ | — | 뒤끝 유저 inDate |
+| 3 | `action` | string | ❌ | — | 행동 종류 (`shop_exchange`, `google_purchase` 등) |
+| 4 | `inputhash` | string | ❌ | — | 요청 입력 해시 |
+| 5 | `outcome` | string | ❌ | — | `committed` 또는 거절 사유 |
+| 6 | `result` | string | ❌ | `{}` | 결과 JSON (현재 `{}`) |
+| 7 | `committedat` | string | ❌ | — | 기록 시각 (UTC ISO-8601) |
+| 8 | `revision` | int64 | ❌ | `0` | 커밋 직후 지갑 버전 |
+
+---
+
+## 세팅 후 확인
+
+1. 각 테이블의 **C# 코드 보기**에서 컬럼 수(15 / 12 / 8), 이름, 타입, `NotNull` 여부가 위 표와 같은지 본다.
+2. [배포 방법](FUNCTION-DEPLOY.md)의 배포 확인 명령으로 `qa_status`가 `qa_ready`인지 본다.
+3. `economy_snapshot`이 `ready`를 반환하면 지갑 개설까지 통과한 것이다. 실패하면 응답의 `dbError`에 거절된 컬럼 이름이 나온다(DEV 전용).
+
+## 변경 이력
+
+- 2026-12-02: 3테이블 구조 확정. `items`를 json(12KB)으로 변경(출시 후 보유 항목 증가 대비). 날짜 3개와 결제 시각 4개를 null 허용으로 지정. 이전 설계의 snake_case 컬럼(`daily_shop_day`, `remove_ads`, `committed_at`, `input_hash` 등)은 사용하지 않는다.

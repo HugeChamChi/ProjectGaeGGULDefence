@@ -8,6 +8,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);.backend/**</DefaultItemExcludes>
     <DebugType>portable</DebugType>
     <AWSProjectType>Lambda</AWSProjectType>
+    <DefineConstants Condition="'$(GGD_PURCHASE_ENVIRONMENT)' == 'LIVE'">$(DefineConstants);GGD_LIVE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="GooglePurchaseChecks" />

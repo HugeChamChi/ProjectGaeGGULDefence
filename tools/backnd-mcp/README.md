@@ -6,6 +6,14 @@
 
 `GgdGooglePurchase`는 Unity IAP 영수증을 뒤끝 공식 API로 검증합니다. DEV는 `ggd-dev` 프로필로 이 함수를 배포합니다. 콘솔 설정, 테이블, 배포 명령, QA 및 LIVE 활성화 조건은 [Google Play 결제 운영 가이드](GOOGLE-PLAY-IAP.md)를 참고하세요.
 
+2026-12-03: **DB 테이블 생성·대조 추가** (`db-table.mjs`, MCP `db_table_status`·`create_db_tables`). [DB-SCHEMA.md](DB-SCHEMA.md) 표를 읽어 콘솔에 없는 테이블만 자유 테이블·클라이언트 접근 해제로 만들고, 다시 읽어 타입·PK·Nullable·기본값·권한을 대조한다. 이미 있는 테이블은 바꾸지 않는다(컬럼 삭제·변경은 콘솔에서). 차트와 같은 콘솔 로그인 세션과 비공개 API(`.../project/database/v1/table/create`)를 쓴다. DB가 하나라 환경은 접두어(`dev_`/`live_`)로 나누고, 펑션은 `DbTables.cs`의 `#if GGD_LIVE`로 같은 규칙을 따른다.
+
+```powershell
+node Tools/backnd-mcp/db-table.mjs status --env DEV                         # md와 콘솔 테이블 비교(읽기 전용)
+node Tools/backnd-mcp/db-table.mjs create --env DEV [--table economystate]  # 없는 테이블 생성 후 대조
+node Tools/backnd-mcp/db-table.mjs create --env LIVE --confirm-live
+```
+
 2026-11-14: **차트 업로드·적용 자동화 추가** (`chart-upload.mjs`, MCP `upload_chart`·`console_chart_status`). 뒤끝은 공개 업로드 API가 없어 콘솔 웹(console.thebackend.io)을 Playwright로 연다. 엑셀 해석은 콘솔 페이지 자신의 코드가 하고(파일 입력에 파일을 넣음), 서버 처리 완료 대기 → 저장된 행이 콘솔이 보낸 행과 같은지 대조 → 적용 → 선택 파일 변경 확인 순서다. 대조가 틀리면 적용하지 않는다. 콘솔 내부 API(`consoleapi.thebackend.io/{project}/project/chart/...`)는 비공개라 콘솔 개편 시 깨질 수 있다.
 
 ```powershell
