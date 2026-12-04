@@ -138,6 +138,11 @@ namespace GaeGGUL.Build.Editor
         public static void BuildLiveServerEconomyApk() =>
             Build(buildAppBundle: false, outputPath: $"{OutputDirectory}/GaeGGUL-LiveServerEconomy.apk", defines: ServerEconomyDefines);
 
+        // DEV_ 차트·GgdGooglePurchase·dev_ 테이블로 같은 결제→지급 경로를 확인하는 Development APK. 테스트 광고 단위를 쓴다.
+        [MenuItem("GaeGGUL/Build/Android APK (DEV Server Economy Test, Development)")]
+        public static void BuildDevServerEconomyApk() =>
+            Build(buildAppBundle: false, outputPath: $"{OutputDirectory}/GaeGGUL-DevServerEconomy.apk", development: true, defines: ServerEconomyDefines);
+
         [MenuItem("GaeGGUL/Build/Android AAB + APK (Signed)")]
         public static void BuildBoth()
         {
