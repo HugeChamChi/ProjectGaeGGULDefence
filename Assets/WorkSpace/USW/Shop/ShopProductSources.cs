@@ -52,7 +52,7 @@ namespace GaeGGUL.Shop.UI
                     {
                         if (!ServerClock.IsSynced || !Player.PlayerData.HasEconomySnapshot) return Array.Empty<ShopProductViewData>();
                         string day = DailyShopManager.GetPeriodKey(ServerClock.UtcNow, weekly: false);
-                        var offers = Table.Shop.Catalog.Products(ShopCategory.Daily).Where(p => p.Item.CurrencyType != CurrencyType.Ad).ToList();
+                        var offers = Table.Shop.Catalog.Products(ShopCategory.Daily).ToList();
                         int Count(int id) => Player.PlayerData.EconomyShopCount(day, id);
                         var soldOut = offers.Where(p => Count(p.Item.ShopID) >= p.Limit).Select(p => p.Item.ShopID).ToHashSet();
                         var views = ShopProductLists.FromCatalog(offers, soldOut, data, _settings, Count);

@@ -88,7 +88,7 @@ internal static class EconomyChecks
         daily["CurrencyType"] = "Free"; daily["Price"] = "0";
         Check(ShopExchange.Parse(new JArray(daily), daily: true)[61].Limit == 1, "Daily gift cap parsed from the server chart");
         daily["CurrencyType"] = "Ad";
-        Check(ShopExchange.Parse(new JArray(daily), daily: true).Count == 0, "Ad offer has no unauthenticated reward path");
+        Check(ShopExchange.Parse(new JArray(daily), daily: true)[61] is { Cost: "Ad", Price: 0, Limit: 1 }, "Ad offer is capped by the daily chart limit");
         var ids = new HashSet<int>();
         Check(ShopExchange.Parse(new JArray(row), ids: ids) != null
             && ShopExchange.Parse(new JArray(daily), daily: true, ids: ids) == null, "Duplicate IDs across charts halt the catalog");

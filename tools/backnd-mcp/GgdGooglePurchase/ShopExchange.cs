@@ -135,7 +135,8 @@ internal static class ShopExchange
             if (enabled == 0) continue;
             counts[section] = counts.GetValueOrDefault(section) + 1;
             if (counts[section] > (section == "Package" ? 2 : 3)) return null;
-            if (section is "Gold" or "Essence" || (section == "Daily" && cost != "Ad"))
+            // 광고 상품은 서버가 시청을 확인할 수 없어 하루 한도로만 묶는다(2026-12-04 사용자 결정).
+            if (section is "Gold" or "Essence" or "Daily")
                 offers.Add(id, new Offer(id, section, price, amount, cost, reward, limit));
             if (packagePayout != null && store != "" && packages != null)
                 packages.Add(store, new PackageOffer(period, limit, packagePayout));

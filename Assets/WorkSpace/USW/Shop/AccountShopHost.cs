@@ -160,10 +160,16 @@ namespace GaeGGUL.Shop.UI
             if (product.ComingSoon) { Say("준비 중이에요"); return; }
             if (product.Locked) { Say((product.CostCurrency == CurrencyType.Gold ? "골드" : "다이아") + "가 부족해요"); return; }
             if (_buying || _purchaseUncertain || !Player.PlayerData.IsReady) return;
+            // 현금 상품은 서버 경제 빌드에서도 Play 결제로 간다. 지급은 IAPManager가 서버 grant로 확정한다.
+            if (section == ShopSection.Diamond || section == ShopSection.Package)
+            {
+                _iap?.PurchaseProduct(product.StoreId);
+                return;
+            }
             if (EconomyGateway.Enabled)
             {
                 if (!Table.Shop.Catalog.IsReady) { Say("상품 정보를 불러오는 중이에요."); return; }
-                bool daily = section == ShopSection.Daily && product.CostCurrency != CurrencyType.Ad;
+                bool daily = section == ShopSection.Daily;
                 if (!daily && section != ShopSection.Gold && section != ShopSection.Essence) { Say("준비 중이에요"); return; }
                 if (daily && (!ServerClock.IsSynced || string.IsNullOrEmpty(product.CatalogDay)))
                 { Say("상점 날짜를 확인 중이에요."); return; }
@@ -173,6 +179,14 @@ namespace GaeGGUL.Shop.UI
                 try
                 {
                     Refresh();
+                    // 광고 상품: 시청 완료 후에만 서버에 요청한다. 서버는 하루 한도만 검사한다.
+                    if (daily && product.CostCurrency == CurrencyType.Ad && !balances.HasRemoveAds)
+                    {
+                        Say("광고 불러오는 중…");
+                        bool watched = await ShopAds.ShowAsync(settings.RewardedAdUnitIdAndroid, this.GetCancellationTokenOnDestroy());
+                        if (!balances.OwnsSession(generation)) return;
+                        if (!watched) { Say("광고를 끝까지 보면 받을 수 있어요"); return; }
+                    }
                     Say("구매 확인 중…");
                     string status = await EconomyGateway.BuyShopAsync(balances, product.ShopId, product.CatalogQuote,
                         daily ? product.CatalogDay : "");
@@ -200,11 +214,6 @@ namespace GaeGGUL.Shop.UI
                     if (balances.OwnsSession(generation)) Say("구매 결과를 확인하지 못했어요. 다시 시도해 주세요.");
                 }
                 finally { _buying = false; if (this != null) Refresh(); }
-                return;
-            }
-            if (section == ShopSection.Diamond || section == ShopSection.Package)
-            {
-                _iap?.PurchaseProduct(product.StoreId);
                 return;
             }
             _buying = true; Refresh();
