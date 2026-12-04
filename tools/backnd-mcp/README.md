@@ -14,6 +14,13 @@ node Tools/backnd-mcp/db-table.mjs create --env DEV [--table economystate]  # �
 node Tools/backnd-mcp/db-table.mjs create --env LIVE --confirm-live
 ```
 
+2026-12-04: **계정별 행 조회·삭제 추가** (`db-table.mjs rows`·`delete-rows`, MCP `db_account_rows`·`delete_db_account_rows`). md에서 `owner` 컬럼이 있는 테이블을 `owner = inDate`로 조회·삭제한다. 콘솔 비공개 API `data/get`·`data/delete`가 where를 SQL 문자열로 받으므로 owner는 inDate 문자(영숫자 `:` `.` `-`)만 허용한다. 삭제는 먼저 읽은 행을 결과로 남기고 다시 읽어 남은 행이 0인지 확인한다. 복구는 안 된다. LIVE는 `--confirm-live`가 필요하다.
+
+```powershell
+node Tools/backnd-mcp/db-table.mjs rows --env DEV --owner 2026-04-26T18:49:57.024Z [--table economystate]
+node Tools/backnd-mcp/db-table.mjs delete-rows --env DEV --owner <inDate> [--table economystate]
+```
+
 2026-11-14: **차트 업로드·적용 자동화 추가** (`chart-upload.mjs`, MCP `upload_chart`·`console_chart_status`). 뒤끝은 공개 업로드 API가 없어 콘솔 웹(console.thebackend.io)을 Playwright로 연다. 엑셀 해석은 콘솔 페이지 자신의 코드가 하고(파일 입력에 파일을 넣음), 서버 처리 완료 대기 → 저장된 행이 콘솔이 보낸 행과 같은지 대조 → 적용 → 선택 파일 변경 확인 순서다. 대조가 틀리면 적용하지 않는다. 콘솔 내부 API(`consoleapi.thebackend.io/{project}/project/chart/...`)는 비공개라 콘솔 개편 시 깨질 수 있다.
 
 ```powershell

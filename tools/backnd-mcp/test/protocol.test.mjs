@@ -14,9 +14,11 @@ test('real stdio client lists tools and validates/exports/verifies/compares with
   t.after(() => client.close());
   const list = await client.listTools();
   for (const name of ['backnd_function_setup', 'configure_google_purchase_function', 'list_backnd_functions',
-    'build_google_purchase_function', 'deploy_google_purchase_function'])
+    'build_google_purchase_function', 'deploy_google_purchase_function', 'db_account_rows', 'delete_db_account_rows'])
     assert.ok(list.tools.some(tool => tool.name === name), `missing ${name}`);
-  assert.ok(!list.tools.some(tool => /delete|create_table/.test(tool.name)));
+  // 삭제 도구는 계정 행 삭제 하나뿐이고 destructive로 표시한다.
+  assert.ok(!list.tools.some(tool => /delete|create_table/.test(tool.name) && tool.name !== 'delete_db_account_rows'));
+  assert.equal(list.tools.find(tool => tool.name === 'delete_db_account_rows').annotations.destructiveHint, true);
   const fixtures = path.join(projectRoot,'outputs/backnd-mcp');
   fs.mkdirSync(fixtures,{recursive:true});
   const id = 'test-' + Date.now();

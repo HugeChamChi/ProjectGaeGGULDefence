@@ -1,7 +1,9 @@
-// 뒤끝 데이터베이스 테이블을 DB-SCHEMA.md 기준으로 조회·비교·생성한다. 공개 API가 없어 콘솔 API를 페이지 안에서 호출한다.
+// 뒤끝 데이터베이스 테이블을 DB-SCHEMA.md 기준으로 조회·비교·생성하고, 계정(owner)별 행을 조회·삭제한다. 공개 API가 없어 콘솔 API를 페이지 안에서 호출한다.
 //   node tools/backnd-mcp/db-table.mjs status --env DEV         md와 콘솔 테이블 비교(읽기 전용)
 //   node tools/backnd-mcp/db-table.mjs create --env DEV [--table economystate] [--headed]
 //   node tools/backnd-mcp/db-table.mjs create --env LIVE --confirm-live
+//   node tools/backnd-mcp/db-table.mjs rows --env DEV --owner <inDate> [--table economystate]      계정 행 조회(읽기 전용)
+//   node tools/backnd-mcp/db-table.mjs delete-rows --env DEV --owner <inDate> [--table economystate] [--confirm-live]
 // DB는 프로젝트당 하나라 환경은 접두어로 나눈다: DEV → dev_economystate, LIVE → live_economystate.
 // create는 콘솔에 없는 테이블만 만든다. 이미 있는 테이블은 바꾸지 않고 차이만 보고한다(컬럼 삭제·타입 변경은 콘솔에서 직접).
 // 결과는 stdout 마지막 줄의 JSON 한 줄이다. 종료 코드 0 성공, 1 실패, 2 로그인 필요.
@@ -60,6 +62,61 @@ async function create(opts) {
   } finally { await context.close(); }
 }
 
+// 콘솔 API는 where를 SQL 문자열로 받는다. inDate 형식만 허용해 따옴표·연산자 주입을 막는다.
+function ownerWhere(owner) {
+  if (!/^[0-9A-Za-z:.\-]{1,64}$/.test(owner ?? '')) throw new Fail('BAD_ARGS', '--owner는 뒤끝 유저 inDate여야 합니다. 예: 2026-04-26T18:49:57.024Z');
+  return `owner = "${owner}"`;
+}
+
+function ownerTables(opts) {
+  const schema = readSchema(opts.env).filter(t => !opts.table || t.baseName === opts.table);
+  if (opts.table && schema.length === 0) throw new Fail('BAD_ARGS', `DB-SCHEMA.md에 ${opts.table} 테이블이 없습니다.`);
+  return schema.filter(t => t.columns.some(c => c.name === 'owner')).map(t => t.name);
+}
+
+async function readRows(page, projectId, name, where) {
+  const rows = [];
+  for (let offset = 0; ; offset += 100) {
+    const r = await apiJson(page, 'GET', `${db(projectId)}/data/get?name=${encodeURIComponent(name)}&limit=100&offset=${offset}&where=${encodeURIComponent(where)}`);
+    if (r?.success === false || r?.result?.success === false) throw new Fail('API_ERROR', `${name} 조회 실패: ${r.error || r.result?.message}`);
+    rows.push(...(r.result.data ?? []));
+    if (rows.length >= (r.result.totalCount ?? 0) || !(r.result.data ?? []).length) return rows;
+  }
+}
+
+async function rows(opts) {
+  const where = ownerWhere(opts.owner), names = ownerTables(opts);
+  const { context, page, projectId } = await openProject({ headless: !opts.headed });
+  try {
+    const tables = [];
+    for (const name of names) { const data = await readRows(page, projectId, name, where); tables.push({ table: name, count: data.length, rows: data }); }
+    return { ok: true, command: 'rows', env: opts.env, owner: opts.owner, tables };
+  } finally { await context.close(); }
+}
+
+// 지운 행 내용을 결과에 남긴다. 콘솔 삭제는 복구할 수 없다.
+async function deleteRows(opts) {
+  if (opts.env === 'LIVE' && !opts.confirmLive) throw new Fail('LIVE_NOT_CONFIRMED', 'LIVE 행은 실제 유저 데이터입니다. --confirm-live를 함께 지정해야 합니다.');
+  const where = ownerWhere(opts.owner), names = ownerTables(opts);
+  const { context, page, projectId } = await openProject({ headless: !opts.headed });
+  try {
+    const tables = [];
+    for (const name of names) {
+      const deleted = await readRows(page, projectId, name, where);
+      if (deleted.length) {
+        // 삭제 응답은 [{ success, result: { affected_rows } }] 배열이다.
+        const r = [].concat(await apiJson(page, 'POST', `${db(projectId)}/data/delete`, { name, where }))[0];
+        if (r?.success === false || r?.result?.success === false) throw new Fail('API_ERROR', `${name} 삭제 실패: ${r.error || r.result?.message}`);
+      }
+      const remaining = deleted.length ? (await readRows(page, projectId, name, where)).length : 0;
+      tables.push({ table: name, deletedCount: deleted.length - remaining, remaining, deleted });
+    }
+    const ok = tables.every(t => t.remaining === 0);
+    return { ok, command: 'delete-rows', env: opts.env, owner: opts.owner, tables,
+      ...(ok ? {} : { code: 'ROWS_REMAIN', message: '삭제 후에도 남은 행이 있습니다. tables[].remaining을 확인하세요.' }) };
+  } finally { await context.close(); }
+}
+
 const [command, ...rest] = process.argv.slice(2);
 try {
   const opts = {};
@@ -68,10 +125,11 @@ try {
     else if (rest[i] === '--confirm-live') opts.confirmLive = true;
     else if (rest[i] === '--env') opts.env = rest[++i];
     else if (rest[i] === '--table') opts.table = rest[++i];
+    else if (rest[i] === '--owner') opts.owner = rest[++i];
     else throw new Fail('BAD_ARGS', '알 수 없는 인자: ' + rest[i]);
   }
-  const run = { status, create }[command];
-  if (!run) throw new Fail('BAD_ARGS', '명령: status | create');
+  const run = { status, create, rows, 'delete-rows': deleteRows }[command];
+  if (!run) throw new Fail('BAD_ARGS', '명령: status | create | rows | delete-rows');
   if (!TABLE_PREFIX[opts.env]) throw new Fail('BAD_ARGS', '--env는 DEV 또는 LIVE여야 합니다.');
   const result = await run(opts);
   console.log(JSON.stringify(result));

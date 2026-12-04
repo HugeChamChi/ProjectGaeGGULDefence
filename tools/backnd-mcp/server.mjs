@@ -35,7 +35,7 @@ register('backnd_status', '로컬 MCP 기능 및 Unity Pipeline 연결 상태. �
   try { editor = { available: true, details: await unity(['command', 'editor_status', '--project-path', projectRoot]) }; }
   catch (error) { editor = { available: false, reason: error.message }; }
   return { projectRoot, editor, defaultTarget: chartTarget(), capabilities: { unitBalanceValidation: true, unitChartExport: true, localComparison: true,
-    sdkChartRead: 'Unity Pipeline 연결 + 뒤끝 로그인 필요', remoteChartWrite: 'upload_chart (뒤끝 콘솔 로그인 필요)', createTable: 'create_db_tables (DB-SCHEMA.md 기준, 뒤끝 콘솔 로그인 필요)', gameplayIntegration: false } };
+    sdkChartRead: 'Unity Pipeline 연결 + 뒤끝 로그인 필요', remoteChartWrite: 'upload_chart (뒤끝 콘솔 로그인 필요)', createTable: 'create_db_tables (DB-SCHEMA.md 기준, 뒤끝 콘솔 로그인 필요)', accountRows: 'db_account_rows / delete_db_account_rows (뒤끝 콘솔 로그인 필요)', gameplayIntegration: false } };
 });
 
 register('validate_unit_balance', '기획 작업실 outgame-project.json의 유닛/강화/보너스 키·수치·참조를 검사합니다. 입력을 수정하지 않습니다.', { projectFile: file }, ({ projectFile }) => {
@@ -122,6 +122,18 @@ register('create_db_tables', 'DB-SCHEMA.md 기준으로 콘솔에 없는 뒤끝 
   table: z.string().regex(/^[a-z][a-z0-9_]{0,31}$/).optional().describe('하나만 만들 때 접두어 없는 md 테이블 이름. 생략하면 md의 전체 테이블.'),
 }, ({ environment, confirmLive, table }) => chartUpload(['create', '--env', environment,
   ...(confirmLive ? ['--confirm-live'] : []), ...(table ? ['--table', table] : [])], 'db-table.mjs'), false, true);
+
+const owner = z.string().regex(/^[0-9A-Za-z:.\-]{1,64}$/).describe('뒤끝 유저 inDate. 예: 2026-04-26T18:49:57.024Z');
+const ownerTable = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/).optional().describe('접두어 없는 md 테이블 이름. 생략하면 owner 컬럼이 있는 md의 전체 테이블.');
+
+register('db_account_rows', '뒤끝 데이터베이스에서 한 계정(owner = inDate)의 행을 조회합니다. DEV는 dev_, LIVE는 live_ 접두어 테이블. 읽기 전용. 뒤끝 콘솔 로그인 필요.', {
+  environment, owner, table: ownerTable,
+}, ({ environment, owner, table }) => chartUpload(['rows', '--env', environment, '--owner', owner, ...(table ? ['--table', table] : [])], 'db-table.mjs'), true, true);
+
+register('delete_db_account_rows', '뒤끝 데이터베이스에서 한 계정(owner = inDate)의 행을 삭제하고 다시 읽어 남은 행이 없는지 확인합니다. 지운 행 내용을 결과로 돌려줍니다. 복구할 수 없습니다. LIVE는 confirmLive=true가 필요합니다. 뒤끝 콘솔 로그인 필요.', {
+  environment: z.enum(['DEV', 'LIVE']), owner, table: ownerTable, confirmLive: z.boolean().default(false),
+}, ({ environment, owner, table, confirmLive }) => chartUpload(['delete-rows', '--env', environment, '--owner', owner,
+  ...(table ? ['--table', table] : []), ...(confirmLive ? ['--confirm-live'] : [])], 'db-table.mjs'), false, true, true);
 
 register('backnd_function_setup', '공식 뒤끝펑션 CLI와 지정 환경의 인증 등록 상태를 확인합니다. 인증 값은 반환하지 않습니다.', {
   environment,
