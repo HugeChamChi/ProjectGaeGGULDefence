@@ -128,6 +128,13 @@ public class UIManager : MonoBehaviour
         if (startButton != null)
             startButton.onClick.AddListener(_gameManager.OnStartButtonPressed);
 
+        // 결과 화면의 '보상 더 받기'를 누르자마자 보이도록 전투 시작 때 광고를 미리 받아 둔다.
+        if (Player.PlayerData?.IsReady == true && !Player.PlayerData.HasRemoveAds)
+        {
+            var adSettings = Resources.Load<BattleCurrencyRewardConfig>(BattleCurrencyRewardConfig.ResourcePath)?.ShopSettings;
+            if (adSettings != null) GaeGGUL.Shop.ShopAds.Preload(adSettings.RewardedAdUnitIdAndroid);
+        }
+
         if (timerText != null)
         {
             _timerTextBaseScale = timerText.rectTransform.localScale;

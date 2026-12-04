@@ -108,6 +108,17 @@ public static class Player
             _autosaveCts = new CancellationTokenSource();
             AutosaveLoopAsync(_autosaveCts.Token).Forget();
         }
+        // 계정 정보를 다 받은 뒤 광고 제거 미보유면 보상형 광고를 미리 받아 둔다. 로딩은 기다리지 않는다.
+        // 광고 준비 실패가 로그인 실패로 번지지 않게 한다.
+        try
+        {
+            if (PlayerData.IsReady && !PlayerData.HasRemoveAds)
+            {
+                var adSettings = UnityEngine.Resources.Load<BattleCurrencyRewardConfig>(BattleCurrencyRewardConfig.ResourcePath)?.ShopSettings;
+                if (adSettings != null) GaeGGUL.Shop.ShopAds.Preload(adSettings.RewardedAdUnitIdAndroid);
+            }
+        }
+        catch (Exception error) { UnityEngine.Debug.LogWarning("[Player] Ad preload skipped: " + error.Message); }
         OnAccountReady?.Invoke();
         completion.TrySetResult();
         }

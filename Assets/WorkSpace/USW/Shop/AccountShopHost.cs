@@ -37,6 +37,8 @@ namespace GaeGGUL.Shop.UI
             Say("", 0f);
             _visible = new CancellationTokenSource();
             RefreshLoop(_visible.Token).Forget();
+            if (settings != null && Player.PlayerData?.IsReady == true && !Player.PlayerData.HasRemoveAds)
+                ShopAds.Preload(settings.RewardedAdUnitIdAndroid);
         }
         private void OnDisable()
         {
