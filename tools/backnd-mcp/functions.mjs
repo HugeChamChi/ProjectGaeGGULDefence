@@ -52,7 +52,7 @@ export async function functionSetup(environment) {
   const runtimeFile = runtimePath(environment);
   const runtime = fs.existsSync(runtimeFile) ? JSON.parse(fs.readFileSync(runtimeFile, 'utf8')) : null;
   const runtimeConfigured = runtime?.environment === environment && Boolean(runtime.databaseId && runtime.googlePlayPublicKey
-    && (environment !== 'DEV' || (runtime.testAccountInDate && runtime.qaPurchasesFromUtc)));
+    && (environment !== 'DEV' || runtime.qaPurchasesFromUtc));
   const result = { ...target, setupCommand, runtimeConfigured, cliVersion: doctor.version, dotnetReady: doctor.dotnet?.ready === true };
   try {
     const configuration = await backend(['config', 'show', '--profile', target.profile]);
@@ -70,8 +70,6 @@ export function configureFunction(environment, databaseId, googlePlayPublicKey, 
   if (!['DEV', 'LIVE'].includes(environment) || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(databaseId))
     throw new Error('FUNCTION_SETTINGS_INVALID: Select DEV or LIVE and provide a valid database UUID.');
   testAccountInDate = testAccountInDate.trim();
-  if (environment === 'DEV' && !testAccountInDate)
-    throw new Error('FUNCTION_SETTINGS_INVALID: Provide the designated DEV BACKND user inDate.');
   googlePlayPublicKey = googlePlayPublicKey.replace(/\s/g, '');
   try {
     const der = Buffer.from(googlePlayPublicKey, 'base64');

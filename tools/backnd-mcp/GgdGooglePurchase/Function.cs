@@ -80,10 +80,7 @@ public class BFunc
         string owner = user.GetReturnValuetoJSON()["row"]["inDate"]?.ToString();
         if (string.IsNullOrEmpty(owner)) return Status("account_required");
 
-        if (environment == "DEV" && string.IsNullOrWhiteSpace((string)runtime["testAccountInDate"]))
-            return Status("not_configured");
-        if (environment == "DEV" && !string.Equals((string)runtime["testAccountInDate"], owner, StringComparison.Ordinal))
-            return Status("account_not_allowed");
+        // 모든 인증 계정을 받는다(2026-12-03 결정). owner는 호출자 인증에서만 정해져 다른 계정 지갑에 접근할 수 없다.
 
         var request = JObject.Parse(Backend.Content.ToJson());
         var db = new Client(database.ToString());

@@ -2,6 +2,11 @@
 
 **상태 `LIVE_BLOCKED`**. Unity의 일반 Android APK·AAB 빌드는 경제 전환 준비 중 차단된다. 뒤끝 펑션 실행이 다시 가능해지면 DEV에서 보호 DB 권한, 이관, Play 테스트 주문, 재시도를 실제로 확인해야 한다.
 
+## 2026-12-03 사용자 결정: 계정 제한 해제와 이관 생략
+
+- DEV 펑션은 모든 인증 계정을 받는다. `testAccountInDate` 확인(`account_not_allowed`)을 제거했다. owner는 호출자 인증에서만 정해진다.
+- 기존 유저는 모두 테스트 계정이라 G4 이관은 하지 않는다. LIVE는 출격·정산(P0) 완료 후 LIVE 테이블 생성, 실결제 경로 활성화, `live_disabled`·`allowAutoOpenInDev` 해제를 한 번에 진행한다.
+
 ## 호출 인증과 키
 
 - 뒤끝의 공개 문서에서 배포·삭제와 Unity 호출에 같은 Function Auth Key를 사용한다. 호출만 허용된 키는 공개 문서에서 확인되지 않았다. 보호 DB를 여는 공개 호출 경로에는 뒤끝이 지원하는 사용자 인증 전달 방식과 서버에만 보관하는 Function Auth Key가 필요하다. [뒤끝 키 발급](https://docs.backnd.com/sdk-docs/function/intro/) · [CLI 인증과 권한](https://docs.backnd.com/sdk-docs/function/cli/setting/)
@@ -144,9 +149,9 @@ $env:GGD_PURCHASE_ENVIRONMENT = 'DEV'
 | --- | --- |
 | G0 로컬 기준 | 3테이블 전환 후 C# Google Play 52개와 경제 72개를 통과했다(이전 스키마 기준 43개·81개 12회 연속 통과). Node 25개와 DEV 함수 로컬 빌드·배포 dry-run을 통과했다. 오프라인 미인증 호출은 `account_required`를 반환했다. Unity Bee 참조로 Editor·일반 Android·보호 Android C# 컴파일을 확인했다. 모의 이관 두 실행 결과가 같았고 시작 잔액·주문 후보 각 1건, 보류 계정 2건, 지적 4건을 확인했다. |
 | G1 DEV 환경·권한 | `PARTIAL` (2026-12-03). DEV DB를 `dev_` 접두어 3테이블로 재생성하고 [DB-SCHEMA.md](DB-SCHEMA.md)와 대조해 차이가 없다(`db-table.mjs status --env DEV`). 런타임 DB UUID와 콘솔 DB가 일치한다. `dev_` 빌드를 배포했고, 업로더는 504를 냈지만 반영됐다. `qa_status`는 `qa_ready`, `economy_snapshot`은 `ready`(지갑 revision 1 개설)를 반환했다. `qa_cas_probe`에서 오래된 리비전 조건이 `ConditionalCheckFailed`로 거래 전체를 취소했다(원장 미기록, 리비전 불변). 다른 계정·인증 없는 호출·구형 SDK 직접 쓰기의 거절은 아직 확인하지 않았다. |
-| G2 기기 검증 | `BLOCKED`. 연결된 Android 기기가 없고 키 없이 호출할 수 있는 DEV 경로를 확인하지 못했다. |
+| G2 기기 검증 | `PARTIAL` (2026-12-03). 업로드 키 서명 Development APK로 BootScene Google·게스트 첫 로그인과 재실행 자동 로그인을 기기에서 확인했다(뒤끝 콘솔 Google 해시키에 업로드 키 해시 등록). Function Auth Key는 모든 빌드에 포함한다. 서버 경제(`GGD_SERVER_ECONOMY`) 빌드의 기기 확인과 두 기기 중복 로그인은 남았다. DEV 계정 제한을 제거해 아무 계정으로나 확인할 수 있다(재배포 후). |
 | G3 Play 주문 | `BLOCKED`. 라이선스 테스트 주문의 지급·복구·승인·소비·환불 결과가 필요하다. |
-| G4 전환·비용 | `BLOCKED`. DEV 이관 적재·복구 리허설, 실사용 지연·DB 사용량 측정과 출시 승인이 남았다. |
+| G4 전환·비용 | `PARTIAL`. 기존 유저가 모두 테스트 계정이라 이관은 하지 않는다(2026-12-03 사용자 결정). 실사용 지연·DB 사용량 측정과 출시 승인이 남았다. |
 
 ### 이전 확인 결과
 
