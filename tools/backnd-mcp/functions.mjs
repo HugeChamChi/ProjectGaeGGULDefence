@@ -11,9 +11,10 @@ const project = path.join(projectRoot, 'tools/backnd-mcp/GgdGooglePurchase');
 const runtimePath = environment => path.join(project, `purchase-runtime.${environment}.local.json`);
 let building = false;
 
+// DEV와 LIVE는 같은 뒤끝 프로젝트(테이블 dev_/live_ 접두어)라 같은 인증 프로필에 펑션 이름으로 나눈다(2026-12-04 결정).
 export const functionTarget = environment => ({
-  profile: environment === 'LIVE' ? 'ggd-live' : 'ggd-dev',
-  name: 'GgdGooglePurchase'
+  profile: 'ggd-dev',
+  name: environment === 'LIVE' ? 'GgdGooglePurchaseLive' : 'GgdGooglePurchase'
 });
 
 async function backend(args, environment = '') {
@@ -51,8 +52,8 @@ export async function functionSetup(environment) {
   const setupCommand = `backend config --profile ${target.profile}`;
   const runtimeFile = runtimePath(environment);
   const runtime = fs.existsSync(runtimeFile) ? JSON.parse(fs.readFileSync(runtimeFile, 'utf8')) : null;
-  const runtimeConfigured = runtime?.environment === environment && Boolean(runtime.databaseId && runtime.googlePlayPublicKey
-    && (environment !== 'DEV' || runtime.qaPurchasesFromUtc));
+  const runtimeConfigured = runtime?.environment === environment
+    && Boolean(runtime.databaseId && runtime.googlePlayPublicKey && runtime.qaPurchasesFromUtc);
   const result = { ...target, setupCommand, runtimeConfigured, cliVersion: doctor.version, dotnetReady: doctor.dotnet?.ready === true };
   try {
     const configuration = await backend(['config', 'show', '--profile', target.profile]);
@@ -145,7 +146,6 @@ export async function functionDeployment(environment, confirm) {
     const plan = await backend([...args, '--dry-run']);
     return { dryRun: true, profile, function: name, buildRequired: plan.buildRequired === true };
   }
-  if (environment === 'LIVE') throw new Error('FUNCTION_LIVE_BLOCKED: The protected economy release checks have not passed.');
   return withBuild(async () => {
     const result = await functionSetup(environment);
     if (!result.deployConfigured) throw new Error(`AUTH_REQUIRED: ${result.setupCommand}`);

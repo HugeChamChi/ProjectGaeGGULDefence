@@ -5,12 +5,12 @@ namespace BackendFunction;
 
 internal static class EconomyAccountOpening
 {
-    internal static async Task<JObject> SnapshotAsync(EconomyService economy, string owner, bool allowAutoOpenInDev)
+    internal static async Task<JObject> SnapshotAsync(EconomyService economy, string owner, bool allowAutoOpen)
     {
         if (await economy.ReadStateAsync(owner) is { } existing)
             return new JObject { ["status"] = "ready", ["snapshot"] = existing.Snapshot() };
 
-        if (!allowAutoOpenInDev) return EconomyService.Status("account_not_ready");
+        if (!allowAutoOpen) return EconomyService.Status("account_not_ready");
 
         var openPlan = MakeDevOpenPlan(owner);
         var result = await economy.CommitAsync(owner, openPlan, allowNewAccount: true);

@@ -18,6 +18,9 @@ namespace GaeGGUL.Build.Editor
         private static bool _internalQueued;
         private static bool _internalBundle;
         internal static bool IsInternalShopBuild { get; private set; }
+        // 서버 경제 LIVE 테스트 빌드: 출시 차단(RequirePublicReleaseReady)을 이 빌드에서만 건너뛴다.
+        internal static bool IsServerEconomyBuild { get; private set; }
+        private static readonly string[] ServerEconomyDefines = { "GGD_SERVER_IAP", "GGD_SERVER_ECONOMY" };
 
         private static string SigningPassword() => Environment.GetEnvironmentVariable(KeystorePasswordEnvVar)
             ?? Environment.GetEnvironmentVariable(KeystorePasswordEnvVar, EnvironmentVariableTarget.User);
@@ -130,6 +133,11 @@ namespace GaeGGUL.Build.Editor
         [MenuItem("GaeGGUL/Build/Android APK (Login Test, Development)")]
         public static void BuildLoginTestApk() => Build(buildAppBundle: false, outputPath: $"{OutputDirectory}/GaeGGUL-LoginTest.apk", development: true);
 
+        // LIVE_ 차트·GgdGooglePurchaseLive·live_ 테이블로 결제→지급을 확인하는 출시 형태 APK. 업로드 키 서명, Play 라이선스 테스터용.
+        [MenuItem("GaeGGUL/Build/Android APK (LIVE Server Economy Test)")]
+        public static void BuildLiveServerEconomyApk() =>
+            Build(buildAppBundle: false, outputPath: $"{OutputDirectory}/GaeGGUL-LiveServerEconomy.apk", defines: ServerEconomyDefines);
+
         [MenuItem("GaeGGUL/Build/Android AAB + APK (Signed)")]
         public static void BuildBoth()
         {
@@ -137,9 +145,10 @@ namespace GaeGGUL.Build.Editor
             BuildApk();
         }
 
-        private static void Build(bool buildAppBundle, string outputPath, bool development = false)
+        private static void Build(bool buildAppBundle, string outputPath, bool development = false, string[] defines = null)
         {
-            if (!development) AndroidReleasePreflight.RequirePublicReleaseReady();
+            bool serverEconomy = defines == ServerEconomyDefines;
+            if (!development && !serverEconomy) AndroidReleasePreflight.RequirePublicReleaseReady();
             string outputDirectory = Path.GetDirectoryName(outputPath);
             string attemptDirectory = Path.Combine(outputDirectory, ".attempt-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(attemptDirectory);
@@ -170,13 +179,15 @@ namespace GaeGGUL.Build.Editor
             {
                 EditorUserBuildSettings.buildAppBundle = buildAppBundle;
                 PlayerSettings.Android.useCustomKeystore = true;
+                IsServerEconomyBuild = serverEconomy;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = scenes,
                     locationPathName = stagedPath,
                     target = BuildTarget.Android,
                     targetGroup = BuildTargetGroup.Android,
-                    options = development ? BuildOptions.Development : BuildOptions.None
+                    options = development ? BuildOptions.Development : BuildOptions.None,
+                    extraScriptingDefines = defines
                 });
 
                 var summary = report.summary;
@@ -195,6 +206,7 @@ namespace GaeGGUL.Build.Editor
             }
             finally
             {
+                IsServerEconomyBuild = false;
                 EditorUserBuildSettings.buildAppBundle = previousBundle;
                 PlayerSettings.Android.useCustomKeystore = previousCustomKeystore;
             }
@@ -214,7 +226,8 @@ namespace GaeGGUL.Build.Editor
         {
             // Function Auth Key는 앱 호출에 필요해 빌드에 포함한다. 배포·삭제는 콘솔 로그인과 2단계 인증이 추가로 필요하다(ECONOMY-RELEASE.md).
             bool android = report.summary.platform == BuildTarget.Android;
-            if (android && !AndroidBuildPipeline.IsInternalShopBuild && (report.summary.options & BuildOptions.Development) == 0)
+            if (android && !AndroidBuildPipeline.IsInternalShopBuild && !AndroidBuildPipeline.IsServerEconomyBuild
+                && (report.summary.options & BuildOptions.Development) == 0)
                 RequirePublicReleaseReady();
         }
     }

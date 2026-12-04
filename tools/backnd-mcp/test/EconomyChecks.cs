@@ -153,7 +153,7 @@ internal static class EconomyChecks
         Check((string)(await service.CommitAsync(owner, winner))["status"] == "retry", "Stale state read keeps the transaction pending");
 
         const string openingOwner = "opening-account";
-        Check((string)(await EconomyAccountOpening.SnapshotAsync(service, openingOwner, allowAutoOpenInDev: false))["status"]
+        Check((string)(await EconomyAccountOpening.SnapshotAsync(service, openingOwner, allowAutoOpen: false))["status"]
             == "account_not_ready" && await store.ReadState(openingOwner) == null, "Without DEV auto-open a new account stays closed");
         store.DropNextResponse = true;
         var opened = await Task.WhenAll(EconomyAccountOpening.SnapshotAsync(service, openingOwner, true),

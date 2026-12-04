@@ -10,13 +10,18 @@ namespace GaeGGUL.IAP
 {
     public sealed class DiamondPurchaseService
     {
-// The current SDK embeds the Function auth key. Enable only in controlled Android tests.
-#if GGD_SERVER_IAP && UNITY_ANDROID && !UNITY_EDITOR && (DEVELOPMENT_BUILD || INTERNAL_TEST_BUILD)
+// The current SDK embeds the Function auth key. GGD_SERVER_IAP is set only by the server purchase build menus.
+#if GGD_SERVER_IAP && UNITY_ANDROID && !UNITY_EDITOR
         internal static readonly bool ServerEnabled = true;
 #else
         internal static readonly bool ServerEnabled = false;
 #endif
+        // DEV와 LIVE는 같은 뒤끝 프로젝트라 펑션 이름으로 나눈다. 차트 환경(ChartEnvironment)과 같은 조건이다.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || INTERNAL_TEST_BUILD
         private const string ServerFunction = "GgdGooglePurchase";
+#else
+        private const string ServerFunction = "GgdGooglePurchaseLive";
+#endif
         private const int ReceiptVersion = 2;
         private readonly PlayerDataController _balances;
         private readonly Func<string, string, UniTask<bool>> _verify;

@@ -47,7 +47,9 @@ test('public Android preflight prevents using the legacy wallet', () => {
   assert.match(code, /IPreprocessBuildWithReport/);
   // 앱 호출용 Function Auth Key는 빌드에 포함한다(배포·삭제는 콘솔 로그인 + 2단계 인증 필요, 2026-12-03 결정).
   assert.doesNotMatch(code, /field\.name == "functionAuthKey"/);
-  assert.match(code, /if \(android && !AndroidBuildPipeline\.IsInternalShopBuild && \(report\.summary\.options & BuildOptions\.Development\) == 0\)\s*RequirePublicReleaseReady\(\)/);
+  // 서버 경제 빌드 메뉴(GGD_SERVER_IAP·GGD_SERVER_ECONOMY)만 차단에서 빠진다.
+  assert.match(code, /if \(android && !AndroidBuildPipeline\.IsInternalShopBuild && !AndroidBuildPipeline\.IsServerEconomyBuild\s*&& \(report\.summary\.options & BuildOptions\.Development\) == 0\)\s*RequirePublicReleaseReady\(\)/);
+  assert.match(code, /bool serverEconomy = defines == ServerEconomyDefines;\s*if \(!development && !serverEconomy\) AndroidReleasePreflight\.RequirePublicReleaseReady\(\);/);
   const login = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/LoginSceneManager.cs');
   assert.doesNotMatch(login, /Custom(?:Login|SignUp)\(\s*"/);
 });

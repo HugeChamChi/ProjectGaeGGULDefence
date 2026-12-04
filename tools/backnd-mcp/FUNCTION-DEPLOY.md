@@ -1,6 +1,6 @@
 # 뒤끝펑션 `GgdGooglePurchase` DEV 배포 방법
 
-DEV(`ggd-dev`) 기준이다. LIVE 배포는 `functions.mjs`가 `FUNCTION_LIVE_BLOCKED`로 막고 있으며 출시 승인 전에는 진행하지 않는다.
+DEV(`ggd-dev`) 기준이다. LIVE는 아래 [LIVE](#live-ggdgooglepurchaselive) 절을 따른다.
 
 ## 준비물
 
@@ -70,6 +70,20 @@ $env:BACKEND_CONSOLE_OTP = '123456'; & $backend deploy GgdGooglePurchase .backen
 ```
 
 `invalid_request`가 오면 강화 핸들러가 요청을 받았다. 2026-12-03 업로드 전 원격 함수는 `qa_ready`에 응답하면서도 이 요청에는 `client_update_required`를 반환했다. 실제 골드 차감·강화 확정은 지정 DEV 계정에서 별도로 확인한다.
+
+## LIVE (`GgdGooglePurchaseLive`)
+
+같은 프로필 `ggd-dev`에 이름만 다르게 배포한다. 빌드한 ZIP을 이름과 함께 명시해야 DEV 산출물이 올라가지 않는다. DEV를 다시 빌드하면 같은 `publish.zip`을 덮어쓰므로 LIVE 빌드 직후 배포한다.
+
+```powershell
+node --input-type=module -e "import {functionBuild} from './tools/backnd-mcp/functions.mjs'; console.log(await functionBuild('LIVE'))"
+cd tools/backnd-mcp/GgdGooglePurchase
+& $backend deploy GgdGooglePurchaseLive .backend/publish.zip --project . --profile ggd-dev
+'{"operation":"qa_status","receiptVersion":2}' | & $backend invoke GgdGooglePurchaseLive --project . --profile ggd-dev --data - --json --non-interactive --yes
+'{"operation":"status","receiptVersion":2}' | & $backend invoke GgdGooglePurchaseLive --project . --profile ggd-dev --data - --json --non-interactive --yes
+```
+
+`qa_status`가 `live_disabled`, `status`가 `ready`면 LIVE 산출물이다. `qa_ready`가 오면 DEV 산출물이 올라간 것이다.
 
 ## 문제 해결
 

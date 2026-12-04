@@ -8,7 +8,8 @@ using UnityEngine;
 
 internal static class EconomyGateway
 {
-#if GGD_SERVER_ECONOMY && INTERNAL_TEST_BUILD && UNITY_ANDROID && !UNITY_EDITOR
+// GGD_SERVER_ECONOMY는 서버 경제 빌드 메뉴만 지정한다. 차트·펑션 환경은 빌드 종류(DEV/LIVE)를 따른다.
+#if GGD_SERVER_ECONOMY && UNITY_ANDROID && !UNITY_EDITOR
     internal static readonly bool Enabled = true;
 #else
     internal static readonly bool Enabled = false;

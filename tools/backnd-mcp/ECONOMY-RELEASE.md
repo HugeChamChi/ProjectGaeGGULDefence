@@ -7,6 +7,16 @@
 - DEV 펑션은 모든 인증 계정을 받는다. `testAccountInDate` 확인(`account_not_allowed`)을 제거했다. owner는 호출자 인증에서만 정해진다.
 - 기존 유저는 모두 테스트 계정이라 G4 이관은 하지 않는다. LIVE는 출격·정산(P0) 완료 후 LIVE 테이블 생성, 실결제 경로 활성화, `live_disabled`·`allowAutoOpenInDev` 해제를 한 번에 진행한다.
 
+## 2026-12-04 LIVE 결제 테스트 개방
+
+사용자 결정으로 출격·정산(P0) 전에 LIVE에서 결제→재화 지급을 먼저 확인한다. 일반 출시 빌드 차단(`RequirePublicReleaseReady`)은 그대로다.
+
+- 펑션: DEV와 LIVE는 한 뒤끝 프로젝트라 LIVE는 `GgdGooglePurchaseLive`로 따로 배포한다(인증 프로필 `ggd-dev` 공용). `GGD_PURCHASE_ENVIRONMENT=LIVE` 빌드는 `live_` 테이블·`LIVE_` 차트·`purchase-runtime.LIVE.local.json`(DEV와 같은 DB UUID·Play 공개키, 컷오버 `2026-12-04T06:54:15.472Z`)을 쓴다.
+- 서버: 스냅샷·교환·일일 상점·영구 강화가 LIVE에서도 동작하고 첫 스냅샷에서 빈 지갑을 연다. 일반 `status`는 `ready`, `grant`는 지급 후 `granted`·`confirm: true`를 반환하고 클라이언트가 Play 주문을 확정(소비)한다. `qa_*`는 DEV 전용이다. 출석은 런타임에 `attendanceRewards`가 없어 DEV·LIVE 모두 `attendance_not_configured`다.
+- 클라이언트: `GGD_SERVER_IAP`·`GGD_SERVER_ECONOMY`는 빌드 메뉴 `GaeGGUL/Build/Android APK (LIVE Server Economy Test)`만 지정한다. 출시형 빌드는 `GgdGooglePurchaseLive`, Editor·Development·내부 빌드는 `GgdGooglePurchase`를 부른다(`ChartEnvironment`와 같은 조건). 실제 AdMob 광고 단위를 쓰므로 테스트 중 광고를 보지 않는다.
+- 테스트 조건: Play 라이선스 테스터, 업로드 키 서명 APK 사이드로드, `PlayerData` 행이 있는 계정(일반 빌드로 한 번 로그인한 계정), 미확정 주문이 남지 않은 상품. DEV `qa_grant`로 처리한 미소비 주문이나 컷오버 이전 주문은 LIVE에서 `review_required`가 된다.
+- 남은 한계: `verified` 행은 재검증 없이 지급하고 환불 회수 경로가 없다.
+
 ## 호출 인증과 키
 
 - 뒤끝의 공개 문서에서 배포·삭제와 Unity 호출에 같은 Function Auth Key를 사용한다. 호출만 허용된 키는 공개 문서에서 확인되지 않았다. 보호 DB를 여는 공개 호출 경로에는 뒤끝이 지원하는 사용자 인증 전달 방식과 서버에만 보관하는 Function Auth Key가 필요하다. [뒤끝 키 발급](https://docs.backnd.com/sdk-docs/function/intro/) · [CLI 인증과 권한](https://docs.backnd.com/sdk-docs/function/cli/setting/)

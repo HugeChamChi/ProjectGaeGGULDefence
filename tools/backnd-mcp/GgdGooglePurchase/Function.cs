@@ -93,7 +93,6 @@ public class BFunc
         if (operation is "economy_snapshot" or "buy_exchange" or "buy_daily" or "mail_list" or AdminMail.Action or Attendance.Claim
             or ResearchUpgrade.Action)
         {
-            if (environment != "DEV") return Status("live_disabled");
             if ((int?)request["economyVersion"] != 1) return Status("client_update_required");
             if (operation is "mail_list" or AdminMail.Action) return Status("mail_disabled");
             if (operation == Attendance.Claim)
@@ -101,7 +100,8 @@ public class BFunc
                     Attendance.ParseRewards(runtime["attendanceRewards"]));
             if (operation == ResearchUpgrade.Action) return await ResearchUpgrade.ApplyAsync(economy, owner, request, environment);
             if (operation != "economy_snapshot") return await ShopExchange.BuyAsync(economy, owner, request, operation == "buy_daily", environment);
-            var snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpenInDev: environment == "DEV");
+            // 기존 유저가 모두 테스트 계정이라 LIVE도 첫 스냅샷에서 빈 지갑을 연다(2026-12-04 결정).
+            var snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: true);
             return await Attendance.RecordVisitAsync(economy, owner, snapshot, requestTime,
                 Attendance.ParseRewards(runtime["attendanceRewards"]));
         }
@@ -109,12 +109,13 @@ public class BFunc
         string publicKey = (string)runtime["googlePlayPublicKey"];
         if (string.IsNullOrWhiteSpace(publicKey)) return Status("not_configured");
         using var rsa = GoogleReceipt.ImportPublicKey(publicKey);
-        if (operation is "status" or "grant")
-            return Status(environment == "DEV" ? "purchase_activation_blocked" : "live_disabled");
-        if (operation is not ("qa_status" or "qa_grant")) return Status("invalid_request");
-        if (environment != "DEV") return Status("live_disabled");
+        // qa_*는 DEV 검사용으로 주문을 확정하지 않는다. 일반 grant는 지급 후 클라이언트가 Play 주문을 확정한다.
+        bool qa = operation is "qa_status" or "qa_grant";
+        if (!qa && operation is not ("status" or "grant")) return Status("invalid_request");
+        if (qa && environment != "DEV") return Status("live_disabled");
         if (!DateTimeOffset.TryParseExact((string)runtime["qaPurchasesFromUtc"], "yyyy-MM-dd'T'HH:mm:ss.fff'Z'",
             CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var qaCutover)) return Status("not_configured");
+        if (operation == "status") return new JObject { ["status"] = "ready", ["receiptVersion"] = ReceiptVersion };
         if (operation == "qa_status")
         {
             await FindPurchase(db, "schema-probe");
@@ -135,7 +136,7 @@ public class BFunc
         {
             if (!purchase.Matches(receipt, owner)) return Status("review_required");
             if (purchase.PurchaseState == "granted")
-                return await ReplayGrantedAsync(economy, purchase, owner, environment, receiptId, productId);
+                return await ReplayGrantedAsync(economy, purchase, owner, environment, receiptId, productId, qa);
             if (purchase.PurchaseState is "revoked" or "review_required" || purchase.PurchaseState is not ("reserved" or "verified"))
                 return Status("review_required");
         }
@@ -161,7 +162,7 @@ public class BFunc
             if (purchase == null) return Status("retry");
             if (!purchase.Matches(receipt, owner)) return Status("review_required");
             if (purchase.PurchaseState == "granted")
-                return await ReplayGrantedAsync(economy, purchase, owner, environment, receiptId, productId);
+                return await ReplayGrantedAsync(economy, purchase, owner, environment, receiptId, productId, qa);
             if (purchase.PurchaseState is not ("reserved" or "verified")) return Status("review_required");
         }
 
@@ -192,7 +193,7 @@ public class BFunc
                 if (purchase == null) return Status("retry");
                 if (!purchase.Matches(receipt, owner)) return Status("review_required");
                 if (purchase.PurchaseState == "granted")
-                    return await ReplayGrantedAsync(economy, purchase, owner, environment, receiptId, productId);
+                    return await ReplayGrantedAsync(economy, purchase, owner, environment, receiptId, productId, qa);
                 if (purchase.PurchaseState != "verified") return Status("review_required");
             }
             else
@@ -226,16 +227,16 @@ public class BFunc
         var plan = new EconomyPlan(purchase.OperationKey, "google_purchase", PurchaseInput(environment, purchase),
             diamond, gold, essence, removeAds, Purchase: purchase, PackageLimit: packageLimit);
         var committed = await economy.CommitAsync(owner, plan);
-        return FormatQaGrant(committed, receiptId, productId);
+        return FormatGrant(committed, receiptId, productId, qa);
     }
 
     private static async Task<JObject> ReplayGrantedAsync(EconomyService economy, IapPurchase purchase, string owner,
-        string environment, string receiptId, string productId)
+        string environment, string receiptId, string productId, bool qa)
     {
         var storedOperation = await economy.ReadOperationAsync(purchase.OperationKey);
         if (storedOperation == null) return Status("review_required");
         var replay = await economy.ReplayAsync(storedOperation, owner, "google_purchase", PurchaseInput(environment, purchase));
-        return FormatQaGrant(replay, receiptId, productId);
+        return FormatGrant(replay, receiptId, productId, qa);
     }
 
     private static JObject ReadPlayer(out string failure)
@@ -264,13 +265,13 @@ public class BFunc
     private static string PurchaseInput(string environment, IapPurchase purchase) =>
         PurchaseInput(purchase, environment);
 
-    private static JObject FormatQaGrant(JObject result, string receiptId, string productId)
+    private static JObject FormatGrant(JObject result, string receiptId, string productId, bool qa)
     {
         if ((string)result["status"] != "committed") return result;
-        result["status"] = "qa_granted";
+        result["status"] = qa ? "qa_granted" : "granted";
         result["receiptId"] = receiptId;
         result["productId"] = productId;
-        result["confirm"] = false;
+        result["confirm"] = !qa;
         return result;
     }
 
