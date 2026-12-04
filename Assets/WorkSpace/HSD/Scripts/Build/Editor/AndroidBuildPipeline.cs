@@ -154,6 +154,14 @@ namespace GaeGGUL.Build.Editor
         {
             bool serverEconomy = defines == ServerEconomyDefines;
             if (!development && !serverEconomy) AndroidReleasePreflight.RequirePublicReleaseReady();
+            // 서버 경제 빌드는 뒤끝펑션을 호출하므로 Function Auth Key가 필요하다. 키는 로컬 설정 에셋에만 넣는다(공개 저장소, skip-worktree).
+            if (serverEconomy && string.IsNullOrEmpty(new SerializedObject(AssetDatabase.LoadMainAssetAtPath(BackendSettingsPath))
+                    .FindProperty("functionAuthKey")?.stringValue))
+            {
+                Debug.LogError("[AndroidBuildPipeline] The Backend 설정에 Function Auth Key를 입력해 주세요. 없으면 앱이 서버 경제를 불러오지 못합니다.");
+                return;
+            }
+
             string outputDirectory = Path.GetDirectoryName(outputPath);
             string attemptDirectory = Path.Combine(outputDirectory, ".attempt-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(attemptDirectory);
@@ -216,6 +224,8 @@ namespace GaeGGUL.Build.Editor
                 PlayerSettings.Android.useCustomKeystore = previousCustomKeystore;
             }
         }
+
+        private const string BackendSettingsPath = "Assets/TheBackend/Resources/TheBackendSettings.asset";
     }
 
     internal sealed class AndroidReleasePreflight : IPreprocessBuildWithReport

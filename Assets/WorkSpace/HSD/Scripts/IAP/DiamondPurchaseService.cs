@@ -183,7 +183,9 @@ namespace GaeGGUL.IAP
                 Backend.BFunc.InvokeFunction(ServerFunction, request, result => done.TrySetResult(result));
                 var response = await done.Task.AttachExternalCancellation(timeout.Token);
                 if (!response.IsSuccess() || owner != Backend.UserInDate) return null;
-                return JObject.Parse(response.GetReturnValuetoJSON().ToJson())["result"] as JObject;
+                // 뒤끝펑션은 반환 객체를 JSON 문자열로 감싸 {"result":"{...}"}로 보낸다.
+                var result = JObject.Parse(response.GetReturnValuetoJSON().ToJson())["result"];
+                return result?.Type == JTokenType.String ? JObject.Parse((string)result) : result as JObject;
             }
             catch (Exception)
             {

@@ -218,7 +218,9 @@ public sealed class AppLoadingScreen : MonoBehaviour
         catch (OperationCanceledException) { }
         catch (Exception error)
         {
-            ShowRetry(_shopTest ? "상점 테스트 로딩 실패\n" + error.Message : _failureMessage);
+            // Development 빌드는 기기 로그 없이 원인을 볼 수 있게 실제 오류 문장을 함께 띄운다.
+            ShowRetry(_shopTest ? "상점 테스트 로딩 실패\n" + error.Message
+                : Debug.isDebugBuild ? _failureMessage + "\n" + error.GetType().Name + ": " + error.Message : _failureMessage);
             Debug.LogWarning("[AppLoadingScreen] Startup preparation failed: " + error.Message);
         }
         finally { _loading = false; }

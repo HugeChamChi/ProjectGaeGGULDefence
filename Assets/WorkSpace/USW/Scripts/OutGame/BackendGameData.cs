@@ -110,7 +110,7 @@ public class BackendGameData
 
                 if (rows.Count <= 0)
                 {
-                    if (EconomyGateway.Enabled) { onComplete?.Invoke(null); return; }
+                    // 서버 경제 빌드도 행을 만든다. PlayerDataToParam이 비경제 허용 필드만 쓰고 잔액은 서버 지갑에서 받는다.
                     Debug.Log("PlayerData 없음 → 신규 생성");
                     GameDataInsert(onComplete);
                     return;
