@@ -5,8 +5,7 @@ using UnityEngine.UI;
 namespace HSD.UI.Setting
 {
     /// <summary>
-    /// 설정창 "프레임 ◀ 60 ▶" 줄. 좌우 버튼으로 후보 값을 고르면 Application.targetFrameRate에 즉시 적용한다.
-    /// 저장(다음 판 유지)은 아직 없다 — 인게임 시작 시 InGameInstaller가 기본값으로 다시 맞춘다(2026-10-12 사용자 결정: 선택 동작까지만).
+    /// 설정창 "프레임 ◀ 60 ▶" 줄. 좌우 버튼으로 후보 값을 고르면 즉시 적용하고 기기에 저장한다(FrameRatePreference).
     /// </summary>
     public class UI_FrameRateSelector : MonoBehaviour
     {
@@ -39,7 +38,7 @@ namespace HSD.UI.Setting
             int next = Mathf.Clamp(_index + direction, 0, _options.Length - 1);
             if (next == _index) return;
             _index = next;
-            Application.targetFrameRate = _options[_index];
+            FrameRatePreference.Set(_options[_index]);
             Refresh();
         }
 

@@ -44,8 +44,7 @@ public class InGameInstaller : MonoBehaviour
     // 임시
     private void Awake()
     {
-        QualitySettings.vSyncCount = 0;
-        Application.targetFrameRate = 60;
+        HSD.UI.Setting.FrameRatePreference.ApplySaved();
     }
 
     private void Start()
