@@ -36,16 +36,25 @@ public static class AppPopups
     public static IDisposable Busy()
     {
         var overlay = Get(ref _loading, LoadingPath);
-        _busy++;
         if (overlay != null) overlay.Show();
+        _busy++;
         return new BusyScope();
     }
 
     /// <summary>획득한 보상을 아이콘·수량 슬롯으로 보여 주고, 닫힐 때까지 기다린다.</summary>
-    public static UniTask ShowRewardsAsync(IReadOnlyList<(Sprite Icon, string Amount)> rewards, string title = "보상 획득")
+    public static UniTask ShowRewardsAsync(IReadOnlyList<(Sprite Icon, int Amount)> rewards, string title = "보상 획득")
     {
         var popup = Get(ref _reward, RewardPath);
         return popup == null || rewards == null || rewards.Count == 0 ? UniTask.CompletedTask : popup.ShowAsync(title, rewards);
+    }
+
+    /// <summary>"1,000", "+30", "100개" 같은 표시 문자열의 숫자만 읽는다. 숫자가 없으면 0.</summary>
+    public static int Amount(string text)
+    {
+        long value = 0;
+        foreach (char c in text ?? "")
+            if (c is >= '0' and <= '9' && (value = value * 10 + (c - '0')) > int.MaxValue) return int.MaxValue;
+        return (int)value;
     }
 
     /// <summary>보상 팝업 프리팹에 지정된 스태미나 아이콘.</summary>

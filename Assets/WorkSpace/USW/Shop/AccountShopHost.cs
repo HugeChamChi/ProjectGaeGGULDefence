@@ -315,8 +315,10 @@ namespace GaeGGUL.Shop.UI
 
         private static UniTask ShowRewardAsync(ShopProductViewData product)
         {
-            var rewards = new System.Collections.Generic.List<(Sprite, string)> { (product.Icon, product.Amount) };
-            foreach (var extra in product.Rewards) rewards.Add((extra.Icon, extra.Amount));
+            var rewards = new System.Collections.Generic.List<(Sprite Icon, int Amount)>();
+            if (AppPopups.Amount(product.Amount) > 0) rewards.Add((product.Icon, AppPopups.Amount(product.Amount)));
+            foreach (var extra in product.Rewards)
+                if (AppPopups.Amount(extra.Amount) > 0) rewards.Add((extra.Icon, AppPopups.Amount(extra.Amount)));
             return AppPopups.ShowRewardsAsync(rewards);
         }
     }

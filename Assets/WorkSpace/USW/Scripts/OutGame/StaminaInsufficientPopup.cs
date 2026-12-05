@@ -155,7 +155,7 @@ public class StaminaInsufficientPopup : MonoBehaviour
                 }
             }
             RefreshStatusMessage();
-            if (gained > 0) await AppPopups.ShowRewardsAsync(new[] { (AppPopups.StaminaIcon, "+" + gained) });
+            if (gained > 0) await AppPopups.ShowRewardsAsync(new[] { (AppPopups.StaminaIcon, gained) });
         }
         finally { _refilling = false; if (this != null && _refillButton != null) _refillButton.interactable = true; }
     }
