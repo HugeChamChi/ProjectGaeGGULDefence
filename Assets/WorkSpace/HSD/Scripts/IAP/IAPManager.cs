@@ -53,6 +53,8 @@ namespace GaeGGUL.IAP
         private bool IsPurchaseBusy => _busy || IsCheckingPayout;
         public bool CanRecoverPurchases => _connected && IsCurrentAccount() && !IsPurchaseBusy && Time.realtimeSinceStartup >= _recoveryUntil;
         public event Action ProductsChanged;
+        /// <summary>A purchase made in this session was granted for the first time (product ID). Recovered purchases do not raise it.</summary>
+        public event Action<string> PayoutGranted;
         public string ListingStatus { get; private set; } = "스토어 초기화 대기";
         private string _listingDetails = "IAP 초기화를 기다리고 있습니다.";
         private float _listingStarted;
@@ -303,8 +305,12 @@ namespace GaeGGUL.IAP
             while (_busyProcessing && OwnsStoreSession()) await UniTask.Yield();
             if (!IsCurrentAccount()) return;
             _busyProcessing = true; _busy = true;
+            // 결제창이 닫힌 뒤 서버 지급까지 몇 초 걸린다. 그동안 화면을 막고 버퍼링을 보여 준다.
+            IDisposable waiting = null;
+            string grantedProduct = null;
             try
             {
+                waiting = recovered ? null : AppPopups.Busy();
                 RefreshButtons();
                 var items = order?.CartOrdered?.Items().ToArray();
                 if (items == null || items.Length != 1 || items[0].Quantity != 1) throw new InvalidOperationException("Unexpected purchase cart.");
@@ -338,6 +344,7 @@ namespace GaeGGUL.IAP
                     return;
                 }
                 if (_pending.ContainsKey(id)) _pending[id] = (order, true);
+                if (!recovered && !payoutPreviouslyApplied && !alreadySaved) grantedProduct = product.definition.id;
                 RefreshDiamondText();
                 _confirming[id] = Time.realtimeSinceStartup + 20f;
                 SetStatus("지급 저장 완료 · 스토어 확인 중");
@@ -345,7 +352,11 @@ namespace GaeGGUL.IAP
                 catch { _confirming.Remove(id); throw; }
             }
             catch (Exception) { SetStatus("결제 확인 대기 · 구매 복구로 재시도"); }
-            finally { _busyProcessing = false; _busy = false; RefreshButtons(); }
+            finally
+            {
+                _busyProcessing = false; _busy = false; waiting?.Dispose(); RefreshButtons();
+                if (grantedProduct != null) PayoutGranted?.Invoke(grantedProduct);
+            }
         }
         private bool _busyProcessing;
 

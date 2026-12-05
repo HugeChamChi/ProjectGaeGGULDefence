@@ -33,7 +33,7 @@ namespace GaeGGUL.Shop.UI
         {
             page.PurchaseRequested += Purchase;
             page.RemoveAdsRequested += BuyRemoveAds;
-            if (_iap != null) _iap.ProductsChanged += Refresh;
+            if (_iap != null) { _iap.ProductsChanged += Refresh; _iap.PayoutGranted += ShowPaidReward; }
             _nextEconomyRefresh = 0;
             Say("", 0f);
             _visible = new CancellationTokenSource();
@@ -46,7 +46,7 @@ namespace GaeGGUL.Shop.UI
             page.PurchaseRequested -= Purchase;
             page.RemoveAdsRequested -= BuyRemoveAds;
             _visible?.Cancel(); _visible?.Dispose(); _visible = null;
-            if (_iap != null) _iap.ProductsChanged -= Refresh;
+            if (_iap != null) { _iap.ProductsChanged -= Refresh; _iap.PayoutGranted -= ShowPaidReward; }
         }
         private async UniTaskVoid RefreshLoop(CancellationToken token)
         {
@@ -61,6 +61,7 @@ namespace GaeGGUL.Shop.UI
                             _iap = GetComponent<IAPManager>();
                             if (_iap == null) _iap = gameObject.AddComponent<IAPManager>();
                             _iap.ProductsChanged += Refresh;
+                            _iap.PayoutGranted += ShowPaidReward;
                         }
                         _iap.CheckPaymentAvailability();
                         if (EconomyGateway.Enabled && !_buying && Time.realtimeSinceStartup >= _nextEconomyRefresh)
@@ -311,6 +312,19 @@ namespace GaeGGUL.Shop.UI
             }
             finally { _buying = false; localBusy.Dispose(); if (this != null) Refresh(); }
             if (localGranted && this != null) await ShowRewardAsync(product);
+        }
+
+        // 현금 결제 지급이 확정되면 그 상품 슬롯의 아이콘·수량으로 보상 팝업을 띄운다.
+        private void ShowPaidReward(string storeId)
+        {
+            if (this == null || page == null) return;
+            foreach (var section in page.sections)
+                foreach (var slot in section.Slots)
+                    if (slot.product != null && slot.product.StoreId == storeId)
+                    {
+                        ShowRewardAsync(slot.product).Forget();
+                        return;
+                    }
         }
 
         private static UniTask ShowRewardAsync(ShopProductViewData product)
