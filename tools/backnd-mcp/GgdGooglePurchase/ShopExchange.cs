@@ -31,7 +31,8 @@ internal static class ShopExchange
     internal static (string Daily, string Catalog) ChartNames(string environment) =>
         environment == "LIVE" ? ("LIVE_ShopDailyList", "LIVE_ShopCatalog") : ("DEV_ShopDailyList", "DEV_ShopCatalog");
 
-    internal static async Task<JObject> BuyAsync(EconomyService economy, string owner, JObject request, bool daily, string environment)
+    internal static async Task<JObject> BuyAsync(EconomyService economy, string owner, JObject request, bool daily, string environment,
+        Func<string, bool, Dictionary<int, Offer>> readOffers = null)
     {
         string action = daily ? "shop_daily" : "shop_exchange";
         string day = daily ? (string)request["day"] : "";
@@ -49,7 +50,7 @@ internal static class ShopExchange
         if (daily && day != DailyShopPurchase.DayAt(DateTimeOffset.UtcNow))
             return await economy.RecordOutcomeAsync(owner, key, action, input, "offer_changed");
 
-        var offers = ReadOffers(environment, daily);
+        var offers = readOffers == null ? ReadOffers(environment, daily) : readOffers(environment, daily);
         if (offers == null) return EconomyService.Status("catalog_unavailable");
         if (!offers.TryGetValue(offerId, out var offer) || offer.Quote != quote)
             return await economy.RecordOutcomeAsync(owner, key, action, input, "offer_changed");

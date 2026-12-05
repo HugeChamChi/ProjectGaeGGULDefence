@@ -32,7 +32,7 @@ internal static class BattleRun
     private static string AdBonusKey(string owner, string runId) => EconomyService.HashParts(AdBonus, owner, runId);
 
     internal static async Task<JObject> ReserveAsync(EconomyService economy, string owner, JObject request, string environment,
-        DateTimeOffset now, Func<string, JArray> readChart)
+        DateTimeOffset now, Func<string, JArray> readChart, int? expectedCost = null, bool replayFinished = false)
     {
         string runId = ReadRunId(request);
         if (runId == null) return EconomyService.Status("invalid_request");
@@ -42,17 +42,20 @@ internal static class BattleRun
         if (previous != null)
         {
             // A settled run cannot be entered again: the client asks for a new run ID.
-            if (await economy.ReadOperationAsync(SettleKey(owner, runId)) != null) return EconomyService.Status("run_finished");
+            if (!replayFinished && await economy.ReadOperationAsync(SettleKey(owner, runId)) != null)
+                return EconomyService.Status("run_finished");
             return WithRun(await economy.ReplayAsync(previous, owner, Entry, input), runId);
         }
         var settings = ReadSettings(readChart(OutgameChart(environment)), now.ToUnixTimeSeconds());
         if (settings == null) return EconomyService.Status("catalog_unavailable");
+        if (expectedCost.HasValue && expectedCost.Value != settings.Entry.Cost)
+            return await economy.RecordOutcomeAsync(owner, key, Entry, input, "offer_changed");
         return WithRun(await economy.CommitAsync(owner, new EconomyPlan(key, Entry, input, Entry: settings.Entry)), runId);
     }
 
     // Diamond refill: the chart sets price and amount; the client sends only a retry ID.
     internal static async Task<JObject> RefillAsync(EconomyService economy, string owner, JObject request, string environment,
-        DateTimeOffset now, Func<string, JArray> readChart)
+        DateTimeOffset now, Func<string, JArray> readChart, int? expectedCost = null, int? expectedAmount = null)
     {
         if (!Guid.TryParseExact((string)request["requestId"], "N", out var id) || id == Guid.Empty)
             return EconomyService.Status("invalid_request");
@@ -62,6 +65,9 @@ internal static class BattleRun
         if (previous != null) return await economy.ReplayAsync(previous, owner, Refill, input);
         var settings = ReadSettings(readChart(OutgameChart(environment)), now.ToUnixTimeSeconds());
         if (settings == null || settings.RefillAmount <= 0) return EconomyService.Status("catalog_unavailable");
+        if ((expectedCost.HasValue && expectedCost.Value != settings.RefillCost)
+            || (expectedAmount.HasValue && expectedAmount.Value != settings.RefillAmount))
+            return await economy.RecordOutcomeAsync(owner, key, Refill, input, "offer_changed");
         var result = new JObject { ["stamina"] = settings.RefillAmount, ["diamond"] = settings.RefillCost };
         return await economy.CommitAsync(owner, new EconomyPlan(key, Refill, input, Diamond: -settings.RefillCost,
             Entry: settings.Entry with { Cost = -settings.RefillAmount }, Result: result.ToString(Formatting.None)));

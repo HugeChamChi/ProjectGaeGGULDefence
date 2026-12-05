@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace BackendFunction;
+
+internal static class SpendBatch
+{
+    internal const string Action = "spend_batch";
+    internal const int MaxItems = 30;
+
+    internal static async Task<JObject> ApplyAsync(EconomyService economy, string owner, JObject request, string environment,
+        DateTimeOffset now, Func<string, JArray> readChart,
+        Func<string, bool, Dictionary<int, ShopExchange.Offer>> readOffers = null)
+    {
+        var items = ReadItems(request["items"]);
+        if (items == null || items.Count is < 1 or > MaxItems) return EconomyService.Status("invalid_request");
+
+        JObject snapshot = null;
+        for (int index = 0; index < items.Count; index++)
+        {
+            var result = await ApplyItemAsync(economy, owner, items[index] as JObject, environment, now, readChart, readOffers);
+            string status = (string)result?["status"];
+            if (status == "committed")
+            {
+                snapshot = result["snapshot"] as JObject;
+                if (snapshot == null) return EconomyService.Status("retry");
+                continue;
+            }
+            if (status is not ("invalid_request" or "operation_conflict" or "offer_changed" or "insufficient_balance"
+                or "insufficient_stamina" or "purchase_limit" or "economy_limit" or "inventory_limit"
+                or "purchase_history_limit" or "run_finished"))
+                return EconomyService.Status("retry");
+
+            var current = await economy.ReadStateAsync(owner);
+            return new JObject { ["status"] = "rejected", ["index"] = index, ["reason"] = status, ["snapshot"] = current?.Snapshot() };
+        }
+        return new JObject { ["status"] = "committed", ["snapshot"] = snapshot };
+    }
+
+    private static JArray ReadItems(JToken value)
+    {
+        if (value is JArray items) return items;
+        // The Unity SDK sends arrays in a JSON string in Param.
+        if (value?.Type != JTokenType.String || ((string)value).Length > MaxItems * 512) return null;
+        try { return JArray.Parse((string)value); }
+        catch (JsonException) { return null; }
+    }
+
+    private static Task<JObject> ApplyItemAsync(EconomyService economy, string owner, JObject item, string environment,
+        DateTimeOffset now, Func<string, JArray> readChart,
+        Func<string, bool, Dictionary<int, ShopExchange.Offer>> readOffers)
+    {
+        string operation = item?["operation"]?.Type == JTokenType.String ? (string)item["operation"] : null;
+        if (operation is "buy_exchange" or "buy_daily"
+            && item["offerId"] is JValue { Type: JTokenType.Integer, Value: long }
+            && item["requestId"]?.Type == JTokenType.String
+            && (operation == "buy_exchange" || item["day"]?.Type == JTokenType.String))
+            return ShopExchange.BuyAsync(economy, owner, item, operation == "buy_daily", environment, readOffers);
+        if (operation == BattleRun.Refill && item["requestId"]?.Type == JTokenType.String
+            && TryQuote(item, "expectedCost", out int? refillCost) && TryQuote(item, "expectedAmount", out int? refillAmount))
+            return BattleRun.RefillAsync(economy, owner, item, environment, now, readChart, refillCost, refillAmount);
+        if (operation == BattleRun.Entry && item["runId"]?.Type == JTokenType.String && TryQuote(item, "expectedCost", out int? entryCost))
+            return BattleRun.ReserveAsync(economy, owner, item, environment, now, readChart, entryCost, replayFinished: true);
+        return Task.FromResult(EconomyService.Status("invalid_request"));
+    }
+
+    private static bool TryQuote(JObject item, string key, out int? value)
+    {
+        value = null;
+        if (item[key] == null) return true; // Pending requests created by the previous client have no quote.
+        if (item[key] is not JValue { Type: JTokenType.Integer } integer
+            || !int.TryParse(integer.ToString(), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out int number))
+            return false;
+        value = (int)number;
+        return true;
+    }
+}

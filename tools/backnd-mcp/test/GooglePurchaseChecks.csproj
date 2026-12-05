@@ -9,6 +9,7 @@
     <Compile Include="EconomyChecks.cs" />
     <Compile Include="ResearchUpgradeChecks.cs" />
     <Compile Include="BattleRunChecks.cs" />
+    <Compile Include="SpendBatchChecks.cs" />
     <ProjectReference Include="../GgdGooglePurchase/BackendFunction.csproj" />
     <Reference Include="Backend"><HintPath>../GgdGooglePurchase/dll/Backend.dll</HintPath></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>../GgdGooglePurchase/dll/Newtonsoft.Json.dll</HintPath></Reference>
