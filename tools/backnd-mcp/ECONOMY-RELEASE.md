@@ -69,6 +69,17 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 
 2026-12-05 DEV 적용: `db-table.mjs add-columns --env DEV --table economystate`로 열을 추가했고 `status` 일치, 기존 행 `staminaat=0`을 확인했다. 패키지 SHA-256 `8F0669A61CFEDBF4ED277C74466CEEB01F748F33AB58336A78ABE7B86B2AD725`를 OTP로 배포했다(CLI 종료 코드 1). 배포 후 `status`=ready, `qa_status`=qa_ready, 빈 `entry_reserve`·`battle_settle`·`battle_ad_bonus`·`upgrade_batch`=invalid_request로 새 펑션 반영을 확인했다. 실제 차감·정산은 기기 검증 전이다.
 
+## 2026-12-05 소비 묶음 전송
+
+- `economy_snapshot`이 `spendBatchVersion: 1`을 반환하는 환경에서 상점 교환·일일 상점·스태미나 충전·출격을 화면에 먼저 반영한다. 광고 상품은 시청 완료 또는 광고 제거 권한을 확인한 뒤 반영한다. 대기열은 환경과 계정별로 기기에 저장한다.
+- `spend_batch`는 기존 인증 소비 핸들러 네 개만 최대 30건씩 순서대로 호출한다. 가격·수량·조건은 서버 차트에서 읽고, 항목별 요청 ID와 기존 원장으로 재전송을 처리한다. 첫 거절에서 멈추며 이미 확정된 거래는 유지한다. 호출 횟수는 줄고 DB 트랜잭션은 거래당 한 건이다. 스키마 변경은 없다.
+- 첫 대기 항목을 기준으로 60초 뒤 전송한다. 전투 진입 직전과 백그라운드 전환에도 즉시 전송을 시작한다. 전투 정산은 출격 소비의 확인을 기다리고, 신규 Play 결제는 대기열 확인 뒤 시작한다. 이미 받은 Play 주문의 지급과 소비는 기존 경로에서 처리한다.
+- 최종 거절은 확인 전까지 보관한다. 전투 중 거절된 경우 로비에 도착한 뒤만 팝업을 띄운다. 확인하면 계정 캐시와 차트를 비우고 현재 로그인 계정으로 데이터를 다시 불러와 로비를 연다.
+- 대상은 `ggd-dev`의 `GgdGooglePurchase`다. 배포 확인은 빈 `spend_batch`의 `invalid_request`와 `qa_status`의 `qa_ready`를 사용한다. 지원을 알리지 않는 펑션에는 기존 단건 경로를 사용한다.
+- 로컬 C# 197건과 Node 30건을 통과했다. 독립 검증에서 확인한 출격 전환 경쟁, 재로딩 차트 캐시, 복구 결제 표시, 환경별 저널 격리 및 스태미나 시간 투영을 수정하고 재검증했다. DEV DB 3개 테이블의 스키마는 모두 일치한다.
+- DEV 패키지를 빌드하고 dry-run을 마쳤다. 콘솔 로그인 세션을 갱신하지 못해 OTP 배포가 멈췄고, 원격 빈 `spend_batch`는 이전 버전의 `client_update_required`를 반환했다. 실기기 거래 검증은 남아 있다.
+- DEV APK `Builds/Android/GaeGGUL-DevServerEconomy.apk` 1.01(8)을 빌드했다. SHA-256은 `77181d3108422c7d64785955780dad53cebc32993be1f7c9cd828b38781354fd`다.
+
 ## DEV 콘솔 스키마
 
 보호 경제는 서버 전용 테이블 3개만 사용한다. `qa_status`는 세 테이블을 모두 조회한다. 콘솔에서 만드는 테이블·컬럼 이름은 펑션 모델의 `[Table]`·`[Column]` 소문자 이름과 같아야 한다.
