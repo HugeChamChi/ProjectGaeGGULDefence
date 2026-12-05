@@ -184,6 +184,28 @@ namespace GaeGGUL.Shop.UI
             if (product.ComingSoon) { Say("준비 중이에요"); return; }
             if (product.Locked) { Say((product.CostCurrency == CurrencyType.Gold ? "골드" : "다이아") + "가 부족해요"); return; }
             if (_buying || _purchaseUncertain || !Player.PlayerData.IsReady) return;
+            if (EconomyGateway.Enabled && section is ShopSection.Gold or ShopSection.Essence or ShopSection.Daily)
+            {
+                if (!Table.Shop.Catalog.IsReady) { Say("상품 정보를 불러오는 중이에요."); return; }
+                if (section == ShopSection.Daily && (!ServerClock.IsSynced || string.IsNullOrEmpty(product.CatalogDay)))
+                { Say("상점 날짜를 확인 중이에요."); return; }
+            }
+            // 재화로 사는 상품은 한 번 더 묻는다. 광고·무료 상품은 묻지 않는다.
+            if (product.CostCurrency is CurrencyType.Gold or CurrencyType.Diamond
+                && section is ShopSection.Gold or ShopSection.Essence or ShopSection.Daily)
+            {
+                _buying = true;
+                Refresh();
+                bool agreed;
+                try
+                {
+                    string cost = (product.CostCurrency == CurrencyType.Gold ? "골드 " : "다이아 ") + product.Price;
+                    agreed = await AppPopups.ConfirmAsync("알림", $"{cost}로\n{product.Title} {product.Amount}을(를)\n정말 구매하시겠습니까?");
+                }
+                finally { _buying = false; }
+                if (this == null) return;
+                if (!agreed || _purchaseUncertain || !Player.PlayerData.IsReady) { Refresh(); return; }
+            }
             // 현금 상품은 서버 경제 빌드에서도 Play 결제로 간다. 지급은 IAPManager가 서버 grant로 확정한다.
             if (section == ShopSection.Diamond || section == ShopSection.Package)
             {
@@ -200,6 +222,8 @@ namespace GaeGGUL.Shop.UI
                 var balances = Player.PlayerData;
                 int generation = balances.SessionGeneration;
                 _buying = true;
+                bool granted = false;
+                var busy = AppPopups.Busy();
                 try
                 {
                     Refresh();
@@ -215,6 +239,7 @@ namespace GaeGGUL.Shop.UI
                     string status = await EconomyGateway.BuyShopAsync(balances, product.ShopId, product.CatalogQuote,
                         daily ? product.CatalogDay : "");
                     if (!balances.OwnsSession(generation)) return;
+                    granted = status == "committed";
                     if (status == "offer_changed")
                     {
                         Say("바뀐 상품 정보를 불러오는 중이에요…");
@@ -223,7 +248,7 @@ namespace GaeGGUL.Shop.UI
                     }
                     Say(status switch
                     {
-                        "committed" => "구매 완료",
+                        "committed" => "",
                         "offer_changed" => Table.Shop.Catalog.IsReady ? "새 상품 조건을 확인해 주세요." : "상품 정보를 불러오지 못했어요.",
                         "insufficient_balance" => "재화가 부족해요",
                         "purchase_limit" => "오늘 구매할 수 있는 횟수를 모두 사용했어요.",
@@ -237,11 +262,14 @@ namespace GaeGGUL.Shop.UI
                 {
                     if (balances.OwnsSession(generation)) Say("구매 결과를 확인하지 못했어요. 다시 시도해 주세요.");
                 }
-                finally { _buying = false; if (this != null) Refresh(); }
+                finally { _buying = false; busy.Dispose(); if (this != null) Refresh(); }
+                if (granted && this != null) await ShowRewardAsync(product);
                 return;
             }
             _buying = true; Refresh();
             Say("구매 확인 중…");
+            bool localGranted = false;
+            var localBusy = AppPopups.Busy();
             try
             {
                 bool success;
@@ -273,14 +301,23 @@ namespace GaeGGUL.Shop.UI
                 else if (section == ShopSection.Daily) success = await Player.Shop.Daily.BuyItem(product.ShopId);
                 else success = false;
                 bool uncertain = _purchaseUncertain || section == ShopSection.Daily && !Player.Shop.Daily.IsReady;
-                Say(success ? "구매 완료" : uncertain ? "구매 결과를 확인해야 합니다. 재접속해 주세요." : "구매하지 못했어요. 잔액을 확인해 주세요.");
+                localGranted = success;
+                Say(success ? "" : uncertain ? "구매 결과를 확인해야 합니다. 재접속해 주세요." : "구매하지 못했어요. 잔액을 확인해 주세요.");
             }
             catch (Exception error)
             {
                 Debug.LogWarning("Shop purchase failed: " + error.GetType().Name);
                 Say("구매 결과를 확인해야 합니다. 재접속해 주세요.");
             }
-            finally { _buying = false; if (this != null) Refresh(); }
+            finally { _buying = false; localBusy.Dispose(); if (this != null) Refresh(); }
+            if (localGranted && this != null) await ShowRewardAsync(product);
+        }
+
+        private static UniTask ShowRewardAsync(ShopProductViewData product)
+        {
+            var rewards = new System.Collections.Generic.List<(Sprite, string)> { (product.Icon, product.Amount) };
+            foreach (var extra in product.Rewards) rewards.Add((extra.Icon, extra.Amount));
+            return AppPopups.ShowRewardsAsync(rewards);
         }
     }
 }
