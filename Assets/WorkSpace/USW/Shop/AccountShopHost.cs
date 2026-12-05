@@ -350,9 +350,11 @@ namespace GaeGGUL.Shop.UI
         private static UniTask ShowRewardAsync(ShopProductViewData product)
         {
             var rewards = new System.Collections.Generic.List<(Sprite Icon, int Amount)>();
-            if (AppPopups.Amount(product.Amount) > 0) rewards.Add((product.Icon, AppPopups.Amount(product.Amount)));
-            foreach (var extra in product.Rewards)
-                if (AppPopups.Amount(extra.Amount) > 0) rewards.Add((extra.Icon, AppPopups.Amount(extra.Amount)));
+            // 차트 상품의 Rewards는 기본 보상을 첫 항목으로 포함한다. 비어 있을 때만 Amount를 쓰고, 첫 항목 아이콘은 상품 티어 아트를 쓴다.
+            if (product.Rewards.Count == 0 && AppPopups.Amount(product.Amount) > 0) rewards.Add((product.Icon, AppPopups.Amount(product.Amount)));
+            for (int i = 0; i < product.Rewards.Count; i++)
+                if (AppPopups.Amount(product.Rewards[i].Amount) > 0)
+                    rewards.Add((i == 0 ? product.Icon : product.Rewards[i].Icon, AppPopups.Amount(product.Rewards[i].Amount)));
             return AppPopups.ShowRewardsAsync(rewards);
         }
     }
