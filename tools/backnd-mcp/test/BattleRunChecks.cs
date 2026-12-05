@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using BackendFunction;
 using Newtonsoft.Json.Linq;
@@ -17,7 +18,7 @@ internal static class BattleRunChecks
 
         var outgame = new JArray(
             Row("Stamina.StageEntryCost", "5"), Row("Stamina.DefaultMax", "30"), Row("Stamina.RecoveryIntervalSeconds", "300"),
-            Row("Stamina.RefillAmount", "30"), Row("Battle.GoldPerBoss", "158"), Row("Battle.EssencePerBoss", "15.1"));
+            Row("Stamina.RefillAmount", "30"), Row("Stamina.RefillDiamondCost", "50"), Row("Battle.GoldPerBoss", "158"), Row("Battle.EssencePerBoss", "15.1"));
         var research = new JArray(
             new JObject { ["TreeKey"] = "BASIC", ["NodeId"] = "g", ["Stat"] = "BattleGoldGain", ["ValuePerLevel"] = "0.1", ["MaxLevel"] = "2" },
             new JObject { ["TreeKey"] = "BASIC", ["NodeId"] = "a", ["Stat"] = "AttackPercent", ["ValuePerLevel"] = "0.5", ["MaxLevel"] = "5" });
@@ -115,6 +116,30 @@ internal static class BattleRunChecks
             "Bonus repeats the settled amounts");
         Check((string)(await Ad(run4))["status"] == "committed" && (await store.ReadState(owner)).Gold == gold + 189, "Bonus is granted once");
         Check((string)(await Ad(run4, "other-account"))["status"] == "run_not_settled", "Another account cannot claim the bonus");
+
+        // Diamond refill: chart price and amount, recovery first, may exceed max, charged once per request ID.
+        Task<JObject> Refill(string id, DateTimeOffset now) =>
+            BattleRun.RefillAsync(service, owner, new JObject { ["requestId"] = id }, "DEV", now, Charts);
+        state = await store.ReadState(owner);
+        state.Diamond = 120;
+        state.Stamina = 25;
+        int beforeStamina = state.Stamina;
+        string refillId = Guid.NewGuid().ToString("N");
+        var refilled = await Refill(refillId, at);
+        state = await store.ReadState(owner);
+        Check((string)refilled["status"] == "committed" && state.Diamond == 70 && state.Stamina == beforeStamina + 30,
+            "Refill spends the chart price and adds the chart amount above max");
+        Check((int)refilled["result"]["stamina"] == 30, "Refill returns its amount");
+        Check((string)(await Refill(refillId, at))["status"] == "committed" && (await store.ReadState(owner)).Diamond == 70,
+            "Retried refill is charged once");
+        await Refill(Guid.NewGuid().ToString("N"), at);
+        Check((string)(await Refill(Guid.NewGuid().ToString("N"), at))["status"] == "insufficient_balance"
+            && (await store.ReadState(owner)).Diamond == 20, "Refill without diamonds is refused");
+        Check((string)(await Refill("bad", at))["status"] == "invalid_request", "Refill needs a request ID");
+        var noRefill = new JArray(outgame.Where(row => !((string)row["Key"]).StartsWith("Stamina.Refill")));
+        Check(BattleRun.ReadSettings(noRefill, 0) != null, "Entry and settlement do not need refill keys");
+        Check((string)(await BattleRun.RefillAsync(service, owner, new JObject { ["requestId"] = Guid.NewGuid().ToString("N") }, "DEV", at,
+            name => name.EndsWith("OutgameBalance") ? noRefill : null))["status"] == "catalog_unavailable", "Refill without its keys is refused"); 
 
         Check(BattleRun.Amount(10.999m, 0) == 10 && BattleRun.Amount(0, 5) == 0, "Amounts floor once and never go negative");
 

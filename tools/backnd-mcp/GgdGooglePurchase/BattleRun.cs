@@ -8,10 +8,11 @@ using Newtonsoft.Json.Linq;
 
 namespace BackendFunction;
 
-// Stamina is recovered on the server clock when an entry is reserved. StaminaAt 0 means the account never entered.
+// Stamina is recovered on the server clock before it changes. StaminaAt 0 means the account never entered.
+// A negative cost adds stamina (diamond refill); purchased stamina may exceed the maximum.
 internal sealed record StaminaEntry(int Cost, int Max, int IntervalSeconds, long Now);
 
-internal sealed record BattleSettings(StaminaEntry Entry, decimal GoldPerBoss, decimal EssencePerBoss);
+internal sealed record BattleSettings(StaminaEntry Entry, decimal GoldPerBoss, decimal EssencePerBoss, int RefillAmount, int RefillCost);
 
 // Battle entry and settlement. The client reports only the boss progress of a run the server reserved;
 // rewards come from the applied OutgameBalance/ResearchBalance charts and are capped per mode by the runtime file.
@@ -20,6 +21,7 @@ internal static class BattleRun
     internal const string Entry = "entry_reserve";
     internal const string Settle = "battle_settle";
     internal const string AdBonus = "battle_ad_bonus";
+    internal const string Refill = "stamina_refill";
     private const string GoldGainStat = "BattleGoldGain";
     private const string EssenceGainStat = "BattleUpgradeTokenGain";
 
@@ -46,6 +48,23 @@ internal static class BattleRun
         var settings = ReadSettings(readChart(OutgameChart(environment)), now.ToUnixTimeSeconds());
         if (settings == null) return EconomyService.Status("catalog_unavailable");
         return WithRun(await economy.CommitAsync(owner, new EconomyPlan(key, Entry, input, Entry: settings.Entry)), runId);
+    }
+
+    // Diamond refill: the chart sets price and amount; the client sends only a retry ID.
+    internal static async Task<JObject> RefillAsync(EconomyService economy, string owner, JObject request, string environment,
+        DateTimeOffset now, Func<string, JArray> readChart)
+    {
+        if (!Guid.TryParseExact((string)request["requestId"], "N", out var id) || id == Guid.Empty)
+            return EconomyService.Status("invalid_request");
+        string key = EconomyService.HashParts(Refill, owner, id.ToString("N"));
+        string input = EconomyService.HashParts(id.ToString("N"));
+        var previous = await economy.ReadOperationAsync(key);
+        if (previous != null) return await economy.ReplayAsync(previous, owner, Refill, input);
+        var settings = ReadSettings(readChart(OutgameChart(environment)), now.ToUnixTimeSeconds());
+        if (settings == null || settings.RefillAmount <= 0) return EconomyService.Status("catalog_unavailable");
+        var result = new JObject { ["stamina"] = settings.RefillAmount, ["diamond"] = settings.RefillCost };
+        return await economy.CommitAsync(owner, new EconomyPlan(key, Refill, input, Diamond: -settings.RefillCost,
+            Entry: settings.Entry with { Cost = -settings.RefillAmount }, Result: result.ToString(Formatting.None)));
     }
 
     internal static async Task<JObject> SettleAsync(EconomyService economy, string owner, JObject request, string environment,
@@ -122,6 +141,7 @@ internal static class BattleRun
         }
         if (stamina >= entry.Max) at = entry.Now;
         if (stamina < entry.Cost) return "insufficient_stamina";
+        if (stamina - entry.Cost > int.MaxValue) return "economy_limit";
         state.Stamina = (int)(stamina - entry.Cost);
         state.StaminaAt = at;
         return null;
@@ -183,7 +203,10 @@ internal static class BattleRun
             || !Whole("Stamina.RecoveryIntervalSeconds", 1, out int interval)
             || !values.TryGetValue("Battle.GoldPerBoss", out decimal gold) || gold is < 0 or > 10_000_000
             || !values.TryGetValue("Battle.EssencePerBoss", out decimal essence) || essence is < 0 or > 10_000_000) return null;
-        return new BattleSettings(new StaminaEntry(cost, max, interval, now), gold, essence);
+        // Refill keys are optional so a chart without them still allows entry and settlement; refill then reports catalog_unavailable.
+        if (!Whole("Stamina.RefillAmount", 1, out int refillAmount) || !Whole("Stamina.RefillDiamondCost", 0, out int refillCost))
+            refillAmount = refillCost = 0;
+        return new BattleSettings(new StaminaEntry(cost, max, interval, now), gold, essence, refillAmount, refillCost);
     }
 
     // Battle reward bonuses: ValuePerLevel x saved level for nodes whose Stat is a battle gain. Null if a row is unreadable.
