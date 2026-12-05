@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using BackEnd;
 using Cysharp.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 /// <summary>Account balances, durable absolute-save retries, recovery and UI notifications.</summary>
@@ -17,9 +18,20 @@ public class PlayerDataController : IDisposable, Global.IClearable
     private string _economyShopDay;
     private Newtonsoft.Json.Linq.JObject _economyShopPurchases;
     private Newtonsoft.Json.Linq.JObject _economyUpgrades;
+    private JObject _deferredSpendSnapshot;
+    internal SpendQueue Spend { get; }
     internal bool HasEconomySnapshot => IsReady && _economySnapshot.HasValue;
-    internal int EconomyShopCount(string day, int offerId) => HasEconomySnapshot && day == _economyShopDay
-        ? (int?)_economyShopPurchases[offerId.ToString(System.Globalization.CultureInfo.InvariantCulture)] ?? 0 : 0;
+    internal int EconomyShopCount(string day, int offerId)
+    {
+        if (!HasEconomySnapshot) return 0;
+        int count = day == _economyShopDay
+            ? (int?)_economyShopPurchases[offerId.ToString(System.Globalization.CultureInfo.InvariantCulture)] ?? 0 : 0;
+        foreach (var item in Spend.Projected)
+            if (item.Operation == "buy_daily" && item.Day == day && item.OfferId == offerId) count++;
+        return count;
+    }
+    internal int DisplayedEssence =>
+        _data?.RewardInventory?.Owned.Find(item => item.Type == RewardType.Currency && item.TargetId == EssenceCurrencyId)?.Count ?? 0;
     private BackendGameData _backendData;
     private CancellationTokenSource _sessionCts;
     private UniTaskCompletionSource<bool> _save;
@@ -49,6 +61,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         _accountProvider = accountProvider ?? (() => Backend.UserInDate);
         _externalClock = clock != null; _clock = clock ?? (() => ServerClock.UtcNowSeconds);
         _journalPrefix = journalPrefix;
+        Spend = new SpendQueue(this);
     }
     /// <summary>Natural recovery runs only on trusted time: a supplied test clock, or a synced server clock.</summary>
     private bool ClockReady => _externalClock || ServerClock.IsSynced;
@@ -106,6 +119,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     {
         _generation++; _characterPurchase = false; _economySnapshot = null; _economyUpgrades = null;
         _economyShopDay = null; _economyShopPurchases = null;
+        _deferredSpendSnapshot = null;
         ServerAttendanceRewards = null;
         _sessionCts?.Cancel(); _sessionCts?.Dispose(); _sessionCts = null;
         _save?.TrySetResult(false); _save = null;
@@ -195,10 +209,16 @@ public class PlayerDataController : IDisposable, Global.IClearable
     {
         if (EconomyGateway.Enabled && data != null)
         {
-            data.Diamond = _economySnapshot?.Diamond ?? 0;
-            data.Gold = _economySnapshot?.Gold ?? 0;
-            data.LastStaminaRecoveryTime = _economySnapshot?.StaminaAt ?? 0;
-            data.Stamina = ServerStaminaDisplay(data);
+            long diamond = _economySnapshot?.Diamond ?? 0, gold = _economySnapshot?.Gold ?? 0, essence = _economySnapshot?.Essence ?? 0;
+            if (_economySnapshot.HasValue)
+                foreach (var item in Spend.Projected)
+                {
+                    diamond += item.Diamond;
+                    gold += item.Gold;
+                    essence += item.Essence;
+                }
+            data.Diamond = (int)Math.Clamp(diamond, 0, int.MaxValue);
+            (data.Stamina, data.LastStaminaRecoveryTime) = ServerStaminaDisplay(data);
             data.AttendanceLastVisitDay = _economySnapshot?.VisitDay ?? "";
             data.AttendanceLastDay = _economySnapshot?.ClaimDay ?? "";
             int claims = ServerAttendanceClaims;
@@ -208,10 +228,11 @@ public class PlayerDataController : IDisposable, Global.IClearable
             if (_economySnapshot.HasValue)
                 foreach (var item in _economySnapshot.Value.Items)
                     data.RewardInventory.Owned.Add(new RewardOwnedEntry { Type = item.Type, TargetId = item.TargetId, Count = item.Count });
-            if (_economySnapshot?.Essence > 0) AddEssence(data, _economySnapshot.Value.Essence);
+            int inventoryEssence = data.RewardInventory.Owned.Find(item => item.Type == RewardType.Currency && item.TargetId == EssenceCurrencyId)?.Count ?? 0;
+            if (essence > 0) AddEssence(data, (int)Math.Min(essence, int.MaxValue - inventoryEssence));
             // Research shows the server levels plus queued upgrades; their gold is held back until the batch commits.
             data.UpgradeProgress = ResearchUpgradeQueue.Display(_economyUpgrades, out int pendingResearch);
-            data.Gold = Math.Max(0, data.Gold - pendingResearch);
+            data.Gold = (int)Math.Clamp(gold - pendingResearch, 0, int.MaxValue);
         }
         _data = data;
         OnUpdateUI?.Invoke(data);
@@ -219,7 +240,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         OnPresentationSettingsChanged?.Invoke();
     }
 
-    internal bool ApplyEconomySnapshot(int generation, Newtonsoft.Json.Linq.JObject snapshot)
+    internal bool ApplyEconomySnapshot(int generation, JObject snapshot, bool fromSpendBatch = false)
     {
         if (!EconomyGateway.Enabled || !IsReady || !Matches(generation) || snapshot == null) return false;
         long revision = (long?)snapshot["revision"] ?? -1;
@@ -235,13 +256,41 @@ public class PlayerDataController : IDisposable, Global.IClearable
             || snapshot["dailyShopPurchases"] is not Newtonsoft.Json.Linq.JObject purchases) return false;
         if (_economySnapshot.HasValue && revision <= _economySnapshot.Value.Revision) return true;
         if (!RewardInventory.TryReadEconomyItems(snapshot["items"], out var items)) return false;
+        // While the prefix of a sent batch is unknown, another response could already include some of its debits.
+        if (!fromSpendBatch && Spend.HoldSnapshot)
+        {
+            if (revision > ((long?)_deferredSpendSnapshot?["revision"] ?? 0)) _deferredSpendSnapshot = snapshot;
+            return true;
+        }
         _economySnapshot = (revision, diamond, gold, essence, removeAds.Value, items, stamina, visits, claims,
             (string)snapshot["attendanceVisitDay"], (string)snapshot["attendanceClaimDay"], staminaAt);
         _economyShopDay = (string)snapshot["dailyShopDay"];
         _economyShopPurchases = purchases;
         _economyUpgrades = snapshot["upgrades"] as Newtonsoft.Json.Linq.JObject;
+        if (!fromSpendBatch)
+        {
+            RefreshUI(_data);
+            Player.Chief.Load();
+        }
+        return true;
+    }
+
+    internal void PublishSpendSnapshot()
+    {
+        var deferred = _deferredSpendSnapshot;
+        _deferredSpendSnapshot = null;
+        if (deferred != null) ApplyEconomySnapshot(_generation, deferred, fromSpendBatch: true);
         RefreshUI(_data);
         Player.Chief.Load();
+    }
+
+    internal bool ApplyCashEconomySnapshot(int generation, JObject snapshot)
+    {
+        if (!Spend.HoldSnapshot) return ApplyEconomySnapshot(generation, snapshot);
+        if (!ApplyEconomySnapshot(generation, snapshot, fromSpendBatch: true)) return false;
+        // A recovered Play order can finish while the spend result is unknown. Show its server wallet immediately.
+        Spend.SuspendInFlightProjection();
+        PublishSpendSnapshot();
         return true;
     }
 
@@ -269,9 +318,13 @@ public class PlayerDataController : IDisposable, Global.IClearable
             {
                 if (!ClockReady && Time.realtimeSinceStartupAsDouble >= _nextClockSync) await SyncClockAsync();
                 RecoverStamina();
-                if (EconomyGateway.Enabled && _data != null && _economySnapshot.HasValue && ServerStaminaDisplay(_data) != _data.Stamina)
-                    RefreshUI(_data);
-                if (EconomyGateway.Enabled && IsReady) EconomyGateway.RetryBattlesIfDue(this);
+                if (EconomyGateway.Enabled && IsReady)
+                {
+                    var (stamina, at) = ServerStaminaDisplay(_data);
+                    if (stamina != _data.Stamina || at != _data.LastStaminaRecoveryTime) RefreshUI(_data);
+                    Spend.Tick();
+                    EconomyGateway.RetryBattlesIfDue(this);
+                }
                 OnStaminaRecoveryTimer?.Invoke(ClockReady && _data != null && _data.Stamina < _data.MaxStamina
                     && (!EconomyGateway.Enabled || _data.LastStaminaRecoveryTime > 0)
                     ? _backendData.GetTimeUntilNextStaminaRecovery(_data.LastStaminaRecoveryTime, _clock()) : 0);
@@ -285,14 +338,28 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// Server economy: the wallet stores stamina at its last server change. The display adds the recovery the server
     /// will apply at the next entry; before the first entry the server fills the account to max.
     /// </summary>
-    private int ServerStaminaDisplay(PlayerData data)
+    private (int Stamina, long At) ServerStaminaDisplay(PlayerData data)
     {
-        if (!_economySnapshot.HasValue) return 0;
+        if (!_economySnapshot.HasValue) return (0, 0);
         int stamina = _economySnapshot.Value.Stamina;
         long at = _economySnapshot.Value.StaminaAt;
-        if (at <= 0) return Math.Max(stamina, data.MaxStamina);
-        if (_backendData == null || !ClockReady) return stamina;
-        return _backendData.CalculateStaminaRecovery(stamina, at, data.MaxStamina, _clock()).stamina;
+        int max = data.MaxStamina;
+        if (at <= 0) stamina = Math.Max(stamina, max);
+        bool unknownSpendTime = false;
+        foreach (var item in Spend.Projected)
+        {
+            if (item.Stamina == 0) continue;
+            unknownSpendTime |= item.StaminaAt <= 0;
+            long actionAt = Math.Max(at, item.StaminaAt);
+            if (!unknownSpendTime && _backendData != null && at > 0 && actionAt > at && stamina < max)
+                (stamina, at) = _backendData.CalculateStaminaRecovery(stamina, at, max, actionAt);
+            if (at <= 0 || stamina >= max) at = actionAt;
+            stamina = (int)Math.Clamp((long)stamina + item.Stamina, 0, int.MaxValue);
+        }
+        if (unknownSpendTime) return (stamina, 0);
+        if (_backendData != null && ClockReady && stamina < max && at > 0)
+            return _backendData.CalculateStaminaRecovery(stamina, at, max, _clock());
+        return (stamina, at);
     }
     /// <summary>Applies elapsed server-time recovery immediately, including foreground return. Paused while server time is unknown.</summary>
     public void RecoverStamina()
@@ -458,14 +525,20 @@ public class PlayerDataController : IDisposable, Global.IClearable
         }
         return await TrySaveAsync();
     }
-    /// <summary>Server economy: the server recovers and spends stamina and issues the run ID. Kept in memory until the battle starts.</summary>
+    /// <summary>Prepare a run ID and keep the reservation until the battle starts.</summary>
     private async UniTask<bool> ReserveServerEntryAsync(int cost)
     {
-        if (!IsReady || cost <= 0) return false;
+        if (!IsReady || cost <= 0 || Spend.NeedsReload) return false;
         if (!string.IsNullOrEmpty(_data.PendingEntryId)) return true;
         int generation = _generation;
-        var (status, runId) = await EconomyGateway.ReserveEntryAsync(this);
-        if (status != "committed" || !Matches(generation) || !IsReady) return false;
+        string runId;
+        if (Spend.Enabled) runId = Spend.ReserveEntry(cost);
+        else
+        {
+            var (status, remoteRunId) = await EconomyGateway.ReserveEntryAsync(this);
+            runId = status == "committed" ? remoteRunId : null;
+        }
+        if (runId == null || !Matches(generation) || !IsReady) return false;
         _data.PendingEntryId = runId; _data.PendingEntryCost = cost;
         return true;
     }
@@ -473,7 +546,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public void ConsumeEntryReservation()
     {
         if (!IsReady || string.IsNullOrEmpty(_data.PendingEntryId)) return;
-        if (EconomyGateway.Enabled) EconomyGateway.ForgetEntry(_data.PendingEntryId);
+        if (Spend.Enabled) Spend.ForgetEntry(_data.PendingEntryId);
+        else if (EconomyGateway.Enabled) EconomyGateway.ForgetEntry(_data.PendingEntryId);
         _data.PendingEntryId = ""; _data.PendingEntryCost = 0; SaveAndRefresh();
     }
 
@@ -481,7 +555,9 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public void RestoreEntryReservation(string entryId, int cost, AccountExperienceTicket ticket)
     {
         if (!OwnsAccountExperienceRun(ticket) || !string.IsNullOrEmpty(_data.PendingEntryId)) return;
-        if (EconomyGateway.Enabled) EconomyGateway.KeepEntry(entryId);
+        if (Spend.NeedsReload) return;
+        if (Spend.Enabled) Spend.KeepEntry(entryId);
+        else if (EconomyGateway.Enabled) EconomyGateway.KeepEntry(entryId);
         _data.PendingEntryId = entryId;
         _data.PendingEntryCost = cost;
         SaveAndRefresh();
@@ -589,7 +665,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public bool TryPurchaseResearch(ResearchTreeData tree, ResearchNodeData node, ResearchSaveData before)
     {
         bool server = EconomyGateway.Enabled;
-        if (!IsReady || (server ? !HasEconomySnapshot : !_data.UpgradeProgress.AccountSnapshotMigrated) || tree == null || node == null || before == null
+        if (!IsReady || (server ? !HasEconomySnapshot || Spend.NeedsReload : !_data.UpgradeProgress.AccountSnapshotMigrated)
+            || tree == null || node == null || before == null
             || node.CostItemId != "Gold" || tree.Find(node.Id) != node) return false;
         var levels = before.GetLevels(tree.TreeKey);
         var saved = _data.UpgradeProgress.Trees.Find(x => x.TreeKey == tree.TreeKey);
@@ -614,7 +691,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     internal bool TryResetResearchChoice(ResearchTreeData tree, ResearchNodeData node, IEnumerable<string> removed)
     {
         if (!EconomyGateway.Enabled) return true;
-        if (!IsReady || !HasEconomySnapshot || tree == null || node == null) return false;
+        if (!IsReady || !HasEconomySnapshot || Spend.NeedsReload || tree == null || node == null) return false;
         ResearchUpgradeQueue.Enqueue(this, ResearchUpgradeQueue.Reset(tree.TreeKey, node.Id, removed));
         RefreshUI(_data);
         return true;

@@ -55,6 +55,15 @@ public class AccountSwitchGateway
     /// <summary>Persists a transition guard so failed transitions never create a new guest on restart.</summary>
     public virtual void SetPending(bool pending) => GoogleAccountAuth.SetSwitchPending(pending);
     /// <summary>Reloads all account data before recreating lobby presenters/views.</summary>
-    public virtual UniTask ReloadLobbyAsync(CancellationToken token) => _scenes.TransitionToSceneAsync("LobbyScene",
-        beforeLoad: () => _initialization.ReloadAuthenticatedPlayerAsync(token));
+    public virtual UniTask ReloadLobbyAsync(CancellationToken token) => ReloadLobbyAsync(token, clearCurrentAccount: false);
+
+    internal UniTask ReloadCurrentLobbyAsync(CancellationToken token) => ReloadLobbyAsync(token, clearCurrentAccount: true);
+
+    private UniTask ReloadLobbyAsync(CancellationToken token, bool clearCurrentAccount) =>
+        _scenes.TransitionToSceneAsync("LobbyScene", beforeLoad: () =>
+        {
+            token.ThrowIfCancellationRequested();
+            if (clearCurrentAccount) ClearAccount();
+            return _initialization.ReloadAuthenticatedPlayerAsync(token);
+        });
 }

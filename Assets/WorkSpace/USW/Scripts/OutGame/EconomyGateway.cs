@@ -54,6 +54,18 @@ internal static class EconomyGateway
     {
         if (!Enabled || !Backend.IsLogin) return;
         int generation = balances.SessionGeneration;
+        await RefreshAttendanceAsync(balances);
+        if (!balances.OwnsSession(generation)) return;
+        await FlushLegacyWalletAsync(balances);
+        if (!balances.OwnsSession(generation)) return;
+        await balances.Spend.RestoreAsync();
+        if (balances.OwnsSession(generation)) await ResearchUpgradeQueue.FlushAsync(balances);
+        if (balances.OwnsSession(generation)) await FlushBattlesAsync(balances);
+    }
+
+    internal static async UniTask<bool> FlushLegacyWalletAsync(PlayerDataController balances)
+    {
+        int generation = balances.SessionGeneration;
         string owner = Backend.UserInDate;
         string key = PendingKey(owner);
         if (SignedPrefs.HasKey(key))
@@ -61,10 +73,13 @@ internal static class EconomyGateway
             var pending = ReadPending(key);
             if (pending != null) await SubmitAsync(balances, generation, key, pending);
         }
-        if (!balances.OwnsSession(generation)) return;
-        await RefreshAttendanceAsync(balances);
-        if (balances.OwnsSession(generation)) await ResearchUpgradeQueue.FlushAsync(balances);
-        if (balances.OwnsSession(generation)) await FlushBattlesAsync(balances);
+        if (!balances.OwnsSession(generation)) return false;
+        if (balances.Spend.Enabled && HasPendingRefill)
+        {
+            if (Guid.TryParseExact(SignedPrefs.GetString(RefillKey(owner)), "N", out _)) await RefillStaminaAsync(balances);
+            else { SignedPrefs.DeleteKey(RefillKey(owner)); PlayerPrefs.Save(); }
+        }
+        return balances.OwnsSession(generation) && !HasLegacyWalletRequest(owner);
     }
 
     [Serializable]
@@ -72,6 +87,8 @@ internal static class EconomyGateway
     {
         public string RunId;
     }
+
+    internal static string GetKeptEntry() => ReadEntry(EntryKey(Backend.UserInDate))?.RunId;
 
     /// <summary>
     /// Reserves one server run and its stamina. The run ID stays on the device until the battle starts,
@@ -184,12 +201,14 @@ internal static class EconomyGateway
     internal static async UniTask FlushBattlesAsync(PlayerDataController balances)
     {
         if (!Enabled || !Backend.IsLogin || _flushingBattles) return;
+        string key = BattleKey(Backend.UserInDate);
+        if (!SignedPrefs.HasKey(key)) return;
         _flushingBattles = true;
         var tried = new System.Collections.Generic.HashSet<string>();
         try
         {
             int generation = balances.SessionGeneration;
-            string key = BattleKey(Backend.UserInDate);
+            if (balances.Spend.Enabled && await balances.Spend.FlushAsync() != "committed") return;
             while (balances.OwnsSession(generation))
             {
                 var queue = ReadBattles(key);
@@ -269,8 +288,9 @@ internal static class EconomyGateway
     {
         int generation = balances.SessionGeneration;
         var response = await DiamondPurchaseService.InvokeServerAsync(Request("economy_snapshot"));
-        if ((string)response?["status"] != "ready"
-            || !balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return false;
+        if ((string)response?["status"] != "ready" || !balances.OwnsSession(generation)) return false;
+        balances.Spend.SetSupported((int?)response["spendBatchVersion"] == 1);
+        if (!balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return false;
         return balances.ApplyAttendanceRewards(generation, response["attendanceRewards"] as JArray);
     }
 
@@ -362,6 +382,9 @@ internal static class EconomyGateway
 
     /// <summary>An unconfirmed refill is stored: the next call re-checks it instead of buying a new one.</summary>
     internal static bool HasPendingRefill => Enabled && Backend.IsLogin && SignedPrefs.HasKey(RefillKey(Backend.UserInDate));
+
+    internal static bool HasLegacyWalletRequest(string owner) =>
+        SignedPrefs.HasKey(PendingKey(owner)) || SignedPrefs.HasKey(RefillKey(owner));
 
     private static string RefillKey(string owner) => "GGD.Economy.Refill." + DiamondPurchaseService.AccountHash(owner);
 

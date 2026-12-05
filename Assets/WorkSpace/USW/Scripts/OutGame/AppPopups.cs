@@ -32,6 +32,20 @@ public static class AppPopups
         return done.Task;
     }
 
+    internal static bool IsShowing => _busy > 0 || (_confirm != null && _confirm.gameObject.activeInHierarchy)
+        || (_reward != null && _reward.gameObject.activeInHierarchy);
+
+    internal static UniTask<bool> AlertAsync(string title, string message)
+    {
+        var popup = Get(ref _confirm, ConfirmPath);
+        if (popup == null) return UniTask.FromResult(false);
+        var done = new UniTaskCompletionSource<bool>();
+        bool confirmed = false;
+        popup.OnClosed = () => done.TrySetResult(confirmed);
+        popup.Show(title, message, () => confirmed = true, canCancel: false);
+        return done.Task;
+    }
+
     /// <summary>반투명 배경과 스피너로 입력을 막는다. 돌려받은 값을 Dispose하면 닫힌다. 겹쳐 호출해도 된다.</summary>
     public static IDisposable Busy()
     {

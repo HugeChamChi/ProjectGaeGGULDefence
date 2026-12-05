@@ -42,6 +42,7 @@ internal static class ResearchUpgradeQueue
         "client_update_required", "live_disabled", "account_not_allowed", "not_configured"
     };
     private static bool _flushing;
+    internal static bool IsFlushing => _flushing;
     private static int _schedule;
     private static double _firstQueuedAt = -1;
 
@@ -93,6 +94,8 @@ internal static class ResearchUpgradeQueue
     internal static async UniTask<string> FlushAsync(PlayerDataController balances)
     {
         if (!EconomyGateway.Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return "account_not_ready";
+        if (balances.Spend.NeedsReload) return "retry";
+        if (balances.Spend.HasPending) { RetryLater(balances); return "retry"; }
         if (_flushing) return "busy";
         _flushing = true;
         _firstQueuedAt = -1;

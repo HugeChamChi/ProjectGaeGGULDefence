@@ -277,7 +277,9 @@ namespace GaeGGUL.IAP
             RefreshButtons();
         }
 
-        public void PurchaseProduct(string productId)
+        public void PurchaseProduct(string productId) => PurchaseProductAsync(productId).Forget();
+
+        private async UniTaskVoid PurchaseProductAsync(string productId)
         {
             if (!_connected || !PaymentReady || _store == null || !IsCurrentAccount() || IsPurchaseBusy
                 || HasPendingProduct(productId) || !Sells(productId)) return;
@@ -288,8 +290,27 @@ namespace GaeGGUL.IAP
                 return;
             }
 
-            Log($"구매 시작: {productId}");
             _busy = true; RefreshButtons();
+            var spend = Player.PlayerData.Spend;
+            if (spend.Enabled)
+            {
+                string status = await spend.FlushAsync();
+                if (status != "committed" || !_connected || !PaymentReady || !IsCurrentAccount()
+                    || IsCheckingPayout || HasPendingProduct(productId))
+                {
+                    if (!IsCheckingPayout) _busy = false;
+                    if (!IsCurrentAccount()) return;
+                    RefreshButtons();
+                    if (status != "committed" && !spend.NeedsReload)
+                    {
+                        SetStatus("재화 사용 확인 대기");
+                        if (!AppPopups.IsShowing)
+                            await AppPopups.AlertAsync("결제 대기", "재화 사용을 확인하지 못했어요. 연결 상태를 확인한 뒤 결제를 다시 시도해 주세요.");
+                    }
+                    return;
+                }
+            }
+            Log($"구매 시작: {productId}");
             try { _store.PurchaseProduct(product); }
             catch (Exception) { _busy = false; RefreshButtons(); SetStatus("구매 요청 실패"); }
         }

@@ -175,7 +175,7 @@ namespace GaeGGUL.IAP
             {
                 applyingWallet = (string)result?["status"] == "granted" && (string)result["receiptId"] == id
                     && (string)result["productId"] == productId && !string.IsNullOrEmpty((string)result["operationId"]);
-                walletApplied = applyingWallet && _balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject);
+                walletApplied = applyingWallet && _balances.ApplyCashEconomySnapshot(generation, result["snapshot"] as JObject);
                 return walletApplied;
             }
             finally

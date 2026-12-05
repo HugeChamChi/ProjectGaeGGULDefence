@@ -108,15 +108,27 @@ public class StaminaInsufficientPopup : MonoBehaviour
         try
         {
             var player = Player.PlayerData;
+            int generation = player.SessionGeneration;
             int cost = _staminaConfig.CurrentDiamondCostForRefill;
+            int amount = _staminaConfig.CurrentRefillAmount;
+            bool batch = player.Spend.Enabled;
             // A retry confirms the previous snapshot; it must not charge for another refill.
             // 서버 경제: 응답을 못 받은 충전이 남아 있으면 새로 사지 않고 그 충전부터 확인한다.
-            bool retry = EconomyGateway.Enabled ? EconomyGateway.HasPendingRefill : player.IsDirty;
+            bool retry = !batch && (EconomyGateway.Enabled ? EconomyGateway.HasPendingRefill : player.IsDirty);
             if (!retry)
             {
                 if (player.IsReady && player.Data.Diamond < cost) { ShowMessage("다이아가 부족합니다."); return; }
                 if (!await AppPopups.ConfirmAsync("알림",
-                        $"다이아 {cost}개로\n스태미나 +{_staminaConfig.CurrentRefillAmount}을(를)\n충전하시겠습니까?") || this == null) return;
+                        $"다이아 {cost}개로\n스태미나 +{amount}을(를)\n충전하시겠습니까?") || this == null) return;
+            }
+            if (!player.OwnsSession(generation)) return;
+            if (batch)
+            {
+                if (!player.Spend.Refill(cost, amount))
+                { ShowMessage("지금은 충전할 수 없습니다. 재화와 연결 상태를 확인해 주세요."); return; }
+                RefreshStatusMessage();
+                await AppPopups.ShowRewardsAsync(new[] { (AppPopups.StaminaIcon, amount) });
+                return;
             }
             int gained;
             using (AppPopups.Busy())

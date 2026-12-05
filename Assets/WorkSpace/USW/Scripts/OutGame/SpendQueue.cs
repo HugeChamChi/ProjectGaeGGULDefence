@@ -1,0 +1,336 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using BackEnd;
+using Cysharp.Threading.Tasks;
+using GaeGGUL.IAP;
+using GaeGGUL.Shop;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+/// <summary>Per-account journal of displayed spends awaiting server confirmation.</summary>
+internal sealed class SpendQueue
+{
+    private const int MaxItems = 30;
+    private const double FlushSeconds = 60;
+    private readonly PlayerDataController _balances;
+    private Session _session;
+
+    internal SpendQueue(PlayerDataController balances) => _balances = balances;
+
+    [Serializable]
+    internal sealed class Item
+    {
+        public string Operation, Id, Day, Quote;
+        public int OfferId, Diamond, Gold, Essence, Stamina, Cost, Amount;
+        public long StaminaAt;
+        public bool LegacyEntry;
+
+        internal JObject Request()
+        {
+            var item = new JObject { ["operation"] = Operation };
+            if (Operation == "entry_reserve")
+            {
+                item["runId"] = Id;
+                if (!LegacyEntry) item["expectedCost"] = Cost;
+            }
+            else
+            {
+                item["requestId"] = Id;
+                if (Operation == "stamina_refill")
+                {
+                    item["expectedCost"] = Cost;
+                    item["expectedAmount"] = Amount;
+                }
+                else
+                {
+                    item["offerId"] = OfferId;
+                    item["quote"] = Quote;
+                    if (Operation == "buy_daily") item["day"] = Day;
+                }
+            }
+            return item;
+        }
+    }
+
+    [Serializable]
+    private sealed class Journal
+    {
+        public List<Item> InFlight = new();
+        public List<Item> Queued = new();
+        public string KeptEntry, Rejection;
+    }
+
+    private sealed class Session
+    {
+        internal readonly string Owner;
+        internal readonly int Generation;
+        internal readonly Journal Journal;
+        internal bool Supported, ProjectsInFlight, TriedRestore;
+        internal double NextFlush;
+        internal UniTaskCompletionSource<string> Flush;
+
+        internal Session(string owner, int generation)
+        {
+            Owner = owner;
+            Generation = generation;
+            Journal = Load(owner);
+            NextFlush = Time.realtimeSinceStartupAsDouble + FlushSeconds;
+        }
+    }
+
+    private Session Current
+    {
+        get
+        {
+            if (!EconomyGateway.Enabled || !Backend.IsLogin) return null;
+            string owner = Backend.UserInDate;
+            int generation = _balances.SessionGeneration;
+            if (_session == null || _session.Owner != owner || _session.Generation != generation)
+                _session = new Session(owner, generation);
+            return _session;
+        }
+    }
+
+    internal void SetSupported(bool supported)
+    {
+        if (Current is { } session) session.Supported |= supported;
+    }
+
+    internal bool Enabled => Current is { } session && (session.Supported || HasWork(session)
+        || !string.IsNullOrEmpty(session.Journal.KeptEntry) || !string.IsNullOrEmpty(session.Journal.Rejection));
+    internal bool NeedsReload => !string.IsNullOrEmpty(Current?.Journal.Rejection);
+    internal bool HasPending => Current is { } session && HasWork(session);
+    internal bool HoldSnapshot => Current is { ProjectsInFlight: true } session && session.Journal.InFlight.Count != 0;
+    private static bool HasWork(Session session) => session.Journal.InFlight.Count != 0 || session.Journal.Queued.Count != 0;
+
+    internal void SuspendInFlightProjection()
+    {
+        if (Current is { } session) session.ProjectsInFlight = false;
+    }
+
+    internal IEnumerable<Item> Projected
+    {
+        get
+        {
+            var session = Current;
+            if (session == null) yield break;
+            if (session.ProjectsInFlight)
+                foreach (var item in session.Journal.InFlight) yield return item;
+            foreach (var item in session.Journal.Queued) yield return item;
+        }
+    }
+
+    private bool CanQueue(Session session) => session != null && session.Supported && _balances.HasEconomySnapshot
+        && string.IsNullOrEmpty(session.Journal.Rejection)
+        && (session.ProjectsInFlight || session.Journal.InFlight.Count == 0)
+        && !EconomyGateway.HasLegacyWalletRequest(session.Owner);
+
+    internal string Buy(int offerId, string quote, string day)
+    {
+        var session = Current;
+        if (!CanQueue(session)) return "account_not_ready";
+        var fields = quote?.Split(':');
+        if (offerId <= 0 || fields == null || fields.Length != 7
+            || !int.TryParse(fields[3], NumberStyles.None, CultureInfo.InvariantCulture, out int price)
+            || !int.TryParse(fields[5], NumberStyles.None, CultureInfo.InvariantCulture, out int amount) || amount <= 0
+            || !int.TryParse(fields[6], NumberStyles.None, CultureInfo.InvariantCulture, out int limit))
+            return "invalid_request";
+        bool daily = !string.IsNullOrEmpty(day);
+        if (daily && (!ServerClock.IsSynced || day != DailyShopManager.GetPeriodKey(ServerClock.UtcNow, weekly: false))) return "offer_changed";
+        if (daily && _balances.EconomyShopCount(day, offerId) >= limit) return "purchase_limit";
+
+        var data = _balances.Data;
+        string cost = fields[2], reward = fields[4];
+        if ((cost == "Diamond" && data.Diamond < price) || (cost == "Gold" && data.Gold < price)) return "insufficient_balance";
+        int Delta(string currency) => (reward == currency ? amount : 0) - (cost == currency ? price : 0);
+        var item = new Item
+        {
+            Operation = daily ? "buy_daily" : "buy_exchange", Id = NewId(), OfferId = offerId, Day = day, Quote = quote,
+            Diamond = Delta("Diamond"), Gold = Delta("Gold"), Essence = Delta("Essence")
+        };
+        if ((long)data.Diamond + item.Diamond > int.MaxValue || (long)data.Gold + item.Gold > int.MaxValue
+            || (long)_balances.DisplayedEssence + item.Essence > int.MaxValue)
+            return "economy_limit";
+        Enqueue(session, item);
+        return "queued";
+    }
+
+    internal bool Refill(int cost, int amount)
+    {
+        var session = Current;
+        if (!CanQueue(session) || cost < 0 || amount <= 0 || _balances.Data.Diamond < cost
+            || (long)_balances.Data.Stamina + amount > int.MaxValue) return false;
+        Enqueue(session, new Item
+        {
+            Operation = "stamina_refill", Id = NewId(), Cost = cost, Amount = amount,
+            Diamond = -cost, Stamina = amount, StaminaAt = TrustedNow
+        });
+        return true;
+    }
+
+    internal string ReserveEntry(int cost)
+    {
+        var session = Current;
+        if (!CanQueue(session) || cost <= 0) return null;
+        if (!string.IsNullOrEmpty(session.Journal.KeptEntry)) return session.Journal.KeptEntry;
+        string legacyRun = EconomyGateway.GetKeptEntry();
+        if (legacyRun == null && _balances.Data.Stamina < cost) return null;
+        string runId = legacyRun ?? NewId();
+        session.Journal.KeptEntry = runId;
+        Enqueue(session, new Item
+        {
+            Operation = "entry_reserve", Id = runId, Cost = cost, LegacyEntry = legacyRun != null,
+            Stamina = legacyRun == null ? -cost : 0, StaminaAt = TrustedNow
+        });
+        if (legacyRun != null) EconomyGateway.ForgetEntry(legacyRun);
+        return runId;
+    }
+
+    internal void KeepEntry(string runId)
+    {
+        if (Current is not { } session || !string.IsNullOrEmpty(session.Journal.Rejection)) return;
+        session.Journal.KeptEntry = runId;
+        Save(session);
+    }
+
+    internal void ForgetEntry(string runId)
+    {
+        if (Current is not { } session || session.Journal.KeptEntry != runId) return;
+        session.Journal.KeptEntry = "";
+        Save(session);
+        EconomyGateway.ForgetEntry(runId);
+    }
+
+    private void Enqueue(Session session, Item item)
+    {
+        if (!HasWork(session)) session.NextFlush = Time.realtimeSinceStartupAsDouble + FlushSeconds;
+        session.Journal.Queued.Add(item);
+        Save(session);
+        _balances.RefreshUI(_balances.Data);
+    }
+
+    internal void Tick()
+    {
+        if (Current is not { } session || session.Flush != null || !HasWork(session)
+            || Time.realtimeSinceStartupAsDouble < session.NextFlush) return;
+        FlushAsync().Forget();
+    }
+
+    internal UniTask RestoreAsync()
+    {
+        if (Current is not { } session || session.TriedRestore) return UniTask.CompletedTask;
+        session.TriedRestore = true;
+        return HasWork(session) ? FlushAsync().AsUniTask() : UniTask.CompletedTask;
+    }
+
+    internal UniTask<string> FlushAsync()
+    {
+        var session = Current;
+        if (session == null || !_balances.IsReady) return UniTask.FromResult("account_not_ready");
+        if (!string.IsNullOrEmpty(session.Journal.Rejection)) return UniTask.FromResult("rejected");
+        if (session.Flush != null) return session.Flush.Task;
+        if (!HasWork(session) && (!session.Supported || !EconomyGateway.HasLegacyWalletRequest(session.Owner)))
+            return UniTask.FromResult("committed");
+        var completion = session.Flush = new UniTaskCompletionSource<string>();
+        FlushCoreAsync(session, completion).Forget();
+        return completion.Task;
+    }
+
+    private async UniTaskVoid FlushCoreAsync(Session session, UniTaskCompletionSource<string> completion)
+    {
+        string outcome = "retry";
+        try
+        {
+            while (ResearchUpgradeQueue.IsFlushing && Current == session) await UniTask.Yield();
+            if (Current != session) return;
+            if (session.Supported && !await EconomyGateway.FlushLegacyWalletAsync(_balances)) return;
+            var journal = session.Journal;
+            while (Current == session)
+            {
+                if (journal.InFlight.Count == 0)
+                {
+                    if (journal.Queued.Count == 0) { outcome = "committed"; return; }
+                    int count = Math.Min(MaxItems, journal.Queued.Count);
+                    journal.InFlight = journal.Queued.GetRange(0, count);
+                    journal.Queued.RemoveRange(0, count);
+                    session.ProjectsInFlight = true;
+                    Save(session);
+                }
+                var request = EconomyGateway.Request("spend_batch");
+                request.Add("items", new JArray(journal.InFlight.Select(item => item.Request())).ToString(Formatting.None));
+                var response = await DiamondPurchaseService.InvokeServerAsync(request);
+                if (Current != session) return;
+                string status = (string)response?["status"];
+                var snapshot = response?["snapshot"] as JObject;
+                if (status == "committed")
+                {
+                    if (!_balances.ApplyEconomySnapshot(session.Generation, snapshot, fromSpendBatch: true)) return;
+                    journal.InFlight.Clear();
+                }
+                else if (status == "rejected" && (int?)response["index"] is int index && index >= 0 && index < journal.InFlight.Count)
+                {
+                    foreach (var entry in journal.InFlight.Skip(index).Concat(journal.Queued).Where(item => item.Operation == "entry_reserve"))
+                    {
+                        if (journal.KeptEntry == entry.Id) journal.KeptEntry = "";
+                        EconomyGateway.ForgetEntry(entry.Id);
+                        // An already-started scene transition still needs its in-memory run ID until GameManager consumes it.
+                    }
+                    journal.Rejection = (string)response["reason"] ?? "rejected";
+                    journal.InFlight.Clear();
+                    journal.Queued.Clear();
+                    if (snapshot != null) _balances.ApplyEconomySnapshot(session.Generation, snapshot, fromSpendBatch: true);
+                    if (journal.Rejection == "offer_changed") Table.Shop.Catalog.Invalidate();
+                    outcome = "rejected";
+                }
+                else return;
+                Save(session);
+                _balances.PublishSpendSnapshot();
+                if (outcome == "rejected") return;
+            }
+        }
+        catch (Exception error) { Debug.LogWarning("[SpendQueue] " + error.GetType().Name); }
+        finally
+        {
+            session.NextFlush = Time.realtimeSinceStartupAsDouble + FlushSeconds;
+            session.Flush = null;
+            completion.TrySetResult(outcome);
+        }
+    }
+
+    internal void CompleteReload(string owner)
+    {
+        if (Current is not { } session || session.Owner != owner) return;
+        session.Journal.Rejection = "";
+        Save(session);
+    }
+
+    private static string NewId() => Guid.NewGuid().ToString("N");
+    private static long TrustedNow => ServerClock.IsSynced ? ServerClock.UtcNowSeconds : 0;
+    private static string Key(string owner) =>
+        "GGD.Economy.Spend." + GGD.BackendCharts.ChartEnvironment.Prefix + DiamondPurchaseService.AccountHash(owner);
+
+    private static Journal Load(string owner)
+    {
+        string json = SignedPrefs.GetString(Key(owner));
+        if (string.IsNullOrEmpty(json)) return new Journal();
+        try
+        {
+            var journal = JsonUtility.FromJson<Journal>(json);
+            return journal?.InFlight != null && journal.Queued != null ? journal : new Journal();
+        }
+        catch (ArgumentException) { return new Journal(); }
+    }
+
+    private static void Save(Session session)
+    {
+        var journal = session.Journal;
+        string key = Key(session.Owner);
+        if (!HasWork(session) && string.IsNullOrEmpty(journal.KeptEntry) && string.IsNullOrEmpty(journal.Rejection))
+            SignedPrefs.DeleteKey(key);
+        else SignedPrefs.SetString(key, JsonUtility.ToJson(journal));
+        PlayerPrefs.Save();
+    }
+}

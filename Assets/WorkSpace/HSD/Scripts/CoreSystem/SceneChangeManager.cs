@@ -29,6 +29,9 @@ public class SceneChangeManager
         IsTransitioning = true;
         try
         {
+        if (Player.PlayerData.Spend.Enabled && sceneName is "IngameScene" or "HardIngameScene" or "TutorialScene")
+            Player.PlayerData.Spend.FlushAsync().Forget();
+
         // 1. 화면을 완전히 가린 뒤 씬을 로드한다.
         await _globalUIManager.FadeInAsync();
         _globalUIManager.ReportLoadingProgress(0.1f, "데이터 확인 중");

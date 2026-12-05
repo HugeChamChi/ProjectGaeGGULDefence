@@ -37,6 +37,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float _sceneLoadedProgress = 0.85f;
     [Inject] private SceneChangeManager _scenes;
     [Inject] private AppInitialization _initialization;
+    [Inject] private AccountSwitchGateway _accountSwitch;
     [Inject] private IngameTutorialProgress _tutorialProgress;
     [Inject] private ResearchSaveService _research;
     [SerializeField] private string _loginChoiceMessage = "시작할 방법을 골라 주세요.";
@@ -52,6 +53,8 @@ public sealed class AppLoadingScreen : MonoBehaviour
     private AppInitialization.StartLogin _startLogin;
     private Button _guestButton;
     private string _retryLabel;
+    private bool _recoveringSpend;
+    private string _failedSpendReloadOwner;
 #if UNITY_ANDROID && !UNITY_EDITOR
     private AppUpdateManager _playUpdateManager;
 #endif
@@ -295,11 +298,51 @@ public sealed class AppLoadingScreen : MonoBehaviour
             ShowRetry(_sessionReplacedMessage);
             if (_actionLabel != null) _actionLabel.text = _reconnectLabel;
         }
+        if (!_loading && !_recoveringSpend && !_initialization.SessionReplaced && !_scenes.IsTransitioning
+            && Player.PlayerData.Spend.NeedsReload && !AppPopups.IsShowing
+            && SceneManager.GetActiveScene().name is "LobbyScene" or "ShopTestLobby")
+            RecoverSpendAsync().Forget();
         if (_progressFill == null || _cover == null || !_cover.activeSelf) return;
         // Ease toward a goal short of the next stage so the bar keeps moving without claiming completion.
         float goal = _reportedProgress + (1f - _reportedProgress) * _progressCreepCap;
         _progress += (goal - _progress) * (1f - Mathf.Exp(-_progressEaseRate * Time.unscaledDeltaTime));
         ApplyProgress();
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused && Player.PlayerData.Spend.Enabled) Player.PlayerData.Spend.FlushAsync().Forget();
+    }
+
+    private async UniTaskVoid RecoverSpendAsync()
+    {
+        _recoveringSpend = true;
+        var balances = Player.PlayerData;
+        int generation = balances.SessionGeneration;
+        string owner = BackEnd.Backend.UserInDate;
+        try
+        {
+            string message = _failedSpendReloadOwner == owner
+                ? "서버 데이터를 불러오지 못했어요. 확인을 누르면 다시 시도합니다."
+                : "서버에서 재화 사용을 확인하지 못했어요. 확인을 누르면 서버 데이터를 다시 불러와 로비로 이동합니다.";
+            if (!await AppPopups.AlertAsync("재화 동기화 오류", message) || !OwnsSpendRecovery()) return;
+            await Player.UpdateDirtyDataAsync();
+            if (!OwnsSpendRecovery()) return;
+            await _accountSwitch.ReloadCurrentLobbyAsync(this.GetCancellationTokenOnDestroy());
+            balances.Spend.CompleteReload(owner);
+            _failedSpendReloadOwner = null;
+            EconomyGateway.FlushBattlesAsync(balances).Forget();
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error)
+        {
+            _failedSpendReloadOwner = owner;
+            Debug.LogWarning("[SpendQueue] Lobby reload failed: " + error.GetType().Name);
+        }
+        finally { _recoveringSpend = false; }
+
+        bool OwnsSpendRecovery() => generation == balances.SessionGeneration && BackEnd.Backend.IsLogin
+            && BackEnd.Backend.UserInDate == owner && !_initialization.SessionReplaced;
     }
 
     private void ResetProgress()
