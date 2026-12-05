@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 보상 획득 팝업: 화면 가로로 긴 띠가 Y 스케일로 펼쳐진 뒤 보상 슬롯이 하나씩 튀어나온다.
+/// 보상 획득 팝업: 화면 가로로 긴 띠가 Y 스케일로 펼쳐지는 동안 보상 슬롯이 겹쳐 튀어나온다.
 /// 슬롯이 모두 나온 뒤 화면을 터치하면 닫힌다.
 /// </summary>
 public sealed class UI_Popup_Reward : UI_Base
@@ -61,8 +61,9 @@ public sealed class UI_Popup_Reward : UI_Base
         var sequence = DOTween.Sequence().SetUpdate(true).SetId(this).SetLink(gameObject);
         sequence.Append(dim.DOFade(1f, 0.15f));
         sequence.Join(band.DOScaleY(1f, 0.3f).SetEase(Ease.OutBack));
-        foreach (var slot in _slots)
-            sequence.Append(slot.DOScale(Vector3.one, 0.22f).SetEase(Ease.OutBack)).AppendInterval(0.04f);
+        // 띠가 펼쳐지는 동안 슬롯도 시작하고, 앞 슬롯이 커지는 중에 다음 슬롯이 겹쳐 시작한다.
+        for (int i = 0; i < _slots.Count; i++)
+            sequence.Insert(i * 0.07f, _slots[i].DOScale(Vector3.one, 0.22f).SetEase(Ease.OutBack));
         sequence.Append(txt_Hint.DOFade(1f, 0.2f));
         await sequence.AsyncWaitForCompletion();
         if (version == _version && btn_BackgroundClose != null) btn_BackgroundClose.interactable = true;
