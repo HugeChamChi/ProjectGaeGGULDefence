@@ -78,6 +78,7 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 - 대상은 `ggd-dev`의 `GgdGooglePurchase`다. 배포 확인은 빈 `spend_batch`의 `invalid_request`와 `qa_status`의 `qa_ready`를 사용한다. 지원을 알리지 않는 펑션에는 기존 단건 경로를 사용한다.
 - 로컬 C# 197건과 Node 30건을 통과했다. 독립 검증에서 확인한 출격 전환 경쟁, 재로딩 차트 캐시, 복구 결제 표시, 환경별 저널 격리 및 스태미나 시간 투영을 수정하고 재검증했다. DEV DB 3개 테이블의 스키마는 모두 일치한다.
 - DEV 패키지를 빌드하고 dry-run을 마쳤다. 콘솔 로그인 세션을 갱신하지 못해 OTP 배포가 멈췄고, 원격 빈 `spend_batch`는 이전 버전의 `client_update_required`를 반환했다. 실기기 거래 검증은 남아 있다.
+- 이후 콘솔 재로그인 뒤 OTP로 배포했다. 원격 빈 `spend_batch`=invalid_request, `qa_status`=qa_ready로 새 펑션 반영을 확인했다.
 - DEV APK `Builds/Android/GaeGGUL-DevServerEconomy.apk` 1.01(8)을 빌드했다. SHA-256은 `77181d3108422c7d64785955780dad53cebc32993be1f7c9cd828b38781354fd`다.
 
 ## DEV 콘솔 스키마
