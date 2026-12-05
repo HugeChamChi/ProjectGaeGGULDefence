@@ -70,25 +70,15 @@ internal static class ShopExchange
     private static Dictionary<int, Offer> ReadOffers(string environment, bool daily, Dictionary<string, PackageOffer> packages = null)
     {
         var names = ChartNames(environment);
-        var list = Backend.CDN.Content.Table.Get();
-        if (!list.IsSuccess()) return null;
-        var tables = list.GetContentTableItemList()
-            .Where(x => x.chartName == names.Daily || x.chartName == names.Catalog).ToList();
-        if (tables.Count != 2 || tables[0].chartName == tables[1].chartName
-            || tables.Any(x => string.IsNullOrEmpty(x.selectedChartFileId) || x.selectedChartFileId == "0"))
-            return null;
-        var download = Backend.CDN.Content.Get(tables);
-        if (!download.IsSuccess()) return null;
-        var charts = download.GetContentDictionarySortByChartId();
+        var charts = Charts.Read(names.Daily, names.Catalog);
+        if (charts == null) return null;
         var ids = new HashSet<int>();
         var stores = new HashSet<string>(StringComparer.Ordinal);
         Dictionary<int, Offer> selected = null;
-        foreach (var table in tables)
+        foreach (string name in new[] { names.Catalog, names.Daily })
         {
-            if (!charts.TryGetValue(table.chartId, out var chart) || chart.selectedChartFileId != table.selectedChartFileId
-                || !string.IsNullOrEmpty(chart.errorString)) return null;
-            bool isDaily = table.chartName == names.Daily;
-            var offers = Parse(JArray.Parse(chart.contentJson.ToJson()), isDaily, ids, stores, packages);
+            bool isDaily = name == names.Daily;
+            var offers = Parse(JArray.Parse(charts[name]), isDaily, ids, stores, packages);
             if (offers == null) return null;
             if (isDaily == daily) selected = offers;
         }

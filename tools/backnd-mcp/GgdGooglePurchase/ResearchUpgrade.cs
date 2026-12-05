@@ -151,17 +151,10 @@ internal static class ResearchUpgrade
 
     internal static JArray ReadChart(string chartName)
     {
-        var list = Backend.CDN.Content.Table.Get();
-        if (!list.IsSuccess()) return null;
-        var tables = list.GetContentTableItemList().Where(x => x.chartName == chartName).ToList();
-        if (tables.Count != 1 || string.IsNullOrEmpty(tables[0].selectedChartFileId) || tables[0].selectedChartFileId == "0") return null;
-        var download = Backend.CDN.Content.Get(tables);
-        if (!download.IsSuccess()) return null;
-        var charts = download.GetContentDictionarySortByChartId();
-        if (!charts.TryGetValue(tables[0].chartId, out var chart) || chart.selectedChartFileId != tables[0].selectedChartFileId
-            || !string.IsNullOrEmpty(chart.errorString)) return null;
+        var charts = Charts.Read(chartName);
+        if (charts == null) return null;
         // Keep date-like cell text as text, as the client parser does.
-        using var reader = new JsonTextReader(new System.IO.StringReader(chart.contentJson.ToJson())) { DateParseHandling = DateParseHandling.None };
+        using var reader = new JsonTextReader(new System.IO.StringReader(charts[chartName])) { DateParseHandling = DateParseHandling.None };
         return JArray.Load(reader);
     }
 
