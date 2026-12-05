@@ -332,6 +332,39 @@ internal static class EconomyGateway
         return status ?? "retry";
     }
 
+    // Diamond stamina refill. The server sets price and amount; a retry reuses the stored request ID, so it is charged once.
+    internal static async UniTask<(string Status, int Stamina)> RefillStaminaAsync(PlayerDataController balances)
+    {
+        if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return ("account_not_ready", 0);
+        int generation = balances.SessionGeneration;
+        string key = RefillKey(Backend.UserInDate);
+        string requestId = SignedPrefs.HasKey(key) ? SignedPrefs.GetString(key) : null;
+        if (!Guid.TryParseExact(requestId, "N", out _))
+        {
+            requestId = Guid.NewGuid().ToString("N");
+            SignedPrefs.SetString(key, requestId);
+            PlayerPrefs.Save();
+        }
+        var request = Request("stamina_refill");
+        request.Add("requestId", requestId);
+        var response = await DiamondPurchaseService.InvokeServerAsync(request);
+        if (!balances.OwnsSession(generation)) return ("retry", 0);
+        string status = (string)response?["status"];
+        if (status == "committed" && !balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return ("retry", 0);
+        if ((status is "committed" or "insufficient_balance" or "operation_conflict" or "economy_limit" or "invalid_request")
+            && SignedPrefs.HasKey(key) && SignedPrefs.GetString(key) == requestId)
+        {
+            SignedPrefs.DeleteKey(key);
+            PlayerPrefs.Save();
+        }
+        return (status ?? "retry", status == "committed" ? (int?)response["result"]?["stamina"] ?? 0 : 0);
+    }
+
+    /// <summary>An unconfirmed refill is stored: the next call re-checks it instead of buying a new one.</summary>
+    internal static bool HasPendingRefill => Enabled && Backend.IsLogin && SignedPrefs.HasKey(RefillKey(Backend.UserInDate));
+
+    private static string RefillKey(string owner) => "GGD.Economy.Refill." + DiamondPurchaseService.AccountHash(owner);
+
     internal static Param Request(string operation)
     {
         var request = new Param();

@@ -108,13 +108,54 @@ public class StaminaInsufficientPopup : MonoBehaviour
         try
         {
             var player = Player.PlayerData;
+            int cost = _staminaConfig.CurrentDiamondCostForRefill;
             // A retry confirms the previous snapshot; it must not charge for another refill.
-            bool retry = player.IsDirty;
-            if (!retry && !player.TryRefillStamina(_staminaConfig))
-            { ShowMessage(player.IsReady ? "다이아가 부족하거나 충전할 수 없습니다." : player.SaveStatus); return; }
-            bool saved = await player.TrySaveAsync();
-            if (this == null) return;
-            if (saved) RefreshStatusMessage(); else ShowMessage(player.SaveStatus + "\n다시 누르면 저장만 재시도합니다.");
+            // 서버 경제: 응답을 못 받은 충전이 남아 있으면 새로 사지 않고 그 충전부터 확인한다.
+            bool retry = EconomyGateway.Enabled ? EconomyGateway.HasPendingRefill : player.IsDirty;
+            if (!retry)
+            {
+                if (player.IsReady && player.Data.Diamond < cost) { ShowMessage("다이아가 부족합니다."); return; }
+                if (!await AppPopups.ConfirmAsync("알림",
+                        $"다이아 {cost}개로\n스태미나 +{_staminaConfig.CurrentRefillAmount}을(를)\n충전하시겠습니까?") || this == null) return;
+            }
+            int gained;
+            using (AppPopups.Busy())
+            {
+                if (EconomyGateway.Enabled)
+                {
+                    // 서버가 차트 가격으로 다이아를 차감하고 스태미나를 더한다. 같은 요청 ID로 재시도하므로 두 번 차감되지 않는다.
+                    var (status, stamina) = await EconomyGateway.RefillStaminaAsync(player);
+                    if (this == null) return;
+                    if (status != "committed")
+                    {
+                        ShowMessage(status switch
+                        {
+                            "insufficient_balance" => "다이아가 부족합니다.",
+                            "account_not_ready" => "서버 재화를 불러오지 못했습니다.",
+                            "catalog_unavailable" => "충전 정보를 불러오지 못했습니다.",
+                            _ => "충전 결과를 확인하지 못했습니다.\n다시 누르면 같은 충전을 확인합니다."
+                        });
+                        return;
+                    }
+                    if (retry)
+                    {
+                        ShowMessage($"이전 충전 결과를 확인했습니다.\n스태미나 {player.Data.Stamina} / {player.Data.MaxStamina}");
+                        return;
+                    }
+                    gained = stamina;
+                }
+                else
+                {
+                    if (!retry && !player.TryRefillStamina(_staminaConfig))
+                    { ShowMessage(player.IsReady ? "다이아가 부족하거나 충전할 수 없습니다." : player.SaveStatus); return; }
+                    bool saved = await player.TrySaveAsync();
+                    if (this == null) return;
+                    if (!saved) { ShowMessage(player.SaveStatus + "\n다시 누르면 저장만 재시도합니다."); return; }
+                    gained = retry ? 0 : _staminaConfig.CurrentRefillAmount;
+                }
+            }
+            RefreshStatusMessage();
+            if (gained > 0) await AppPopups.ShowRewardsAsync(new[] { (AppPopups.StaminaIcon, "+" + gained) });
         }
         finally { _refilling = false; if (this != null && _refillButton != null) _refillButton.interactable = true; }
     }
