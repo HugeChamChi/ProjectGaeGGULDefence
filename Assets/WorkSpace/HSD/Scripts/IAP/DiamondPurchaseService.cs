@@ -5,6 +5,7 @@ using System.Threading;
 using BackEnd;
 using Cysharp.Threading.Tasks;
 using Newtonsoft.Json.Linq;
+using UnityEngine;
 
 namespace GaeGGUL.IAP
 {
@@ -145,7 +146,7 @@ namespace GaeGGUL.IAP
             return (string)result?["status"] == "ready" && (int?)result["receiptVersion"] == ReceiptVersion;
         }
 
-        internal UniTask<bool> FulfillOnServerAsync(string id, string productId, string receipt)
+        internal UniTask<bool> FulfillOnServerAsync(string id, string productId, string receipt, double pendingAt, bool recovered)
         {
             if (!ServerEnabled) return UniTask.FromResult(false);
             var request = new Param();
@@ -153,7 +154,7 @@ namespace GaeGGUL.IAP
             request.Add("receiptVersion", ReceiptVersion);
             request.Add("productId", productId);
             request.Add("receipt", receipt);
-            if (EconomyGateway.Enabled) return FulfillProtectedReceiptAsync(request, id, productId);
+            if (EconomyGateway.Enabled) return FulfillProtectedReceiptAsync(request, id, productId, pendingAt, recovered);
             return _balances.ApplyServerPurchaseAsync(id, productId, async () =>
             {
                 var result = await InvokeServerAsync(request);
@@ -162,13 +163,30 @@ namespace GaeGGUL.IAP
             });
         }
 
-        private async UniTask<bool> FulfillProtectedReceiptAsync(Param request, string id, string productId)
+        private async UniTask<bool> FulfillProtectedReceiptAsync(Param request, string id, string productId, double pendingAt, bool recovered)
         {
             int generation = _balances.SessionGeneration;
+            double grantStartedAt = Time.realtimeSinceStartupAsDouble;
             var result = await InvokeServerAsync(request);
-            return (string)result?["status"] == "granted" && (string)result["receiptId"] == id
-                && (string)result["productId"] == productId && !string.IsNullOrEmpty((string)result["operationId"])
-                && _balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject);
+            double grantFinishedAt = Time.realtimeSinceStartupAsDouble;
+            bool applyingWallet = false;
+            bool walletApplied = false;
+            try
+            {
+                applyingWallet = (string)result?["status"] == "granted" && (string)result["receiptId"] == id
+                    && (string)result["productId"] == productId && !string.IsNullOrEmpty((string)result["operationId"]);
+                walletApplied = applyingWallet && _balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject);
+                return walletApplied;
+            }
+            finally
+            {
+                double finishedAt = Time.realtimeSinceStartupAsDouble;
+                string source = recovered ? "recovery" : "play_callback";
+                string walletMs = applyingWallet ? ((finishedAt - grantFinishedAt) * 1000).ToString("F0") : "skipped";
+                Debug.Log($"[IAPTiming] source={source} pending_to_grant_ms={(grantStartedAt - pendingAt) * 1000:F0} "
+                    + $"grant_roundtrip_ms={(grantFinishedAt - grantStartedAt) * 1000:F0} wallet_apply_ms={walletMs} "
+                    + $"total_ms={(finishedAt - pendingAt) * 1000:F0} grant_payload_received={result != null} wallet_applied={walletApplied}");
+            }
         }
 
         internal static async UniTask<JObject> InvokeServerAsync(Param request)

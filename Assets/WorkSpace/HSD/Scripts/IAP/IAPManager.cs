@@ -32,7 +32,7 @@ namespace GaeGGUL.IAP
         private string _owner;
         private int _accountGeneration;
         private bool _busy;
-        private readonly Dictionary<string, PendingOrder> _pending = new();
+        private readonly Dictionary<string, (PendingOrder Order, bool PayoutApplied)> _pending = new();
         private readonly Dictionary<string, float> _confirming = new();
         private float _recoveryUntil;
         private float _nextPendingRecovery;
@@ -46,9 +46,12 @@ namespace GaeGGUL.IAP
             && (EditorFakeStore || Time.realtimeSinceStartup < _paymentReadyUntil);
         private float _paymentReadyUntil;
         public bool HasPendingPurchases => _pending.Count != 0;
-        private bool HasPendingProduct(string productId) => _pending.Values.Any(order =>
-            order.CartOrdered.Items().Any(item => item.Product.definition.id == productId));
-        public bool CanRecoverPurchases => _connected && IsCurrentAccount() && !_busy && Time.realtimeSinceStartup >= _recoveryUntil;
+        public bool HasUnconfirmedPayout => _pending.Values.Any(purchase => !purchase.PayoutApplied);
+        private bool HasPendingProduct(string productId) => _pending.Values.Any(purchase =>
+            purchase.Order.CartOrdered.Items().Any(item => item.Product.definition.id == productId));
+        public bool IsCheckingPayout => _busyProcessing;
+        private bool IsPurchaseBusy => _busy || IsCheckingPayout;
+        public bool CanRecoverPurchases => _connected && IsCurrentAccount() && !IsPurchaseBusy && Time.realtimeSinceStartup >= _recoveryUntil;
         public event Action ProductsChanged;
         public string ListingStatus { get; private set; } = "스토어 초기화 대기";
         private string _listingDetails = "IAP 초기화를 기다리고 있습니다.";
@@ -89,7 +92,7 @@ namespace GaeGGUL.IAP
             var product = _store.GetProductById(productId);
             if (product == null || string.IsNullOrEmpty(product.metadata.localizedPriceString)) return false;
             price = product.metadata.localizedPriceString;
-            available = PaymentReady && IsCurrentAccount() && product.availableToPurchase && !_busy && !HasPendingProduct(productId);
+            available = PaymentReady && IsCurrentAccount() && product.availableToPurchase && !IsPurchaseBusy && !HasPendingProduct(productId);
             return true;
         }
 
@@ -274,7 +277,7 @@ namespace GaeGGUL.IAP
 
         public void PurchaseProduct(string productId)
         {
-            if (!_connected || !PaymentReady || _store == null || !IsCurrentAccount() || _busy
+            if (!_connected || !PaymentReady || _store == null || !IsCurrentAccount() || IsPurchaseBusy
                 || HasPendingProduct(productId) || !Sells(productId)) return;
             var product = _store.GetProductById(productId);
             if (product == null || !product.availableToPurchase)
@@ -291,16 +294,18 @@ namespace GaeGGUL.IAP
 
         private void OnPurchasePending(PendingOrder order)
         {
-            HandlePendingAsync(order).Forget();
+            HandlePendingAsync(order, recovered: false).Forget();
         }
 
-        private async UniTaskVoid HandlePendingAsync(PendingOrder order)
+        private async UniTaskVoid HandlePendingAsync(PendingOrder order, bool recovered)
         {
+            double pendingAt = Time.realtimeSinceStartupAsDouble;
             while (_busyProcessing && OwnsStoreSession()) await UniTask.Yield();
             if (!IsCurrentAccount()) return;
-            _busyProcessing = true; _busy = true; RefreshButtons();
+            _busyProcessing = true; _busy = true;
             try
             {
+                RefreshButtons();
                 var items = order?.CartOrdered?.Items().ToArray();
                 if (items == null || items.Length != 1 || items[0].Quantity != 1) throw new InvalidOperationException("Unexpected purchase cart.");
                 var product = items[0].Product;
@@ -312,13 +317,16 @@ namespace GaeGGUL.IAP
                     : DiamondPurchaseService.GoogleReceiptId(order.Info.Receipt, product.definition.storeSpecificId,
                         order.Info.TransactionID, DiamondPurchaseService.AccountHash(_owner), Application.identifier);
                 if (_confirming.TryGetValue(id, out float until) && Time.realtimeSinceStartup < until) return;
-                _pending[id] = order;
+                bool payoutPreviouslyApplied = _pending.TryGetValue(id, out var pending) && pending.PayoutApplied;
+                _pending[id] = (order, payoutPreviouslyApplied);
                 _nextPendingRecovery = Time.realtimeSinceStartup + 45f;
+                SetStatus("지급 확인 중");
                 // A paid order is always granted, even past a shop display limit; limits are enforced before purchase.
                 bool alreadySaved = EditorFakeStore && !Player.PlayerData.IsDirty && Player.PlayerData.Data.DiamondPurchases.Exists(
                     receipt => receipt.Id == id && receipt.ProductId == product.definition.id);
                 bool granted = alreadySaved || (!EditorFakeStore
-                    ? DiamondPurchaseService.ServerEnabled && await _purchases.FulfillOnServerAsync(id, product.definition.id, order.Info.Receipt)
+                    ? DiamondPurchaseService.ServerEnabled && await _purchases.FulfillOnServerAsync(id, product.definition.id,
+                        order.Info.Receipt, pendingAt, recovered)
                     : isRemoveAds
                     ? await _purchases.FulfillRemoveAdsAsync(id, order.Info.Receipt)
                     : isPackage
@@ -326,9 +334,10 @@ namespace GaeGGUL.IAP
                     : await _purchases.FulfillAsync(id, product.definition.id, _diamondPayouts[product.definition.id], order.Info.Receipt));
                 if (!granted || !IsCurrentAccount())
                 {
-                    SetStatus("지급 확인 대기 · 구매 복구로 재시도");
+                    SetStatus(payoutPreviouslyApplied ? "스토어 확인 대기 · 구매 복구로 재시도" : "지급 확인 대기 · 구매 복구로 재시도");
                     return;
                 }
+                if (_pending.ContainsKey(id)) _pending[id] = (order, true);
                 RefreshDiamondText();
                 _confirming[id] = Time.realtimeSinceStartup + 20f;
                 SetStatus("지급 저장 완료 · 스토어 확인 중");
@@ -345,7 +354,7 @@ namespace GaeGGUL.IAP
 
         private void OnPurchaseConfirmed(Order order)
         {
-            var keys = _pending.Where(pair => pair.Value.Info.TransactionID == order.Info.TransactionID)
+            var keys = _pending.Where(pair => pair.Value.Order.Info.TransactionID == order.Info.TransactionID)
                 .Select(pair => pair.Key).ToArray();
             foreach (var key in keys) _confirming.Remove(key);
             switch (order)
@@ -408,7 +417,7 @@ namespace GaeGGUL.IAP
                 // A consumed item can disappear from Play's active orders before its callback arrives.
                 foreach (var entry in _pending.ToArray())
                 {
-                    if (active.Contains(entry.Value.Info.TransactionID)
+                    if (active.Contains(entry.Value.Order.Info.TransactionID)
                         || (_confirming.TryGetValue(entry.Key, out float until) && Time.realtimeSinceStartup < until)
                         || !Player.PlayerData.Data.DiamondPurchases.Exists(receipt => receipt.Id == entry.Key)) continue;
                     _pending.Remove(entry.Key);
@@ -416,7 +425,7 @@ namespace GaeGGUL.IAP
                 }
             }
             Log($"기존 구매 {orders.PendingOrders.Count}건 확인");
-            foreach (var order in orders.PendingOrders) HandlePendingAsync(order).Forget();
+            foreach (var order in orders.PendingOrders) HandlePendingAsync(order, recovered: true).Forget();
             RefreshButtons();
         }
 
@@ -429,7 +438,7 @@ namespace GaeGGUL.IAP
         {
             foreach (var entry in _spawnedButtons)
                 if (entry.Button != null)
-                    entry.Button.interactable = _connected && PaymentReady && IsCurrentAccount() && !_busy && !HasPendingProduct(entry.ProductId);
+                    entry.Button.interactable = _connected && PaymentReady && IsCurrentAccount() && !IsPurchaseBusy && !HasPendingProduct(entry.ProductId);
             ProductsChanged?.Invoke();
         }
 

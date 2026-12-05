@@ -18,6 +18,7 @@ namespace GaeGGUL.Shop.UI
         public GameObject feedbackRoot;
         [Tooltip("Seconds a feedback message stays visible.")]
         public float feedbackSeconds = 2.5f;
+        private string _feedbackMessage = "";
         private float _feedbackUntil;
         [Tooltip("Optional store status text. Shown only in non-editor debug builds while store prices are missing.")]
         public TMP_Text storeDiagnostics;
@@ -92,18 +93,25 @@ namespace GaeGGUL.Shop.UI
         public void Refresh()
         {
             if (this == null || !isActiveAndEnabled) return;
+            RefreshFeedback();
             page.SetSource(new AccountShopProductSource(settings, _iap));
             if (ServerClock.IsSynced) page.SetDailyReset(TimeUntilDailyReset(ServerClock.UtcNow));
             RefreshStoreDiagnostics();
             RefreshRemoveAds();
-            if (!_buying && _feedbackUntil > 0f && Time.realtimeSinceStartup >= _feedbackUntil) Say("", 0f);
-            if (_buying || _purchaseUncertain || (EconomyGateway.Enabled && !Player.PlayerData.HasEconomySnapshot))
+            bool blockAll = _buying || _purchaseUncertain || (EconomyGateway.Enabled && !Player.PlayerData.HasEconomySnapshot);
+            if (blockAll || (_iap != null && _iap.IsCheckingPayout))
                 foreach (var section in page.sections)
-                    foreach (var slot in section.Slots) slot.buyButton.interactable = false;
+                    if (blockAll || section.Kind is ShopSection.Diamond or ShopSection.Package)
+                        foreach (var slot in section.Slots) slot.buyButton.interactable = false;
         }
 
         private void RefreshRemoveAds()
         {
+            if (_iap != null && _iap.IsCheckingPayout)
+            {
+                page.SetRemoveAds("지급 확인 중", false);
+                return;
+            }
             if (_iap != null && _iap.HasPendingPurchases)
             {
                 page.SetRemoveAds("구매 복구", _iap.CanRecoverPurchases && !_buying);
@@ -151,9 +159,23 @@ namespace GaeGGUL.Shop.UI
         private void Say(string text, float seconds)
         {
             if (this == null) return;
+            _feedbackMessage = text;
+            _feedbackUntil = string.IsNullOrEmpty(text) ? 0f : Time.realtimeSinceStartup + seconds;
+            RefreshFeedback();
+        }
+
+        private void RefreshFeedback()
+        {
+            if (!_buying && _feedbackUntil > 0f && Time.realtimeSinceStartup >= _feedbackUntil)
+            {
+                _feedbackMessage = "";
+                _feedbackUntil = 0f;
+            }
+            string text = _feedbackMessage;
+            if (_iap != null && _iap.IsCheckingPayout) text = "지급 확인 중";
+            else if (string.IsNullOrEmpty(text) && _iap != null && _iap.HasUnconfirmedPayout) text = "지급 확인 대기 · 구매 복구";
             if (feedback != null) feedback.text = text;
             if (feedbackRoot != null) feedbackRoot.SetActive(!string.IsNullOrEmpty(text));
-            _feedbackUntil = string.IsNullOrEmpty(text) ? 0f : Time.realtimeSinceStartup + seconds;
         }
 
         private void Purchase(ShopSection section, ShopProductSlot slot) => PurchaseAsync(section, slot.product).Forget();
