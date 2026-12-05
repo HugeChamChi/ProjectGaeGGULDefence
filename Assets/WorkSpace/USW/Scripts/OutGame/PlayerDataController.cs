@@ -11,7 +11,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     private PlayerData _data;
     private bool _characterPurchase;
     private (long Revision, int Diamond, int Gold, int Essence, bool RemoveAds, List<RewardOwnedEntry> Items,
-        int Stamina, int Visits, int Claims, string VisitDay, string ClaimDay)? _economySnapshot;
+        int Stamina, int Visits, int Claims, string VisitDay, string ClaimDay, long StaminaAt)? _economySnapshot;
     internal AttendanceConfig.Reward[] ServerAttendanceRewards { get; private set; }
     internal int ServerAttendanceClaims => _economySnapshot?.Claims ?? 0;
     private string _economyShopDay;
@@ -197,7 +197,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
         {
             data.Diamond = _economySnapshot?.Diamond ?? 0;
             data.Gold = _economySnapshot?.Gold ?? 0;
-            data.Stamina = _economySnapshot?.Stamina ?? 0;
+            data.LastStaminaRecoveryTime = _economySnapshot?.StaminaAt ?? 0;
+            data.Stamina = ServerStaminaDisplay(data);
             data.AttendanceLastVisitDay = _economySnapshot?.VisitDay ?? "";
             data.AttendanceLastDay = _economySnapshot?.ClaimDay ?? "";
             int claims = ServerAttendanceClaims;
@@ -226,6 +227,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         int gold = (int?)snapshot["gold"] ?? -1;
         int essence = (int?)snapshot["essence"] ?? -1;
         int stamina = (int?)snapshot["stamina"] ?? 0;
+        long staminaAt = (long?)snapshot["staminaAt"] ?? 0;
         int visits = (int?)snapshot["attendanceVisits"] ?? 0;
         int claims = (int?)snapshot["attendanceClaims"] ?? 0;
         bool? removeAds = (bool?)snapshot["removeAds"];
@@ -234,7 +236,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         if (_economySnapshot.HasValue && revision <= _economySnapshot.Value.Revision) return true;
         if (!RewardInventory.TryReadEconomyItems(snapshot["items"], out var items)) return false;
         _economySnapshot = (revision, diamond, gold, essence, removeAds.Value, items, stamina, visits, claims,
-            (string)snapshot["attendanceVisitDay"], (string)snapshot["attendanceClaimDay"]);
+            (string)snapshot["attendanceVisitDay"], (string)snapshot["attendanceClaimDay"], staminaAt);
         _economyShopDay = (string)snapshot["dailyShopDay"];
         _economyShopPurchases = purchases;
         _economyUpgrades = snapshot["upgrades"] as Newtonsoft.Json.Linq.JObject;
@@ -267,13 +269,30 @@ public class PlayerDataController : IDisposable, Global.IClearable
             {
                 if (!ClockReady && Time.realtimeSinceStartupAsDouble >= _nextClockSync) await SyncClockAsync();
                 RecoverStamina();
-                OnStaminaRecoveryTimer?.Invoke(!EconomyGateway.Enabled && ClockReady && _data != null && _data.Stamina < _data.MaxStamina
+                if (EconomyGateway.Enabled && _data != null && _economySnapshot.HasValue && ServerStaminaDisplay(_data) != _data.Stamina)
+                    RefreshUI(_data);
+                if (EconomyGateway.Enabled && IsReady) EconomyGateway.RetryBattlesIfDue(this);
+                OnStaminaRecoveryTimer?.Invoke(ClockReady && _data != null && _data.Stamina < _data.MaxStamina
+                    && (!EconomyGateway.Enabled || _data.LastStaminaRecoveryTime > 0)
                     ? _backendData.GetTimeUntilNextStaminaRecovery(_data.LastStaminaRecoveryTime, _clock()) : 0);
                 if (IsDirty && _failureCount > 0 && Time.realtimeSinceStartupAsDouble >= _retryAfter) await TrySaveAsync();
                 await UniTask.Delay(TimeSpan.FromSeconds(1), DelayType.Realtime, cancellationToken: token);
             }
         }
         catch (OperationCanceledException) { }
+    }
+    /// <summary>
+    /// Server economy: the wallet stores stamina at its last server change. The display adds the recovery the server
+    /// will apply at the next entry; before the first entry the server fills the account to max.
+    /// </summary>
+    private int ServerStaminaDisplay(PlayerData data)
+    {
+        if (!_economySnapshot.HasValue) return 0;
+        int stamina = _economySnapshot.Value.Stamina;
+        long at = _economySnapshot.Value.StaminaAt;
+        if (at <= 0) return Math.Max(stamina, data.MaxStamina);
+        if (_backendData == null || !ClockReady) return stamina;
+        return _backendData.CalculateStaminaRecovery(stamina, at, data.MaxStamina, _clock()).stamina;
     }
     /// <summary>Applies elapsed server-time recovery immediately, including foreground return. Paused while server time is unknown.</summary>
     public void RecoverStamina()
@@ -429,7 +448,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Reserves one paid entry. Failed navigation/retry reuses the reservation without charging twice.</summary>
     public async UniTask<bool> ReserveEntryAsync(int cost)
     {
-        if (EconomyGateway.Enabled || !IsReady || cost <= 0) return false;
+        if (EconomyGateway.Enabled) return await ReserveServerEntryAsync(cost);
+        if (!IsReady || cost <= 0) return false;
         if (string.IsNullOrEmpty(_data.PendingEntryId))
         {
             RecoverStamina(); if (!CanSpend(_data.Stamina, cost)) return false;
@@ -438,23 +458,40 @@ public class PlayerDataController : IDisposable, Global.IClearable
         }
         return await TrySaveAsync();
     }
+    /// <summary>Server economy: the server recovers and spends stamina and issues the run ID. Kept in memory until the battle starts.</summary>
+    private async UniTask<bool> ReserveServerEntryAsync(int cost)
+    {
+        if (!IsReady || cost <= 0) return false;
+        if (!string.IsNullOrEmpty(_data.PendingEntryId)) return true;
+        int generation = _generation;
+        var (status, runId) = await EconomyGateway.ReserveEntryAsync(this);
+        if (status != "committed" || !Matches(generation) || !IsReady) return false;
+        _data.PendingEntryId = runId; _data.PendingEntryCost = cost;
+        return true;
+    }
     /// <summary>Actual production battle start consumes a prepaid reservation.</summary>
     public void ConsumeEntryReservation()
-    { if (!IsReady || string.IsNullOrEmpty(_data.PendingEntryId)) return; _data.PendingEntryId = ""; _data.PendingEntryCost = 0; SaveAndRefresh(); }
+    {
+        if (!IsReady || string.IsNullOrEmpty(_data.PendingEntryId)) return;
+        if (EconomyGateway.Enabled) EconomyGateway.ForgetEntry(_data.PendingEntryId);
+        _data.PendingEntryId = ""; _data.PendingEntryCost = 0; SaveAndRefresh();
+    }
 
     /// <summary>Reuses the prepaid entry when its battle never started.</summary>
     public void RestoreEntryReservation(string entryId, int cost, AccountExperienceTicket ticket)
     {
         if (!OwnsAccountExperienceRun(ticket) || !string.IsNullOrEmpty(_data.PendingEntryId)) return;
+        if (EconomyGateway.Enabled) EconomyGateway.KeepEntry(entryId);
         _data.PendingEntryId = entryId;
         _data.PendingEntryCost = cost;
         SaveAndRefresh();
     }
 
-    /// <summary>Reserves a monotonic run in the existing account journal; old runs cannot replace it.</summary>
+    /// <summary>Reserves a monotonic run in the existing account journal; old runs cannot replace it.
+    /// Server economy keeps the ticket in memory only: it tracks boss progress for the server settlement.</summary>
     public AccountExperienceTicket BeginAccountExperienceRun()
     {
-        if (EconomyGateway.Enabled || !IsReady || _data.AccountExperienceSequence < 0 || _data.AccountExperienceSequence == long.MaxValue) return null;
+        if (!IsReady || _data.AccountExperienceSequence < 0 || _data.AccountExperienceSequence == long.MaxValue) return null;
         _data.AccountExperienceSequence++;
         _data.AccountExperienceRunId = Guid.NewGuid().ToString("N");
         SaveAndRefresh();
@@ -476,6 +513,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
         if (previous != null && previous.RunId == ticket.RunId && previous.Sequence == ticket.Sequence)
         { receipt = previous; return true; }
         if (!OwnsAccountExperienceRun(ticket) || (previous != null && previous.Sequence >= ticket.Sequence)) return false;
+        // Server economy does not grant account EXP yet; the receipt still closes the run for settlement.
+        if (EconomyGateway.Enabled) experience = 0;
         int actual = config.Apply(_data.PlayerLevel, _data.PlayerExp, experience, out int level, out int remaining);
         receipt = new AccountExperienceReceipt
         { RunId = ticket.RunId, Sequence = ticket.Sequence, Experience = actual, LevelBefore = _data.PlayerLevel, LevelAfter = level };

@@ -149,7 +149,7 @@ internal static class ResearchUpgrade
             if (child.Parents.Contains(id)) Collect(nodes, child.Id, result);
     }
 
-    private static JArray ReadChart(string chartName)
+    internal static JArray ReadChart(string chartName)
     {
         var list = Backend.CDN.Content.Table.Get();
         if (!list.IsSuccess()) return null;

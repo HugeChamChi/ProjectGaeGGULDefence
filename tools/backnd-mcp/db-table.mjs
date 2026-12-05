@@ -2,6 +2,7 @@
 //   node tools/backnd-mcp/db-table.mjs status --env DEV         md와 콘솔 테이블 비교(읽기 전용)
 //   node tools/backnd-mcp/db-table.mjs create --env DEV [--table economystate] [--headed]
 //   node tools/backnd-mcp/db-table.mjs create --env LIVE --confirm-live
+//   node tools/backnd-mcp/db-table.mjs add-columns --env DEV [--table economystate] [--confirm-live]   기존 테이블에 md에만 있는 컬럼 추가
 //   node tools/backnd-mcp/db-table.mjs rows --env DEV --owner <inDate> [--table economystate]      계정 행 조회(읽기 전용)
 //   node tools/backnd-mcp/db-table.mjs delete-rows --env DEV --owner <inDate> [--table economystate] [--confirm-live]
 // DB는 프로젝트당 하나라 환경은 접두어로 나눈다: DEV → dev_economystate, LIVE → live_economystate.
@@ -59,6 +60,33 @@ async function create(opts) {
     const ok = tables.every(t => t.issues.length === 0);
     return { ok, command: 'create', env: opts.env, created, skipped: schema.filter(t => before[t.name]).map(t => t.name), tables,
       ...(ok ? {} : { code: 'SCHEMA_MISMATCH', message: '생성 후 md와 다른 점이 있습니다. tables[].issues를 확인하세요.' }) };
+  } finally { await context.close(); }
+}
+
+// 이미 있는 테이블에 md에만 있는 컬럼을 콘솔 "컬럼 삽입"과 같은 본문으로 추가한다. 기존 컬럼은 바꾸거나 지우지 않는다.
+async function addColumns(opts) {
+  if (opts.env === 'LIVE' && !opts.confirmLive) throw new Fail('LIVE_NOT_CONFIRMED', 'LIVE 테이블은 출시 펑션이 씁니다. --confirm-live를 함께 지정해야 합니다.');
+  const schema = readSchema(opts.env).filter(t => !opts.table || t.baseName === opts.table);
+  if (opts.table && schema.length === 0) throw new Fail('BAD_ARGS', `DB-SCHEMA.md에 ${opts.table} 테이블이 없습니다.`);
+  const { context, page, projectId } = await openProject({ headless: !opts.headed });
+  try {
+    const before = await liveTables(page, projectId);
+    const added = [];
+    for (const t of schema) {
+      const live = before[t.name];
+      if (!live) continue;
+      const names = new Set(Object.values(live.schema?.columns ?? {}).map(c => c.name));
+      for (const c of t.columns.filter(c => !names.has(c.name))) {
+        const r = await apiJson(page, 'POST', `${db(projectId)}/data/column/insert`,
+          { name: t.name, column: c.name, type: c.type, defaultValue: c.defaultValue, nullable: c.nullable });
+        if (r?.success === false || r?.result?.success === false) throw new Fail('API_ERROR', `${t.name}.${c.name} 추가 실패: ${r.error || r.result?.message}`);
+        added.push(`${t.name}.${c.name}`);
+      }
+    }
+    const tables = report(schema, await liveTables(page, projectId));
+    const ok = tables.every(t => t.issues.length === 0);
+    return { ok, command: 'add-columns', env: opts.env, added, tables,
+      ...(ok ? {} : { code: 'SCHEMA_MISMATCH', message: '추가 후 md와 다른 점이 있습니다. tables[].issues를 확인하세요.' }) };
   } finally { await context.close(); }
 }
 
@@ -128,8 +156,8 @@ try {
     else if (rest[i] === '--owner') opts.owner = rest[++i];
     else throw new Fail('BAD_ARGS', '알 수 없는 인자: ' + rest[i]);
   }
-  const run = { status, create, rows, 'delete-rows': deleteRows }[command];
-  if (!run) throw new Fail('BAD_ARGS', '명령: status | create | rows | delete-rows');
+  const run = { status, create, 'add-columns': addColumns, rows, 'delete-rows': deleteRows }[command];
+  if (!run) throw new Fail('BAD_ARGS', '명령: status | create | add-columns | rows | delete-rows');
   if (!TABLE_PREFIX[opts.env]) throw new Fail('BAD_ARGS', '--env는 DEV 또는 LIVE여야 합니다.');
   const result = await run(opts);
   console.log(JSON.stringify(result));

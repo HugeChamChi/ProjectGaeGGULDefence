@@ -44,8 +44,9 @@
 | 이벤트·퀘스트 | `EventMissions`, `AttendanceEventRuntime` | 내부 수령 차단. 미션별 서버 증빙 확보 후 연결한다. |
 | 관리자 유닛 우편 | `MailManager`, `AdminMail.cs` | 비활성. 3테이블 전환으로 서버 우편 테이블을 제거했고 펑션은 `mail_disabled`를 반환한다. 원래 뒤끝 우편과 쿠폰의 보호 경로는 기존 수령 응답을 복구할 수 있는 계약을 확인한 뒤 연결한다. |
 | 영구 강화(연구) | `ResearchProgress`, `PlayerDataController.TryPurchaseResearch`, `ResearchUpgradeQueue`, `ResearchUpgrade.cs` | 내부 `upgrade_batch`. 클라이언트는 누른 즉시 표시하고 2초 무입력(최대 10초)마다 노드 단계만 묶어 보낸다. 서버가 적용 중인 `DEV_ResearchBalance`로 해금·택1·비용을 단계마다 재계산하고 골드 차감과 `economystate.upgrades`를 한 커밋에 쓴다. 거절 시 대기열을 버리고 서버 스냅샷으로 되돌린다. 2026-12-03 DEV 스키마 일치와 `ggd-dev` 배포 후 빈 요청의 `invalid_request` 응답을 확인했다. 실제 차감·중복 제출, 기기 검증, 기존 강화 레벨 이관이 남았다. |
-| 캐릭터 성장, 진입권·스태미나 소비 | `DeckUpgradeService`, `AccountDeckUpgradeStore`, `PlayerDataController` | 내부 빌드의 기존 지급·강화·유료 충전·출격 예약과 스태미나 시간 회복을 차단한다. 첫 DEV 해금 검증 후 획득 범위와 서버 소비를 확장한다. |
-| 라운드 보상·전투 결과·광고 보너스 | `RoundReachRewards`, `BattleRewardHandoff`, `PlayerDataController` | 내부 기존 지급 차단. 서버의 계정 귀속 run ID, 검증 가능한 결과 및 일괄 정산 필요. 전투 중 임시 아이템과 재화 계산은 그대로 둔다. |
+| 캐릭터 성장, 다이아 스태미나 충전 | `DeckUpgradeService`, `AccountDeckUpgradeStore`, `PlayerDataController` | 내부 빌드의 기존 지급·강화·유료 충전을 차단한다. 첫 DEV 해금 검증 후 획득 범위와 서버 소비를 확장한다. |
+| 출격·스태미나 회복 | `PlayerDataController.ReserveEntryAsync`, `EconomyGateway.ReserveEntryAsync`, `BattleRun.cs` | 내부 `entry_reserve`. 클라이언트가 만든 run ID(GUID)를 SignedPrefs에 두고 보낸다. 서버가 `DEV_OutgameBalance`의 `Stamina.*`로 서버 시각 회복(`economystate.staminaat`, 0이면 첫 출격 때 최대치)과 출격 비용 차감을 한 커밋에 쓴다. 같은 ID 재전송은 재차감하지 않고, 이미 정산된 ID는 `run_finished`로 거절한다. 전투 시작 시 기기 예약을 지운다. 경제 빌드는 `PlayerData.PendingEntryId`를 읽지 않는다. 화면의 스태미나는 서버 값 + 회복 예상치다. 2026-12-05 구현·로컬 검사. 배포·기기 검증 전. |
+| 전투 결과·광고 보너스 | `GameManager.SettleOnServer`, `EconomyGateway.QueueSettlement`, `BattleRun.cs` | 내부 `battle_settle`·`battle_ad_bonus`. 클라이언트는 run ID·모드·보스 진행량(소수 6자리 문자열)만 보낸다. 서버는 해당 계정의 커밋된 출격 기록을 확인하고 런타임 `battleMaxBossProgress`(모드별, 2026-12-05 임시 100)로 진행량을 자른 뒤 `Battle.GoldPerBoss`·`EssencePerBoss` × 진행량 × (1 + `ResearchBalance`의 BattleGoldGain/BattleUpgradeTokenGain 합계)를 한 번 내려 지급하고 금액을 작업 원장 `result`에 남긴다. 광고 보너스는 그 금액을 run당 한 번 더 지급한다(광고 서버 검증은 P2). 기기 대기열이 응답 유실·앱 종료 후에도 재전송한다(1분마다, 로그인·복귀 시). 계정 경험치는 지급하지 않는다(사용자 결정 2026-12-05, 정산 계산에 추가하는 구조). 라운드 도달 보상은 미연결. 2026-12-05 구현·로컬 검사. 배포·기기 검증 전. |
 | 업적·운영자·외부 지급 | 실제 출시 경로와 콘솔 설정 확인 필요 | 현재 공용 지급 RPC가 없다. 권한 있는 행위별 라우트와 승인·감사 계약 확보 후 연결한다. |
 
 신규 경로를 열 때는 인증된 행동, 서버 산정 입력, 자연키 및 요청키, 트랜잭션 조건, 중복·유실 테스트, 로그 분류를 함께 검토한다. `npm test`의 경제 경계 검사가 보호 테이블에 대한 직접 쓰기와 Unity 허용 목록의 일부 회귀를 탐지한다. 보호 저장소에 대한 기존 앱 및 SDK 직접 쓰기의 거절은 DEV 콘솔에서도 검증한다.
@@ -56,6 +57,17 @@
 - 인앱 구매 토큰, 기간별 수령 키, 범용 요청 ID는 각자의 중복 방지 단위다. 같은 요청 ID에 다른 행동이나 가격 조건이 들어오면 거절한다. 새 요청 ID로 일일 한도나 기존 지급 건을 우회할 수 없다.
 - 처리 결과가 유실되면 같은 작업 키로 조회한다. 게임 정보 절대값이나 로컬 콜백에서 권위를 얻는 경로는 출시 후보에서 닫는다. 원본 영수증과 인증 키를 로깅하지 않는다.
 - 지급과 차감에 필요한 모든 조건이 검증돼야 공통 서비스를 호출할 수 있다. 다른 뒤끝 시스템에서 먼저 소비하는 보상은 수령 정보의 복구 계약까지 확인 후 활성화한다.
+
+## 2026-12-05 출격·정산 배포 순서
+
+1. `DB-SCHEMA.md`의 `economystate.staminaat`(int64, NOT NULL, 기본값 0)을 DEV 콘솔에 먼저 추가하고 `db-table.mjs status --env DEV`로 일치를 확인한다. **열 없이 펑션을 배포하면 결제·출석·상점·강화를 포함한 모든 커밋이 실패한다.**
+2. 기존 행이 0으로 읽히는지 `qa_status`·`economy_snapshot`으로 확인한다(`staminaAt` 필드).
+3. `purchase-runtime.DEV.local.json`의 `battleMaxBossProgress`(`{"NORMAL":100,"HARD":100}`, 임시값)를 확인하고 펑션을 배포한다.
+4. 기기에서 출격 차감, 같은 요청 재전송, 정산·광고 보너스 1회 지급, 앱 종료 후 재전송을 확인한다.
+
+LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.json`에 적용한다.
+
+2026-12-05 DEV 적용: `db-table.mjs add-columns --env DEV --table economystate`로 열을 추가했고 `status` 일치, 기존 행 `staminaat=0`을 확인했다. 패키지 SHA-256 `8F0669A61CFEDBF4ED277C74466CEEB01F748F33AB58336A78ABE7B86B2AD725`를 OTP로 배포했다(CLI 종료 코드 1). 배포 후 `status`=ready, `qa_status`=qa_ready, 빈 `entry_reserve`·`battle_settle`·`battle_ad_bonus`·`upgrade_batch`=invalid_request로 새 펑션 반영을 확인했다. 실제 차감·정산은 기기 검증 전이다.
 
 ## DEV 콘솔 스키마
 

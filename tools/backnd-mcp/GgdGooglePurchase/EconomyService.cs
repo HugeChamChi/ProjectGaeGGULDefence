@@ -32,6 +32,7 @@ public class EconomyState : BaseModel
     [Column("attendancevisits")] public int AttendanceVisits { get; set; }
     [Column("attendanceclaims")] public int AttendanceClaims { get; set; }
     [Column("upgrades")] public string Upgrades { get; set; }
+    [Column("staminaat")] public long StaminaAt { get; set; }
 
     internal JObject Snapshot() => new()
     {
@@ -45,6 +46,7 @@ public class EconomyState : BaseModel
         ["dailyShopPurchases"] = JObject.Parse(string.IsNullOrEmpty(DailyShopPurchases) ? "{}" : DailyShopPurchases),
         ["packageCounts"] = JObject.Parse(string.IsNullOrEmpty(PackageCounts) ? "{}" : PackageCounts),
         ["stamina"] = Stamina,
+        ["staminaAt"] = StaminaAt,
         ["attendanceVisitDay"] = AttendanceVisitDay ?? "",
         ["attendanceClaimDay"] = AttendanceClaimDay ?? "",
         ["attendanceVisits"] = AttendanceVisits,
@@ -80,7 +82,8 @@ internal sealed record EconomyPlan(string Key, string Action, string InputHash, 
     int Essence = 0, bool UnlockRemoveAds = false, IReadOnlyDictionary<string, int> Items = null,
     IapPurchase Purchase = null, DailyShopPurchase DailyShop = null,
     PackagePurchaseLimit PackageLimit = null, bool Refund = false,
-    int Stamina = 0, AttendanceChange Attendance = null, ResearchBatch Research = null);
+    int Stamina = 0, AttendanceChange Attendance = null, ResearchBatch Research = null,
+    StaminaEntry Entry = null, string Result = null);
 
 internal interface IEconomyStore
 {
@@ -167,7 +170,8 @@ internal sealed class BackndEconomyStore(Client db) : IEconomyStore
                 .Set(x => x.AttendanceClaims, next.AttendanceClaims)
                 .Set(x => x.RemoveAds, next.RemoveAds).Set(x => x.Items, next.Items)
                 .Set(x => x.DailyShopDay, next.DailyShopDay).Set(x => x.DailyShopPurchases, next.DailyShopPurchases)
-                .Set(x => x.PackageCounts, next.PackageCounts).Set(x => x.Upgrades, next.Upgrades).Update();
+                .Set(x => x.PackageCounts, next.PackageCounts).Set(x => x.Upgrades, next.Upgrades)
+                .Set(x => x.StaminaAt, next.StaminaAt).Update();
         }
         if (purchase != null)
         {
@@ -254,7 +258,7 @@ internal sealed class EconomyService(IEconomyStore store)
                 InputHash = plan.InputHash,
                 Revision = next.Revision,
                 Outcome = "committed",
-                Result = "{}",
+                Result = plan.Result ?? "{}",
                 CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
             };
             try
@@ -303,8 +307,12 @@ internal sealed class EconomyService(IEconomyStore store)
         return state == null || state.Revision < operation.Revision ? Status("retry") : Committed(operation, state);
     }
 
-    private static JObject Committed(EconomyOperation operation, EconomyState state) =>
-        new() { ["status"] = "committed", ["operationId"] = operation.Key, ["snapshot"] = state.Snapshot() };
+    private static JObject Committed(EconomyOperation operation, EconomyState state)
+    {
+        var result = new JObject { ["status"] = "committed", ["operationId"] = operation.Key, ["snapshot"] = state.Snapshot() };
+        if (!string.IsNullOrEmpty(operation.Result) && operation.Result != "{}") result["result"] = JObject.Parse(operation.Result);
+        return result;
+    }
 
     internal static (string Error, EconomyState State) Apply(string owner, EconomyState current, EconomyPlan plan)
     {
@@ -394,10 +402,12 @@ internal sealed class EconomyService(IEconomyStore store)
             AttendanceClaimDay = current?.AttendanceClaimDay ?? "",
             AttendanceVisits = current?.AttendanceVisits ?? 0,
             AttendanceClaims = current?.AttendanceClaims ?? 0,
-            Upgrades = string.IsNullOrEmpty(current?.Upgrades) ? "{}" : current.Upgrades
+            Upgrades = string.IsNullOrEmpty(current?.Upgrades) ? "{}" : current.Upgrades,
+            StaminaAt = current?.StaminaAt ?? 0
         };
         string changeError = plan.Attendance == null ? null : Attendance.Apply(next, plan.Attendance);
         if (changeError == null && plan.Research != null) changeError = ResearchUpgrade.Apply(next, plan.Research);
+        if (changeError == null && plan.Entry != null) changeError = BattleRun.ApplyEntry(next, plan.Entry);
         return changeError == null ? (null, next) : (changeError, null);
     }
 

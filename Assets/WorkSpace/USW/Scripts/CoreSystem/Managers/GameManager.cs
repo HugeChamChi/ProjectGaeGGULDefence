@@ -283,6 +283,7 @@ public class GameManager : MonoBehaviour
             Debug.LogError("[GameManager] 전투 골드/정수 지급 설정 누락");
             return Array.Empty<ResultReward>();
         }
+        if (EconomyGateway.Enabled) return SettleOnServer(player, config, catalog, progress);
         int gold = config.Gold(progress), essence = config.Essence(progress);
         var amounts = new System.Collections.Generic.List<RewardAmount>(2);
         if (gold > 0) amounts.Add(new RewardAmount { RewardId = GoldRewardId, Amount = gold });
@@ -310,9 +311,41 @@ public class GameManager : MonoBehaviour
         };
     }
 
+    /// <summary>
+    /// 서버 경제: 서버가 출격 ID로 한 번 정산한다. 결과 화면은 서버와 같은 식(차트 단가 × 진행량 × (1 + 강화 보너스), 마지막에 한 번 내림)으로
+    /// 계산한 값을 보여 주고, 잔고는 서버 응답의 스냅샷으로 바뀐다. 서버는 모드별 상한을 넘는 진행량을 상한까지만 인정한다.
+    /// </summary>
+    private ResultReward[] SettleOnServer(PlayerDataController player, BattleCurrencyRewardConfig config, RewardCatalog catalog, decimal progress)
+    {
+        if (string.IsNullOrEmpty(_eventRunKey) || _recordMode == null) return Array.Empty<ResultReward>();
+        decimal reported = decimal.Round(Math.Max(0m, progress), 6);
+        decimal goldPerBoss = (decimal)GGD.BackendCharts.OutgameBalance.Number(GGD.BackendCharts.OutgameBalance.BattleGoldPerBoss, config.GoldPerBoss);
+        decimal essencePerBoss = (decimal)GGD.BackendCharts.OutgameBalance.Number(GGD.BackendCharts.OutgameBalance.BattleEssencePerBoss, config.EssencePerBoss);
+        int gold = ServerAmount(goldPerBoss * reported, (decimal)_research.Get(ResearchStat.BattleGoldGain));
+        int essence = ServerAmount(essencePerBoss * reported, (decimal)_research.Get(ResearchStat.BattleUpgradeTokenGain));
+        EconomyGateway.QueueSettlement(player, _eventRunKey, _recordMode, reported);
+        _battleRewardRunId = _eventRunKey;
+        _battleGoldGained = gold;
+        _battleEssenceGained = essence;
+        _adBonusQueued = false;
+        if (gold <= 0 && essence <= 0) return Array.Empty<ResultReward>();
+        return new[]
+        {
+            new ResultReward(catalog.Find(GoldRewardId)?.Icon, gold),
+            new ResultReward(catalog.Find(EssenceRewardId)?.Icon, essence),
+        };
+    }
+
+    private static int ServerAmount(decimal baseAmount, decimal bonus)
+    {
+        decimal total = decimal.Floor(baseAmount * (1 + bonus));
+        return total <= 0 ? 0 : total >= int.MaxValue ? int.MaxValue : (int)total;
+    }
+
     private string _battleRewardRunId;
     private int _battleGoldGained;
     private int _battleEssenceGained;
+    private bool _adBonusQueued;
 
     /// <summary>Rejects advertisement rewards after logout, account replacement or a later run.</summary>
     public bool CanGrantAdBonusReward => _accountExperience != null && _accountExperience.CanGrantAdBonus;
@@ -328,6 +361,14 @@ public class GameManager : MonoBehaviour
         var catalog = Resources.Load<RewardCatalog>("RewardCatalog");
         if (!_resolver.TryResolve<PlayerDataController>(out var player)) player = Player.PlayerData;
         if (catalog == null || player?.Data == null) return null;
+        if (EconomyGateway.Enabled)
+        {
+            // 서버가 정산된 양을 출격 ID당 한 번 더 지급한다. 계정 경험치는 서버 경제에서 아직 지급하지 않는다.
+            if (_adBonusQueued) return null;
+            _adBonusQueued = true;
+            EconomyGateway.QueueAdBonus(player, _battleRewardRunId);
+            return new[] { _battleGoldGained, _battleEssenceGained, 0 };
+        }
         var amounts = new System.Collections.Generic.List<RewardAmount>(2);
         if (_battleGoldGained > 0) amounts.Add(new RewardAmount { RewardId = GoldRewardId, Amount = _battleGoldGained });
         if (_battleEssenceGained > 0) amounts.Add(new RewardAmount { RewardId = EssenceRewardId, Amount = _battleEssenceGained });

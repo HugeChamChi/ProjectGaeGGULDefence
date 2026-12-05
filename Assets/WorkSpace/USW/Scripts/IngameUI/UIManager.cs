@@ -534,7 +534,7 @@ public class UIManager : MonoBehaviour
                 var player = Player.PlayerData;
                 if (!await player.ReserveEntryAsync(config.CurrentStageEntryCost))
                 {
-                    ShowNavigationFailure(player.IsReady && string.IsNullOrEmpty(player.Data.PendingEntryId)
+                    ShowNavigationFailure(player.IsReady && string.IsNullOrEmpty(player.Data.PendingEntryId) && player.Data.Stamina < config.CurrentStageEntryCost
                         ? $"스태미나가 부족합니다. 현재: {player.Data.Stamina} / 필요: {config.CurrentStageEntryCost}"
                         : "저장 확인 후 다시 시작할 수 있습니다. 잠시 후 다시 시도해 주세요.");
                     return;

@@ -16,7 +16,7 @@ test('protected balance, operation and grant writes use the common transaction',
   const core = read('EconomyService.cs');
   assert.match(core, /x\.Owner == owner && x\.Revision == revision/);
   assert.match(core, /transaction\.From<IapPurchase>\(\)\s*\.Where\(x => x\.ReceiptId == receiptId && x\.Owner == purchaseOwner && x\.PurchaseState == "verified"\)\s*\.Set\(x => x\.PurchaseState, "granted"\)/);
-  assert.match(core, /\.Set\(x => x\.PackageCounts, next\.PackageCounts\)\.Set\(x => x\.Upgrades, next\.Upgrades\)\.Update\(\)/);
+  assert.match(core, /\.Set\(x => x\.PackageCounts, next\.PackageCounts\)\.Set\(x => x\.Upgrades, next\.Upgrades\)\s*\.Set\(x => x\.StaminaAt, next\.StaminaAt\)\.Update\(\)/);
   assert.match(core, /return await CommitAsync\(transaction\.From<EconomyOperation>\(\)\.Insert\(operation\)\);/);
 });
 

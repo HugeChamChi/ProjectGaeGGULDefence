@@ -97,7 +97,7 @@ public class UI_PartySelectPresenter
             var player = Player.PlayerData;
             if (!await player.ReserveEntryAsync(config.CurrentStageEntryCost))
             {
-                if (player.IsReady && string.IsNullOrEmpty(player.Data.PendingEntryId))
+                if (player.IsReady && string.IsNullOrEmpty(player.Data.PendingEntryId) && player.Data.Stamina < config.CurrentStageEntryCost)
                     _staminaPopup?.Show(player.Data.Stamina, config.CurrentStageEntryCost);
                 else _staminaPopup?.ShowMessage(player.SaveStatus + "\n저장 확인 후 출격할 수 있습니다.");
                 return;

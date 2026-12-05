@@ -1,0 +1,212 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace BackendFunction;
+
+// Stamina is recovered on the server clock when an entry is reserved. StaminaAt 0 means the account never entered.
+internal sealed record StaminaEntry(int Cost, int Max, int IntervalSeconds, long Now);
+
+internal sealed record BattleSettings(StaminaEntry Entry, decimal GoldPerBoss, decimal EssencePerBoss);
+
+// Battle entry and settlement. The client reports only the boss progress of a run the server reserved;
+// rewards come from the applied OutgameBalance/ResearchBalance charts and are capped per mode by the runtime file.
+internal static class BattleRun
+{
+    internal const string Entry = "entry_reserve";
+    internal const string Settle = "battle_settle";
+    internal const string AdBonus = "battle_ad_bonus";
+    private const string GoldGainStat = "BattleGoldGain";
+    private const string EssenceGainStat = "BattleUpgradeTokenGain";
+
+    internal static string OutgameChart(string environment) => environment == "LIVE" ? "LIVE_OutgameBalance" : "DEV_OutgameBalance";
+
+    private static string EntryKey(string owner, string runId) => EconomyService.HashParts(Entry, owner, runId);
+    private static string SettleKey(string owner, string runId) => EconomyService.HashParts(Settle, owner, runId);
+    private static string AdBonusKey(string owner, string runId) => EconomyService.HashParts(AdBonus, owner, runId);
+
+    internal static async Task<JObject> ReserveAsync(EconomyService economy, string owner, JObject request, string environment,
+        DateTimeOffset now, Func<string, JArray> readChart)
+    {
+        string runId = ReadRunId(request);
+        if (runId == null) return EconomyService.Status("invalid_request");
+        string key = EntryKey(owner, runId);
+        string input = EconomyService.HashParts(runId);
+        var previous = await economy.ReadOperationAsync(key);
+        if (previous != null)
+        {
+            // A settled run cannot be entered again: the client asks for a new run ID.
+            if (await economy.ReadOperationAsync(SettleKey(owner, runId)) != null) return EconomyService.Status("run_finished");
+            return WithRun(await economy.ReplayAsync(previous, owner, Entry, input), runId);
+        }
+        var settings = ReadSettings(readChart(OutgameChart(environment)), now.ToUnixTimeSeconds());
+        if (settings == null) return EconomyService.Status("catalog_unavailable");
+        return WithRun(await economy.CommitAsync(owner, new EconomyPlan(key, Entry, input, Entry: settings.Entry)), runId);
+    }
+
+    internal static async Task<JObject> SettleAsync(EconomyService economy, string owner, JObject request, string environment,
+        JObject runtime, Func<string, JArray> readChart)
+    {
+        string runId = ReadRunId(request);
+        string mode = (string)request["mode"];
+        decimal? reported = ReadProgress(request["progress"]);
+        if (runId == null || mode is not ("NORMAL" or "HARD") || reported == null) return EconomyService.Status("invalid_request");
+        string progressText = reported.Value.ToString(CultureInfo.InvariantCulture);
+        string key = SettleKey(owner, runId);
+        string input = EconomyService.HashParts(runId, mode, progressText);
+        var previous = await economy.ReadOperationAsync(key);
+        if (previous != null) return await economy.ReplayAsync(previous, owner, Settle, input);
+
+        var entry = await economy.ReadOperationAsync(EntryKey(owner, runId));
+        if (entry == null || entry.Owner != owner || entry.Action != Entry || entry.Outcome != "committed")
+            return EconomyService.Status("run_not_found");
+        decimal? cap = ReadCap(runtime?["battleMaxBossProgress"], mode);
+        if (cap == null) return EconomyService.Status("battle_not_configured");
+        var settings = ReadSettings(readChart(OutgameChart(environment)), 0);
+        var research = readChart(ResearchUpgrade.ChartName(environment));
+        if (settings == null || research == null) return EconomyService.Status("catalog_unavailable");
+        var state = await economy.ReadStateAsync(owner);
+        if (state == null) return EconomyService.Status("account_not_ready");
+        var bonus = ResearchBonuses(research, state.Upgrades);
+        if (bonus == null) return EconomyService.Status("catalog_unavailable");
+
+        decimal progress = Math.Min(reported.Value, cap.Value);
+        int gold = Amount(settings.GoldPerBoss * progress, bonus.GetValueOrDefault(GoldGainStat));
+        int essence = Amount(settings.EssencePerBoss * progress, bonus.GetValueOrDefault(EssenceGainStat));
+        var result = new JObject { ["gold"] = gold, ["essence"] = essence, ["progress"] = progress };
+        return await economy.CommitAsync(owner, new EconomyPlan(key, Settle, input, Gold: gold, Essence: essence,
+            Result: result.ToString(Formatting.None)));
+    }
+
+    // Rewarded advertisement: the same amounts as the committed settlement, once per run.
+    internal static async Task<JObject> ClaimAdBonusAsync(EconomyService economy, string owner, JObject request)
+    {
+        string runId = ReadRunId(request);
+        if (runId == null) return EconomyService.Status("invalid_request");
+        string key = AdBonusKey(owner, runId);
+        string input = EconomyService.HashParts(runId);
+        var previous = await economy.ReadOperationAsync(key);
+        if (previous != null) return await economy.ReplayAsync(previous, owner, AdBonus, input);
+        var settled = await economy.ReadOperationAsync(SettleKey(owner, runId));
+        if (settled == null || settled.Owner != owner || settled.Action != Settle || settled.Outcome != "committed")
+            return EconomyService.Status("run_not_settled");
+        JObject amounts;
+        try { amounts = JObject.Parse(settled.Result ?? "{}"); }
+        catch (JsonException) { return EconomyService.Status("review_required"); }
+        int gold = (int?)amounts["gold"] ?? -1, essence = (int?)amounts["essence"] ?? -1;
+        if (gold < 0 || essence < 0) return EconomyService.Status("review_required");
+        var result = new JObject { ["gold"] = gold, ["essence"] = essence };
+        return await economy.CommitAsync(owner, new EconomyPlan(key, AdBonus, input, Gold: gold, Essence: essence,
+            Result: result.ToString(Formatting.None)));
+    }
+
+    // Recovers on the server clock, then spends. Leaving full capacity starts a fresh recovery interval.
+    internal static string ApplyEntry(EconomyState state, StaminaEntry entry)
+    {
+        long stamina = state.Stamina;
+        long at = state.StaminaAt;
+        if (at <= 0)
+        {
+            stamina = Math.Max(stamina, entry.Max);
+            at = entry.Now;
+        }
+        else if (stamina < entry.Max && entry.Now > at)
+        {
+            long recovered = Math.Min((entry.Now - at) / entry.IntervalSeconds, entry.Max - stamina);
+            stamina += recovered;
+            at += recovered * entry.IntervalSeconds;
+        }
+        if (stamina >= entry.Max) at = entry.Now;
+        if (stamina < entry.Cost) return "insufficient_stamina";
+        state.Stamina = (int)(stamina - entry.Cost);
+        state.StaminaAt = at;
+        return null;
+    }
+
+    private static JObject WithRun(JObject result, string runId)
+    {
+        if ((string)result["status"] == "committed") result["runId"] = runId;
+        return result;
+    }
+
+    private static string ReadRunId(JObject request) =>
+        Guid.TryParseExact((string)request["runId"], "N", out var id) && id != Guid.Empty ? id.ToString("N") : null;
+
+    // The Unity SDK Param carries the progress as an invariant decimal string.
+    internal static decimal? ReadProgress(JToken token)
+    {
+        if (token?.Type != JTokenType.String
+            || !decimal.TryParse((string)token, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal value)
+            || value < 0 || value > 1_000_000) return null;
+        return decimal.Round(value, 6);
+    }
+
+    internal static decimal? ReadCap(JToken caps, string mode)
+    {
+        if (caps is not JObject table || table[mode] is not JValue { Type: JTokenType.Integer or JTokenType.Float } value) return null;
+        decimal cap = (decimal)value;
+        return cap >= 0 ? cap : null;
+    }
+
+    // Final amount: floor once after the research bonus, as the economy design specifies.
+    internal static int Amount(decimal baseAmount, decimal bonus)
+    {
+        decimal total = decimal.Floor(baseAmount * (1 + bonus));
+        return total <= 0 ? 0 : total >= int.MaxValue ? int.MaxValue : (int)total;
+    }
+
+    // OutgameBalance rows are Key/Value cells; any key this server needs must be present and in range.
+    internal static BattleSettings ReadSettings(JArray rows, long now)
+    {
+        if (rows == null) return null;
+        var values = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        foreach (var row in rows.OfType<JObject>())
+        {
+            string key = (string)row["Key"];
+            if (string.IsNullOrWhiteSpace(key)) continue;
+            string text = row["Value"] is JValue value ? Convert.ToString(value.Value, CultureInfo.InvariantCulture)?.Trim() : null;
+            if (decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal number))
+                values[key.Trim()] = number;
+        }
+        bool Whole(string key, decimal min, out int result)
+        {
+            result = 0;
+            if (!values.TryGetValue(key, out decimal value) || value < min || value > 1_000_000 || value != decimal.Truncate(value)) return false;
+            result = (int)value;
+            return true;
+        }
+        if (!Whole("Stamina.StageEntryCost", 1, out int cost) || !Whole("Stamina.DefaultMax", 1, out int max)
+            || !Whole("Stamina.RecoveryIntervalSeconds", 1, out int interval)
+            || !values.TryGetValue("Battle.GoldPerBoss", out decimal gold) || gold is < 0 or > 10_000_000
+            || !values.TryGetValue("Battle.EssencePerBoss", out decimal essence) || essence is < 0 or > 10_000_000) return null;
+        return new BattleSettings(new StaminaEntry(cost, max, interval, now), gold, essence);
+    }
+
+    // Battle reward bonuses: ValuePerLevel x saved level for nodes whose Stat is a battle gain. Null if a row is unreadable.
+    internal static Dictionary<string, decimal> ResearchBonuses(JArray rows, string upgrades)
+    {
+        JObject levels;
+        try { levels = JObject.Parse(string.IsNullOrEmpty(upgrades) ? "{}" : upgrades); }
+        catch (JsonException) { return null; }
+        var totals = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        foreach (var row in rows.OfType<JObject>())
+        {
+            if (row["RecordType"] is JValue type && (string)type != "Node") continue;
+            string stat = (string)row["Stat"];
+            if (stat is not (GoldGainStat or EssenceGainStat)) continue;
+            string text = row["ValuePerLevel"] is JValue cell ? Convert.ToString(cell.Value, CultureInfo.InvariantCulture) : null;
+            if (!decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal perLevel)) return null;
+            string maxText = row["MaxLevel"] is JValue maxCell ? Convert.ToString(maxCell.Value, CultureInfo.InvariantCulture) : null;
+            if (!int.TryParse(maxText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int max) || max < 0) return null;
+            // Same as the client: saved levels above the chart maximum count as the maximum.
+            int level = levels[(string)row["TreeKey"] ?? ""]?[(string)row["NodeId"] ?? ""] is JValue { Type: JTokenType.Integer } saved
+                ? (int)Math.Clamp((long)saved, 0, max) : 0;
+            totals[stat] = totals.GetValueOrDefault(stat) + perLevel * level;
+        }
+        return totals;
+    }
+}

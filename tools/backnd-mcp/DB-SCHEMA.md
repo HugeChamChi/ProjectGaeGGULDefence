@@ -25,7 +25,7 @@
 
 ---
 
-## 1. `economystate` — 계정별 지갑 (16개 컬럼)
+## 1. `economystate` — 계정별 지갑 (17개 컬럼)
 
 | # | 컬럼 | 타입 | Nullable | 기본값 | 설명 |
 | --- | --- | --- | --- | --- | --- |
@@ -45,6 +45,7 @@
 | 14 | `attendancevisitday` | string | ✅ | — | 마지막 방문 날짜 |
 | 15 | `attendanceclaimday` | string | ✅ | — | 마지막 출석 수령 날짜 |
 | 16 | `upgrades` | string | ✅ | — | 영구 강화 레벨 `{"BASIC":{"1-1":3}}`. 펑션은 항상 `{}` 이상을 쓴다 |
+| 17 | `staminaat` | int64 | ❌ | `0` | 스태미나 회복 기준 서버 시각(Unix 초). `0`은 첫 출격 전이며 첫 출격 때 최대치로 채운다 |
 
 ## 2. `iap_purchase` — Play 결제 1건당 1행 (12개 컬럼)
 

@@ -91,7 +91,7 @@ public class BFunc
         if (operation == "qa_cas_probe")
             return environment == "DEV" ? await store.ProbeStaleRevisionAsync(owner) : Status("live_disabled");
         if (operation is "economy_snapshot" or "buy_exchange" or "buy_daily" or "mail_list" or AdminMail.Action or Attendance.Claim
-            or ResearchUpgrade.Action)
+            or ResearchUpgrade.Action or BattleRun.Entry or BattleRun.Settle or BattleRun.AdBonus)
         {
             if ((int?)request["economyVersion"] != 1) return Status("client_update_required");
             if (operation is "mail_list" or AdminMail.Action) return Status("mail_disabled");
@@ -99,6 +99,11 @@ public class BFunc
                 return await Attendance.ClaimAsync(economy, owner, request, requestTime,
                     Attendance.ParseRewards(runtime["attendanceRewards"]));
             if (operation == ResearchUpgrade.Action) return await ResearchUpgrade.ApplyAsync(economy, owner, request, environment);
+            if (operation == BattleRun.Entry)
+                return await BattleRun.ReserveAsync(economy, owner, request, environment, requestTime, ResearchUpgrade.ReadChart);
+            if (operation == BattleRun.Settle)
+                return await BattleRun.SettleAsync(economy, owner, request, environment, runtime, ResearchUpgrade.ReadChart);
+            if (operation == BattleRun.AdBonus) return await BattleRun.ClaimAdBonusAsync(economy, owner, request);
             if (operation != "economy_snapshot") return await ShopExchange.BuyAsync(economy, owner, request, operation == "buy_daily", environment);
             // 기존 유저가 모두 테스트 계정이라 LIVE도 첫 스냅샷에서 빈 지갑을 연다(2026-12-04 결정).
             var snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: true);

@@ -338,7 +338,8 @@ public class BackendGameData
             AccountExperienceSequence = data.GetLong("AccountExperienceSequence", 0),
             AccountExperienceRunId = data.GetString("AccountExperienceRunId", string.Empty),
             AccountExperienceReceipt = ParseAccountExperienceReceipt(data.GetString("AccountExperienceReceipt", string.Empty)),
-            PendingEntryId = data.GetString("PendingEntryId", string.Empty),
+            // Server economy reserves entries on the server; a value left by a normal build must not skip that.
+            PendingEntryId = EconomyGateway.Enabled ? string.Empty : data.GetString("PendingEntryId", string.Empty),
             PendingEntryCost = data.GetInt("PendingEntryCost", 0),
             CouponHistory = ParseCouponHistory(data.GetString("CouponHistory", "[]")),
             DiamondPurchases = ParseDiamondPurchases(data.GetString("DiamondPurchases", "[]")),

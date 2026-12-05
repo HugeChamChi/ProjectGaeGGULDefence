@@ -64,7 +64,206 @@ internal static class EconomyGateway
         if (!balances.OwnsSession(generation)) return;
         await RefreshAttendanceAsync(balances);
         if (balances.OwnsSession(generation)) await ResearchUpgradeQueue.FlushAsync(balances);
+        if (balances.OwnsSession(generation)) await FlushBattlesAsync(balances);
     }
+
+    [Serializable]
+    private sealed class PendingEntry
+    {
+        public string RunId;
+    }
+
+    /// <summary>
+    /// Reserves one server run and its stamina. The run ID stays on the device until the battle starts,
+    /// so a lost response or app restart replays the same reservation instead of charging again.
+    /// </summary>
+    internal static async UniTask<(string Status, string RunId)> ReserveEntryAsync(PlayerDataController balances)
+    {
+        if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return ("account_not_ready", null);
+        int generation = balances.SessionGeneration;
+        string key = EntryKey(Backend.UserInDate);
+        var pending = SignedPrefs.HasKey(key) ? ReadEntry(key) : null;
+        if (pending == null)
+        {
+            pending = new PendingEntry { RunId = Guid.NewGuid().ToString("N") };
+            SignedPrefs.SetString(key, JsonUtility.ToJson(pending));
+            PlayerPrefs.Save();
+        }
+        var request = Request("entry_reserve");
+        request.Add("runId", pending.RunId);
+        var response = await DiamondPurchaseService.InvokeServerAsync(request);
+        if (!balances.OwnsSession(generation)) return ("retry", null);
+        string status = (string)response?["status"] ?? "retry";
+        if (status == "committed" && !balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return ("retry", null);
+        if (status is "insufficient_stamina" or "invalid_request" or "operation_conflict" or "run_finished") ForgetEntry(pending.RunId);
+        // The kept run was already played and settled: reserve a new one.
+        if (status == "run_finished") return await ReserveEntryAsync(balances);
+        return (status, status == "committed" ? pending.RunId : null);
+    }
+
+    /// <summary>The battle started with this run; a later entry needs a new reservation.</summary>
+    internal static void ForgetEntry(string runId)
+    {
+        if (!Enabled || !Backend.IsLogin) return;
+        string key = EntryKey(Backend.UserInDate);
+        if (!SignedPrefs.HasKey(key) || ReadEntry(key)?.RunId != runId) return;
+        SignedPrefs.DeleteKey(key);
+        PlayerPrefs.Save();
+    }
+
+    /// <summary>A battle that never started gives its reservation back for the next entry.</summary>
+    internal static void KeepEntry(string runId)
+    {
+        if (!Enabled || !Backend.IsLogin || !Guid.TryParseExact(runId, "N", out _)) return;
+        SignedPrefs.SetString(EntryKey(Backend.UserInDate), JsonUtility.ToJson(new PendingEntry { RunId = runId }));
+        PlayerPrefs.Save();
+    }
+
+    [Serializable]
+    private sealed class PendingBattle
+    {
+        public string RunId;
+        public string Mode;
+        public string Progress;
+        public bool Settled;
+        public bool AdBonus;
+        public bool AdBonusSent;
+    }
+
+    [Serializable]
+    private sealed class PendingBattles
+    {
+        public System.Collections.Generic.List<PendingBattle> Items = new();
+    }
+
+    /// <summary>Stores the finished run before sending, so settlement survives a lost response or app exit.</summary>
+    internal static void QueueSettlement(PlayerDataController balances, string runId, string mode, decimal progress)
+    {
+        if (!Enabled || !Backend.IsLogin || !Guid.TryParseExact(runId, "N", out _)) return;
+        string key = BattleKey(Backend.UserInDate);
+        var queue = ReadBattles(key);
+        if (queue.Items.Exists(item => item.RunId == runId)) return;
+        queue.Items.Add(new PendingBattle
+        {
+            RunId = runId, Mode = mode,
+            Progress = decimal.Round(Math.Max(0m, progress), 6).ToString(CultureInfo.InvariantCulture)
+        });
+        WriteBattles(key, queue);
+        FlushBattlesAsync(balances).Forget();
+    }
+
+    /// <summary>Requests the advertisement bonus of a run; it is sent after the run's settlement.</summary>
+    internal static void QueueAdBonus(PlayerDataController balances, string runId)
+    {
+        if (!Enabled || !Backend.IsLogin || !Guid.TryParseExact(runId, "N", out _)) return;
+        string key = BattleKey(Backend.UserInDate);
+        var queue = ReadBattles(key);
+        var item = queue.Items.Find(entry => entry.RunId == runId);
+        // A run missing from the queue has already been settled and removed.
+        if (item == null) queue.Items.Add(item = new PendingBattle { RunId = runId, Settled = true });
+        if (item.AdBonus) return;
+        item.AdBonus = true;
+        WriteBattles(key, queue);
+        FlushBattlesAsync(balances).Forget();
+    }
+
+    private static bool _flushingBattles;
+    private static double _nextBattleRetry;
+    private const double BattleRetrySeconds = 60;
+
+    /// <summary>Called every second by the balance loop; retries a waiting settlement once a minute.</summary>
+    internal static void RetryBattlesIfDue(PlayerDataController balances)
+    {
+        if (!Enabled || _flushingBattles || !Backend.IsLogin || Time.realtimeSinceStartupAsDouble < _nextBattleRetry) return;
+        _nextBattleRetry = Time.realtimeSinceStartupAsDouble + BattleRetrySeconds;
+        if (SignedPrefs.HasKey(BattleKey(Backend.UserInDate))) FlushBattlesAsync(balances).Forget();
+    }
+
+    // Re-reads the queue after every request, so work queued meanwhile is picked up by the same flush.
+    // Each request is tried once per flush: a run waiting on the server does not hold back the runs after it.
+    internal static async UniTask FlushBattlesAsync(PlayerDataController balances)
+    {
+        if (!Enabled || !Backend.IsLogin || _flushingBattles) return;
+        _flushingBattles = true;
+        var tried = new System.Collections.Generic.HashSet<string>();
+        try
+        {
+            int generation = balances.SessionGeneration;
+            string key = BattleKey(Backend.UserInDate);
+            while (balances.OwnsSession(generation))
+            {
+                var queue = ReadBattles(key);
+                queue.Items.RemoveAll(item => item.Settled && (!item.AdBonus || item.AdBonusSent));
+                WriteBattles(key, queue);
+                var next = queue.Items.Find(item => !tried.Contains((item.Settled ? "ad:" : "settle:") + item.RunId));
+                if (next == null) return;
+                bool settle = !next.Settled;
+                tried.Add((settle ? "settle:" : "ad:") + next.RunId);
+                var request = Request(settle ? "battle_settle" : "battle_ad_bonus");
+                request.Add("runId", next.RunId);
+                if (settle)
+                {
+                    request.Add("mode", next.Mode);
+                    request.Add("progress", next.Progress);
+                }
+                string status = await SendBattleAsync(balances, generation, request);
+                if (status == "retry") continue;
+                queue = ReadBattles(key);
+                var item = queue.Items.Find(entry => entry.RunId == next.RunId);
+                if (item == null) continue;
+                if (!settle) item.AdBonusSent = true;
+                else if (status == "committed") item.Settled = true;
+                // A refused settlement has nothing to repeat for its bonus.
+                else item.Settled = item.AdBonusSent = true;
+                WriteBattles(key, queue);
+            }
+        }
+        finally { _flushingBattles = false; }
+    }
+
+    private static async UniTask<string> SendBattleAsync(PlayerDataController balances, int generation, Param request)
+    {
+        var response = await DiamondPurchaseService.InvokeServerAsync(request);
+        if (!balances.OwnsSession(generation)) return "retry";
+        string status = (string)response?["status"] ?? "retry";
+        if (status == "committed")
+            return balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject) ? status : "retry";
+        // Final refusals leave the queue; anything else (network, chart, configuration) is retried later.
+        if (status is "run_not_found" or "run_not_settled" or "invalid_request" or "operation_conflict" or "economy_limit")
+        {
+            Debug.LogWarning("[EconomyGateway] battle refused: " + status);
+            return status;
+        }
+        if (status != "retry") Debug.LogWarning("[EconomyGateway] battle pending: " + status);
+        return "retry";
+    }
+
+    private static PendingEntry ReadEntry(string key)
+    {
+        try
+        {
+            var entry = JsonUtility.FromJson<PendingEntry>(SignedPrefs.GetString(key));
+            return entry != null && Guid.TryParseExact(entry.RunId, "N", out _) ? entry : null;
+        }
+        catch (ArgumentException) { return null; }
+    }
+
+    private static PendingBattles ReadBattles(string key)
+    {
+        if (!SignedPrefs.HasKey(key)) return new PendingBattles();
+        try { return JsonUtility.FromJson<PendingBattles>(SignedPrefs.GetString(key)) ?? new PendingBattles(); }
+        catch (ArgumentException) { return new PendingBattles(); }
+    }
+
+    private static void WriteBattles(string key, PendingBattles queue)
+    {
+        if (queue.Items.Count == 0) { if (SignedPrefs.HasKey(key)) SignedPrefs.DeleteKey(key); }
+        else SignedPrefs.SetString(key, JsonUtility.ToJson(queue));
+        PlayerPrefs.Save();
+    }
+
+    private static string EntryKey(string owner) => "GGD.Economy.Entry." + DiamondPurchaseService.AccountHash(owner);
+    private static string BattleKey(string owner) => "GGD.Economy.Battle." + DiamondPurchaseService.AccountHash(owner);
 
     internal static async UniTask<bool> RefreshAttendanceAsync(PlayerDataController balances)
     {
