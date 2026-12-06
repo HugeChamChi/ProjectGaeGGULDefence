@@ -346,6 +346,7 @@ namespace GaeGGUL.IAP
                 if (_confirming.TryGetValue(id, out float until) && Time.realtimeSinceStartup < until) return;
                 bool payoutPreviouslyApplied = _pending.TryGetValue(id, out var pending) && pending.PayoutApplied;
                 _pending[id] = (order, payoutPreviouslyApplied);
+                if (isPackage && DiamondPurchaseService.ServerEnabled) Player.PlayerData.RecordLocalPackagePurchase(id, product.definition.id, PackagePeriodKey());
                 _nextPendingRecovery = Time.realtimeSinceStartup + 45f;
                 SetStatus("지급 확인 중");
                 // A paid order is always granted, even past a shop display limit; limits are enforced before purchase.

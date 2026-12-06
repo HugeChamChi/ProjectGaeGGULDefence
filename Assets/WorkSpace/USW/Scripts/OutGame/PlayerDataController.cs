@@ -17,6 +17,9 @@ public class PlayerDataController : IDisposable, Global.IClearable
     internal int ServerAttendanceClaims => _economySnapshot?.Claims ?? 0;
     private string _economyShopDay;
     private Newtonsoft.Json.Linq.JObject _economyShopPurchases;
+    private Newtonsoft.Json.Linq.JObject _economyPackageCounts;
+    // 결제 완료 즉시 표시용 임시 기록: 주문 ID → (상품, 결제 시점 주 키). 서버 한도 판정에는 쓰지 않는다.
+    private readonly Dictionary<string, (string ProductId, string Week)> _localPackagePurchases = new();
     private Newtonsoft.Json.Linq.JObject _economyUpgrades;
     private JObject _deferredSpendSnapshot;
     internal SpendQueue Spend { get; }
@@ -118,7 +121,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public void Clear()
     {
         _generation++; _characterPurchase = false; _economySnapshot = null; _economyUpgrades = null;
-        _economyShopDay = null; _economyShopPurchases = null;
+        _economyShopDay = null; _economyShopPurchases = null; _economyPackageCounts = null; _localPackagePurchases.Clear();
         _deferredSpendSnapshot = null;
         ServerAttendanceRewards = null;
         _sessionCts?.Cancel(); _sessionCts?.Dispose(); _sessionCts = null;
@@ -266,6 +269,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
             (string)snapshot["attendanceVisitDay"], (string)snapshot["attendanceClaimDay"], staminaAt);
         _economyShopDay = (string)snapshot["dailyShopDay"];
         _economyShopPurchases = purchases;
+        _economyPackageCounts = snapshot["packageCounts"] as Newtonsoft.Json.Linq.JObject;
         _economyUpgrades = snapshot["upgrades"] as Newtonsoft.Json.Linq.JObject;
         if (!fromSpendBatch)
         {
@@ -459,8 +463,22 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public bool HasRemoveAds => EconomyGateway.Enabled ? _economySnapshot?.RemoveAds == true : StorePurchaseCount(GaeGGUL.IAP.RemoveAdsIap.ProductId) > 0;
 
     /// <summary>Granted purchases of a store product; with a period key, only those in that period.</summary>
-    public int StorePurchaseCount(string productId, string period = null) => !IsReady || _data.DiamondPurchases == null ? 0
+    /// <remarks>서버 경제에서는 서버 packageCounts와 결제 직후 임시 기록 중 큰 값으로 표시한다.</remarks>
+    public int StorePurchaseCount(string productId, string period = null) => EconomyGateway.Enabled
+        ? Math.Max(ServerPackageCount(productId, period),
+            System.Linq.Enumerable.Count(_localPackagePurchases.Values, r => r.ProductId == productId && (period == null || r.Week == period)))
+        : !IsReady || _data.DiamondPurchases == null ? 0
         : System.Linq.Enumerable.Count(_data.DiamondPurchases, r => r.ProductId == productId && (period == null || r.Period == period));
+
+    /// <summary>서버 packageCounts("상품:account" 또는 "상품:주시작일")의 구매 횟수. 새 결제 직전 한도 판정용.</summary>
+    internal int ServerPackageCount(string productId, string period = null)
+        => HasEconomySnapshot ? (int?)_economyPackageCounts?[productId + ":" + (period ?? "account")] ?? 0 : 0;
+
+    /// <summary>Play 결제가 끝난 패키지 주문을 서버 지급 전에 품절 표시에 반영한다.</summary>
+    internal void RecordLocalPackagePurchase(string orderId, string productId, string week)
+    {
+        if (IsReady) _localPackagePurchases.TryAdd(orderId, (productId, week));
+    }
 
     /// <summary>Claims today's attendance reward and records the day in the same durable snapshot.</summary>
     /// <returns>The claimed day (1-7), or 0 when nothing was granted.</returns>

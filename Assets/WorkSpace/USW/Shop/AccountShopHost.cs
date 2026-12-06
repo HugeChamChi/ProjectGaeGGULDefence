@@ -213,6 +213,8 @@ namespace GaeGGUL.Shop.UI
             // 현금 상품은 서버 경제 빌드에서도 Play 결제로 간다. 지급은 IAPManager가 서버 grant로 확정한다.
             if (section == ShopSection.Diamond || section == ShopSection.Package)
             {
+                if (section == ShopSection.Package && EconomyGateway.Enabled && !await PackageAvailableOnServerAsync(product.StoreId, purchaseGeneration))
+                { Refresh(); return; }
                 _iap?.PurchaseProduct(product.StoreId);
                 return;
             }
@@ -332,6 +334,29 @@ namespace GaeGGUL.Shop.UI
             }
             finally { _buying = false; localBusy.Dispose(); if (this != null) Refresh(); }
             if (localGranted && this != null) await ShowRewardAsync(product);
+        }
+
+        // 표시는 임시 기록을 섞지만, 새 결제 직전에는 서버 스냅샷을 다시 받아 서버 구매 횟수로만 한도를 판정한다.
+        private async UniTask<bool> PackageAvailableOnServerAsync(string storeId, int generation)
+        {
+            var balances = Player.PlayerData;
+            _buying = true;
+            Refresh();
+            bool fresh;
+            try { fresh = await EconomyGateway.RefreshSnapshotAsync(balances); }
+            finally { _buying = false; }
+            if (this == null || !balances.OwnsSession(generation)) return false;
+            if (!fresh || balances.Spend.HoldSnapshot) { Say("구매 내역을 확인하지 못했어요. 잠시 후 다시 시도해 주세요."); return false; }
+            var package = System.Linq.Enumerable.FirstOrDefault(Table.Shop.Catalog.Products(ShopCategory.Package), p => p.StoreId == storeId);
+            if (package == null) { Say("준비 중이에요"); return false; }
+            string period = null;
+            if (package.LimitPeriod == "Weekly")
+            {
+                if (!ServerClock.IsSynced) { Say("상점 날짜를 확인 중이에요."); return false; }
+                period = IAPManager.PackagePeriodKey();
+            }
+            if (balances.ServerPackageCount(storeId, period) >= package.Limit) { Say("이미 구매한 패키지예요."); return false; }
+            return true;
         }
 
         // 현금 결제 지급이 확정되면 그 상품 슬롯의 아이콘·수량으로 보상 팝업을 띄운다.

@@ -285,13 +285,18 @@ internal static class EconomyGateway
     private static string BattleKey(string owner) => "GGD.Economy.Battle." + DiamondPurchaseService.AccountHash(owner);
 
     internal static async UniTask<bool> RefreshAttendanceAsync(PlayerDataController balances)
+        => await RefreshSnapshotAsync(balances) && balances.ServerAttendanceRewards != null;
+
+    /// <summary>지갑 스냅샷 반영 여부만 돌려준다. 출석 보상 미설정은 실패로 보지 않는다.</summary>
+    internal static async UniTask<bool> RefreshSnapshotAsync(PlayerDataController balances)
     {
         int generation = balances.SessionGeneration;
         var response = await DiamondPurchaseService.InvokeServerAsync(Request("economy_snapshot"));
         if ((string)response?["status"] != "ready" || !balances.OwnsSession(generation)) return false;
         balances.Spend.SetSupported((int?)response["spendBatchVersion"] == 1);
         if (!balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return false;
-        return balances.ApplyAttendanceRewards(generation, response["attendanceRewards"] as JArray);
+        balances.ApplyAttendanceRewards(generation, response["attendanceRewards"] as JArray);
+        return true;
     }
 
     internal static async UniTask<string> ClaimAttendanceAsync(PlayerDataController balances, int claimNumber)
