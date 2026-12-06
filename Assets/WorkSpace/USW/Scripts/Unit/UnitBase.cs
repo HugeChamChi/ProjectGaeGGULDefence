@@ -253,7 +253,7 @@ public abstract class UnitBase : MonoBehaviour, IDebuffSource
         _totemLevelBonus = 0;
         if (UsesTotemLevels) currentTier = Tier.Normal;
         var characterId = unitData != null ? PlayerCharacterManager.UnitId(unitData.characterId.Get(Tier.Normal)) : null;
-        int level = Player.Characters.IsReady ? Player.Characters.Data.Characters.Find(x => x.Id == characterId)?.Level ?? 1 : 1;
+        int level = Player.Character.GetLevel(characterId);
         AccountUpgradeMultiplier = 1f + (level - 1) * GaeGGUL.DeckUpgrade.DeckUpgradeProgress.CurrentMultiplierPerLevel;
         LevelBonuses = new UnitLevelBonusController(
             UsesTotemLevels ? GGD.BackendCharts.UnitTotemLevelBonusChart.For(this) : UnitBonusChart.Resolve(UnitBalanceRuntime.GetUnitKey(unitData.name), unitData.LevelBonuses),

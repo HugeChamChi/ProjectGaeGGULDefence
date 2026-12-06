@@ -12,7 +12,8 @@ namespace GaeGGUL.DeckUpgrade
         private int _generation;
         public DeckUpgradeProgress Load()
         {
-            if (EconomyGateway.Enabled) return new DeckUpgradeProgress { money = Player.PlayerData.Data?.Gold ?? 0 };
+            if (EconomyGateway.Enabled) return new DeckUpgradeProgress { money = Player.PlayerData.Data?.Gold ?? 0,
+                units = Player.PlayerData.ServerCharacterLevels.Select(x => new DeckUpgradeProgress.Entry { id = x.Key, level = x.Value }).ToList() };
             if (!Player.Characters.IsReady) throw new InvalidOperationException("Character data is not loaded.");
             _generation = Player.Characters.Generation;
             return new DeckUpgradeProgress { money = Player.PlayerData.Data?.Gold ?? 0,
@@ -28,7 +29,7 @@ namespace GaeGGUL.DeckUpgrade
         public void Save(DeckUpgradeProgress progress) => throw new InvalidOperationException("Account upgrades require the gold transaction.");
         public async UniTask<bool> TryUpgradeAsync(string id)
         {
-            if (EconomyGateway.Enabled) return false;
+            if (EconomyGateway.Enabled) return await TryServerUpgradeAsync(id);
             var document = Player.Characters;
             if (!document.IsReady || _generation != document.Generation || !Player.PlayerData.IsReady || !IsOwned(id)) return false;
             if (!await Player.PlayerData.TrySaveAsync()) return false;
@@ -54,5 +55,20 @@ namespace GaeGGUL.DeckUpgrade
             }
             finally { if (_generation == document.Generation) document.Unlock(); }
         }
+
+        // 서버가 보유·비용·최대 레벨을 다시 판정한다. 여기서는 명백히 안 되는 요청만 거른다.
+        private static async UniTask<bool> TryServerUpgradeAsync(string id)
+        {
+            var balances = Player.PlayerData;
+            if (!balances.HasEconomySnapshot || !IsOwnedNow(id)) return false;
+            int target = balances.ServerCharacterLevel(id) + 1;
+            if (target > DeckUpgradeProgress.CurrentMaxLevel) return false;
+            var price = UnitBalanceRuntime.UpgradeCost(id, target);
+            if (DeckUpgradeCurrency.Balance(balances.Data, price.ItemId) < price.Amount) return false;
+            string status = await EconomyGateway.UpgradeCharacterAsync(balances, id, target);
+            if (status != "committed") UnityEngine.Debug.LogWarning("[CharacterUpgrade] " + id + " → " + target + ": " + status);
+            return status == "committed";
+        }
+        private static bool IsOwnedNow(string id) => new AccountDeckUpgradeStore().IsOwned(id);
     }
 }

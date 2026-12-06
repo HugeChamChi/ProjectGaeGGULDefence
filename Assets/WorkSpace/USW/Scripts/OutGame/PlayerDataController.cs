@@ -19,6 +19,10 @@ public class PlayerDataController : IDisposable, Global.IClearable
     private Newtonsoft.Json.Linq.JObject _economyShopPurchases;
     private Newtonsoft.Json.Linq.JObject _economyPackageCounts;
     private Newtonsoft.Json.Linq.JObject _economyUpgrades;
+    private Dictionary<string, int> _economyCharacterLevels = new();
+    /// <summary>서버 경제 빌드의 캐릭터 강화 레벨. 기록이 없으면 1레벨.</summary>
+    internal int ServerCharacterLevel(string id) => id != null && _economyCharacterLevels.TryGetValue(id, out int level) ? level : 1;
+    internal IEnumerable<KeyValuePair<string, int>> ServerCharacterLevels => _economyCharacterLevels;
     private JObject _deferredSpendSnapshot;
     internal SpendQueue Spend { get; }
     internal bool HasEconomySnapshot => IsReady && _economySnapshot.HasValue;
@@ -118,7 +122,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Invalidates callbacks while retaining the owner's pending journal on disk.</summary>
     public void Clear()
     {
-        _generation++; _characterPurchase = false; _economySnapshot = null; _economyUpgrades = null;
+        _generation++; _characterPurchase = false; _economySnapshot = null; _economyUpgrades = null; _economyCharacterLevels = new();
         _economyShopDay = null; _economyShopPurchases = null; _economyPackageCounts = null;
         _deferredSpendSnapshot = null;
         ServerAttendanceRewards = null;
@@ -269,12 +273,22 @@ public class PlayerDataController : IDisposable, Global.IClearable
         _economyShopPurchases = purchases;
         _economyPackageCounts = snapshot["packageCounts"] as Newtonsoft.Json.Linq.JObject;
         _economyUpgrades = snapshot["upgrades"] as Newtonsoft.Json.Linq.JObject;
+        _economyCharacterLevels = ReadCharacterLevels(snapshot["characterLevels"] as JObject);
         if (!fromSpendBatch)
         {
             RefreshUI(_data);
             Player.Chief.Load();
         }
         return true;
+    }
+
+    private static Dictionary<string, int> ReadCharacterLevels(JObject levels)
+    {
+        var result = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (levels == null) return result;
+        foreach (var pair in levels)
+            if (pair.Value?.Type == JTokenType.Integer && (long)pair.Value >= 2 && (long)pair.Value <= 1000) result[pair.Key] = (int)pair.Value;
+        return result;
     }
 
     internal void PublishSpendSnapshot()

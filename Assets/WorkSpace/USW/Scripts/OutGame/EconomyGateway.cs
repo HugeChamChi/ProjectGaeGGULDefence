@@ -313,6 +313,23 @@ internal static class EconomyGateway
             ? "retry" : status ?? "retry";
     }
 
+    /// <summary>캐릭터 한 단계 강화. 자연키(캐릭터·목표 레벨)라 같은 요청 재시도는 한 번만 차감된다.</summary>
+    internal static async UniTask<string> UpgradeCharacterAsync(PlayerDataController balances, string characterId, int targetLevel)
+    {
+        if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return "account_not_ready";
+        int generation = balances.SessionGeneration;
+        // 먼저 보낸 소비 묶음·영구 강화가 확정돼야 서버 잔액과 화면 잔액이 같다.
+        if (balances.Spend.HasPending && await balances.Spend.FlushAsync() != "committed") return "retry";
+        if (await ResearchUpgradeQueue.FlushAsync(balances) != "committed" || !balances.OwnsSession(generation)) return "retry";
+        var request = Request("character_upgrade");
+        request.Add("characterId", characterId);
+        request.Add("targetLevel", targetLevel);
+        var result = await DiamondPurchaseService.InvokeServerAsync(request);
+        if (!balances.OwnsSession(generation)) return "retry";
+        string status = (string)result?["status"] ?? "retry";
+        return status == "committed" && !balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject) ? "retry" : status;
+    }
+
     internal static async UniTask<string> BuyShopAsync(PlayerDataController balances, int offerId, string quote, string day)
     {
         if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return "account_not_ready";

@@ -15,7 +15,7 @@ namespace GaeGGUL.DeckUpgrade
         {
             _store = store ?? throw new ArgumentNullException(nameof(store));
             _owner = BackEnd.Backend.UserInDate;
-            _progress = UsesAccountData && !Player.Characters.IsReady
+            _progress = UsesAccountData && !EconomyGateway.Enabled && !Player.Characters.IsReady
                 ? new DeckUpgradeProgress { money = 0 }
                 : store.Load() ?? new DeckUpgradeProgress();
             if (UsesAccountData)
@@ -31,7 +31,12 @@ namespace GaeGGUL.DeckUpgrade
 
         /// <summary>Account gold in the lobby, local balance in standalone previews.</summary>
         public int Gold => UsesAccountData ? Player.PlayerData.Data?.Gold ?? 0 : _progress.money;
-        private void HandleBalance(PlayerData data) => OnChanged?.Invoke();
+        private void HandleBalance(PlayerData data)
+        {
+            // 서버 경제 빌드는 스냅샷마다 서버 레벨을 다시 읽는다(다른 기기의 강화 포함).
+            if (EconomyGateway.Enabled && !IsBusy && _owner == BackEnd.Backend.UserInDate) _progress = _store.Load();
+            OnChanged?.Invoke();
+        }
         private void HandleAccountReady()
         {
             _owner = BackEnd.Backend.UserInDate;
