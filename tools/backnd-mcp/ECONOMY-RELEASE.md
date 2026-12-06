@@ -94,6 +94,25 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 - 이후 콘솔 재로그인 뒤 OTP로 배포했다. 원격 빈 `spend_batch`=invalid_request, `qa_status`=qa_ready로 새 펑션 반영을 확인했다.
 - DEV APK `Builds/Android/GaeGGUL-DevServerEconomy.apk` 1.01(8)을 빌드했다. SHA-256은 `77181d3108422c7d64785955780dad53cebc32993be1f7c9cd828b38781354fd`다.
 
+## 2026-12-06 작업 마감과 남은 일
+
+오늘 반영: 보상 팝업 수량 흰 글씨·띠 높이, 로비 라운드 보상 상태·클릭 수령, 출석 미표시 수정(런타임 `attendanceRewards` 보존), 캐릭터 성장 서버 이관(`character_upgrade`, `economystate.characters` 캐릭터별 JSON 객체), 배포 스크립트 `function-deploy.mjs`, 컬럼 삭제 `db-table.mjs drop-column`. DEV `characters` 열 추가·`characterlevels` 삭제 후 3테이블 스키마 일치. DEV 펑션 배포(사용자 OTP, CLI는 실패로 떠도 반영되는 경우가 있어 기기에서 확인), DEV APK `Builds/Android/GaeGGUL-DevServerEconomy.apk` 빌드 완료.
+
+결정: 결제 복구·환불은 Google Play 정책을 따른다. 캐릭터 데이터는 열을 늘리지 않고 캐릭터 객체의 필드로 확장한다([DB-SCHEMA.md](DB-SCHEMA.md) "JSON 열 확장 규칙").
+
+남은 일:
+
+- [ ] DEV 배포 반영 확인: 기기에서 출석 7일 보상 표시·수령, 캐릭터 강화(1레벨 시작, 재화 차감, 전투 반영, 잔액 부족 거절)
+- [ ] 기기 확인: 보상 팝업 수량·띠, 로비 라운드 보상 색·클릭 수령·체크 표시, 패키지 결제 직후 품절 표시
+- [ ] 패키지 구매 제한 테스트용 `packagecounts` → `{}` 초기화(콘솔, 사용자)
+- [ ] 소비 묶음 전송 실기기 검증(상점 교환·일일 상점·스태미나 충전·출격, 거절 팝업과 재로딩)
+- [ ] 배포 스크립트가 실제로는 반영된 배포를 실패로 표시하는 원인 확인(다음 실패 시 출력 확보)
+- [ ] 한도 초과로 거절된 DEV 테스트 결제(`verified` 잔존, "구매 복구" 버튼 표시) 정리
+- [ ] 경제 전환 이전 `DiamondPurchases`에만 있는 패키지 구매의 서버 이관 여부 결정
+- [ ] 미이관 경로: 광고 상점·광고 보상(서버 검증), 이벤트·퀘스트, 우편·쿠폰(`mail_disabled`), 업적·운영자 지급
+- [ ] LIVE 전: `live_economystate.characters` 열 추가(`db-table.mjs add-columns --env LIVE --confirm-live`), LIVE `attendanceRewards` 값 확정, 배포 스크립트로 LIVE 배포
+- [ ] LIVE 전: 기존 유저 데이터 이관 기준·검산·롤백, 구형 앱 차단, 실기기 동시성(두 기기 동시 차감, 응답 유실) 검증, 실결제 활성화 승인
+
 ## 2026-12-06 출석 미표시 원인과 캐릭터 성장 서버 이관
 
 - 출석 팝업이 비어 있던 원인: 펑션 런타임 설정(`purchase-runtime.*.local.json`)에 `attendanceRewards`가 없어서 `economy_snapshot`이 보상을 내려주지 않았다(클라이언트는 "서버 출석 보상을 확인하는 중" 표시, 수령은 `attendance_not_configured`). `configure_google_purchase_function`이 설정 파일을 다섯 키로 덮어써 수동 키가 사라지는 문제도 고쳤다(기존 키 유지). DEV 설정에 출석 에셋 시험값 7일치를 넣었다. LIVE 설정은 운영 값 승인 전이라 비워 둔다.
