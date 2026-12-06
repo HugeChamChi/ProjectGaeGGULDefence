@@ -16,6 +16,7 @@
 - 클라이언트: `GGD_SERVER_IAP`·`GGD_SERVER_ECONOMY`는 빌드 메뉴 `GaeGGUL/Build/Android APK (LIVE Server Economy Test)`만 지정한다. 출시형 빌드는 `GgdGooglePurchaseLive`, Editor·Development·내부 빌드는 `GgdGooglePurchase`를 부른다(`ChartEnvironment`와 같은 조건). 실제 AdMob 광고 단위를 쓰므로 테스트 중 광고를 보지 않는다.
 - 테스트 조건: Play 라이선스 테스터, 업로드 키 서명 APK 사이드로드, `PlayerData` 행이 있는 계정(일반 빌드로 한 번 로그인한 계정), 미확정 주문이 남지 않은 상품. DEV `qa_grant`로 처리한 미소비 주문이나 컷오버 이전 주문은 LIVE에서 `review_required`가 된다.
 - 남은 한계: `verified` 행은 재검증 없이 지급하고 환불 회수 경로가 없다.
+- 결제 복구·환불은 Google Play 정책(미확정 주문 3일 후 자동 환불, Play 환불 처리)을 따른다(2026-12-06 결정). 별도 회수 경로는 만들지 않는다.
 
 ## 호출 인증과 키
 
@@ -44,7 +45,7 @@
 | 이벤트·퀘스트 | `EventMissions`, `AttendanceEventRuntime` | 내부 수령 차단. 미션별 서버 증빙 확보 후 연결한다. |
 | 관리자 유닛 우편 | `MailManager`, `AdminMail.cs` | 비활성. 3테이블 전환으로 서버 우편 테이블을 제거했고 펑션은 `mail_disabled`를 반환한다. 원래 뒤끝 우편과 쿠폰의 보호 경로는 기존 수령 응답을 복구할 수 있는 계약을 확인한 뒤 연결한다. |
 | 영구 강화(연구) | `ResearchProgress`, `PlayerDataController.TryPurchaseResearch`, `ResearchUpgradeQueue`, `ResearchUpgrade.cs` | 내부 `upgrade_batch`. 클라이언트는 누른 즉시 표시하고 2초 무입력(최대 10초)마다 노드 단계만 묶어 보낸다. 서버가 적용 중인 `DEV_ResearchBalance`로 해금·택1·비용을 단계마다 재계산하고 골드 차감과 `economystate.upgrades`를 한 커밋에 쓴다. 거절 시 대기열을 버리고 서버 스냅샷으로 되돌린다. 2026-12-03 DEV 스키마 일치와 `ggd-dev` 배포 후 빈 요청의 `invalid_request` 응답을 확인했다. 실제 차감·중복 제출, 기기 검증, 기존 강화 레벨 이관이 남았다. |
-| 캐릭터 성장 | `DeckUpgradeService`, `AccountDeckUpgradeStore`, `CharacterUpgrade.cs` | 내부 `character_upgrade`(2026-12-06). 클라이언트는 캐릭터 ID와 목표 레벨만 보낸다. 서버가 `items` 보유(기본 족장 `chief:0`은 항상 보유), `DEV_/LIVE_UnitBaseStats` 비용 행, `OutgameBalance`의 `DeckUpgrade.MaxLevel`을 확인하고 골드·다이아·정수(`UpgradeTokenA`)를 차감해 `economystate.characterlevels`에 레벨을 쓴다. 자연키는 계정·캐릭터·목표 레벨이며 거절은 기록하지 않는다. 기존 클라이언트 레벨은 이관하지 않고 1레벨부터 시작(사용자 결정 2026-12-06). 전투 레벨 보너스도 서버 레벨을 읽는다. 다이아 스태미나 충전은 `stamina_refill`. |
+| 캐릭터 성장 | `DeckUpgradeService`, `AccountDeckUpgradeStore`, `CharacterUpgrade.cs` | 내부 `character_upgrade`(2026-12-06). 클라이언트는 캐릭터 ID와 목표 레벨만 보낸다. 서버가 `items` 보유(기본 족장 `chief:0`은 항상 보유), `DEV_/LIVE_UnitBaseStats` 비용 행, `OutgameBalance`의 `DeckUpgrade.MaxLevel`을 확인하고 골드·다이아·정수(`UpgradeTokenA`)를 차감해 `economystate.characters`의 캐릭터 객체 `level`에 레벨을 쓴다. 자연키는 계정·캐릭터·목표 레벨이며 거절은 기록하지 않는다. 기존 클라이언트 레벨은 이관하지 않고 1레벨부터 시작(사용자 결정 2026-12-06). 전투 레벨 보너스도 서버 레벨을 읽는다. 다이아 스태미나 충전은 `stamina_refill`. |
 | 출격·스태미나 회복 | `PlayerDataController.ReserveEntryAsync`, `EconomyGateway.ReserveEntryAsync`, `BattleRun.cs` | 내부 `entry_reserve`. 클라이언트가 만든 run ID(GUID)를 SignedPrefs에 두고 보낸다. 서버가 `DEV_OutgameBalance`의 `Stamina.*`로 서버 시각 회복(`economystate.staminaat`, 0이면 첫 출격 때 최대치)과 출격 비용 차감을 한 커밋에 쓴다. 같은 ID 재전송은 재차감하지 않고, 이미 정산된 ID는 `run_finished`로 거절한다. 전투 시작 시 기기 예약을 지운다. 경제 빌드는 `PlayerData.PendingEntryId`를 읽지 않는다. 화면의 스태미나는 서버 값 + 회복 예상치다. 2026-12-05 구현·로컬 검사. 배포·기기 검증 전. |
 | 전투 결과·광고 보너스 | `GameManager.SettleOnServer`, `EconomyGateway.QueueSettlement`, `BattleRun.cs` | 내부 `battle_settle`·`battle_ad_bonus`. 클라이언트는 run ID·모드·보스 진행량(소수 6자리 문자열)만 보낸다. 서버는 해당 계정의 커밋된 출격 기록을 확인하고 런타임 `battleMaxBossProgress`(모드별, 2026-12-05 임시 100)로 진행량을 자른 뒤 `Battle.GoldPerBoss`·`EssencePerBoss` × 진행량 × (1 + `ResearchBalance`의 BattleGoldGain/BattleUpgradeTokenGain 합계)를 한 번 내려 지급하고 금액을 작업 원장 `result`에 남긴다. 광고 보너스는 그 금액을 run당 한 번 더 지급한다(광고 서버 검증은 P2). 기기 대기열이 응답 유실·앱 종료 후에도 재전송한다(1분마다, 로그인·복귀 시). 계정 경험치는 지급하지 않는다(사용자 결정 2026-12-05, 정산 계산에 추가하는 구조). 라운드 도달 보상은 미연결. 2026-12-05 구현·로컬 검사. 배포·기기 검증 전. |
 | 업적·운영자·외부 지급 | 실제 출시 경로와 콘솔 설정 확인 필요 | 현재 공용 지급 RPC가 없다. 권한 있는 행위별 라우트와 승인·감사 계약 확보 후 연결한다. |
@@ -96,7 +97,7 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 ## 2026-12-06 출석 미표시 원인과 캐릭터 성장 서버 이관
 
 - 출석 팝업이 비어 있던 원인: 펑션 런타임 설정(`purchase-runtime.*.local.json`)에 `attendanceRewards`가 없어서 `economy_snapshot`이 보상을 내려주지 않았다(클라이언트는 "서버 출석 보상을 확인하는 중" 표시, 수령은 `attendance_not_configured`). `configure_google_purchase_function`이 설정 파일을 다섯 키로 덮어써 수동 키가 사라지는 문제도 고쳤다(기존 키 유지). DEV 설정에 출석 에셋 시험값 7일치를 넣었다. LIVE 설정은 운영 값 승인 전이라 비워 둔다.
-- 캐릭터 성장은 위 표의 `character_upgrade`로 옮겼다. DEV `dev_economystate.characterlevels` 열을 `db-table.mjs add-columns`로 추가하고 스키마 일치를 확인했다. LIVE는 열 추가 전이며, LIVE 펑션을 이 코드로 배포하기 전에 먼저 열을 추가해야 한다.
+- 캐릭터 성장은 위 표의 `character_upgrade`로 옮겼다. DEV `dev_economystate.characterlevels` 열(이후 `characters`로 대체, DB-SCHEMA.md 변경 이력)을 `db-table.mjs add-columns`로 추가하고 스키마 일치를 확인했다. LIVE는 열 추가 전이며, LIVE 펑션을 이 코드로 배포하기 전에 먼저 열을 추가해야 한다.
 
 ## 2026-12-05 패키지 한도 표시와 남은 일
 
