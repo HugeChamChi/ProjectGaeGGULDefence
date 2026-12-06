@@ -9,6 +9,17 @@ DEV(`ggd-dev`) 기준이다. LIVE는 아래 [LIVE](#live-ggdgooglepurchaselive) 
 - 로컬 런타임 설정 `GgdGooglePurchase/purchase-runtime.DEV.local.json` (Git 제외). 없으면 관리 MCP `configure_google_purchase_function`으로 만든다.
 - 브라우저 콘솔 로그인 계정과 **같은 계정**의 2단계 인증(OTP) 앱
 
+## 한 번에 배포 (권장)
+
+저장소 루트의 터미널에서 실행한다. 로컬 검사 → 런타임 설정(`attendanceRewards` 7개 포함) 확인 → DB 스키마 대조 → 빌드 → 배포 계획 → OTP 입력(화면에 표시 안 됨) → 업로드 순서로 진행하고, 한 단계라도 실패하면 멈춘다.
+
+```powershell
+node tools/backnd-mcp/function-deploy.mjs --env DEV
+node tools/backnd-mcp/function-deploy.mjs --env LIVE --confirm-live
+```
+
+`--skip-checks`는 로컬 검사를 생략한다. 출석을 의도적으로 끈 채 배포할 때만 `--allow-no-attendance`를 붙인다. 아래 절차는 단계별 수동 배포다.
+
 ## 1. 검사와 빌드
 
 저장소 루트에서 실행한다.
