@@ -41,7 +41,7 @@ public static class AppPopupPrefabBuilder
         Save(copy, "AppConfirmPopup");
     }
 
-    // 가로로 긴 띠 + 둥근 사각형 슬롯(테두리·노랑→주황 배경·아래 흰 칸에 수량). 글꼴은 확인 팝업 제목과 같다.
+    // 가로로 긴 띠 + 둥근 사각형 슬롯(테두리·노랑→주황 배경·아래 흰 칸에 흰 글씨 수량). 글꼴은 확인 팝업 제목과 같다.
     private static void BuildReward(UI_Popup_Confirm source)
     {
         var font = (new SerializedObject(source).FindProperty("txt_Title").objectReferenceValue as TMP_Text);
@@ -60,7 +60,7 @@ public static class AppPopupPrefabBuilder
         var band = Rect("Band", rootRect, Vector2.zero);
         band.anchorMin = new Vector2(0, 0.5f);
         band.anchorMax = new Vector2(1, 0.5f);
-        band.sizeDelta = new Vector2(0, 470);
+        band.sizeDelta = new Vector2(0, 380);
         band.anchoredPosition = new Vector2(0, 40);
         var bandImage = band.gameObject.AddComponent<Image>();
         bandImage.color = new Color(0.09f, 0.07f, 0.16f, 0.95f);
@@ -79,7 +79,7 @@ public static class AppPopupPrefabBuilder
         var title = Text("Title", band, font, "보상 획득", 72, Color.white);
         title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0.5f, 1f);
         title.rectTransform.sizeDelta = new Vector2(800, 100);
-        title.rectTransform.anchoredPosition = new Vector2(0, -70);
+        title.rectTransform.anchoredPosition = new Vector2(0, -62);
 
         var slots = Rect("Slots", band, new Vector2(1040, 220));
         slots.anchoredPosition = new Vector2(0, -50);
@@ -99,8 +99,7 @@ public static class AppPopupPrefabBuilder
         iconImage.preserveAspect = true;
         iconImage.raycastTarget = false;
         // 흰 칸은 슬롯 아래 26% (SPR_RewardSlot.png).
-        var amount = Text("Amount", slot, font, "0", 36, new Color(0.27f, 0.2f, 0.17f));
-        amount.fontSharedMaterial = font.font.material; // 흰 칸 위 진한 글씨는 외곽선 없이
+        var amount = Text("Amount", slot, font, "0", 36, Color.white); // 제목과 같은 검은 외곽선 재질
         amount.rectTransform.anchorMin = amount.rectTransform.anchorMax = new Vector2(0.5f, 0f);
         amount.rectTransform.sizeDelta = new Vector2(150, 46);
         amount.rectTransform.anchoredPosition = new Vector2(0, 26);
@@ -108,7 +107,7 @@ public static class AppPopupPrefabBuilder
 
         var hint = Text("Hint", rootRect, font, "화면을 터치하면 닫힙니다", 36, new Color(1, 1, 1, 0.85f));
         hint.rectTransform.sizeDelta = new Vector2(900, 60);
-        hint.rectTransform.anchoredPosition = new Vector2(0, -260);
+        hint.rectTransform.anchoredPosition = new Vector2(0, -220);
 
         var reward = root.AddComponent<UI_Popup_Reward>();
         var so = new SerializedObject(reward);
