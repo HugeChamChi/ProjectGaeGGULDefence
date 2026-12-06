@@ -4,7 +4,7 @@
 
 **DEV/LIVE 분리**: 뒤끝 DB는 프로젝트당 하나라 콘솔 테이블 이름에 환경 접두어를 붙인다. 아래 표의 이름은 접두어를 뺀 기본 이름이다. DEV는 `dev_economystate`, LIVE는 `live_economystate` 식이다. 펑션은 같은 코드를 쓰며, `GgdGooglePurchase/DbTables.cs`가 빌드 전처리로 접두어를 고른다. `GGD_PURCHASE_ENVIRONMENT=LIVE`로 빌드하면 `GGD_LIVE`가 정의되어 `live_`를 쓰고, 그 외 빌드(DEV·로컬·테스트)는 `dev_`를 쓴다.
 
-자동 생성: `node Tools/backnd-mcp/db-table.mjs create --env DEV`(LIVE는 `--env LIVE --confirm-live`, MCP `create_db_tables`)가 이 표를 읽어 없는 테이블을 만들고 대조한다. `status`는 콘솔과 이 표의 차이만 본다. 표 형식(`## N. 이름` 제목, 🔑, ✅/❌, `—`)을 바꾸면 `db-schema.mjs` 파서도 맞춘다.
+자동 생성: `node Tools/backnd-mcp/db-table.mjs create --env DEV`(LIVE는 `--env LIVE --confirm-live`, MCP `create_db_tables`)가 이 표를 읽어 없는 테이블을 만들고 대조한다. `status`는 콘솔과 이 표의 차이만 본다. 이 표에 없는 컬럼은 `drop-column --table <표> --column <이름>`으로 지운다(값이 든 행이 있으면 거절, LIVE는 `--confirm-live`). 표 형식(`## N. 이름` 제목, 🔑, ✅/❌, `—`)을 바꾸면 `db-schema.mjs` 파서도 맞춘다.
 
 ## 공통 설정 (3개 테이블 모두)
 
@@ -97,7 +97,7 @@
 
 ## 변경 이력
 
-- 2026-12-06: 같은 날 추가했던 `characterlevels`(캐릭터→레벨 숫자)를 데이터가 쌓이기 전에 `characters`(캐릭터→객체)로 바꿨다. 레벨 외 성장 필드를 열 추가·이관 없이 더하기 위해서다. DEV 콘솔의 `characterlevels` 열은 삭제한다.
+- 2026-12-06: 같은 날 추가했던 `characterlevels`(캐릭터→레벨 숫자)를 데이터가 쌓이기 전에 `characters`(캐릭터→객체)로 바꿨다. 레벨 외 성장 필드를 열 추가·이관 없이 더하기 위해서다. DEV 콘솔의 `characterlevels` 열은 `drop-column`으로 삭제했다(값 없음, 스키마 일치 확인).
 
 - 2026-12-06: `economystate.characterlevels` 추가(위에서 `characters`로 대체)(캐릭터 강화 `character_upgrade`). 기존 행이 있는 테이블에 붙이므로 null 허용으로 만든다. **열을 먼저 추가한 뒤 펑션을 배포한다**(열 없이 배포하면 모든 커밋이 실패).
 - 2026-12-03: `economystate.upgrades` 추가(영구 강화 묶음 확정 `upgrade_batch`). 기존 행이 있는 테이블에 붙이므로 null 허용으로 만든다.

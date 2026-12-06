@@ -90,6 +90,31 @@ async function addColumns(opts) {
   } finally { await context.close(); }
 }
 
+// md에 없는 컬럼만 콘솔 "컬럼 삭제"와 같은 경로로 지운다(이름을 바꾼 열 정리용). md에 있는 컬럼은 지우지 않는다.
+// 컬럼 삭제는 값도 함께 사라지므로, 값이 들어 있는 행이 있으면 지우지 않는다.
+async function dropColumns(opts) {
+  if (opts.env === 'LIVE' && !opts.confirmLive) throw new Fail('LIVE_NOT_CONFIRMED', 'LIVE 테이블은 출시 펑션이 씁니다. --confirm-live를 함께 지정해야 합니다.');
+  if (!opts.column) throw new Fail('BAD_ARGS', '--column에 지울 컬럼 이름을 지정해야 합니다.');
+  const schema = readSchema(opts.env).filter(t => !opts.table || t.baseName === opts.table);
+  if (schema.length !== 1) throw new Fail('BAD_ARGS', '--table에 DB-SCHEMA.md의 테이블 하나를 지정해야 합니다.');
+  const [t] = schema;
+  if (t.columns.some(c => c.name === opts.column)) throw new Fail('BAD_ARGS', `${opts.column}은 DB-SCHEMA.md에 있는 컬럼이라 지우지 않습니다.`);
+  const { context, page, projectId } = await openProject({ headless: !opts.headed });
+  try {
+    const live = (await liveTables(page, projectId))[t.name];
+    if (!live || !Object.values(live.schema?.columns ?? {}).some(c => c.name === opts.column))
+      throw new Fail('NOT_FOUND', `${t.name}.${opts.column} 컬럼이 콘솔에 없습니다.`);
+    const filled = await readRows(page, projectId, t.name, `${opts.column} IS NOT NULL`);
+    if (filled.length) throw new Fail('COLUMN_HAS_DATA', `${t.name}.${opts.column}에 값이 있는 행이 ${filled.length}개 있어 지우지 않습니다.`);
+    const r = await apiJson(page, 'POST', `${db(projectId)}/data/column/delete`, { name: t.name, column: opts.column });
+    if (r?.success === false || r?.result?.success === false) throw new Fail('API_ERROR', `${t.name}.${opts.column} 삭제 실패: ${r.error || r.result?.message}`);
+    const tables = report(schema, await liveTables(page, projectId));
+    const ok = tables.every(x => x.issues.length === 0);
+    return { ok, command: 'drop-column', env: opts.env, dropped: `${t.name}.${opts.column}`, tables,
+      ...(ok ? {} : { code: 'SCHEMA_MISMATCH', message: '삭제 후 md와 다른 점이 있습니다. tables[].issues를 확인하세요.' }) };
+  } finally { await context.close(); }
+}
+
 // 콘솔 API는 where를 SQL 문자열로 받는다. inDate 형식만 허용해 따옴표·연산자 주입을 막는다.
 function ownerWhere(owner) {
   if (!/^[0-9A-Za-z:.\-]{1,64}$/.test(owner ?? '')) throw new Fail('BAD_ARGS', '--owner는 뒤끝 유저 inDate여야 합니다. 예: 2026-04-26T18:49:57.024Z');
@@ -154,10 +179,11 @@ try {
     else if (rest[i] === '--env') opts.env = rest[++i];
     else if (rest[i] === '--table') opts.table = rest[++i];
     else if (rest[i] === '--owner') opts.owner = rest[++i];
+    else if (rest[i] === '--column') opts.column = rest[++i];
     else throw new Fail('BAD_ARGS', '알 수 없는 인자: ' + rest[i]);
   }
-  const run = { status, create, 'add-columns': addColumns, rows, 'delete-rows': deleteRows }[command];
-  if (!run) throw new Fail('BAD_ARGS', '명령: status | create | add-columns | rows | delete-rows');
+  const run = { status, create, 'add-columns': addColumns, 'drop-column': dropColumns, rows, 'delete-rows': deleteRows }[command];
+  if (!run) throw new Fail('BAD_ARGS', '명령: status | create | add-columns | drop-column | rows | delete-rows');
   if (!TABLE_PREFIX[opts.env]) throw new Fail('BAD_ARGS', '--env는 DEV 또는 LIVE여야 합니다.');
   const result = await run(opts);
   console.log(JSON.stringify(result));
