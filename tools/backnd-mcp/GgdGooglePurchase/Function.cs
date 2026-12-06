@@ -91,7 +91,7 @@ public class BFunc
         if (operation == "qa_cas_probe")
             return environment == "DEV" ? await store.ProbeStaleRevisionAsync(owner) : Status("live_disabled");
         if (operation is "economy_snapshot" or "buy_exchange" or "buy_daily" or "mail_list" or AdminMail.Action or Attendance.Claim
-            or ResearchUpgrade.Action or BattleRun.Entry or BattleRun.Settle or BattleRun.AdBonus or BattleRun.Refill or SpendBatch.Action)
+            or ResearchUpgrade.Action or BattleRun.Entry or BattleRun.Settle or BattleRun.AdBonus or BattleRun.Refill or SpendBatch.Action or CharacterUpgrade.Action)
         {
             if ((int?)request["economyVersion"] != 1) return Status("client_update_required");
             if (operation is "mail_list" or AdminMail.Action) return Status("mail_disabled");
@@ -99,6 +99,8 @@ public class BFunc
                 return await Attendance.ClaimAsync(economy, owner, request, requestTime,
                     Attendance.ParseRewards(runtime["attendanceRewards"]));
             if (operation == ResearchUpgrade.Action) return await ResearchUpgrade.ApplyAsync(economy, owner, request, environment);
+            if (operation == CharacterUpgrade.Action)
+                return await CharacterUpgrade.ApplyAsync(economy, owner, request, environment, ResearchUpgrade.ReadChart);
             if (operation == SpendBatch.Action)
                 return await SpendBatch.ApplyAsync(economy, owner, request, environment, requestTime, ResearchUpgrade.ReadChart);
             if (operation == BattleRun.Entry)

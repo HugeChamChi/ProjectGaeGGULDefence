@@ -151,5 +151,6 @@ Check(BFunc.FindPayout("unknown-sku") == null, "Unlisted SKU has no payout");
 Console.WriteLine($"PASS {passed} Google Play purchase checks");
 await EconomyChecks.RunAsync();
 await ResearchUpgradeChecks.RunAsync();
+await CharacterUpgradeChecks.RunAsync();
 await BattleRunChecks.RunAsync();
 await SpendBatchChecks.RunAsync();

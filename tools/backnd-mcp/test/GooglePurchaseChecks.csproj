@@ -8,6 +8,7 @@
     <Compile Include="GooglePurchaseChecks.cs" />
     <Compile Include="EconomyChecks.cs" />
     <Compile Include="ResearchUpgradeChecks.cs" />
+    <Compile Include="CharacterUpgradeChecks.cs" />
     <Compile Include="BattleRunChecks.cs" />
     <Compile Include="SpendBatchChecks.cs" />
     <ProjectReference Include="../GgdGooglePurchase/BackendFunction.csproj" />

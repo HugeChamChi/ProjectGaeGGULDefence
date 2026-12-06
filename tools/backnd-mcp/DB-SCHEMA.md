@@ -25,7 +25,7 @@
 
 ---
 
-## 1. `economystate` — 계정별 지갑 (17개 컬럼)
+## 1. `economystate` — 계정별 지갑 (18개 컬럼)
 
 | # | 컬럼 | 타입 | Nullable | 기본값 | 설명 |
 | --- | --- | --- | --- | --- | --- |
@@ -46,6 +46,7 @@
 | 15 | `attendanceclaimday` | string | ✅ | — | 마지막 출석 수령 날짜 |
 | 16 | `upgrades` | string | ✅ | — | 영구 강화 레벨 `{"BASIC":{"1-1":3}}`. 펑션은 항상 `{}` 이상을 쓴다 |
 | 17 | `staminaat` | int64 | ❌ | `0` | 스태미나 회복 기준 서버 시각(Unix 초). `0`은 첫 출격 전이며 첫 출격 때 최대치로 채운다 |
+| 18 | `characterlevels` | string | ✅ | — | 캐릭터 강화 레벨 `{"unit:1000":3,"chief:0":2}`. 없는 캐릭터는 1레벨. 펑션은 항상 `{}` 이상을 쓴다 |
 
 ## 2. `iap_purchase` — Play 결제 1건당 1행 (12개 컬럼)
 
@@ -81,11 +82,12 @@
 
 ## 세팅 후 확인
 
-1. 각 테이블의 **C# 코드 보기**에서 컬럼 수(16 / 12 / 8), 이름, 타입, `NotNull` 여부가 위 표와 같은지 본다.
+1. 각 테이블의 **C# 코드 보기**에서 컬럼 수(18 / 12 / 8), 이름, 타입, `NotNull` 여부가 위 표와 같은지 본다.
 2. [배포 방법](FUNCTION-DEPLOY.md)의 배포 확인 명령으로 `qa_status`가 `qa_ready`인지 본다.
 3. `economy_snapshot`이 `ready`를 반환하면 지갑 개설까지 통과한 것이다. 실패하면 응답의 `dbError`에 거절된 컬럼 이름이 나온다(DEV 전용).
 
 ## 변경 이력
 
+- 2026-12-06: `economystate.characterlevels` 추가(캐릭터 강화 `character_upgrade`). 기존 행이 있는 테이블에 붙이므로 null 허용으로 만든다. **열을 먼저 추가한 뒤 펑션을 배포한다**(열 없이 배포하면 모든 커밋이 실패).
 - 2026-12-03: `economystate.upgrades` 추가(영구 강화 묶음 확정 `upgrade_batch`). 기존 행이 있는 테이블에 붙이므로 null 허용으로 만든다.
 - 2026-12-02: 3테이블 구조 확정. `items`를 json(12KB)으로 변경(출시 후 보유 항목 증가 대비). 날짜 3개와 결제 시각 4개를 null 허용으로 지정. 이전 설계의 snake_case 컬럼(`daily_shop_day`, `remove_ads`, `committed_at`, `input_hash` 등)은 사용하지 않는다.

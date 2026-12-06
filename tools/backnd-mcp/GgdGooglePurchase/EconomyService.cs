@@ -33,6 +33,7 @@ public class EconomyState : BaseModel
     [Column("attendanceclaims")] public int AttendanceClaims { get; set; }
     [Column("upgrades")] public string Upgrades { get; set; }
     [Column("staminaat")] public long StaminaAt { get; set; }
+    [Column("characterlevels")] public string CharacterLevels { get; set; }
 
     internal JObject Snapshot() => new()
     {
@@ -51,7 +52,8 @@ public class EconomyState : BaseModel
         ["attendanceClaimDay"] = AttendanceClaimDay ?? "",
         ["attendanceVisits"] = AttendanceVisits,
         ["attendanceClaims"] = AttendanceClaims,
-        ["upgrades"] = JObject.Parse(string.IsNullOrEmpty(Upgrades) ? "{}" : Upgrades)
+        ["upgrades"] = JObject.Parse(string.IsNullOrEmpty(Upgrades) ? "{}" : Upgrades),
+        ["characterLevels"] = JObject.Parse(string.IsNullOrEmpty(CharacterLevels) ? "{}" : CharacterLevels)
     };
 }
 
@@ -83,7 +85,7 @@ internal sealed record EconomyPlan(string Key, string Action, string InputHash, 
     IapPurchase Purchase = null, DailyShopPurchase DailyShop = null,
     PackagePurchaseLimit PackageLimit = null, bool Refund = false,
     int Stamina = 0, AttendanceChange Attendance = null, ResearchBatch Research = null,
-    StaminaEntry Entry = null, string Result = null);
+    StaminaEntry Entry = null, string Result = null, CharacterLevelUp CharacterLevel = null);
 
 internal interface IEconomyStore
 {
@@ -171,7 +173,7 @@ internal sealed class BackndEconomyStore(Client db) : IEconomyStore
                 .Set(x => x.RemoveAds, next.RemoveAds).Set(x => x.Items, next.Items)
                 .Set(x => x.DailyShopDay, next.DailyShopDay).Set(x => x.DailyShopPurchases, next.DailyShopPurchases)
                 .Set(x => x.PackageCounts, next.PackageCounts).Set(x => x.Upgrades, next.Upgrades)
-                .Set(x => x.StaminaAt, next.StaminaAt).Update();
+                .Set(x => x.StaminaAt, next.StaminaAt).Set(x => x.CharacterLevels, next.CharacterLevels).Update();
         }
         if (purchase != null)
         {
@@ -242,7 +244,8 @@ internal sealed class EconomyService(IEconomyStore store)
             if (error != null)
             {
                 // Verified Play payments and refunds stay recoverable after a temporary balance limit.
-                if (plan.Purchase != null || plan.Refund || plan.Attendance != null)
+                // Natural-key actions (attendance, character level) must not record a rejection, or that key stays blocked.
+                if (plan.Purchase != null || plan.Refund || plan.Attendance != null || plan.CharacterLevel != null)
                 {
                     existing = await store.ReadOperation(plan.Key);
                     return existing == null ? Status(error) : await ReplayAsync(existing, owner, plan.Action, plan.InputHash);
@@ -403,11 +406,13 @@ internal sealed class EconomyService(IEconomyStore store)
             AttendanceVisits = current?.AttendanceVisits ?? 0,
             AttendanceClaims = current?.AttendanceClaims ?? 0,
             Upgrades = string.IsNullOrEmpty(current?.Upgrades) ? "{}" : current.Upgrades,
-            StaminaAt = current?.StaminaAt ?? 0
+            StaminaAt = current?.StaminaAt ?? 0,
+            CharacterLevels = string.IsNullOrEmpty(current?.CharacterLevels) ? "{}" : current.CharacterLevels
         };
         string changeError = plan.Attendance == null ? null : Attendance.Apply(next, plan.Attendance);
         if (changeError == null && plan.Research != null) changeError = ResearchUpgrade.Apply(next, plan.Research);
         if (changeError == null && plan.Entry != null) changeError = BattleRun.ApplyEntry(next, plan.Entry);
+        if (changeError == null && plan.CharacterLevel != null) changeError = CharacterUpgrade.Apply(next, plan.CharacterLevel);
         return changeError == null ? (null, next) : (changeError, null);
     }
 
