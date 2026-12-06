@@ -33,7 +33,7 @@ public class EconomyState : BaseModel
     [Column("attendanceclaims")] public int AttendanceClaims { get; set; }
     [Column("upgrades")] public string Upgrades { get; set; }
     [Column("staminaat")] public long StaminaAt { get; set; }
-    [Column("characterlevels")] public string CharacterLevels { get; set; }
+    [Column("characters")] public string Characters { get; set; }
 
     internal JObject Snapshot() => new()
     {
@@ -53,7 +53,7 @@ public class EconomyState : BaseModel
         ["attendanceVisits"] = AttendanceVisits,
         ["attendanceClaims"] = AttendanceClaims,
         ["upgrades"] = JObject.Parse(string.IsNullOrEmpty(Upgrades) ? "{}" : Upgrades),
-        ["characterLevels"] = JObject.Parse(string.IsNullOrEmpty(CharacterLevels) ? "{}" : CharacterLevels)
+        ["characters"] = JObject.Parse(string.IsNullOrEmpty(Characters) ? "{}" : Characters)
     };
 }
 
@@ -173,7 +173,7 @@ internal sealed class BackndEconomyStore(Client db) : IEconomyStore
                 .Set(x => x.RemoveAds, next.RemoveAds).Set(x => x.Items, next.Items)
                 .Set(x => x.DailyShopDay, next.DailyShopDay).Set(x => x.DailyShopPurchases, next.DailyShopPurchases)
                 .Set(x => x.PackageCounts, next.PackageCounts).Set(x => x.Upgrades, next.Upgrades)
-                .Set(x => x.StaminaAt, next.StaminaAt).Set(x => x.CharacterLevels, next.CharacterLevels).Update();
+                .Set(x => x.StaminaAt, next.StaminaAt).Set(x => x.Characters, next.Characters).Update();
         }
         if (purchase != null)
         {
@@ -407,7 +407,7 @@ internal sealed class EconomyService(IEconomyStore store)
             AttendanceClaims = current?.AttendanceClaims ?? 0,
             Upgrades = string.IsNullOrEmpty(current?.Upgrades) ? "{}" : current.Upgrades,
             StaminaAt = current?.StaminaAt ?? 0,
-            CharacterLevels = string.IsNullOrEmpty(current?.CharacterLevels) ? "{}" : current.CharacterLevels
+            Characters = string.IsNullOrEmpty(current?.Characters) ? "{}" : current.Characters
         };
         string changeError = plan.Attendance == null ? null : Attendance.Apply(next, plan.Attendance);
         if (changeError == null && plan.Research != null) changeError = ResearchUpgrade.Apply(next, plan.Research);

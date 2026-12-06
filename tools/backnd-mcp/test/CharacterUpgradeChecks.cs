@@ -47,7 +47,7 @@ internal static class CharacterUpgradeChecks
 
         var first = await Send("unit:1000", 2);
         var state = await store.ReadState(owner);
-        Check((string)first["status"] == "committed" && state.Essence == 3 && (int)first["snapshot"]["characterLevels"]["unit:1000"] == 2,
+        Check((string)first["status"] == "committed" && state.Essence == 3 && (int)first["snapshot"]["characters"]["unit:1000"]["level"] == 2,
             "Level 2 costs 5 upgrade tokens and the snapshot returns the level");
         var replay = await Send("unit:1000", 2);
         Check((string)replay["status"] == "committed" && (await store.ReadState(owner)).Essence == 3, "Retry of the same level is not charged twice");
@@ -59,7 +59,19 @@ internal static class CharacterUpgradeChecks
         Check((string)(await Send("chief:0", 2))["status"] == "committed" && (await store.ReadState(owner)).Diamond == 3, "Default chief is always owned");
         Check((string)(await Send("chief:0", 3))["status"] == "insufficient_balance"
             && (await store.ReadState(owner)).Diamond == 3
-            && (int)JObject.Parse((await store.ReadState(owner)).CharacterLevels)["chief:0"] == 2, "Shortfall changes nothing");
+            && (int)JObject.Parse((await store.ReadState(owner)).Characters)["chief:0"]["level"] == 2, "Shortfall changes nothing");
+
+        // 이후 추가될 캐릭터 필드는 강화가 지우지 않는다.
+        var keep = await store.ReadState(owner);
+        var stored = JObject.Parse(keep.Characters);
+        stored["unit:1000"]["stars"] = 2;
+        keep.Characters = stored.ToString();
+        var extended = CharacterUpgrade.Apply(keep, new CharacterLevelUp("unit:1000", 4, 5, new CharacterPrice("Gold", 1)));
+        var after = JObject.Parse(keep.Characters)["unit:1000"];
+        Check(extended == null && (int)after["level"] == 4 && (int)after["stars"] == 2, "Upgrade keeps other character fields");
+        keep.Characters = "{\"unit:1000\":3}";
+        Check(CharacterUpgrade.Apply(keep, new CharacterLevelUp("unit:1000", 4, 5, new CharacterPrice("Gold", 1))) == "character_state_invalid",
+            "Non-object character entry is rejected");
 
         var other = "character-unowned";
         await service.CommitAsync(other, new EconomyPlan("seed-unowned", "open_account_dev", "seed", Essence: 50), allowNewAccount: true);

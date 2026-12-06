@@ -46,7 +46,7 @@
 | 15 | `attendanceclaimday` | string | ✅ | — | 마지막 출석 수령 날짜 |
 | 16 | `upgrades` | string | ✅ | — | 영구 강화 레벨 `{"BASIC":{"1-1":3}}`. 펑션은 항상 `{}` 이상을 쓴다 |
 | 17 | `staminaat` | int64 | ❌ | `0` | 스태미나 회복 기준 서버 시각(Unix 초). `0`은 첫 출격 전이며 첫 출격 때 최대치로 채운다 |
-| 18 | `characterlevels` | string | ✅ | — | 캐릭터 강화 레벨 `{"unit:1000":3,"chief:0":2}`. 없는 캐릭터는 1레벨. 펑션은 항상 `{}` 이상을 쓴다 |
+| 18 | `characters` | string | ✅ | — | 캐릭터별 성장 상태 `{"unit:1000":{"level":3},"chief:0":{"level":2}}`. 없는 캐릭터·필드는 기본값(레벨 1). 펑션은 항상 `{}` 이상을 쓴다. 확장 규칙은 아래 참고 |
 
 ## 2. `iap_purchase` — Play 결제 1건당 1행 (12개 컬럼)
 
@@ -86,8 +86,19 @@
 2. [배포 방법](FUNCTION-DEPLOY.md)의 배포 확인 명령으로 `qa_status`가 `qa_ready`인지 본다.
 3. `economy_snapshot`이 `ready`를 반환하면 지갑 개설까지 통과한 것이다. 실패하면 응답의 `dbError`에 거절된 컬럼 이름이 나온다(DEV 전용).
 
+## JSON 열 확장 규칙
+
+`characters`처럼 키별 객체를 담는 JSON 열은 열을 늘리지 않고 필드를 더해 확장한다.
+
+- 필드 추가: 읽는 쪽(펑션·클라이언트)은 없는 필드를 기본값으로 본다. 기존 행을 고치는 이관이 필요 없다.
+- 쓰는 쪽은 자기가 바꾸는 필드만 바꾸고 모르는 필드는 그대로 둔다(구버전 펑션이 새 필드를 지우지 않게).
+- 필드 의미를 바꾸거나 지울 때만 새 이름의 필드를 쓰고, 읽기 시 옛 필드를 변환한다. 같은 이름의 의미를 바꾸지 않는다.
+- 문자열 열 한도(`StringColumnByteLimit`)를 넘으면 커밋을 거절한다. 캐릭터 수·필드가 크게 늘면 그때 테이블 분리를 검토한다.
+
 ## 변경 이력
 
-- 2026-12-06: `economystate.characterlevels` 추가(캐릭터 강화 `character_upgrade`). 기존 행이 있는 테이블에 붙이므로 null 허용으로 만든다. **열을 먼저 추가한 뒤 펑션을 배포한다**(열 없이 배포하면 모든 커밋이 실패).
+- 2026-12-06: 같은 날 추가했던 `characterlevels`(캐릭터→레벨 숫자)를 데이터가 쌓이기 전에 `characters`(캐릭터→객체)로 바꿨다. 레벨 외 성장 필드를 열 추가·이관 없이 더하기 위해서다. DEV 콘솔의 `characterlevels` 열은 삭제한다.
+
+- 2026-12-06: `economystate.characterlevels` 추가(위에서 `characters`로 대체)(캐릭터 강화 `character_upgrade`). 기존 행이 있는 테이블에 붙이므로 null 허용으로 만든다. **열을 먼저 추가한 뒤 펑션을 배포한다**(열 없이 배포하면 모든 커밋이 실패).
 - 2026-12-03: `economystate.upgrades` 추가(영구 강화 묶음 확정 `upgrade_batch`). 기존 행이 있는 테이블에 붙이므로 null 허용으로 만든다.
 - 2026-12-02: 3테이블 구조 확정. `items`를 json(12KB)으로 변경(출시 후 보유 항목 증가 대비). 날짜 3개와 결제 시각 4개를 null 허용으로 지정. 이전 설계의 snake_case 컬럼(`daily_shop_day`, `remove_ads`, `committed_at`, `input_hash` 등)은 사용하지 않는다.

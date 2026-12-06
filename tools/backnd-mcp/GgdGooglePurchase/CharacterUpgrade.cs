@@ -57,10 +57,14 @@ internal static class CharacterUpgrade
     internal static string Apply(EconomyState state, CharacterLevelUp change)
     {
         if (!IsOwned(state, change.Id)) return "character_not_owned";
-        JObject levels;
-        try { levels = JObject.Parse(string.IsNullOrEmpty(state.CharacterLevels) ? "{}" : state.CharacterLevels); }
+        // characters: {"unit:1000":{"level":3}}. 캐릭터마다 객체라 필드를 더해도 열·이관이 필요 없다.
+        // 없는 필드는 기본값으로 읽고, 여기서 건드리지 않는 필드는 그대로 둔다.
+        JObject characters;
+        try { characters = JObject.Parse(string.IsNullOrEmpty(state.Characters) ? "{}" : state.Characters); }
         catch (JsonException) { return "character_state_invalid"; }
-        int current = levels[change.Id] is JValue { Type: JTokenType.Integer } value ? (int)Math.Max(1, (long)value) : 1;
+        if (characters[change.Id] is { } existing && existing.Type != JTokenType.Object) return "character_state_invalid";
+        var entry = characters[change.Id] as JObject ?? new JObject();
+        int current = entry["level"] is JValue { Type: JTokenType.Integer } value ? (int)Math.Max(1, (long)value) : 1;
         if (change.TargetLevel != current + 1 || change.TargetLevel > change.MaxLevel) return "upgrade_rejected";
         switch (change.Price.Currency)
         {
@@ -69,10 +73,11 @@ internal static class CharacterUpgrade
             case "UpgradeTokenA": if (state.Essence < change.Price.Amount) return "insufficient_balance"; state.Essence -= change.Price.Amount; break;
             default: return "catalog_unavailable";
         }
-        levels[change.Id] = change.TargetLevel;
-        string json = levels.ToString(Formatting.None);
+        entry["level"] = change.TargetLevel;
+        characters[change.Id] = entry;
+        string json = characters.ToString(Formatting.None);
         if (Encoding.UTF8.GetByteCount(json) > EconomyService.StringColumnByteLimit) return "upgrade_limit";
-        state.CharacterLevels = json;
+        state.Characters = json;
         return null;
     }
 

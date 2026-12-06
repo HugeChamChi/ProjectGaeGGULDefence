@@ -273,7 +273,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         _economyShopPurchases = purchases;
         _economyPackageCounts = snapshot["packageCounts"] as Newtonsoft.Json.Linq.JObject;
         _economyUpgrades = snapshot["upgrades"] as Newtonsoft.Json.Linq.JObject;
-        _economyCharacterLevels = ReadCharacterLevels(snapshot["characterLevels"] as JObject);
+        _economyCharacterLevels = ReadCharacterLevels(snapshot["characters"] as JObject);
         if (!fromSpendBatch)
         {
             RefreshUI(_data);
@@ -282,12 +282,14 @@ public class PlayerDataController : IDisposable, Global.IClearable
         return true;
     }
 
-    private static Dictionary<string, int> ReadCharacterLevels(JObject levels)
+    // characters: {"unit:1000":{"level":3}}. 모르는 필드는 무시하고, level이 없으면 1레벨.
+    private static Dictionary<string, int> ReadCharacterLevels(JObject characters)
     {
         var result = new Dictionary<string, int>(StringComparer.Ordinal);
-        if (levels == null) return result;
-        foreach (var pair in levels)
-            if (pair.Value?.Type == JTokenType.Integer && (long)pair.Value >= 2 && (long)pair.Value <= 1000) result[pair.Key] = (int)pair.Value;
+        if (characters == null) return result;
+        foreach (var pair in characters)
+            if (pair.Value is JObject entry && entry["level"]?.Type == JTokenType.Integer
+                && (long)entry["level"] >= 2 && (long)entry["level"] <= 1000) result[pair.Key] = (int)entry["level"];
         return result;
     }
 
