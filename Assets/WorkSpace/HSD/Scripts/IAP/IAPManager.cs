@@ -94,7 +94,7 @@ namespace GaeGGUL.IAP
             var product = _store.GetProductById(productId);
             if (product == null || string.IsNullOrEmpty(product.metadata.localizedPriceString)) return false;
             price = product.metadata.localizedPriceString;
-            available = PaymentReady && IsCurrentAccount() && product.availableToPurchase && !IsPurchaseBusy && !HasPendingProduct(productId);
+            available = PaymentReady && IsCurrentAccount() && product.availableToPurchase && !IsPurchaseBusy;
             return true;
         }
 
@@ -281,8 +281,14 @@ namespace GaeGGUL.IAP
 
         private async UniTaskVoid PurchaseProductAsync(string productId)
         {
-            if (!_connected || !PaymentReady || _store == null || !IsCurrentAccount() || IsPurchaseBusy
-                || HasPendingProduct(productId) || !Sells(productId)) return;
+            if (!_connected || !PaymentReady || _store == null || !IsCurrentAccount() || IsPurchaseBusy || !Sells(productId)) return;
+            // 미확정 주문이 있는 상품은 새 결제창 대신 그 주문의 지급을 다시 확인한다(Play도 중복 결제를 막는다).
+            if (HasPendingProduct(productId))
+            {
+                TryRecoverPurchases();
+                if (!AppPopups.IsShowing) await AppPopups.AlertAsync("결제 확인 중", "이전 결제를 확인하고 있어요. 잠시 후 다시 시도해 주세요.");
+                return;
+            }
             var product = _store.GetProductById(productId);
             if (product == null || !product.availableToPurchase)
             {
@@ -470,7 +476,7 @@ namespace GaeGGUL.IAP
         {
             foreach (var entry in _spawnedButtons)
                 if (entry.Button != null)
-                    entry.Button.interactable = _connected && PaymentReady && IsCurrentAccount() && !IsPurchaseBusy && !HasPendingProduct(entry.ProductId);
+                    entry.Button.interactable = _connected && PaymentReady && IsCurrentAccount() && !IsPurchaseBusy;
             ProductsChanged?.Invoke();
         }
 
