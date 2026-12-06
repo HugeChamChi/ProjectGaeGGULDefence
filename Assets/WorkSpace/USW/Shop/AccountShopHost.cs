@@ -336,7 +336,7 @@ namespace GaeGGUL.Shop.UI
             if (localGranted && this != null) await ShowRewardAsync(product);
         }
 
-        // 표시는 임시 기록을 섞지만, 새 결제 직전에는 서버 스냅샷을 다시 받아 서버 구매 횟수로만 한도를 판정한다.
+        // 새 결제 직전에 서버 스냅샷을 다시 받아 서버 구매 횟수로 한도를 판정한다.
         private async UniTask<bool> PackageAvailableOnServerAsync(string storeId, int generation)
         {
             var balances = Player.PlayerData;
