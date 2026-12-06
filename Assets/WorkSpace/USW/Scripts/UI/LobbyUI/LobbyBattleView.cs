@@ -24,6 +24,7 @@ public sealed class LobbyBattleView : MonoBehaviour
     [SerializeField] private Sprite[] _bossSprites;
     [SerializeField] private Sprite _goldIcon;
     [SerializeField] private Sprite _diamondIcon;
+    [SerializeField] private Sprite _checkIcon;
     private RoundReachRewards.Definition[] _roundRewards = System.Array.Empty<RoundReachRewards.Definition>();
     private readonly List<GameObject> _rewardBubbles = new();
     private readonly List<System.Action> _refreshRewards = new();
@@ -62,7 +63,9 @@ public sealed class LobbyBattleView : MonoBehaviour
     private static readonly Vector2 BubbleSize = new Vector2(140f, 128f);
     private const float BubbleBorder = 4f;
     private const float BubbleCornerScale = 0.4f; // < 1 widens the sliced corner radius.
-    private static readonly Color BubbleFill = new Color(1f, 0.80f, 0.29f);
+    private static readonly Color BubbleFill = new Color(1f, 0.80f, 0.29f); // 수령 가능
+    private static readonly Color BubbleLockedFill = Color.white;
+    private static readonly Color BubbleClaimedDim = new Color(0f, 0f, 0f, 0.55f);
     private static readonly Color BubbleOutline = new Color(0.36f, 0.21f, 0.11f);
     // Production IngameScene currently authors NORMAL; HARD is an inactive draft, not a lobby selection.
     private const string RecordMode = "NORMAL";
@@ -307,15 +310,20 @@ public sealed class LobbyBattleView : MonoBehaviour
         _rewardBubbles.Add(bubble.gameObject);
         PlaceRound(bubble, round, BubbleOffset, BubbleSize);
         BubblePart("BodyOutline", bubble, BubbleOutline, BubbleSize + Vector2.one * BubbleBorder * 2f);
-        BubblePart("BodyFill", bubble, BubbleFill, BubbleSize);
+        var fill = BubblePart("BodyFill", bubble, BubbleFill, BubbleSize);
         var icon = Image("RewardIcon", bubble, reward.Currency == "Diamond" ? _diamondIcon : _goldIcon, Color.white);
         icon.preserveAspect = true;
         Center(icon.rectTransform, new Vector2(0f, 16f), new Vector2(76f, 76f));
         var amount = Text("Amount", bubble, reward.Amount.ToString("N0"), _labelFont, 26f, BubbleOutline);
         Center(amount.rectTransform, new Vector2(0f, -38f), new Vector2(BubbleSize.x, 32f));
+        var claimedDim = BubblePart("ClaimedDim", bubble, BubbleClaimedDim, BubbleSize + Vector2.one * BubbleBorder * 2f);
+        var check = Image("ClaimedCheck", claimedDim.transform, _checkIcon, Color.white);
+        check.preserveAspect = true;
+        Center(check.rectTransform, Vector2.zero, new Vector2(84f, 84f));
         var status = Text("ClaimStatus", bubble, "", _labelFont, 22f, Color.white);
         Center(status.rectTransform, new Vector2(0f, -82f), new Vector2(220f, 40f));
         var hit = Image("ClaimHit", bubble, null, new Color(1, 1, 1, 0));
+        hit.raycastTarget = true; // Image()가 끈 클릭을 켜야 수령 버튼이 눌린다.
         Center(hit.rectTransform, Vector2.zero, BubbleSize);
         var button = hit.gameObject.AddComponent<Button>();
         button.targetGraphic = hit;
@@ -324,7 +332,9 @@ public sealed class LobbyBattleView : MonoBehaviour
             bool claimed = _playerData?.Data?.RoundRewardClaims?.Contains(reward.RewardKey) == true;
             bool ready = _rewardsReady && _playerData?.IsReady == true && (Player.RoundRecords.GetConfirmedBest(RecordMode) ?? 0) >= round;
             button.interactable = !claimed && ready && !_claimingReward;
-            status.text = claimed ? (_playerData.IsDirty ? "저장 대기" : "수령 완료") : ready ? "수령하기" : round + "R 도달 시";
+            fill.color = ready || claimed ? BubbleFill : BubbleLockedFill;
+            claimedDim.gameObject.SetActive(claimed);
+            status.text = claimed ? (_playerData.IsDirty ? "저장 대기" : "") : ready ? "" : round + "R 도달 시";
         });
         RefreshRewards();
     }
@@ -390,12 +400,13 @@ public sealed class LobbyBattleView : MonoBehaviour
         finally { _claimingReward = false; RefreshRewards(); }
     }
 
-    private void BubblePart(string name, RectTransform parent, Color color, Vector2 size)
+    private Image BubblePart(string name, RectTransform parent, Color color, Vector2 size)
     {
         var part = Image(name, parent, _roundedSprite, color);
         part.type = UnityEngine.UI.Image.Type.Sliced;
         part.pixelsPerUnitMultiplier = BubbleCornerScale;
         Center(part.rectTransform, Vector2.zero, size);
+        return part;
     }
 
     private void BuildChief()
