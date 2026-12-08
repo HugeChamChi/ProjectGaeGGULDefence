@@ -20,5 +20,6 @@ internal static class EconomyAccountOpening
     }
 
     internal static EconomyPlan MakeDevOpenPlan(string owner) =>
-        new(EconomyService.HashParts("open_account_dev", owner), "open_account_dev", EconomyService.HashParts(owner));
+        new(EconomyService.HashParts("open_account_dev", owner), "open_account_dev", EconomyService.HashParts(owner),
+            Ownership: CharacterOwnership.Starter);
 }

@@ -60,6 +60,21 @@ public sealed class AttendancePopup : UI_Base
         base.Open();
         _notice = null; _timeReady = Service.UseSynchronizedClock(); Render();
         if (EconomyGateway.Enabled && !MissionMode) RefreshServerProgressAsync().Forget();
+        if (EconomyGateway.Enabled && MissionMode) RefreshMissionStatusAsync().Forget();
+    }
+
+    // 보호 빌드 미션: 서버 진행·수령 대상을 받은 뒤 다시 그린다(조회도 서버 방문으로 출석 진행을 기록한다).
+    private async UniTaskVoid RefreshMissionStatusAsync()
+    {
+        if (_refreshingProgress) return;
+        _refreshingProgress = true;
+        _nextProgressSync = Time.unscaledTime + 15f;
+        try
+        {
+            await EconomyGateway.LoadMissionStatusAsync(Player.PlayerData);
+            if (this != null && (_canvas == null || _canvas.enabled)) Render();
+        }
+        finally { _refreshingProgress = false; }
     }
 
     private async UniTaskVoid RefreshServerProgressAsync()
@@ -159,12 +174,12 @@ public sealed class AttendancePopup : UI_Base
     private void RenderMissions()
     {
         if (_footer != null) _footer.text = "완료한 출석 보상은 수령 즉시 지급됩니다.";
-        if (EconomyGateway.Enabled)
+        if (EconomyGateway.Enabled && !Player.PlayerData.HasServerMissions)
         {
             _renderedDay = _config?.DayKey(Service.EstimatedServerUtc);
             _missions = Array.Empty<MissionDefinition>();
             foreach (var slot in _slots) if (slot != null) slot.gameObject.SetActive(false);
-            SetStatus("이벤트 출석 보상을 준비 중입니다.");
+            SetStatus("서버 미션 진행을 확인하는 중입니다.");
             return;
         }
         if(!_timeReady){SetStatus("서버 시간을 확인하는 중입니다.");return;}
@@ -174,7 +189,7 @@ public sealed class AttendancePopup : UI_Base
         catch(InvalidOperationException error){_missions=Array.Empty<MissionDefinition>();SetStatus(error.Message);foreach(var slot in _slots)slot?.gameObject.SetActive(false);return;}
         for(int i=0;i<_slots.Length;i++){
             var slot=_slots[i];if(slot==null)continue;slot.gameObject.SetActive(i<_missions.Length);if(i>=_missions.Length)continue;
-            var m=_missions[i];var saved=EventMissions.State(Player.PlayerData.Data,m,now);
+            var m=_missions[i];var saved=EconomyGateway.Enabled?Player.PlayerData.ServerMission(m.MissionKey):EventMissions.State(Player.PlayerData.Data,m,now);
             var state=saved?.claimed==true?AttendanceDaySlot.State.Claimed:(saved?.progress??0)>=m.Target?AttendanceDaySlot.State.Claimable:AttendanceDaySlot.State.Locked;
             var reward=m.Rewards[0];var currency=reward.itemId=="Gold"?MailRewardConfig.Currency.Gold:reward.itemId=="Diamond"?MailRewardConfig.Currency.Diamond:MailRewardConfig.Currency.Stamina;
             slot.Bind((int)m.Target,IconFor(currency),reward.amount,state);
@@ -214,7 +229,14 @@ public sealed class AttendancePopup : UI_Base
         if (EconomyGateway.Enabled && !MissionMode && _config != null && Time.unscaledTime >= _nextProgressSync
             && (Service.ServerRewards == null || Player.PlayerData.Data?.AttendanceLastVisitDay != _config.DayKey(Service.EstimatedServerUtc)))
             RefreshServerProgressAsync().Forget();
-        if (_config != null && _config.DayKey(Service.EstimatedServerUtc) != _renderedDay) { _notice = null; Render(); }
+        // 서버 미션 조회가 실패했으면 15초마다 다시 묻는다.
+        if (EconomyGateway.Enabled && MissionMode && !Player.PlayerData.HasServerMissions && Time.unscaledTime >= _nextProgressSync)
+            RefreshMissionStatusAsync().Forget();
+        if (_config != null && _config.DayKey(Service.EstimatedServerUtc) != _renderedDay)
+        {
+            _notice = null; Render();
+            if (EconomyGateway.Enabled && MissionMode && Time.unscaledTime >= _nextProgressSync) RefreshMissionStatusAsync().Forget();
+        }
         else if (CurrentStatus().ClaimedToday) SetStatus(StatusText(CurrentStatus()));
     }
 

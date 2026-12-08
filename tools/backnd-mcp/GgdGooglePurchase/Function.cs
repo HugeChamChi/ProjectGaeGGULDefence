@@ -90,11 +90,28 @@ public class BFunc
         string operation = (string)request["operation"];
         if (operation == "qa_cas_probe")
             return environment == "DEV" ? await store.ProbeStaleRevisionAsync(owner) : Status("live_disabled");
-        if (operation is "economy_snapshot" or "buy_exchange" or "buy_daily" or "mail_list" or AdminMail.Action or Attendance.Claim
-            or ResearchUpgrade.Action or BattleRun.Entry or BattleRun.Settle or BattleRun.AdBonus or BattleRun.Refill or SpendBatch.Action or CharacterUpgrade.Action)
+        if (operation is "economy_snapshot" or "buy_exchange" or "buy_daily" or Attendance.Claim
+            or AdminMail.ListAction or AdminMail.Action or CouponClaim.ListAction or CouponClaim.Action
+            or ResearchUpgrade.Action or BattleRun.Entry or BattleRun.Settle or BattleRun.AdBonus or BattleRun.Refill or SpendBatch.Action or CharacterUpgrade.Action
+            or RoundReward.Claim or RoundReward.StatusAction or MissionClaim.Action or MissionClaim.StatusAction)
         {
             if ((int?)request["economyVersion"] != 1) return Status("client_update_required");
-            if (operation is "mail_list" or AdminMail.Action) return Status("mail_disabled");
+            if (operation is AdminMail.ListAction or AdminMail.Action or CouponClaim.ListAction or CouponClaim.Action
+                && !string.Equals(DbTables.Prefix, environment + "_", StringComparison.OrdinalIgnoreCase))
+                return Status("not_configured");
+            if (operation == AdminMail.ListAction)
+                return await AdminMail.ListAsync(db, economy, owner, MailRewards.Enabled(runtime, AdminMail.EnabledKey),
+                    environment, requestTime, ResearchUpgrade.ReadChart);
+            if (operation == AdminMail.Action)
+                return await AdminMail.ClaimAsync(economy, owner, request, MailRewards.Enabled(runtime, AdminMail.EnabledKey),
+                    environment, requestTime, ResearchUpgrade.ReadChart,
+                    id => db.From<AdminMailPost>().Where(row => row.PostId == id && row.Owner == owner).FirstOrDefault());
+            if (operation == CouponClaim.ListAction)
+                return await CouponClaim.ListAsync(economy, owner, MailRewards.Enabled(runtime, CouponClaim.EnabledKey),
+                    environment, runtime[CouponClaim.CampaignsKey], requestTime, ResearchUpgrade.ReadChart, new BackndCouponInbox());
+            if (operation == CouponClaim.Action)
+                return await CouponClaim.ClaimAsync(economy, owner, request, MailRewards.Enabled(runtime, CouponClaim.EnabledKey),
+                    environment, runtime[CouponClaim.CampaignsKey], requestTime, ResearchUpgrade.ReadChart, new BackndCouponInbox());
             if (operation == Attendance.Claim)
                 return await Attendance.ClaimAsync(economy, owner, request, requestTime,
                     Attendance.ParseRewards(runtime["attendanceRewards"]));
@@ -106,16 +123,26 @@ public class BFunc
             if (operation == BattleRun.Entry)
                 return await BattleRun.ReserveAsync(economy, owner, request, environment, requestTime, ResearchUpgrade.ReadChart);
             if (operation == BattleRun.Settle)
-                return await BattleRun.SettleAsync(economy, owner, request, environment, runtime, ResearchUpgrade.ReadChart);
+                return await BattleRun.SettleAsync(economy, owner, request, environment, runtime, ResearchUpgrade.ReadChart, requestTime);
             if (operation == BattleRun.AdBonus) return await BattleRun.ClaimAdBonusAsync(economy, owner, request);
+            if (operation == RoundReward.Claim)
+                return await RoundReward.ClaimAsync(economy, owner, request, environment, runtime, ResearchUpgrade.ReadChart);
+            if (operation == MissionClaim.Action)
+                return await MissionClaim.ClaimAsync(economy, owner, request, requestTime, runtime, environment, ResearchUpgrade.ReadChart);
+            if (operation == MissionClaim.StatusAction)
+                return await MissionClaim.StatusAsync(economy, owner, requestTime, runtime, environment, ResearchUpgrade.ReadChart);
+            if (operation == RoundReward.StatusAction)
+                return await RoundReward.StatusAsync(economy, owner, environment, runtime, ResearchUpgrade.ReadChart);
             if (operation == BattleRun.Refill)
                 return await BattleRun.RefillAsync(economy, owner, request, environment, requestTime, ResearchUpgrade.ReadChart);
             if (operation != "economy_snapshot") return await ShopExchange.BuyAsync(economy, owner, request, operation == "buy_daily", environment);
             // 기존 유저가 모두 테스트 계정이라 LIVE도 첫 스냅샷에서 빈 지갑을 연다(2026-12-04 결정).
             var snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: true);
             if ((string)snapshot["status"] == "ready") snapshot["spendBatchVersion"] = 1;
-            return await Attendance.RecordVisitAsync(economy, owner, snapshot, requestTime,
+            snapshot = await Attendance.RecordVisitAsync(economy, owner, snapshot, requestTime,
                 Attendance.ParseRewards(runtime["attendanceRewards"]));
+            return await MissionClaim.RecordVisitAsync(economy, owner, snapshot, requestTime,
+                (string)snapshot["status"] == "ready" ? MissionClaim.Load(runtime, environment, ResearchUpgrade.ReadChart) : null);
         }
         if ((int?)request["receiptVersion"] != ReceiptVersion) return Status("client_update_required");
         string publicKey = (string)runtime["googlePlayPublicKey"];

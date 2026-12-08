@@ -10,7 +10,10 @@
     <Compile Include="ResearchUpgradeChecks.cs" />
     <Compile Include="CharacterUpgradeChecks.cs" />
     <Compile Include="BattleRunChecks.cs" />
+    <Compile Include="RoundRewardClaimChecks.cs" />
     <Compile Include="SpendBatchChecks.cs" />
+    <Compile Include="MailClaimChecks.cs" />
+    <Compile Include="MissionClaimChecks.cs" />
     <ProjectReference Include="../GgdGooglePurchase/BackendFunction.csproj" />
     <Reference Include="Backend"><HintPath>../GgdGooglePurchase/dll/Backend.dll</HintPath></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>../GgdGooglePurchase/dll/Newtonsoft.Json.dll</HintPath></Reference>

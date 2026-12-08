@@ -83,6 +83,47 @@ internal static class CharacterUpgradeChecks
         Check((string)(await CharacterUpgrade.ApplyAsync(service, owner, new JObject { ["characterId"] = "unit:1000", ["targetLevel"] = "2" }, "DEV", charts))["status"]
             == "invalid_request", "String level is invalid");
 
+        // 보유권 지급(P1-b): 0/1 보유 표시, 중복은 보유 유지, 강화와 같은 items를 읽는다.
+        Check(CharacterOwnership.Starter.Count == 5 && CharacterOwnership.Starter.All(CharacterOwnership.IsGrantKey)
+            && EconomyAccountOpening.MakeDevOpenPlan("x").Ownership == CharacterOwnership.Starter, "Account opening grants the drone deck units (chief:0 implicit)");
+        var known = CharacterOwnership.KnownIds(readable);
+        Check(known.SetEquals(new[] { "unit:1000", "chief:0" }) && !known.Contains("unit:2000")
+            && CharacterOwnership.KnownIds(null) == null, "Known character IDs come from the UnitBaseStats cost rows");
+        Check(CharacterOwnership.IsGrantKey("unit:1000") && CharacterOwnership.IsGrantKey("chief:3")
+            && !CharacterOwnership.IsGrantKey("chief:0") && !CharacterOwnership.IsGrantKey("unit:01")
+            && !CharacterOwnership.IsGrantKey("deck:1") && !CharacterOwnership.IsGrantKey("gold"), "Grant keys are canonical unit/chief IDs above zero");
+
+        const string grantee = "character-grantee";
+        await service.CommitAsync(grantee, new EconomyPlan("seed-grantee", "open_account_dev", "seed", Gold: 500, Essence: 5), allowNewAccount: true);
+        var seeded = await store.ReadState(grantee);
+        seeded.Items = "{\"deck:2\":1}";
+        seeded.Characters = "{\"unit:1000\":{\"stars\":1}}";
+        Check((string)(await CharacterUpgrade.ApplyAsync(service, grantee, new JObject { ["characterId"] = "unit:1000", ["targetLevel"] = 2 }, "DEV", charts))["status"]
+            == "character_not_owned", "Before the grant the unit cannot be upgraded");
+        var granted = await service.CommitAsync(grantee, new EconomyPlan("grant-mail-1", "mail_claim", "m1", Ownership: new[] { "unit:1000", "chief:3" }));
+        Check((string)granted["status"] == "committed" && (int)granted["snapshot"]["items"]["unit:1000"] == 1 && (int)granted["snapshot"]["items"]["chief:3"] == 1
+            && (int)granted["snapshot"]["items"]["deck:2"] == 1, "Grant marks ownership and keeps other items");
+        var again = await service.CommitAsync(grantee, new EconomyPlan("grant-shop-1", "shop_exchange", "s1", Gold: -100, Ownership: new[] { "unit:1000" }));
+        var regranted = await store.ReadState(grantee);
+        Check((string)again["status"] == "committed" && JObject.Parse(regranted.Items)["unit:1000"].Value<int>() == 1 && regranted.Gold == 400,
+            "A duplicate from another source keeps ownership at one and commits the rest of the plan");
+        Check((string)(await service.CommitAsync(grantee, new EconomyPlan("grant-mail-1", "mail_claim", "m1", Ownership: new[] { "unit:1000", "chief:3" })))["status"]
+            == "committed" && (await store.ReadState(grantee)).Revision == regranted.Revision, "Same natural key replays without another write");
+        long beforeInvalid = regranted.Revision;
+        Check((string)(await service.CommitAsync(grantee, new EconomyPlan("grant-bad", "mail_claim", "bad", Gold: 10, Ownership: new[] { "unit:2000", "chief:0" })))["status"]
+            == "invalid_item" && (await store.ReadState(grantee)).Revision == beforeInvalid && (await store.ReadState(grantee)).Gold == 400,
+            "An invalid key (chief:0) rejects the whole plan; chart membership is checked by the grant source");
+        var leveled = await CharacterUpgrade.ApplyAsync(service, grantee, new JObject { ["characterId"] = "unit:1000", ["targetLevel"] = 2 }, "DEV", charts);
+        Check((string)leveled["status"] == "committed" && (int)leveled["snapshot"]["characters"]["unit:1000"]["level"] == 2
+            && (int)leveled["snapshot"]["characters"]["unit:1000"]["stars"] == 1, "After the grant the unit upgrades and unknown character fields survive");
+        var full = await store.ReadState(grantee);
+        var big = JObject.Parse(full.Items);
+        for (int i = 1; big.ToString(Newtonsoft.Json.Formatting.None).Length < EconomyService.StringColumnByteLimit - 10; i++) big["unit:" + (100000 + i)] = 1;
+        full.Items = big.ToString(Newtonsoft.Json.Formatting.None);
+        string bigItems = full.Items;
+        Check((string)(await service.CommitAsync(grantee, new EconomyPlan("grant-full", "mail_claim", "full", Ownership: new[] { "unit:999999" })))["status"]
+            == "inventory_limit" && (await store.ReadState(grantee)).Items == bigItems, "Inventory size limit rejects without change");
+
         Console.WriteLine($"PASS {passed} character upgrade checks");
     }
 

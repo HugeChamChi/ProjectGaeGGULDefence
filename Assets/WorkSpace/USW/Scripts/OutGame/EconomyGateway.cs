@@ -27,27 +27,45 @@ internal static class EconomyGateway
     internal static string Quote(int id, string section, CurrencyType cost, int price, CurrencyType reward, int amount, int limit) =>
         string.Format(CultureInfo.InvariantCulture, "{0}:{1}:{2}:{3}:{4}:{5}:{6}", id, section, cost, price, reward, amount, limit);
 
-    internal static async UniTask<JArray> LoadAdminMailAsync(PlayerDataController balances)
+    internal static UniTask<(string Status, JArray Posts, bool CleanupPending)> LoadAdminMailAsync(PlayerDataController balances) =>
+        LoadMailAsync(balances, "mail_list");
+
+    internal static UniTask<(string Status, JArray Posts, bool CleanupPending)> LoadCouponMailAsync(PlayerDataController balances) =>
+        LoadMailAsync(balances, "coupon_list");
+
+    private static async UniTask<(string Status, JArray Posts, bool CleanupPending)> LoadMailAsync(
+        PlayerDataController balances, string operation)
     {
         int generation = balances.SessionGeneration;
-        var result = await DiamondPurchaseService.InvokeServerAsync(Request("mail_list"));
-        return (string)result?["status"] == "ready" && balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)
-            ? result["posts"] as JArray : null;
+        var result = await DiamondPurchaseService.InvokeServerAsync(Request(operation));
+        if (!balances.OwnsSession(generation)) return ("retry", null, false);
+        string status = (string)result?["status"] ?? "retry";
+        if (status != "ready") return (status, null, false);
+        return result["posts"] is JArray posts && balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)
+            ? (status, posts, (bool?)result["cleanupPending"] == true) : ("retry", null, false);
     }
 
-    internal static async UniTask<string> ClaimAdminMailAsync(PlayerDataController balances, string postId)
+    internal static UniTask<(string Status, bool CleanupPending)> ClaimAdminMailAsync(PlayerDataController balances, string postId) =>
+        ClaimMailAsync(balances, "mail_claim", postId);
+
+    internal static UniTask<(string Status, bool CleanupPending)> ClaimCouponMailAsync(PlayerDataController balances, string postId) =>
+        ClaimMailAsync(balances, "coupon_claim", postId);
+
+    private static async UniTask<(string Status, bool CleanupPending)> ClaimMailAsync(
+        PlayerDataController balances, string operation, string postId)
     {
         int generation = balances.SessionGeneration;
-        var request = Request("mail_claim");
-        request.Add("postType", "Admin");
+        var request = Request(operation);
         request.Add("postId", postId);
-        request.Add("requestId", DiamondPurchaseService.AccountHash("mail_claim:" + Backend.UserInDate + ":" + postId).Substring(0, 32));
+        // A restart or another tap can recover the same action without generating a new request ID.
+        string identity = GGD.BackendCharts.ChartEnvironment.Prefix + operation + ":" + Backend.UserInDate + ":" + postId;
+        request.Add("requestId", DiamondPurchaseService.AccountHash(identity).Substring(0, 32));
         var result = await DiamondPurchaseService.InvokeServerAsync(request);
-        if (!balances.OwnsSession(generation)) return "retry";
-        string status = (string)result?["status"];
-        if (status != "committed") return status ?? "retry";
+        if (!balances.OwnsSession(generation)) return ("retry", false);
+        string status = (string)result?["status"] ?? "retry";
+        if (status != "committed") return (status, false);
         return balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)
-            ? (string)result["mailOutcome"] ?? "retry" : "retry";
+            ? (status, (bool?)result["cleanupPending"] == true) : ("retry", false);
     }
 
     internal static async UniTask RefreshAsync(PlayerDataController balances)
@@ -142,6 +160,8 @@ internal static class EconomyGateway
         public string RunId;
         public string Mode;
         public string Progress;
+        /// <summary>Reached round, sent since 2026-12-07; 0 in older queues keeps their original request.</summary>
+        public int Round;
         public bool Settled;
         public bool AdBonus;
         public bool AdBonusSent;
@@ -154,7 +174,7 @@ internal static class EconomyGateway
     }
 
     /// <summary>Stores the finished run before sending, so settlement survives a lost response or app exit.</summary>
-    internal static void QueueSettlement(PlayerDataController balances, string runId, string mode, decimal progress)
+    internal static void QueueSettlement(PlayerDataController balances, string runId, string mode, decimal progress, int round)
     {
         if (!Enabled || !Backend.IsLogin || !Guid.TryParseExact(runId, "N", out _)) return;
         string key = BattleKey(Backend.UserInDate);
@@ -163,7 +183,8 @@ internal static class EconomyGateway
         queue.Items.Add(new PendingBattle
         {
             RunId = runId, Mode = mode,
-            Progress = decimal.Round(Math.Max(0m, progress), 6).ToString(CultureInfo.InvariantCulture)
+            Progress = decimal.Round(Math.Max(0m, progress), 6).ToString(CultureInfo.InvariantCulture),
+            Round = Math.Max(0, round)
         });
         WriteBattles(key, queue);
         FlushBattlesAsync(balances).Forget();
@@ -224,6 +245,7 @@ internal static class EconomyGateway
                 {
                     request.Add("mode", next.Mode);
                     request.Add("progress", next.Progress);
+                    if (next.Round > 0) request.Add("round", next.Round);
                 }
                 string status = await SendBattleAsync(balances, generation, request);
                 if (status == "retry") continue;
@@ -248,7 +270,8 @@ internal static class EconomyGateway
         if (status == "committed")
             return balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject) ? status : "retry";
         // Final refusals leave the queue; anything else (network, chart, configuration) is retried later.
-        if (status is "run_not_found" or "run_not_settled" or "invalid_request" or "operation_conflict" or "economy_limit")
+        if (status is "run_not_found" or "run_not_settled" or "invalid_request" or "operation_conflict" or "economy_limit"
+            or "account_progress_invalid" or "account_progress_limit")
         {
             Debug.LogWarning("[EconomyGateway] battle refused: " + status);
             return status;
@@ -297,6 +320,66 @@ internal static class EconomyGateway
         if (!balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return false;
         balances.ApplyAttendanceRewards(generation, response["attendanceRewards"] as JArray);
         return true;
+    }
+
+    /// <summary>로비 라운드 보상: 서버 최고 기록(스냅샷)과 현재 차트 키별 수령 여부를 받는다.</summary>
+    internal static async UniTask<string> LoadRoundRewardStatusAsync(PlayerDataController balances)
+    {
+        if (!Enabled || !Backend.IsLogin) return "account_not_ready";
+        int generation = balances.SessionGeneration;
+        var result = await DiamondPurchaseService.InvokeServerAsync(Request("round_reward_status"));
+        if (!balances.OwnsSession(generation)) return "retry";
+        string status = (string)result?["status"] ?? "retry";
+        if (status != "ready") return status;
+        return balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)
+            && balances.ApplyRoundRewardClaims(generation, result["claimed"] as JArray) ? status : "retry";
+    }
+
+    /// <summary>라운드 보상 수령. 자연키(보상 키)라 같은 키 재시도는 한 번만 지급된다.</summary>
+    internal static async UniTask<string> ClaimRoundRewardAsync(PlayerDataController balances, string rewardKey)
+    {
+        if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return "account_not_ready";
+        int generation = balances.SessionGeneration;
+        var request = Request("round_reward_claim");
+        request.Add("rewardKey", rewardKey);
+        request.Add("requestId", DiamondPurchaseService.AccountHash("round_reward_claim:" + Backend.UserInDate + ":" + rewardKey).Substring(0, 32));
+        var result = await DiamondPurchaseService.InvokeServerAsync(request);
+        if (!balances.OwnsSession(generation)) return "retry";
+        string status = (string)result?["status"] ?? "retry";
+        if (status != "committed") return status;
+        if (!balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)) return "retry";
+        balances.MarkRoundRewardClaimed(generation, rewardKey);
+        return status;
+    }
+
+    /// <summary>이벤트 미션·퀘스트: 서버 진행·수령 대상 ID·수령 여부를 받는다(조회도 서버 방문으로 출석 진행을 기록한다).</summary>
+    internal static async UniTask<string> LoadMissionStatusAsync(PlayerDataController balances)
+    {
+        if (!Enabled || !Backend.IsLogin) return "account_not_ready";
+        int generation = balances.SessionGeneration;
+        var result = await DiamondPurchaseService.InvokeServerAsync(Request("mission_status"));
+        if (!balances.OwnsSession(generation)) return "retry";
+        string status = (string)result?["status"] ?? "retry";
+        if (status != "ready") return status;
+        return balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)
+            && balances.ApplyMissionStatus(generation, result["missions"] as JArray) ? status : "retry";
+    }
+
+    /// <summary>미션 수령. 자연키(계정·이벤트·미션·기간)라 같은 대상 재시도는 한 번만 지급된다.</summary>
+    internal static async UniTask<string> ClaimMissionAsync(PlayerDataController balances, string claimTargetId)
+    {
+        if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return "account_not_ready";
+        int generation = balances.SessionGeneration;
+        var request = Request("mission_claim");
+        request.Add("claimTargetId", claimTargetId);
+        request.Add("requestId", DiamondPurchaseService.AccountHash("mission_claim:" + Backend.UserInDate + ":" + claimTargetId).Substring(0, 32));
+        var result = await DiamondPurchaseService.InvokeServerAsync(request);
+        if (!balances.OwnsSession(generation)) return "retry";
+        string status = (string)result?["status"] ?? "retry";
+        if (status != "committed") return status;
+        if (!balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)) return "retry";
+        balances.MarkMissionClaimed(generation, claimTargetId);
+        return status;
     }
 
     internal static async UniTask<string> ClaimAttendanceAsync(PlayerDataController balances, int claimNumber)
@@ -364,7 +447,7 @@ internal static class EconomyGateway
         if (status == "committed" && !balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject))
             return "retry";
         if ((status is "committed" or "offer_changed" or "insufficient_balance" or "operation_conflict"
-            or "economy_limit" or "inventory_limit" or "purchase_history_limit" or "invalid_request" or "purchase_limit") && SignedPrefs.HasKey(key)
+            or "economy_limit" or "inventory_limit" or "purchase_history_limit" or "invalid_request" or "purchase_limit" || IsClosed(status)) && SignedPrefs.HasKey(key)
             && ReadPending(key)?.RequestId == pending.RequestId)
         {
             SignedPrefs.DeleteKey(key);
@@ -393,7 +476,7 @@ internal static class EconomyGateway
         if (!balances.OwnsSession(generation)) return ("retry", 0);
         string status = (string)response?["status"];
         if (status == "committed" && !balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return ("retry", 0);
-        if ((status is "committed" or "insufficient_balance" or "operation_conflict" or "economy_limit" or "invalid_request")
+        if ((status is "committed" or "insufficient_balance" or "operation_conflict" or "economy_limit" or "invalid_request" || IsClosed(status))
             && SignedPrefs.HasKey(key) && SignedPrefs.GetString(key) == requestId)
         {
             SignedPrefs.DeleteKey(key);
@@ -404,6 +487,13 @@ internal static class EconomyGateway
 
     /// <summary>An unconfirmed refill is stored: the next call re-checks it instead of buying a new one.</summary>
     internal static bool HasPendingRefill => Enabled && Backend.IsLogin && SignedPrefs.HasKey(RefillKey(Backend.UserInDate));
+
+    /// <summary>
+    /// The function refused the whole call before reading the request. Retrying the same request never
+    /// succeeds, and anything an earlier lost attempt committed is in the server snapshot.
+    /// </summary>
+    internal static bool IsClosed(string status) =>
+        status is "client_update_required" or "live_disabled" or "account_not_allowed" or "not_configured";
 
     internal static bool HasLegacyWalletRequest(string owner) =>
         SignedPrefs.HasKey(PendingKey(owner)) || SignedPrefs.HasKey(RefillKey(owner));

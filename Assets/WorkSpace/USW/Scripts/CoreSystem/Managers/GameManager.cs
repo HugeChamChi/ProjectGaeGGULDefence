@@ -323,7 +323,8 @@ public class GameManager : MonoBehaviour
         decimal essencePerBoss = (decimal)GGD.BackendCharts.OutgameBalance.Number(GGD.BackendCharts.OutgameBalance.BattleEssencePerBoss, config.EssencePerBoss);
         int gold = ServerAmount(goldPerBoss * reported, (decimal)_research.Get(ResearchStat.BattleGoldGain));
         int essence = ServerAmount(essencePerBoss * reported, (decimal)_research.Get(ResearchStat.BattleUpgradeTokenGain));
-        EconomyGateway.QueueSettlement(player, _eventRunKey, _recordMode, reported);
+        // 도달 라운드도 함께 보낸다. 서버가 NORMAL만 판당 상한까지 최고 기록(라운드 보상 판정)에 반영하고, 계정 EXP도 같은 커밋에서 지급한다.
+        EconomyGateway.QueueSettlement(player, _eventRunKey, _recordMode, reported, _resultSnapshot?.Round ?? 0);
         _battleRewardRunId = _eventRunKey;
         _battleGoldGained = gold;
         _battleEssenceGained = essence;
@@ -363,7 +364,7 @@ public class GameManager : MonoBehaviour
         if (catalog == null || player?.Data == null) return null;
         if (EconomyGateway.Enabled)
         {
-            // 서버가 정산된 양을 출격 ID당 한 번 더 지급한다. 계정 경험치는 서버 경제에서 아직 지급하지 않는다.
+            // 서버가 정산된 골드·정수를 출격 ID당 한 번 더 지급한다. 계정 경험치는 광고 2배에 넣지 않는다(2026-12-07 결정).
             if (_adBonusQueued) return null;
             _adBonusQueued = true;
             EconomyGateway.QueueAdBonus(player, _battleRewardRunId);

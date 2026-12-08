@@ -27,7 +27,7 @@
 
 ## 권한 경계
 
-`PlayerData`의 UI 인터페이스는 유지한다. `GGD_SERVER_ECONOMY`와 `INTERNAL_TEST_BUILD`가 적용된 Android에서는 잔액과 아이템을 서버 리비전이 포함된 스냅샷에서 표시한다. 일반 저장은 `EconomySettingsSaveId`, 프로필 아이콘·프레임, 피해 숫자·진동 설정, 튜토리얼 완료, 선택한 족장 ID만 보낸다. 족장 선택은 서버 보유권을 확인하며 캐릭터 보유권이나 레벨을 옛 SDK 문서에 저장하지 않는다. 기존 앱과 구형 저장의 접근 권한은 별도 운영 이관이 필요하며, 아래 보호 테이블의 읽기·쓰기 접근은 콘솔에서 차단한다.
+`PlayerData`의 UI 인터페이스는 유지한다. `GGD_SERVER_ECONOMY`와 `INTERNAL_TEST_BUILD`가 적용된 Android에서는 잔액과 아이템을 서버 리비전이 포함된 스냅샷에서 표시한다. 일반 저장은 `EconomySettingsSaveId`, 닉네임(`PlayerName`, 표시용), 프로필 아이콘·프레임, 피해 숫자·진동 설정, 튜토리얼 완료, 선택한 족장 ID만 보낸다. 족장 선택은 서버 보유권을 확인하며 캐릭터 보유권이나 레벨을 옛 SDK 문서에 저장하지 않는다. 기존 앱과 구형 저장의 접근 권한은 별도 운영 이관이 필요하며, 아래 보호 테이블의 읽기·쓰기 접근은 콘솔에서 차단한다.
 
 `GgdGooglePurchase`의 행동 핸들러는 뒤끝 로그인 사용자와 서버 자료로 변경 계획을 만든다. `EconomyService`가 요청을 원장과 대조하고, `BackndEconomyStore`가 계정 기본 키와 현재 리비전을 조건으로 상태를 쓰면서 작업 기록을 삽입한다. Google 지급은 동일 트랜잭션에 토큰 기본 키 지급 기록을 추가한다. 트랜잭션 작업 수는 상점 2개, 일반 Google 지급 3개, 한도 카운터가 있는 패키지 지급 4개다. 상점의 최종 거절도 동일 기본 키를 삽입하므로 나중에 끝나는 요청이 같은 키로 다시 지급할 수 없다. 검증된 결제 토큰은 일시적인 잔액 상한이 해소된 뒤 같은 키로 다시 지급할 수 있다. 클라이언트는 낮은 리비전의 결과로 최신 화면을 덮어쓰지 않는다. [뒤끝펑션 DB 권한과 조건부 트랜잭션](https://docs.backnd.com/sdk-docs/function/backnd-features/database/) · [기존 게임 정보 SetUpdate](https://docs.backnd.com/sdk-docs/backend/base/game-information/transaction/crud/update/)
 
@@ -42,12 +42,13 @@
 | 일일 상점 | `DailyShopManager.BuyItem`, `AccountShopHost` | 내부 `buy_daily`. 현재 고정 진열 규칙에 맞춰 `DEV_ShopDailyList`(LIVE 펑션은 `LIVE_ShopDailyList`)를 읽고 KST 05시 경계의 계정별 구매 한도와 잔액, 지급을 함께 커밋한다. |
 | 광고 상점 | `AccountShopHost`, `ShopAds` | 내부 빌드에서 광고 지급 차단. 광고 서버 검증 이벤트 ID 및 광고 제거 권한·한도의 서버 적용 필요. |
 | 7일 출석 | `AttendanceService`, `Attendance.cs` | 보호 후보는 인증된 스냅샷 조회에서 KST 05시 기준 방문일을 기록한다. 실제 방문 한 번당 수령권 하나가 쌓이고, 일곱 번째 수령 다음에는 1일차 보상이 돌아온다. 수령권 소비·스태미나 등 보상 지급·수령 원장을 함께 저장한다. |
-| 이벤트·퀘스트 | `EventMissions`, `AttendanceEventRuntime` | 내부 수령 차단. 미션별 서버 증빙 확보 후 연결한다. |
-| 관리자 유닛 우편 | `MailManager`, `AdminMail.cs` | 비활성. 3테이블 전환으로 서버 우편 테이블을 제거했고 펑션은 `mail_disabled`를 반환한다. 원래 뒤끝 우편과 쿠폰의 보호 경로는 기존 수령 응답을 복구할 수 있는 계약을 확인한 뒤 연결한다. |
+| 이벤트·퀘스트 | `EventMissions`, `AttendanceService`, `MissionClaim.cs` | 펑션 `mission_status`·`mission_claim`(2026-12-08). 서버 방문과 최초 커밋된 `battle_settle`로 진행을 쌓고 원장 자연키로 한 번 지급한다. 증빙이 있는 조건 유형만 연다. `missionClaimEnabled` 기본값은 꺼짐이다. 아래 2026-12-08 절 참고. |
+| 관리자 우편 | `MailManager`, `AdminMail.cs` | 펑션 `mail_list`·`mail_claim`. 서버 전용 발행 원본과 공통 지급 원장을 사용한다. `adminMailEnabled` 기본값은 꺼짐이다. |
+| 웹 쿠폰 | `WebCouponService`, `CouponClaim.cs` | 펑션 `coupon_list`·`coupon_claim`. 웹 등록 후 우편으로 받고, 보호 지갑 커밋 후 뒤끝 우편을 수령 완료 처리한다. `couponClaimEnabled` 기본값은 꺼짐이다. |
 | 영구 강화(연구) | `ResearchProgress`, `PlayerDataController.TryPurchaseResearch`, `ResearchUpgradeQueue`, `ResearchUpgrade.cs` | 내부 `upgrade_batch`. 클라이언트는 누른 즉시 표시하고 2초 무입력(최대 10초)마다 노드 단계만 묶어 보낸다. 서버가 적용 중인 `DEV_ResearchBalance`로 해금·택1·비용을 단계마다 재계산하고 골드 차감과 `economystate.upgrades`를 한 커밋에 쓴다. 거절 시 대기열을 버리고 서버 스냅샷으로 되돌린다. 2026-12-03 DEV 스키마 일치와 `ggd-dev` 배포 후 빈 요청의 `invalid_request` 응답을 확인했다. 실제 차감·중복 제출, 기기 검증, 기존 강화 레벨 이관이 남았다. |
 | 캐릭터 성장 | `DeckUpgradeService`, `AccountDeckUpgradeStore`, `CharacterUpgrade.cs` | 내부 `character_upgrade`(2026-12-06). 클라이언트는 캐릭터 ID와 목표 레벨만 보낸다. 서버가 `items` 보유(기본 족장 `chief:0`은 항상 보유), `DEV_/LIVE_UnitBaseStats` 비용 행, `OutgameBalance`의 `DeckUpgrade.MaxLevel`을 확인하고 골드·다이아·정수(`UpgradeTokenA`)를 차감해 `economystate.characters`의 캐릭터 객체 `level`에 레벨을 쓴다. 자연키는 계정·캐릭터·목표 레벨이며 거절은 기록하지 않는다. 기존 클라이언트 레벨은 이관하지 않고 1레벨부터 시작(사용자 결정 2026-12-06). 전투 레벨 보너스도 서버 레벨을 읽는다. 다이아 스태미나 충전은 `stamina_refill`. |
 | 출격·스태미나 회복 | `PlayerDataController.ReserveEntryAsync`, `EconomyGateway.ReserveEntryAsync`, `BattleRun.cs` | 내부 `entry_reserve`. 클라이언트가 만든 run ID(GUID)를 SignedPrefs에 두고 보낸다. 서버가 `DEV_OutgameBalance`의 `Stamina.*`로 서버 시각 회복(`economystate.staminaat`, 0이면 첫 출격 때 최대치)과 출격 비용 차감을 한 커밋에 쓴다. 같은 ID 재전송은 재차감하지 않고, 이미 정산된 ID는 `run_finished`로 거절한다. 전투 시작 시 기기 예약을 지운다. 경제 빌드는 `PlayerData.PendingEntryId`를 읽지 않는다. 화면의 스태미나는 서버 값 + 회복 예상치다. 2026-12-05 구현·로컬 검사. 배포·기기 검증 전. |
-| 전투 결과·광고 보너스 | `GameManager.SettleOnServer`, `EconomyGateway.QueueSettlement`, `BattleRun.cs` | 내부 `battle_settle`·`battle_ad_bonus`. 클라이언트는 run ID·모드·보스 진행량(소수 6자리 문자열)만 보낸다. 서버는 해당 계정의 커밋된 출격 기록을 확인하고 런타임 `battleMaxBossProgress`(모드별, 2026-12-05 임시 100)로 진행량을 자른 뒤 `Battle.GoldPerBoss`·`EssencePerBoss` × 진행량 × (1 + `ResearchBalance`의 BattleGoldGain/BattleUpgradeTokenGain 합계)를 한 번 내려 지급하고 금액을 작업 원장 `result`에 남긴다. 광고 보너스는 그 금액을 run당 한 번 더 지급한다(광고 서버 검증은 P2). 기기 대기열이 응답 유실·앱 종료 후에도 재전송한다(1분마다, 로그인·복귀 시). 계정 경험치는 지급하지 않는다(사용자 결정 2026-12-05, 정산 계산에 추가하는 구조). 라운드 도달 보상은 미연결. 2026-12-05 구현·로컬 검사. 배포·기기 검증 전. |
+| 전투 결과·광고 보너스 | `GameManager.SettleOnServer`, `EconomyGateway.QueueSettlement`, `BattleRun.cs` | 내부 `battle_settle`·`battle_ad_bonus`. 클라이언트는 run ID·모드·보스 진행량(소수 6자리 문자열)만 보낸다. 서버는 해당 계정의 커밋된 출격 기록을 확인하고 런타임 `battleMaxBossProgress`(모드별, 2026-12-05 임시 100)로 진행량을 자른 뒤 `Battle.GoldPerBoss`·`EssencePerBoss` × 진행량 × (1 + `ResearchBalance`의 BattleGoldGain/BattleUpgradeTokenGain 합계)를 한 번 내려 지급하고 금액을 작업 원장 `result`에 남긴다. 광고 보너스는 그 금액을 run당 한 번 더 지급한다(광고 서버 검증은 P2). 기기 대기열이 응답 유실·앱 종료 후에도 재전송한다(1분마다, 로그인·복귀 시). 계정 경험치와 NORMAL 최고 라운드는 2026-12-07부터 같은 커밋에서 정산한다(아래 2026-12-07 절). 라운드 도달 보상은 `round_reward_claim`. 2026-12-05 구현·로컬 검사. 배포·기기 검증 전. |
 | 업적·운영자·외부 지급 | 실제 출시 경로와 콘솔 설정 확인 필요 | 현재 공용 지급 RPC가 없다. 권한 있는 행위별 라우트와 승인·감사 계약 확보 후 연결한다. |
 
 신규 경로를 열 때는 인증된 행동, 서버 산정 입력, 자연키 및 요청키, 트랜잭션 조건, 중복·유실 테스트, 로그 분류를 함께 검토한다. `npm test`의 경제 경계 검사가 보호 테이블에 대한 직접 쓰기와 Unity 허용 목록의 일부 회귀를 탐지한다. 보호 저장소에 대한 기존 앱 및 SDK 직접 쓰기의 거절은 DEV 콘솔에서도 검증한다.
@@ -94,6 +95,49 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 - 이후 콘솔 재로그인 뒤 OTP로 배포했다. 원격 빈 `spend_batch`=invalid_request, `qa_status`=qa_ready로 새 펑션 반영을 확인했다.
 - DEV APK `Builds/Android/GaeGGUL-DevServerEconomy.apk` 1.01(8)을 빌드했다. SHA-256은 `77181d3108422c7d64785955780dad53cebc32993be1f7c9cd828b38781354fd`다.
 
+## 2026-12-08 이벤트 미션·퀘스트(P2-b)
+
+- 결정(사용자): 판정 근거는 `battle_settle`과 같은 수준(클라이언트 보고값을 서버 상한으로 자름). 진행은 서버 방문과 **최초 커밋된** `battle_settle`에서만 한 번 누적. 증빙이 있는 조건 유형만 열고 나머지는 보호 빌드에서 닫음. 레거시 미션 진행(`PlayerData.EventMissions`)은 이관하지 않음. 일반 퀘스트는 `MissionType.Normal`. 날짜는 KST 05시, 주간은 월요일.
+- 정의: 서버가 `DEV_/LIVE_Events`(EventKey·StartAt·EndAt·ClaimEndAt·Enabled)와 `DEV_/LIVE_Missions`(MissionType·MissionKey·EventKey·DataKey·Period·Target·Rewards `Gold:100;Diamond:5`)를 읽는다. 검증은 클라이언트 `EventMissions.Configure`와 같고 하나라도 틀리면 전체 거절(`catalog_unavailable`). 추가로 날짜에 오프셋(`+09:00` 또는 `Z`)을 요구한다(기기 시간대 차이 방지). 열린 미션이 남길 수 있는 최대 항목(일·주간은 2개, 항목당 키 길이+100바이트)이 4,000바이트를 넘는 차트도 거절한다(일간 미션 약 15개 수준). **시즌마다 EventKey를 새로 쓴다**: `이벤트/미션/Event` 자연키는 한 번만 소비되므로 같은 키를 재사용하면 새 시즌에 받을 수 없다. 보상은 Gold·Diamond·Stamina, 스태미나는 서버 시각 회복을 먼저 반영한 뒤 지급한다.
+- 열린 조건: `AttendanceDays`(서버 방문일. `economy_snapshot`·`mission_status`가 활성 미션마다 하루 한 번 기록, 그날 중간에 시작한 이벤트는 활성 중 첫 방문을 인정), `BattleCount_All`(출격 예약에 묶인 정산 1회당 1, 진행량 0인 정산도 스태미나를 썼으므로 센다), `BestRound_Normal`(NORMAL 정산의 `min(round, battleMaxRound)`, 라운드 보상과 같은 신뢰 수준, 기간별 최고값). 닫힌 조건: `BattleCount_Normal`·`BattleCount_Hard`(모드가 `entry_reserve`에 묶이지 않아 정산 때 바꿀 수 있음), `PlaySeconds_Normal`(서버가 검증한 플레이 시간 없음). 닫힌 미션은 상태 목록에 나오지 않고 수령은 `mission_not_supported`. 여는 조건: 출격 요청에 모드를 넣어 입력 해시에 묶는 것, 서버 기준 플레이 시간 근거.
+- 열: `economystate.missionprogress`(string, null 허용) `{"이벤트/미션/기간":{"progress":n,"visit":"yyyy-MM-dd"}}`. 기간은 일간 날짜·주간 월요일 날짜·`Event`(Total/Event). 쓸 때 정의가 사라졌거나 수령 기간이 끝난 이벤트, 직전 기간보다 오래된 일·주간 항목을 지운다. 깨진 JSON이나 4,000바이트 초과는 진행만 건너뛰고 정산·방문은 그대로 커밋한다. `economy_snapshot`의 방문 기록이 DB 오류로 실패해도 이미 읽은 스냅샷을 돌려준다. 수령 여부는 열이 아니라 원장이다.
+- `mission_status`: 방문 기록 후 현재 수령 가능한 열린 미션(일반 미션, 또는 `Start ≤ now < ClaimEndAt`(없으면 EndAt)인 활성 이벤트 미션)마다 `claimTargetId`(`이벤트/미션/현재 기간`)·진행·목표·수령 여부(원장 자연키 조회)·보상과 스냅샷을 돌려준다.
+- `mission_claim(claimTargetId, requestId)`: 자연키 `HashParts("mission_claim", owner, claimTargetId)`, 요청 ID는 `BindClaimRequestAsync`로 계정·행동·대상에 묶는다. 미달(`mission_not_complete`)은 커밋 시점 진행으로 판정하고 자연키를 소비하지 않는다. 대상 기간은 현재 또는 **직전 기간**까지 받는다(재시도 중 05시·월요일 경계를 넘어도 같은 대상 유지. 그 결과 받지 않은 어제 일간 미션도 하루 동안 수령 가능). 이벤트는 수령 종료 시각까지. 응답은 당시 결과와 최신 스냅샷으로 재생된다.
+- 전투: `battle_settle`이 최초 커밋에만 미션 진행을 같은 트랜잭션에 쓴다(재생은 원장만). 발생 시각은 서버가 기록한 출격 예약 시각(`entry_reserve` 원장 `committedat`)이라 늦게 도착한 정산도 출격 당시 기간·이벤트에 들어간다. 05시 직전에 출격한 판은 전날로 센다. 미션 차트를 못 읽으면 진행 없이 정산한다. `round` 없는 구형 요청은 라운드 진행이 없다.
+- 런타임 키: `missionClaimEnabled: true`(기본 꺼짐). 꺼지면 진행 기록·조회·신규 수령이 모두 닫히고(`mission_not_configured`) 이미 커밋된 수령만 재생한다. `BestRound_Normal`은 `battleMaxRound`도 필요하다.
+- 클라이언트: 보호 빌드는 로컬 미션 진행(`VisitEventMissions`·`RecordEventBattle`)을 쓰지 않는다. 출석 팝업의 이벤트 미션 모드가 열릴 때·날짜가 바뀔 때 `EconomyGateway.LoadMissionStatusAsync`로 서버 진행을 받아 표시하고, 수령은 `AttendanceService.ClaimAsync(missionKey)` → `ClaimMissionAsync`(요청 ID는 계정·대상 해시라 재시도가 같은 ID)다. 비경제 빌드는 기존 로컬 경로 그대로다. 출석 팝업 외 미션 UI는 저장소에 없다.
+- 검사: `.NET` 신규 `MissionClaimChecks`(같은 날 여러 방문·05시 경계, 이벤트 중간 시작, 시작 전·종료 후 방문, 수령 유예와 종료, 늦은 정산의 출격 시각 사용, 재생 정산 미누적, HARD는 횟수만, 기간 최고 라운드·상한, 일·주 경계 초기화, 05시·월요일 넘어 직전 기간 수령, 두 기간 뒤 거절, 오래된 항목 정리, 05시 직전 출격, 응답 유실·동시 수령 1회, 계정·이벤트 격리, 닫힌 유형·비활성 이벤트 거절, 플래그 꺼짐, 차트 누락 시 정산 통과, 차트 검증). `npm test`의 스키마 열 수·커밋 열 목록 갱신.
+- 배포 필요(미실행): ① DEV 콘솔에 `dev_economystate.missionprogress`(string, null 허용)를 먼저 추가(`node tools/backnd-mcp/db-table.mjs add-columns --env DEV`, **열 없이 배포하면 모든 커밋 실패**), ② `DEV_Events`·`DEV_Missions` 차트의 날짜에 오프셋이 있는지 확인·적용, ③ `purchase-runtime.DEV.local.json`에 `missionClaimEnabled: true`(필요하면 `battleMaxRound`), ④ 펑션 배포(OTP), ⑤ DEV Android에서 방문·정산 후 `mission_status` 진행, 수령, 재로그인·두 기기 수령, 원장과 스냅샷 대조. LIVE는 같은 순서.
+
+## 2026-12-07 유닛 소지
+
+- 원본: 보호 빌드의 유닛·족장 소지는 `economystate.items`의 `unit:<id>`·`chief:<id>` 보유권(0/1)이고 레벨은 `characters`다. `chief:0`은 기본 보유라 `items`에 쓰지 않는다. 클라이언트 표시 경로(`ApplyEconomySnapshot` → `RewardInventory` → `PlayerCharacterManager.GetCount`·`GetChiefCount`·`GetLevel` → 강화 화면·`PlayerChiefManager.Load`)는 이미 연결돼 있어 Unity 변경은 없다. 보호 빌드의 클라이언트 쓰기(`AddOwnedCharacter`, 상점 캐릭터 보상, 테스트 해금, 레거시 가져오기)는 막혀 있다.
+- 공용 지급: `CharacterOwnership.Apply`와 `EconomyPlan.Ownership`. 이미 보유하면 그대로 두고(중복은 보유 유지), 없으면 1로 표시한다. 잘못된 키는 `invalid_item`, 4,000바이트 초과는 `inventory_limit`로 계획 전체를 거절한다. 게임에 있는 ID 확인은 `CharacterOwnership.KnownIds`(적용 `UnitBaseStats` 강화 비용 행)로 지급 출처가 한다.
+- 시작 소지(2026-12-08 결정, 임시): 계정 개설(`CharacterOwnership.Starter`)이 드론 덱 유닛 5종(unit:1000·1004·1008·1012·1100)을 지급한다. 튜토리얼은 자체 파티라 로비에서 처음 보인다. 족장은 기본 0번만 보유한다. 이미 개설된 계정에는 소급되지 않는다. 비경제 빌드는 여전히 빈 목록으로 시작한다. 비경제 빌드는 로비 족장 패널에서 1~3번 족장을 고르면 무료로 보유 처리하지만 보호 빌드는 보유권이 없으면 선택을 거절한다. 족장 시작 지급은 기획 결정이 필요하다.
+- 상점 유닛 상품: 서버 상점 차트 파서가 보상을 Gold·Diamond·Essence로 제한하므로 유닛 상품이 없다. 범위에서 뺐다.
+- 기존 테스트 지갑의 보정과 레거시 `PlayerCharacterData` 이관은 하지 않는다(G4 생략).
+- 배포: 새 열은 없다. 우편 등 지급 출처가 이 헬퍼를 쓸 때 펑션을 다시 배포한다. 이번 변경만으로는 개설 동작이 바뀌지 않는다.
+
+## 2026-12-07 라운드 도달 보상(P0-a)·계정 EXP 서버 정산(P0-b)
+
+- 결정(사용자 2026-12-07): 판정 근거는 기존 `battle_settle`과 같은 수준. 클라이언트가 도달 라운드를 보내고 서버가 판당 상한으로 자른다. NORMAL만 최고 기록에 반영한다. 계정 EXP는 앱 내장 기준(레벨 1/EXP 0, 보스 진행량 1당 100)으로 같은 커밋에서 지급하고 만렙에서 자른다. 광고 2배에 EXP는 넣지 않는다. 기존 계정의 클라이언트 최고 기록 이관은 하지 않는다(G4 생략).
+- 열: `economystate.accountprogress`(string, null 허용) `{"level":3,"exp":120,"bestRoundNormal":25}`. 없는 필드는 레벨 1·EXP 0·기록 0. 펑션은 항상 `{}` 이상을 쓰고 모르는 필드는 보존한다. 스냅샷 `accountProgress`에 세 값을 채워 보낸다.
+- `battle_settle`: 요청에 선택 필드 `round`(정수 1~1,000,000)를 더했다. `round`가 있으면 입력 해시에 넣고, 없는 구형 대기열 요청은 기존 해시 그대로 재생된다. 서버는 `Account.RequiredExperience`(`|` 구분)·`Account.WinBossExperience`·`Account.LoseBossExperience`(`DEV_/LIVE_OutgameBalance`)로 EXP = floor(상한 적용 진행량 × 보스당 EXP)를 계산한다. 승패 계수가 다르면 서버가 승패를 검증하지 않으므로 작은 값을 쓴다(현재 둘 다 100). 레벨은 커밋 시점 상태로 다시 계산하며(리비전 경합 재시도 포함) 원장 `result`에 실제 지급 EXP `exp`와 정산 후 `level`, 기록한 `round`를 남긴다. 최고 라운드는 NORMAL이고 런타임 `battleMaxRound`가 있을 때만 min(round, 상한)으로 갱신한다. 곡선·계수 키가 없으면 `catalog_unavailable`(재시도).
+- `round_reward_claim(rewardKey, requestId)`: `DEV_/LIVE_RoundRewards`에서 요구 라운드·재화·수량을 읽고 커밋 시점의 `bestRoundNormal`과 비교한다. 자연키 `HashParts("round_reward_claim", owner, rewardKey)`, 요청 ID는 출석처럼 계정·키로 만든 값을 `BindClaimRequestAsync`로 묶는다. 미달은 `round_not_reached`로 자연키를 소비하지 않는다. 차트를 바꿔도 같은 키는 다시 받지 못한다. 런타임 `battleMaxRound`가 없으면 신규 수령은 `round_reward_not_configured`(이미 커밋한 수령은 재생).
+- `round_reward_status`: 서버 최고 기록, 현재 차트 키 중 수령한 키(원장 자연키 조회), 스냅샷을 돌려준다. 수령 목록용 열은 두지 않았다.
+- 클라이언트: `GameManager.SettleOnServer`가 결과 라운드를 `EconomyGateway.QueueSettlement`에 넘기고 대기열 항목 `Round`로 저장한다. `AccountExperienceRun.Finish`가 서버와 같은 식으로 결과 화면 EXP 예상치를 만들고, `TryApplyAccountExperience`는 보호 빌드에서 영수증만 남기고 레벨을 바꾸지 않는다. 레벨·EXP·MaxExp는 `ApplyEconomySnapshot`의 `accountProgress`를 `RefreshUI`가 표시하며(MaxExp는 적용 곡선), 보호 빌드는 레거시 정규화를 건너뛴다. 로비 `LobbyBattleView`는 차트를 읽은 뒤 `round_reward_status`를 받아 서버 기록·수령 여부로 표시하고, 수령은 `PlayerDataController.ClaimRoundRewardAsync` → `EconomyGateway.ClaimRoundRewardAsync`다. 결과 화면 금액·EXP는 기존 골드와 같이 예상치이며 실제 반영은 응답 스냅샷이다(상한 초과 판은 서버 값이 작다).
+- 검사: `.NET` `BattleRunChecks`(EXP 내림·다단계 상승·만렙 절삭·HARD 격리·라운드 상한·구형 원장 재생·다른 run 동시 정산 누적·응답 유실 1회 반영·광고 보너스 EXP 제외), 신규 `RoundRewardClaimChecks`(미달 시 키 미소비, HARD 격리, 1회 지급, 응답 유실·재로그인 재생, 동시 수령, 차트 변경 후 재수령 방지, 미설정 차단).
+- 배포 필요(미실행): ① DEV 콘솔에 `dev_economystate.accountprogress`(string, null 허용)를 먼저 추가(`node tools/backnd-mcp/db-table.mjs add-columns --env DEV`), ② `purchase-runtime.DEV.local.json`에 `battleMaxRound`(예 `{"NORMAL":<값>,"HARD":<값>}`, 판당 상한은 기획 결정) 추가, ③ 펑션 배포(OTP), ④ `DEV_RoundRewards` 적용 확인, ⑤ DEV Android에서 정산 후 프로필 레벨·로비 보상 수령·재로그인 대조. LIVE는 같은 순서.
+
+## 2026-12-07 쿠폰·관리자 우편
+
+- 보호 앱의 조회는 `mail_list`·`coupon_list`를 보낸다. 개별·전체 수령은 기존 우편함에서 우편마다 `mail_claim` 또는 `coupon_claim`을 호출한다. 조회는 `operation`과 `economyVersion:1`, 수령은 여기에 `postId`와 `requestId`를 추가한다. 서버 인증에서 수신자를 확인한다.
+- 자연키는 `HashParts(action, owner, postId)`다. 쿠폰 ID는 뒤끝 `inDate`를 UTC 형식으로 정규화해 같은 시각을 하나의 키로 쓴다. 요청 ID는 계정·행동·대상에 묶이고, 재생은 당시 지급 결과와 최신 보호 스냅샷을 반환한다. 스태미나 첨부는 서버 시각의 자연 회복을 먼저 반영한 뒤 지급한다. 지갑·보유권 결과와 성공 원장이 같은 DB 트랜잭션에 있다.
+- `adminMailEnabled: true`를 설정하면 같은 환경의 `dev_adminmail`·`live_adminmail`에서 인증 계정의 발송 완료·미만료 우편을 읽는다. 운영에서 [보호 테이블 7열과 ACL](DB-SCHEMA.md)을 적용하고 승인된 발행 경로로 계정별 불변 행을 등록한다. Gold·Diamond·Stamina와 적용된 UnitBaseStats에 있는 `unit:<id>` 보유권을 지원한다. 우편 삭제·기간 경과 이후에도 기존 지급 결과는 원장으로 복구한다. 테스트 계정을 초기화할 때 아직 유효한 발행 원본까지 검토해, 원장만 지워 이미 지급한 우편이 다시 열리지 않도록 한다.
+- `couponClaimEnabled: true`와 `couponCampaigns`를 함께 설정한다. 예시 DEV 설정은 `"couponCampaigns":{"DEV_Winter":"2026-12-07T00:00:00Z"}`다. 뒤끝에서 새 캠페인의 제목을 그대로 사용하고 발급 환경별 `DEV_`·`LIVE_` 제목을 서로 다르게 정한다. 설정한 시각부터 등록된 해당 제목의 쿠폰 우편만 수령 가능하다. 같은 제목 재사용은 금지한다. 인증 계정의 `PostType.Coupon` 목록에 있는 `COMMON_RewardItems`의 Gold·Diamond·Stamina 첨부만 지원한다. 서버의 지원 ID를 기존 `MailRewardConfig.asset` 매핑과 대조했다. 배포 전 DEV에서 현재 적용 차트와 실제 첨부 응답을 확인한다.
+- 고정 펑션 SDK `Backend.dll` 5.18.17의 `UPost.GetPostList`와 `ReceivePostItem`은 Admin·Coupon을 지원하는 시그니처가 있다. 기본 수령은 우편을 삭제하고 쿠폰 수령 여부를 재조회할 API는 제공하지 않는다. 인증 목록 근거를 사용해 먼저 지급을 커밋하고, 뒤끝 표시를 못 끝내면 같은 요청 또는 우편함 조회 때 재시도한다. 기본 관리자 콘솔 우편을 보호 지갑으로 받는 경로는 서버 전용 발행 원본으로 대체했다. [펑션 SDK](https://docs.backnd.com/en/sdk-docs/function/backnd-features/call-features/) · [쿠폰 목록](https://docs.backnd.com/sdk-docs/backend/base/post/get-list/coupon/) · [관리자 목록](https://docs.backnd.com/sdk-docs/backend/base/post/get-list/adminstrator/) · [뒤끝 기본 수령](https://docs.backnd.com/sdk-docs/backend/base/post/get-one/console-post/)
+- 두 플래그의 기본값은 꺼짐이다. DEV 전용 캠페인으로 실제 목록 응답과 뒤끝 수령 표시를 재검증하고, 보호 테이블 ACL·두 기기 동시 수령·응답 유실·Android 브라우저 복귀·전체받기 일부 실패 후 재시도를 대조한 뒤 출시 여부를 결정한다. 기존 앱이나 직접 SDK 호출이 먼저 소진한 쿠폰은 목록으로 복원할 수 없다. 혼용 계정의 기존 등록분은 운영 발행 기록으로 별도 대조한다. 쿠폰 수령 계약이 DEV에서 성립하지 않으면 발행 기록을 서버 전용 원본에 적재하는 방안이 필요하다.
+
 ## 2026-12-06 작업 마감과 남은 일
 
 오늘 반영: 보상 팝업 수량 흰 글씨·띠 높이, 로비 라운드 보상 상태·클릭 수령, 출석 미표시 수정(런타임 `attendanceRewards` 보존), 캐릭터 성장 서버 이관(`character_upgrade`, `economystate.characters` 캐릭터별 JSON 객체), 배포 스크립트 `function-deploy.mjs`, 컬럼 삭제 `db-table.mjs drop-column`. DEV `characters` 열 추가·`characterlevels` 삭제 후 3테이블 스키마 일치. DEV 펑션 배포(사용자 OTP, CLI는 실패로 떠도 반영되는 경우가 있어 기기에서 확인), DEV APK `Builds/Android/GaeGGUL-DevServerEconomy.apk` 빌드 완료.
@@ -136,7 +180,7 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 
 ## DEV 콘솔 스키마
 
-보호 경제는 서버 전용 테이블 3개만 사용한다. `qa_status`는 세 테이블을 모두 조회한다. 콘솔에서 만드는 테이블·컬럼 이름은 펑션 모델의 `[Table]`·`[Column]` 소문자 이름과 같아야 한다.
+보호 경제는 [DB 스키마](DB-SCHEMA.md)에 정의한 서버 전용 테이블을 사용한다. `qa_status`는 기본 경제 테이블 3개를 조회하며 관리자 우편은 기능 활성화 후 `mail_list`로 확인한다. 콘솔에서 만드는 테이블·컬럼 이름은 펑션 모델의 `[Table]`·`[Column]` 소문자 이름과 같아야 한다.
 
 모두 자유 테이블이며 클라이언트 읽기·쓰기를 전부 해제한다. PK는 문자열이고 자동 증가는 해제한다. `items`, `dailyshoppurchases`, `packagecounts`는 필드당 UTF-8 4,000바이트를 넘기지 않는다. 재시도는 원장 리비전 이상의 보호 상태를 읽는다. [뒤끝 DB 자료형 한도](https://docs.backnd.com/sdk-docs/database/data-modeling/)
 
@@ -152,7 +196,7 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 | `revision` | int64 | ❌ |
 | `diamond`, `gold`, `essence`, `stamina` | int32 | ❌ |
 | `removeads` | bool | ❌ |
-| `items` | json (최대 12KB) | ❌ |
+| `items` | json (콘솔 한도 12KB, 펑션은 `string`으로 써서 4,000바이트 제한) | ❌ |
 | `dailyshoppurchases`, `packagecounts` | string (JSON, 항상 `{}` 이상) | ❌ |
 | `attendancevisits`, `attendanceclaims` | int32 | ❌ |
 | `dailyshopday`, `attendancevisitday`, `attendanceclaimday` | string | ✅ |
@@ -190,7 +234,7 @@ DEV 펑션은 커밋 실패 시 응답에 `dbError`(DB 거절 사유, 요청 내
 
 ## 관리자 유닛 우편과 7일 출석 검증
 
-- 관리자 우편은 서버 우편 테이블이 없어 비활성 상태다. 펑션은 `mail_list`·`mail_claim`에 `mail_disabled`를 반환한다. Unity 보호 빌드의 우편 화면은 이 응답을 조회 실패로 처리해 "우편을 확인하지 못했어요" 문구를 표시하고 재조회 대상으로 남긴다. 우편 보상을 다시 열려면 서버 전용 우편 원본과 수령 기록, 보상 정의 검사, DEV 검사를 함께 추가한다.
+- 관리자 우편의 현행 원본·런타임 설정·DEV 확인 절차는 위의 **2026-12-07 쿠폰·관리자 우편** 기록을 따른다.
 - `attendanceRewards`는 승인한 보상의 순서대로 `{"currency":"Stamina","amount":10}` 같은 항목 일곱 개를 입력한다. 통화는 Stamina, Gold, Diamond를 지원한다. 기존 출석 에셋의 값은 시험값이며 운영 값은 원본 승인과 전수 대조 후 설정한다. 클라이언트는 서버가 반환한 일곱 보상의 표시와 다음 수령 순번을 사용한다.
 - DEV 로컬 펑션 호스트에서 지정 계정의 뒤끝 기본 관리자 우편 목록은 HTTP 200이었다. 시험용 우편이 없어서 수령 후 목록·수령 상태 재조회는 실행하지 못했다. 원격 검사용 펑션 배포는 HTTP 403 `explicit deny`였고, 기존 보호 DB 읽기 준비 호출은 뒤끝 `Validation`을 반환했다. DEV 보호 테이블 스키마·ACL, 다중 기기, 재로그인과 원격 유실 시험은 이 환경에서 아직 검증되지 않았다. [관리자 우편 수령 API](https://docs.backnd.com/sdk-docs/backend/base/post/get-one/console-post/)
 

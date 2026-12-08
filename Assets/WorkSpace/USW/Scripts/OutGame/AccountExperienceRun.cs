@@ -78,6 +78,9 @@ public sealed class AccountExperienceRun
         if (win ? _grantWin : _grantLose)
             foreach (var boss in _bosses.Values) sum += boss.HighestRatio * (win ? _winExperience : _loseExperience);
         int grant = (int)Math.Min(int.MaxValue, decimal.Floor(sum));
+        // 서버 경제: battle_settle과 같은 식(소수 6자리 진행량 × 승패 계수 중 작은 값, 한 번 내림)으로 결과 화면 예상치를 맞춘다.
+        if (EconomyGateway.Enabled)
+            grant = (int)Math.Min(int.MaxValue, decimal.Floor(decimal.Round(progress, 6) * Math.Min(_winExperience, _loseExperience)));
         if (_player.TryApplyAccountExperience(_ticket, _config, grant, out var receipt)) _receipt = receipt;
         return _receipt;
     }

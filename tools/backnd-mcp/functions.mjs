@@ -85,7 +85,7 @@ export function configureFunction(environment, databaseId, googlePlayPublicKey, 
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   const qaPurchasesFromUtc = previous?.databaseId === databaseId && previous.testAccountInDate === testAccountInDate
     && previous.qaPurchasesFromUtc ? previous.qaPurchasesFromUtc : new Date().toISOString();
-  // Keep hand-set keys (attendanceRewards, battleMaxBossProgress); dropping them disables those server paths.
+  // Keep hand-set keys (attendanceRewards, battleMaxBossProgress, battleMaxRound); dropping them disables those server paths.
   fs.writeFileSync(file, JSON.stringify({ ...previous, environment, databaseId, googlePlayPublicKey, testAccountInDate, qaPurchasesFromUtc }) + '\n');
   return { environment, configured: true,
     tables: readSchema(environment).map(t => t.name) };

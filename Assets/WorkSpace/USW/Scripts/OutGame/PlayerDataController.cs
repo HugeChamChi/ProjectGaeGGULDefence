@@ -23,6 +23,23 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>서버 경제 빌드의 캐릭터 강화 레벨. 기록이 없으면 1레벨.</summary>
     internal int ServerCharacterLevel(string id) => id != null && _economyCharacterLevels.TryGetValue(id, out int level) ? level : 1;
     internal IEnumerable<KeyValuePair<string, int>> ServerCharacterLevels => _economyCharacterLevels;
+    // accountProgress: 서버가 battle_settle에서 정산한 계정 레벨·EXP와 NORMAL 최고 라운드. 구형 서버 응답에는 없다(null).
+    private (int Level, int Exp, int BestRoundNormal)? _economyAccountProgress;
+    private HashSet<string> _serverRoundRewardClaims;
+    /// <summary>서버 경제 빌드의 라운드 보상 판정 기록. 서버 기록이 없으면 null.</summary>
+    internal int? ServerBestRoundNormal => _economyAccountProgress?.BestRoundNormal;
+    /// <summary>round_reward_status를 받은 뒤에만 수령 여부를 안다(세션이 바뀌면 다시 조회).</summary>
+    internal bool HasServerRoundRewardClaims => _serverRoundRewardClaims != null;
+    internal bool IsServerRoundRewardClaimed(string key) => _serverRoundRewardClaims?.Contains(key) == true;
+    // mission_status: 미션 키별 서버 수령 대상 ID·진행·수령 여부. 받기 전에는 null.
+    private Dictionary<string, (string TargetId, double Progress, bool Claimed)> _serverMissions;
+    internal bool HasServerMissions => _serverMissions != null;
+    /// <summary>보호 빌드 미션 표시용 서버 진행. 현재 기간에 서버 대상이 없으면 null.</summary>
+    internal GGD.Events.SavedMission ServerMission(string missionKey) =>
+        _serverMissions != null && missionKey != null && _serverMissions.TryGetValue(missionKey, out var m)
+            ? new GGD.Events.SavedMission { missionKey = missionKey, progress = m.Progress, claimed = m.Claimed } : null;
+    internal string ServerMissionTarget(string missionKey) =>
+        _serverMissions != null && missionKey != null && _serverMissions.TryGetValue(missionKey, out var m) ? m.TargetId : null;
     private JObject _deferredSpendSnapshot;
     internal SpendQueue Spend { get; }
     internal bool HasEconomySnapshot => IsReady && _economySnapshot.HasValue;
@@ -123,6 +140,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public void Clear()
     {
         _generation++; _characterPurchase = false; _economySnapshot = null; _economyUpgrades = null; _economyCharacterLevels = new();
+        _economyAccountProgress = null; _serverRoundRewardClaims = null; _serverMissions = null;
         _economyShopDay = null; _economyShopPurchases = null; _economyPackageCounts = null;
         _deferredSpendSnapshot = null;
         ServerAttendanceRewards = null;
@@ -201,7 +219,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
     }
     private void NormalizeAccountProgression()
     {
-        if (_accountProgression == null || _data == null) return;
+        // 서버 경제는 계정 레벨·EXP를 서버 스냅샷으로 표시한다. 레거시 값 정규화가 덮어쓰지 않게 한다.
+        if (_accountProgression == null || _data == null || EconomyGateway.Enabled) return;
         // Preserve saved EXP through curve changes, without issuing new EXP or level-up rewards.
         _accountProgression.Apply(_data.PlayerLevel, _data.PlayerExp, 0, out int level, out int experience);
         int requirement = _accountProgression.CurrentRequiredExperience[level - 1];
@@ -238,6 +257,13 @@ public class PlayerDataController : IDisposable, Global.IClearable
             // Research shows the server levels plus queued upgrades; their gold is held back until the batch commits.
             data.UpgradeProgress = ResearchUpgradeQueue.Display(_economyUpgrades, out int pendingResearch);
             data.Gold = (int)Math.Clamp(gold - pendingResearch, 0, int.MaxValue);
+            if (_economyAccountProgress is { } account)
+            {
+                var curve = _accountProgression?.CurrentRequiredExperience;
+                data.PlayerLevel = account.Level;
+                data.PlayerExp = account.Exp;
+                data.MaxExp = curve != null && account.Level <= curve.Length ? curve[account.Level - 1] : 0;
+            }
         }
         _data = data;
         OnUpdateUI?.Invoke(data);
@@ -274,12 +300,58 @@ public class PlayerDataController : IDisposable, Global.IClearable
         _economyPackageCounts = snapshot["packageCounts"] as Newtonsoft.Json.Linq.JObject;
         _economyUpgrades = snapshot["upgrades"] as Newtonsoft.Json.Linq.JObject;
         _economyCharacterLevels = ReadCharacterLevels(snapshot["characters"] as JObject);
+        _economyAccountProgress = ReadAccountProgress(snapshot["accountProgress"] as JObject) ?? _economyAccountProgress;
         if (!fromSpendBatch)
         {
             RefreshUI(_data);
             Player.Chief.Load();
         }
         return true;
+    }
+
+    // accountProgress: {"level":3,"exp":120,"bestRoundNormal":25}. 서버가 기본값을 채워 보낸다.
+    private static (int, int, int)? ReadAccountProgress(JObject progress)
+    {
+        if (progress?["level"]?.Type != JTokenType.Integer || progress["exp"]?.Type != JTokenType.Integer
+            || progress["bestRoundNormal"]?.Type != JTokenType.Integer) return null;
+        long level = (long)progress["level"], exp = (long)progress["exp"], best = (long)progress["bestRoundNormal"];
+        if (level < 1 || level > 100000 || exp < 0 || exp > int.MaxValue || best < 0 || best > int.MaxValue) return null;
+        return ((int)level, (int)exp, (int)best);
+    }
+
+    internal bool ApplyRoundRewardClaims(int generation, JArray claimed)
+    {
+        if (!OwnsSession(generation) || claimed == null) return false;
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var key in claimed) if (key.Type == JTokenType.String) keys.Add((string)key);
+        _serverRoundRewardClaims = keys;
+        return true;
+    }
+
+    internal bool ApplyMissionStatus(int generation, JArray missions)
+    {
+        if (!OwnsSession(generation) || missions == null) return false;
+        var result = new Dictionary<string, (string, double, bool)>(StringComparer.Ordinal);
+        foreach (var token in missions)
+        {
+            if (token is not JObject m || m["missionKey"]?.Type != JTokenType.String || m["claimTargetId"]?.Type != JTokenType.String
+                || m["progress"]?.Type is not (JTokenType.Integer or JTokenType.Float) || m["claimed"]?.Type != JTokenType.Boolean) continue;
+            result[(string)m["missionKey"]] = ((string)m["claimTargetId"], (double)m["progress"], (bool)m["claimed"]);
+        }
+        _serverMissions = result;
+        return true;
+    }
+
+    internal void MarkMissionClaimed(int generation, string targetId)
+    {
+        if (!OwnsSession(generation) || _serverMissions == null) return;
+        foreach (var pair in new List<KeyValuePair<string, (string TargetId, double Progress, bool Claimed)>>(_serverMissions))
+            if (pair.Value.TargetId == targetId) _serverMissions[pair.Key] = (targetId, pair.Value.Progress, true);
+    }
+
+    internal void MarkRoundRewardClaimed(int generation, string key)
+    {
+        if (OwnsSession(generation)) (_serverRoundRewardClaims ??= new HashSet<string>(StringComparer.Ordinal)).Add(key);
     }
 
     // characters: {"unit:1000":{"level":3}}. 모르는 필드는 무시하고, level이 없으면 1레벨.
@@ -489,8 +561,9 @@ public class PlayerDataController : IDisposable, Global.IClearable
 
     /// <summary>Claims today's attendance reward and records the day in the same durable snapshot.</summary>
     /// <returns>The claimed day (1-7), or 0 when nothing was granted.</returns>
-    public void VisitEventMissions(DateTimeOffset now) { if(IsReady && GGD.Events.EventMissions.Visit(_data,now))SaveAndRefresh(); }
-    public void RecordEventBattle(GGD.Events.DataOccurrence occurrence) { if(IsReady && GGD.Events.EventMissions.Battle(_data,occurrence))SaveAndRefresh(); }
+    // 보호 빌드는 서버가 방문·최초 커밋 정산으로 진행을 쌓는다(mission_status). 로컬 진행은 쓰지 않는다.
+    public void VisitEventMissions(DateTimeOffset now) { if(!EconomyGateway.Enabled && IsReady && GGD.Events.EventMissions.Visit(_data,now))SaveAndRefresh(); }
+    public void RecordEventBattle(GGD.Events.DataOccurrence occurrence) { if(!EconomyGateway.Enabled && IsReady && GGD.Events.EventMissions.Battle(_data,occurrence))SaveAndRefresh(); }
     public bool ClaimEventMission(string key,DateTimeOffset now) { if(EconomyGateway.Enabled || !IsReady || !GGD.Events.EventMissions.Claim(_data,key,now))return false;SaveAndRefresh();return true; }
     public int TryClaimAttendanceEvent(GGD.Events.AttendanceEventDefinition definition, DateTimeOffset now)
     {
@@ -614,13 +687,17 @@ public class PlayerDataController : IDisposable, Global.IClearable
         if (previous != null && previous.RunId == ticket.RunId && previous.Sequence == ticket.Sequence)
         { receipt = previous; return true; }
         if (!OwnsAccountExperienceRun(ticket) || (previous != null && previous.Sequence >= ticket.Sequence)) return false;
-        // Server economy does not grant account EXP yet; the receipt still closes the run for settlement.
-        if (EconomyGateway.Enabled) experience = 0;
+        // 서버 경제의 표시 레벨은 서버 값이라 곡선이 줄면 범위를 넘을 수 있다. 범위 안으로 맞춘다(표시는 RefreshUI가 서버 값으로 다시 덮는다).
+        if (EconomyGateway.Enabled) _data.PlayerLevel = Math.Clamp(_data.PlayerLevel, 1, config.MaxLevel);
         int actual = config.Apply(_data.PlayerLevel, _data.PlayerExp, experience, out int level, out int remaining);
         receipt = new AccountExperienceReceipt
         { RunId = ticket.RunId, Sequence = ticket.Sequence, Experience = actual, LevelBefore = _data.PlayerLevel, LevelAfter = level };
-        _data.PlayerLevel = level; _data.PlayerExp = remaining;
-        _data.MaxExp = config.CurrentRequiredExperience[level - 1];
+        // 서버 경제: battle_settle이 같은 식으로 지급하고 레벨·EXP는 응답 스냅샷으로 바뀐다. 여기서는 결과 화면 예상치만 남긴다.
+        if (!EconomyGateway.Enabled)
+        {
+            _data.PlayerLevel = level; _data.PlayerExp = remaining;
+            _data.MaxExp = config.CurrentRequiredExperience[level - 1];
+        }
         _data.AccountExperienceReceipt = receipt;
         _data.AccountExperienceRunId = string.Empty;
         SaveAndRefresh();
@@ -934,7 +1011,9 @@ public class PlayerDataController : IDisposable, Global.IClearable
     }
     public async UniTask<bool> ClaimRoundRewardAsync(RoundReachRewards.Definition reward)
     {
-        if (EconomyGateway.Enabled || !IsReady || !Player.RoundRecords.OwnsAccount || Player.RoundRecords.Account != _account) return false;
+        if (EconomyGateway.Enabled)
+            return IsReady && reward != null && await EconomyGateway.ClaimRoundRewardAsync(this, reward.RewardKey) == "committed";
+        if (!IsReady || !Player.RoundRecords.OwnsAccount || Player.RoundRecords.Account != _account) return false;
         if (!RoundReachRewards.Apply(_data, reward, Player.RoundRecords.GetConfirmedBest("NORMAL"))) return false;
         SaveAndRefresh();
         return await TrySaveAsync();
@@ -1064,6 +1143,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
         if (pending == null || string.IsNullOrEmpty(pending.SaveId)) return null;
         var data = JsonUtility.FromJson<PlayerData>(JsonUtility.ToJson(remote));
         data.SaveId = pending.SaveId;
+        // Journals written before PlayerName was saved keep the server name.
+        if (!string.IsNullOrEmpty(pending.PlayerName)) data.PlayerName = pending.PlayerName;
         data.SelectedIconId = pending.SelectedIconId;
         data.SelectedFrameId = pending.SelectedFrameId;
         if (pending.CompletedTutorials != null)
@@ -1081,7 +1162,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         string json = EconomyGateway.Enabled
             ? JsonUtility.ToJson(new EconomySettingsJournal
             {
-                BaseSaveId = _confirmedSaveId, AttemptedSaveIds = _attemptedSaveIds, SaveId = _data.SaveId,
+                BaseSaveId = _confirmedSaveId, AttemptedSaveIds = _attemptedSaveIds, SaveId = _data.SaveId, PlayerName = _data.PlayerName,
                 SelectedIconId = _data.SelectedIconId, SelectedFrameId = _data.SelectedFrameId,
                 CompletedTutorials = _data.CompletedTutorials, SelectedChiefId = _data.SelectedChiefId,
                 ShowDamageNumbers = _data.ShowDamageNumbers, VibrationEnabled = _data.VibrationEnabled

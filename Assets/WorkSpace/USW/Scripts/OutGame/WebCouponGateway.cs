@@ -23,6 +23,9 @@ public class WebCouponGateway
     public virtual void OpenUrl(string url) => Application.OpenURL(url);
     /// <summary>Loads the current account's pending coupon mail, without claiming it.</summary>
     public virtual UniTask ReloadMailAsync() => Player.Mail.LoadAsync(PostType.Coupon);
+    /// <summary>Checks whether the protected coupon mailbox is available before opening the registration page.</summary>
+    public virtual async UniTask<string> CheckRegistrationAsync() =>
+        (await EconomyGateway.LoadCouponMailAsync(Player.PlayerData)).Status;
     /// <summary>Preserves already-captured direct-coupon responses during migration; never redeems a code.</summary>
     public virtual async UniTask<string> RecoverLegacyAsync()
     {

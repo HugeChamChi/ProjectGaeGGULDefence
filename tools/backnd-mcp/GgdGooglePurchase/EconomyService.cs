@@ -34,6 +34,8 @@ public class EconomyState : BaseModel
     [Column("upgrades")] public string Upgrades { get; set; }
     [Column("staminaat")] public long StaminaAt { get; set; }
     [Column("characters")] public string Characters { get; set; }
+    [Column("accountprogress")] public string AccountProgress { get; set; }
+    [Column("missionprogress")] public string MissionProgress { get; set; }
 
     internal JObject Snapshot() => new()
     {
@@ -53,7 +55,8 @@ public class EconomyState : BaseModel
         ["attendanceVisits"] = AttendanceVisits,
         ["attendanceClaims"] = AttendanceClaims,
         ["upgrades"] = JObject.Parse(string.IsNullOrEmpty(Upgrades) ? "{}" : Upgrades),
-        ["characters"] = JObject.Parse(string.IsNullOrEmpty(Characters) ? "{}" : Characters)
+        ["characters"] = JObject.Parse(string.IsNullOrEmpty(Characters) ? "{}" : Characters),
+        ["accountProgress"] = AccountProgression.Snapshot(AccountProgress)
     };
 }
 
@@ -85,7 +88,10 @@ internal sealed record EconomyPlan(string Key, string Action, string InputHash, 
     IapPurchase Purchase = null, DailyShopPurchase DailyShop = null,
     PackagePurchaseLimit PackageLimit = null, bool Refund = false,
     int Stamina = 0, AttendanceChange Attendance = null, ResearchBatch Research = null,
-    StaminaEntry Entry = null, string Result = null, CharacterLevelUp CharacterLevel = null);
+    StaminaEntry Entry = null, string Result = null, CharacterLevelUp CharacterLevel = null,
+    IReadOnlyCollection<string> Ownership = null, BattleProgress Battle = null, RoundRewardClaim RoundReward = null,
+    MissionChange Missions = null,
+    bool RetryableRejection = false);
 
 internal interface IEconomyStore
 {
@@ -173,7 +179,8 @@ internal sealed class BackndEconomyStore(Client db) : IEconomyStore
                 .Set(x => x.RemoveAds, next.RemoveAds).Set(x => x.Items, next.Items)
                 .Set(x => x.DailyShopDay, next.DailyShopDay).Set(x => x.DailyShopPurchases, next.DailyShopPurchases)
                 .Set(x => x.PackageCounts, next.PackageCounts).Set(x => x.Upgrades, next.Upgrades)
-                .Set(x => x.StaminaAt, next.StaminaAt).Set(x => x.Characters, next.Characters).Update();
+                .Set(x => x.StaminaAt, next.StaminaAt).Set(x => x.Characters, next.Characters)
+                .Set(x => x.AccountProgress, next.AccountProgress).Set(x => x.MissionProgress, next.MissionProgress).Update();
         }
         if (purchase != null)
         {
@@ -219,10 +226,11 @@ internal sealed class EconomyService(IEconomyStore store)
     internal Task<EconomyState> ReadStateAsync(string owner) => store.ReadState(owner);
 
     // Bind the retry ID separately because different devices can claim the same natural key.
-    internal async Task<string> BindClaimRequestAsync(string owner, Guid requestId, string action, string fingerprint)
+    internal async Task<string> BindClaimRequestAsync(string owner, Guid requestId, string action, string fingerprint, bool register = true)
     {
         string key = RequestKey(owner, requestId);
         var existing = await store.ReadOperation(key);
+        if (existing == null && !register) return null;
         var binding = existing == null
             ? await RecordOutcomeAsync(owner, key, action, fingerprint, RequestBound)
             : await ReplayAsync(existing, owner, action, fingerprint);
@@ -244,8 +252,9 @@ internal sealed class EconomyService(IEconomyStore store)
             if (error != null)
             {
                 // Verified Play payments and refunds stay recoverable after a temporary balance limit.
-                // Natural-key actions (attendance, character level) must not record a rejection, or that key stays blocked.
-                if (plan.Purchase != null || plan.Refund || plan.Attendance != null || plan.CharacterLevel != null)
+                // Natural-key claims must not consume the key on a temporary rejection.
+                if (plan.Purchase != null || plan.Refund || plan.Attendance != null || plan.CharacterLevel != null || plan.RoundReward != null
+                    || plan.RetryableRejection)
                 {
                     existing = await store.ReadOperation(plan.Key);
                     return existing == null ? Status(error) : await ReplayAsync(existing, owner, plan.Action, plan.InputHash);
@@ -261,7 +270,7 @@ internal sealed class EconomyService(IEconomyStore store)
                 InputHash = plan.InputHash,
                 Revision = next.Revision,
                 Outcome = "committed",
-                Result = plan.Result ?? "{}",
+                Result = plan.Battle?.Result(plan.Result) ?? plan.Result ?? "{}",
                 CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
             };
             try
@@ -407,12 +416,20 @@ internal sealed class EconomyService(IEconomyStore store)
             AttendanceClaims = current?.AttendanceClaims ?? 0,
             Upgrades = string.IsNullOrEmpty(current?.Upgrades) ? "{}" : current.Upgrades,
             StaminaAt = current?.StaminaAt ?? 0,
-            Characters = string.IsNullOrEmpty(current?.Characters) ? "{}" : current.Characters
+            Characters = string.IsNullOrEmpty(current?.Characters) ? "{}" : current.Characters,
+            AccountProgress = string.IsNullOrEmpty(current?.AccountProgress) ? "{}" : current.AccountProgress,
+            MissionProgress = string.IsNullOrEmpty(current?.MissionProgress) ? "{}" : current.MissionProgress
         };
         string changeError = plan.Attendance == null ? null : Attendance.Apply(next, plan.Attendance);
         if (changeError == null && plan.Research != null) changeError = ResearchUpgrade.Apply(next, plan.Research);
-        if (changeError == null && plan.Entry != null) changeError = BattleRun.ApplyEntry(next, plan.Entry);
+        // A stale request can reach this revision after a newer stamina action. Keep its clock monotonic.
+        if (changeError == null && plan.Entry is { } entry)
+            changeError = BattleRun.ApplyEntry(next, entry with { Now = Math.Max(entry.Now, next.StaminaAt) });
         if (changeError == null && plan.CharacterLevel != null) changeError = CharacterUpgrade.Apply(next, plan.CharacterLevel);
+        if (changeError == null && plan.Ownership != null) changeError = CharacterOwnership.Apply(next, plan.Ownership);
+        if (changeError == null && plan.Battle != null) changeError = AccountProgression.Apply(next, plan.Battle);
+        if (changeError == null && plan.RoundReward != null) changeError = RoundReward.Apply(next, plan.RoundReward);
+        if (changeError == null && plan.Missions != null) changeError = MissionClaim.Apply(next, plan.Missions);
         return changeError == null ? (null, next) : (changeError, null);
     }
 

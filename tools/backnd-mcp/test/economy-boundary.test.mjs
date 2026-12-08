@@ -16,7 +16,7 @@ test('protected balance, operation and grant writes use the common transaction',
   const core = read('EconomyService.cs');
   assert.match(core, /x\.Owner == owner && x\.Revision == revision/);
   assert.match(core, /transaction\.From<IapPurchase>\(\)\s*\.Where\(x => x\.ReceiptId == receiptId && x\.Owner == purchaseOwner && x\.PurchaseState == "verified"\)\s*\.Set\(x => x\.PurchaseState, "granted"\)/);
-  assert.match(core, /\.Set\(x => x\.PackageCounts, next\.PackageCounts\)\.Set\(x => x\.Upgrades, next\.Upgrades\)\s*\.Set\(x => x\.StaminaAt, next\.StaminaAt\)\.Set\(x => x\.Characters, next\.Characters\)\.Update\(\)/);
+  assert.match(core, /\.Set\(x => x\.PackageCounts, next\.PackageCounts\)\.Set\(x => x\.Upgrades, next\.Upgrades\)\s*\.Set\(x => x\.StaminaAt, next\.StaminaAt\)\.Set\(x => x\.Characters, next\.Characters\)\s*\.Set\(x => x\.AccountProgress, next\.AccountProgress\)\.Set\(x => x\.MissionProgress, next\.MissionProgress\)\.Update\(\)/);
   assert.match(core, /return await CommitAsync\(transaction\.From<EconomyOperation>\(\)\.Insert\(operation\)\);/);
 });
 
@@ -25,7 +25,7 @@ test('protected Unity save is an explicit non-economy allowlist', () => {
   const body = code.match(/PlayerDataToParam\(PlayerData data\)\s*\{\s*if \(EconomyGateway\.Enabled\)\s*\{([\s\S]*?)return settings;/)?.[1];
   assert.ok(body);
   assert.deepEqual([...body.matchAll(/settings\.Add\(([^,]+),/g)].map(match => match[1].trim()).sort(),
-    ['SaveIdColumn', '"CompletedTutorials"', '"SelectedChiefId"', '"SelectedFrameId"', '"SelectedIconId"',
+    ['SaveIdColumn', 'COLUMN_PLAYER_NAME', '"CompletedTutorials"', '"SelectedChiefId"', '"SelectedFrameId"', '"SelectedIconId"',
       'COLUMN_SHOW_DAMAGE_NUMBERS', 'COLUMN_VIBRATION_ENABLED'].sort());
   assert.match(code, /EconomyGateway\.Enabled \? "EconomySettingsSaveId" : "PlayerSaveId"/);
   const journal = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/PlayerDataController.cs');
@@ -56,11 +56,21 @@ test('public Android preflight prevents using the legacy wallet', () => {
 
 test('protected mail only uses the authenticated economy gateway', () => {
   const code = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/MailManager.cs');
-  assert.match(code, /ClaimCoreAsync\(Post post, string owner, int generation\)\s*\{\s*if \(EconomyGateway\.Enabled\) return await ClaimProtectedAdminAsync/);
-  assert.match(code, /if \(!post\.IsProtectedAdminMail \|\| post\.Type != PostType\.Admin\) return false;\s*Publish[^;]+;\s*string outcome = await EconomyGateway\.ClaimAdminMailAsync/);
-  // The server keeps mail closed until a mail table and reward checks are restored.
+  assert.match(code, /ClaimCoreAsync\(Post post, string owner, int generation\)\s*\{\s*if \(EconomyGateway\.Enabled\) return await ClaimProtectedMailAsync/);
+  assert.match(code, /if \(!post\.IsProtectedMail \|\| \(post\.Type != PostType\.Admin && post\.Type != PostType\.Coupon\)\) return false;/);
+  assert.match(code, /await EconomyGateway\.ClaimAdminMailAsync[^\n]*\n\s*:\s*await EconomyGateway\.ClaimCouponMailAsync/);
+  assert.match(code, /await EconomyGateway\.LoadAdminMailAsync[^\n]*\n\s*:\s*await EconomyGateway\.LoadCouponMailAsync/);
+  const gateway = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/EconomyGateway.cs');
+  const claim = gateway.slice(gateway.indexOf('private static async UniTask<(string Status, bool CleanupPending)> ClaimMailAsync'),
+    gateway.indexOf('internal static async UniTask RefreshAsync'));
+  assert.deepEqual([...claim.matchAll(/request\.Add\("([^"]+)"/g)].map(match => match[1]), ['postId', 'requestId']);
+  assert.match(claim, /balances\.ApplyEconomySnapshot/);
+  const admin = read('AdminMail.cs');
+  assert.match(admin, /\[Table\(DbTables\.AdminMail,\s*TableType\.FlexibleTable,\s*ClientAccess = false,\s*ReadPermissions = new TablePermission\[0\], WritePermissions = new TablePermission\[0\]\)\]/);
+  assert.doesNotMatch(admin, /Backend\.UPost/);
   const server = read('Function.cs');
-  assert.match(server, /if \(operation is "mail_list" or AdminMail\.Action\) return Status\("mail_disabled"\);/);
-  for (const file of fs.readdirSync(functionDir).filter(name => name.endsWith('.cs')))
-    assert.doesNotMatch(read(file), /\[Table\("[^"]*mail/i, file);
+  assert.match(server, /row => row\.PostId == id && row\.Owner == owner/);
+  assert.match(server, /MailRewards\.Enabled\(runtime, AdminMail\.EnabledKey\)/);
+  assert.match(server, /MailRewards\.Enabled\(runtime, CouponClaim\.EnabledKey\)/);
+  assert.match(read('MailRewards.cs'), /runtime\[key\]\?\.Type == JTokenType\.Boolean && \(bool\)runtime\[key\]/);
 });

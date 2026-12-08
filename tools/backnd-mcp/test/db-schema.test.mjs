@@ -2,13 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readSchema, parseSchemaMd, createPayload, compareTable, TABLE_PREFIX } from '../db-schema.mjs';
 
-test('DB-SCHEMA.md 3테이블과 컬럼 수', () => {
+test('DB-SCHEMA.md 보호 테이블과 컬럼 수', () => {
   const schema = readSchema();
-  assert.deepEqual(schema.map(t => [t.name, t.columns.length]), [['economystate', 18], ['iap_purchase', 12], ['economyoperation', 8]]);
+  assert.deepEqual(schema.map(t => [t.name, t.columns.length]), [['economystate', 20], ['iap_purchase', 12], ['economyoperation', 8], ['adminmail', 7]]);
   const items = schema[0].columns.find(c => c.name === 'items');
   assert.deepEqual(items, { name: 'items', type: 'json', nullable: false, primary: false, defaultValue: '' });
   assert.deepEqual(schema[0].columns.find(c => c.name === 'owner'), { name: 'owner', type: 'string', nullable: false, primary: true, defaultValue: '' });
   assert.equal(schema[0].columns.find(c => c.name === 'dailyshopday').nullable, true);
+  const mail = createPayload(readSchema('DEV').find(t => t.baseName === 'adminmail'));
+  assert.equal(mail.name, 'dev_adminmail');
+  assert.equal(mail.client, false);
+  assert.deepEqual(mail.clientAccessPermission, { read: { self: false, others: false }, write: { self: false, others: false } });
+  assert.deepEqual(mail.column.map(c => [c.name, c.type, c.primary, c.nullable]), [
+    ['postid', 'string', true, false], ['owner', 'string', false, false], ['sentat', 'int64', false, false],
+    ['expiresat', 'int64', false, false], ['title', 'string', false, false], ['content', 'string', false, true],
+    ['rewards', 'string', false, false],
+  ]);
 });
 
 test('생성 본문은 자유 테이블, 클라이언트 접근 해제', () => {
@@ -43,5 +52,5 @@ test('환경 접두어는 펑션 DbTables.cs와 같다', async () => {
   assert.deepEqual(TABLE_PREFIX, { DEV: dev, LIVE: live });
   const names = [...cs.matchAll(/= Prefix \+ "([a-z_]+)"/g)].map(m => m[1]).sort();
   assert.deepEqual(names, readSchema().map(t => t.name).sort());
-  assert.deepEqual(readSchema('LIVE').map(t => t.name), ['live_economystate', 'live_iap_purchase', 'live_economyoperation']);
+  assert.deepEqual(readSchema('LIVE').map(t => t.name), ['live_economystate', 'live_iap_purchase', 'live_economyoperation', 'live_adminmail']);
 });

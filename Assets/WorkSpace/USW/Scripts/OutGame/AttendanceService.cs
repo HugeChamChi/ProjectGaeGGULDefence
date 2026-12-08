@@ -69,7 +69,17 @@ public sealed class AttendanceService
             if (_data == null || !_data.IsReady) return (ClaimResult.NotReady, 0);
             if (EconomyGateway.Enabled)
             {
-                if (missionKey != null) return (ClaimResult.NotReady, 0);
+                if (missionKey != null)
+                {
+                    // 서버 대상 ID(이벤트/미션/기간)는 mission_status가 준다. 진행·기간·수령 여부는 서버가 판정한다.
+                    string target = _data.ServerMissionTarget(missionKey);
+                    if (target == null) return (ClaimResult.NotReady, 0);
+                    string claimed = await EconomyGateway.ClaimMissionAsync(_data, target);
+                    if (claimed == "committed") return (ClaimResult.Claimed, 1);
+                    await EconomyGateway.LoadMissionStatusAsync(_data);
+                    return (claimed is "mission_not_configured" or "mission_not_supported" or "mission_not_found"
+                        ? ClaimResult.Invalid : ClaimResult.NotReady, 0);
+                }
                 int dayToClaim = Evaluate().ClaimableDay;
                 if (dayToClaim == 0) return (ClaimResult.NotReady, 0);
                 int claimNumber = _data.ServerAttendanceClaims + 1;

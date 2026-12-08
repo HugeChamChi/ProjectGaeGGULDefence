@@ -11,4 +11,5 @@ internal static class DbTables
     public const string EconomyState = Prefix + "economystate";
     public const string EconomyOperation = Prefix + "economyoperation";
     public const string IapPurchase = Prefix + "iap_purchase";
+    public const string AdminMail = Prefix + "adminmail";
 }

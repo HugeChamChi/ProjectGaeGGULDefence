@@ -74,15 +74,19 @@ internal static class BattleRun
     }
 
     internal static async Task<JObject> SettleAsync(EconomyService economy, string owner, JObject request, string environment,
-        JObject runtime, Func<string, JArray> readChart)
+        JObject runtime, Func<string, JArray> readChart, DateTimeOffset? now = null)
     {
         string runId = ReadRunId(request);
         string mode = (string)request["mode"];
         decimal? reported = ReadProgress(request["progress"]);
-        if (runId == null || mode is not ("NORMAL" or "HARD") || reported == null) return EconomyService.Status("invalid_request");
+        // round(도달 라운드)는 2026-12-07 추가. 없는 구형 요청은 기존 입력 해시 그대로 재생된다.
+        int? round = request["round"] == null ? null
+            : request["round"] is JValue { Type: JTokenType.Integer } roundValue && (long)roundValue is >= 1 and <= 1_000_000 ? (int)roundValue : -1;
+        if (runId == null || mode is not ("NORMAL" or "HARD") || reported == null || round == -1) return EconomyService.Status("invalid_request");
         string progressText = reported.Value.ToString(CultureInfo.InvariantCulture);
         string key = SettleKey(owner, runId);
-        string input = EconomyService.HashParts(runId, mode, progressText);
+        string input = round == null ? EconomyService.HashParts(runId, mode, progressText)
+            : EconomyService.HashParts(runId, mode, progressText, round.Value.ToString(CultureInfo.InvariantCulture));
         var previous = await economy.ReadOperationAsync(key);
         if (previous != null) return await economy.ReplayAsync(previous, owner, Settle, input);
 
@@ -91,9 +95,12 @@ internal static class BattleRun
             return EconomyService.Status("run_not_found");
         decimal? cap = ReadCap(runtime?["battleMaxBossProgress"], mode);
         if (cap == null) return EconomyService.Status("battle_not_configured");
-        var settings = ReadSettings(readChart(OutgameChart(environment)), 0);
+        var outgame = readChart(OutgameChart(environment));
+        var settings = ReadSettings(outgame, 0);
         var research = readChart(ResearchUpgrade.ChartName(environment));
-        if (settings == null || research == null) return EconomyService.Status("catalog_unavailable");
+        var curve = AccountProgression.ReadCurve(outgame);
+        decimal? perBoss = AccountProgression.ReadBossExperience(outgame);
+        if (settings == null || research == null || curve == null || perBoss == null) return EconomyService.Status("catalog_unavailable");
         var state = await economy.ReadStateAsync(owner);
         if (state == null) return EconomyService.Status("account_not_ready");
         var bonus = ResearchBonuses(research, state.Upgrades);
@@ -102,9 +109,16 @@ internal static class BattleRun
         decimal progress = Math.Min(reported.Value, cap.Value);
         int gold = Amount(settings.GoldPerBoss * progress, bonus.GetValueOrDefault(GoldGainStat));
         int essence = Amount(settings.EssencePerBoss * progress, bonus.GetValueOrDefault(EssenceGainStat));
+        // 계정 EXP는 같은 상한 진행량으로 계산하고 광고 보너스에는 넣지 않는다. 최고 라운드는 NORMAL만, 런타임 판당 상한까지만 인정한다.
+        int experience = AccountProgression.Experience(progress, perBoss.Value);
+        decimal? roundCap = mode == "NORMAL" && round != null ? ReadCap(runtime?["battleMaxRound"], mode) : null;
+        int normalRound = roundCap == null ? 0 : (int)Math.Min(round.Value, decimal.Floor(roundCap.Value));
         var result = new JObject { ["gold"] = gold, ["essence"] = essence, ["progress"] = progress };
+        if (normalRound > 0) result["round"] = normalRound;
+        // 미션 진행은 최초 커밋에만 붙는다(재생은 위에서 끝난다). 미션 차트를 못 읽으면 진행 없이 정산한다.
+        var missions = now == null ? null : MissionClaim.ForBattle(runtime, environment, readChart, entry.CommittedAt, now.Value, normalRound);
         return await economy.CommitAsync(owner, new EconomyPlan(key, Settle, input, Gold: gold, Essence: essence,
-            Result: result.ToString(Formatting.None)));
+            Result: result.ToString(Formatting.None), Battle: new BattleProgress(experience, curve, normalRound), Missions: missions));
     }
 
     // Rewarded advertisement: the same amounts as the committed settlement, once per run.

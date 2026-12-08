@@ -329,12 +329,17 @@ public sealed class LobbyBattleView : MonoBehaviour
         button.targetGraphic = hit;
         button.onClick.AddListener(() => ClaimRewardAsync(reward, status).Forget());
         _refreshRewards.Add(() => {
-            bool claimed = _playerData?.Data?.RoundRewardClaims?.Contains(reward.RewardKey) == true;
-            bool ready = _rewardsReady && _playerData?.IsReady == true && (Player.RoundRecords.GetConfirmedBest(RecordMode) ?? 0) >= round;
+            // 서버 경제는 서버 검증 정산의 NORMAL 최고 기록과 서버 수령 원장으로 판정한다.
+            bool server = EconomyGateway.Enabled;
+            bool claimed = server ? _playerData?.IsServerRoundRewardClaimed(reward.RewardKey) == true
+                : _playerData?.Data?.RoundRewardClaims?.Contains(reward.RewardKey) == true;
+            int best = server ? _playerData?.ServerBestRoundNormal ?? 0 : Player.RoundRecords.GetConfirmedBest(RecordMode) ?? 0;
+            bool ready = _rewardsReady && _playerData?.IsReady == true && best >= round
+                && (!server || _playerData.HasServerRoundRewardClaims);
             button.interactable = !claimed && ready && !_claimingReward;
             fill.color = ready || claimed ? BubbleFill : BubbleLockedFill;
             claimedDim.gameObject.SetActive(claimed);
-            status.text = claimed ? (_playerData.IsDirty ? "저장 대기" : "") : ready ? "" : round + "R 도달 시";
+            status.text = claimed ? (!server && _playerData.IsDirty ? "저장 대기" : "") : ready ? "" : round + "R 도달 시";
         });
         RefreshRewards();
     }
@@ -358,6 +363,14 @@ public sealed class LobbyBattleView : MonoBehaviour
             source.CancelAfterSlim(System.TimeSpan.FromSeconds(30), DelayType.Realtime);
             var rewards = await RoundReachRewards.LoadAsync(token);
             token.ThrowIfCancellationRequested();
+            // 서버 상태를 못 받으면 버블은 그리되 수령은 잠근다.
+            string serverStatus = "ready";
+            if (EconomyGateway.Enabled)
+            {
+                var player = _playerData;
+                serverStatus = player == null ? "account_not_ready" : await EconomyGateway.LoadRoundRewardStatusAsync(player);
+                token.ThrowIfCancellationRequested();
+            }
             _roundRewards = rewards;
             await UniTask.WaitUntil(() => _built, cancellationToken: token);
             _refreshRewards.Clear();
@@ -371,7 +384,8 @@ public sealed class LobbyBattleView : MonoBehaviour
                 BuildRewardBubble(reward);
             }
             UpdateTrackLayout();
-            _rewardsReady = true; _rewardStatus = "";
+            _rewardsReady = serverStatus == "ready";
+            _rewardStatus = _rewardsReady ? "" : serverStatus == "round_reward_not_configured" ? "라운드 보상 준비 중" : "보상 상태 조회 실패 · 탭을 다시 열어 주세요";
             RefreshRecord();
         }
         catch (System.OperationCanceledException) {

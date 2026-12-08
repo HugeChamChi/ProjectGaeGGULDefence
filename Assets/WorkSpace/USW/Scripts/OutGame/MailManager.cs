@@ -99,8 +99,20 @@ public class MailManager : Global.IClearable
         {
             if (EconomyGateway.Enabled)
             {
-                if (Array.IndexOf(types, PostType.Admin) >= 0)
-                    await LoadProtectedAdminAsync(owner, generation);
+                string feedback = "";
+                foreach (var type in types)
+                {
+                    if (type != PostType.Admin && type != PostType.Coupon) continue;
+                    string status = await LoadProtectedMailAsync(type, owner, generation);
+                    if (!Current(owner, generation)) return;
+                    if (status == "ready") continue;
+                    if (status is "mail_disabled" or "coupon_disabled")
+                    {
+                        if (types.Length == 1) feedback = "이 우편 수령을 준비 중입니다.";
+                    }
+                    else feedback = "일부 우편을 확인하지 못했어요. 잠시 후 자동으로 다시 확인합니다.";
+                }
+                Publish(feedback);
                 return;
             }
             bool recovered = await RecoverCoreAsync(owner, generation);
@@ -142,32 +154,56 @@ public class MailManager : Global.IClearable
         finally { if (Current(owner, generation)) { _busy = false; OnChanged?.Invoke(); } }
     }
 
-    private async UniTask LoadProtectedAdminAsync(string owner, int generation)
+    private async UniTask<string> LoadProtectedMailAsync(PostType type, string owner, int generation)
     {
-        _failedTypes.Add(PostType.Admin);
-        var result = await EconomyGateway.LoadAdminMailAsync(_gateway.Balances);
-        if (!Current(owner, generation)) return;
-        if (result == null) { Publish("우편을 확인하지 못했어요. 잠시 후 다시 확인합니다."); return; }
+        _failedTypes.Add(type);
+        var result = type == PostType.Admin
+            ? await EconomyGateway.LoadAdminMailAsync(_gateway.Balances)
+            : await EconomyGateway.LoadCouponMailAsync(_gateway.Balances);
+        if (!Current(owner, generation)) return "retry";
+        if (result.Status is "mail_disabled" or "coupon_disabled")
+        {
+            _posts.RemoveAll(post => post.Type == type);
+            _failedTypes.Remove(type);
+            return result.Status;
+        }
+        if (result.Status != "ready") return result.Status;
+
         var loaded = new List<Post>();
-        foreach (JToken entry in result)
+        foreach (var entry in result.Posts)
         {
             string id = (string)entry["id"];
+            long sentAt = (long?)entry["sentAt"] ?? 0;
             long expiry = (long?)entry["expiresAt"] ?? 0;
-            int unitId = (int?)entry["unitId"] ?? 0;
-            if (!Guid.TryParseExact(id, "N", out _) || expiry <= 0 || unitId <= 0) continue;
+            if (string.IsNullOrEmpty(id) || sentAt <= 0 || (type == PostType.Admin && expiry <= sentAt)) continue;
             var post = new Post
             {
-                Type = PostType.Admin, inDate = id, title = (string)entry["title"], content = (string)entry["content"],
-                ExpiresAt = expiry, IsProtectedAdminMail = true, isCanReceive = true
+                Type = type, inDate = id, title = (string)entry["title"], content = (string)entry["content"],
+                SentAt = sentAt, ExpiresAt = expiry, IsProtectedMail = true
             };
-            post.postReward[$"유닛 해금 ({unitId})"] = 1;
+            if (entry["rewards"] is JObject rewards)
+            {
+                AddReward(post, rewards, "gold", "Gold");
+                AddReward(post, rewards, "diamond", "Dia");
+                AddReward(post, rewards, "stamina", "스태미나");
+                if (rewards["units"] is JArray units)
+                    foreach (var unit in units) post.postReward[$"유닛 해금 ({((string)unit).Substring(5)})"] = 1;
+            }
+            post.isCanReceive = post.postReward.Count > 0 && !post.IsExpired;
+            if (post.postReward.Count == 0) post.ValidationError = "보상 설정 확인이 필요합니다.";
             post.IsRead = Player.LobbyProgress.IsReady && Player.LobbyProgress.Data.ReadMail.Contains(post.Key);
             loaded.Add(post);
         }
-        _posts.Clear();
+        _posts.RemoveAll(post => post.Type == type);
         _posts.AddRange(loaded);
-        _failedTypes.Remove(PostType.Admin);
-        Publish("");
+        if (!result.CleanupPending) _failedTypes.Remove(type);
+        return "ready";
+    }
+
+    private static void AddReward(Post post, JObject rewards, string key, string label)
+    {
+        int amount = (int?)rewards[key] ?? 0;
+        if (amount > 0) post.postReward[label] = amount;
     }
     /// <summary>Records a detail view as read in account lobby progress.</summary>
     public void MarkRead(Post post)
@@ -194,7 +230,7 @@ public class MailManager : Global.IClearable
     }
     private async UniTask<bool> ClaimCoreAsync(Post post, string owner, int generation)
     {
-        if (EconomyGateway.Enabled) return await ClaimProtectedAdminAsync(post, owner, generation);
+        if (EconomyGateway.Enabled) return await ClaimProtectedMailAsync(post, owner, generation);
         if (!await RecoverCoreAsync(owner, generation) || !Current(owner, generation)) return false;
         if (_gateway.Balances.Data.CouponHistory?.Exists(receipt => receipt.Id == post.Key) == true)
         { _posts.RemoveAll(item => item.Key == post.Key); Publish("이미 수령한 우편입니다."); return true; }
@@ -239,25 +275,33 @@ public class MailManager : Global.IClearable
             && !ReadPending(key).Exists(item => item.Id == post.Key);
     }
 
-    private async UniTask<bool> ClaimProtectedAdminAsync(Post post, string owner, int generation)
+    private async UniTask<bool> ClaimProtectedMailAsync(Post post, string owner, int generation)
     {
-        if (!post.IsProtectedAdminMail || post.Type != PostType.Admin) return false;
-        Publish("보상 수령 중…");
-        string outcome = await EconomyGateway.ClaimAdminMailAsync(_gateway.Balances, post.inDate);
-        if (!Current(owner, generation)) return false;
-        if (outcome is "unlocked" or "already_owned" or "mail_not_found" or "mail_expired")
-            _posts.Remove(post);
-        if (outcome == "retry" || outcome == "mail_expired") _failedTypes.Add(PostType.Admin);
-        Publish(outcome switch
+        if (!post.IsProtectedMail || (post.Type != PostType.Admin && post.Type != PostType.Coupon)) return false;
+        if (!post.isCanReceive || post.IsExpired)
         {
-            "unlocked" => "유닛이 해금됐습니다.",
-            "already_owned" => "이미 보유한 유닛이에요. 우편을 수령했습니다.",
+            Publish(post.IsExpired ? "기간이 만료된 우편입니다." : post.ValidationError);
+            return false;
+        }
+        Publish("보상 수령 중…");
+        var result = post.Type == PostType.Admin
+            ? await EconomyGateway.ClaimAdminMailAsync(_gateway.Balances, post.inDate)
+            : await EconomyGateway.ClaimCouponMailAsync(_gateway.Balances, post.inDate);
+        if (!Current(owner, generation)) return false;
+        if (result.Status is "committed" or "mail_not_found" or "mail_expired") _posts.Remove(post);
+        if (result.CleanupPending || result.Status is "retry" or "catalog_unavailable" or "mail_disabled" or "coupon_disabled")
+            _failedTypes.Add(post.Type);
+        Publish(result.Status switch
+        {
+            "committed" => "보상 수령 완료",
             "mail_expired" => "기간이 만료된 우편입니다.",
             "mail_not_found" => "우편을 찾을 수 없습니다.",
             "invalid_reward" => "우편의 보상 설정을 확인해 주세요.",
+            "economy_limit" or "inventory_limit" => "보유량이 한도에 도달했습니다. 사용한 뒤 다시 시도해 주세요.",
+            "mail_disabled" or "coupon_disabled" => "이 우편 수령을 준비 중입니다.",
             _ => "수령 결과를 확인하지 못했어요. 다시 시도해 주세요."
         });
-        return outcome is "unlocked" or "already_owned";
+        return result.Status == "committed";
     }
     /// <summary>Sequential claims stop on the first failure, preserving individual confirmations.</summary>
     public void ReceiveAllPost(PostType type) => ClaimAllAsync(type).Forget();
@@ -355,7 +399,13 @@ public class MailManager : Global.IClearable
     public List<Post> GetCurrentPostList()
     {
         var snapshot = new List<Post>(_posts);
-        snapshot.Sort((left, right) => { int order = string.CompareOrdinal(right.inDate, left.inDate); return order != 0 ? order : left.Type.CompareTo(right.Type); });
+        snapshot.Sort((left, right) =>
+        {
+            int time = right.SentAt.CompareTo(left.SentAt);
+            if (time != 0) return time;
+            int order = string.CompareOrdinal(right.inDate, left.inDate);
+            return order != 0 ? order : left.Type.CompareTo(right.Type);
+        });
         return snapshot;
     }
 }

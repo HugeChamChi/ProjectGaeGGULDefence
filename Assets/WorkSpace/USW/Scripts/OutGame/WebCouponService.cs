@@ -10,7 +10,7 @@ public sealed class WebCouponService
     private readonly WebCouponGateway _gateway;
     private string _openedOwner, _openedUid;
     private float _lastLaunch = float.NegativeInfinity;
-    private bool _awaitingReturn, _refreshing;
+    private bool _awaitingReturn, _refreshing, _checkingRegistration;
     private const float LaunchCooldownSeconds = 2;
     /// <summary>Creates the app service from authored configuration and platform boundary.</summary>
     public WebCouponService(WebCouponConfig config, WebCouponGateway gateway) { _config = config; _gateway = gateway; }
@@ -21,7 +21,7 @@ public sealed class WebCouponService
     /// <summary>Prevents opening under a stale or missing account.</summary>
     public bool IsAuthenticated => _gateway.LoggedIn && !string.IsNullOrEmpty(_gateway.Owner) && !string.IsNullOrEmpty(_gateway.Uid);
     /// <summary>True while a pending-mail refresh is in progress.</summary>
-    public bool IsBusy => _refreshing || _gateway.MailBusy;
+    public bool IsBusy => _refreshing || _checkingRegistration || _gateway.MailBusy;
 
     /// <summary>Validates the official page URL and replaces any previous UID, preserving language.</summary>
     public static bool TryBuildUrl(string pageUrl, string uid, out string url)
@@ -50,7 +50,38 @@ public sealed class WebCouponService
     /// <summary>Opens the browser exactly once per tap interval; never submits a coupon or reports success.</summary>
     public bool TryOpen(out string message)
     {
-        if (EconomyGateway.Enabled) { message = "서버 쿠폰 지급을 준비 중입니다."; return false; }
+        if (EconomyGateway.Enabled) { message = "먼저 서버 쿠폰 수령 상태를 확인해 주세요."; return false; }
+        return TryOpenCore(out message);
+    }
+
+    public async UniTask<string> OpenAsync(CancellationToken token)
+    {
+        if (!EconomyGateway.Enabled)
+        {
+            TryOpen(out string legacyMessage);
+            return legacyMessage;
+        }
+        if (!IsAuthenticated) return "로그인한 뒤 쿠폰을 등록해 주세요.";
+        if (IsBusy) return "우편을 확인하고 있습니다. 잠시 기다려 주세요.";
+        if (_gateway.Now - _lastLaunch < LaunchCooldownSeconds) return "쿠폰 페이지를 여는 중입니다.";
+        string owner = _gateway.Owner, uid = _gateway.Uid;
+        _checkingRegistration = true;
+        try
+        {
+            string status = await _gateway.CheckRegistrationAsync().AttachExternalCancellation(token);
+            if (!IsAuthenticated || owner != _gateway.Owner || uid != _gateway.Uid)
+                return "계정이 변경되었습니다. 현재 계정으로 쿠폰 페이지를 다시 열어 주세요.";
+            if (status is "coupon_disabled" or "coupon_not_configured") return "서버 쿠폰 지급을 준비 중입니다.";
+            if (status != "ready") return "쿠폰 수령 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+            TryOpenCore(out string message);
+            return message;
+        }
+        catch (OperationCanceledException) { return null; }
+        finally { _checkingRegistration = false; }
+    }
+
+    private bool TryOpenCore(out string message)
+    {
         if (!IsAuthenticated) { message = "로그인한 뒤 쿠폰을 등록해 주세요."; return false; }
         if (_gateway.Now - _lastLaunch < LaunchCooldownSeconds) { message = "쿠폰 페이지를 여는 중입니다."; return false; }
         if (_config == null || !TryBuildUrl(_config.PageUrl, _gateway.Uid, out string url))

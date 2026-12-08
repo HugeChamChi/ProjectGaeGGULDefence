@@ -153,4 +153,7 @@ await EconomyChecks.RunAsync();
 await ResearchUpgradeChecks.RunAsync();
 await CharacterUpgradeChecks.RunAsync();
 await BattleRunChecks.RunAsync();
+await RoundRewardClaimChecks.RunAsync();
 await SpendBatchChecks.RunAsync();
+await MailClaimChecks.RunAsync();
+await MissionClaimChecks.RunAsync();
