@@ -106,7 +106,8 @@ function readHidden(prompt) {
     };
     const onData = chunk => {
       for (const ch of chunk) {
-        if (ch === '\r' || ch === '\n') return done(value);
+        // 검사 중에 눌린 Enter가 입력 버퍼에 남아 있으면 빈 값으로 끝나므로, 숫자 없이 들어온 줄바꿈은 무시한다.
+        if (ch === '\r' || ch === '\n') { if (value) return done(value); continue; }
         if (ch === '\u0003') return done(new Error('취소'));
         if (ch === '\b' || ch === '\u007f') value = value.slice(0, -1);
         else if (/\d/.test(ch)) value += ch;
