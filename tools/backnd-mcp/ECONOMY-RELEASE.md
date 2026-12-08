@@ -104,6 +104,7 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 - `mission_status`: 방문 기록 후 현재 수령 가능한 열린 미션(일반 미션, 또는 `Start ≤ now < ClaimEndAt`(없으면 EndAt)인 활성 이벤트 미션)마다 `claimTargetId`(`이벤트/미션/현재 기간`)·진행·목표·수령 여부(원장 자연키 조회)·보상과 스냅샷을 돌려준다.
 - `mission_claim(claimTargetId, requestId)`: 자연키 `HashParts("mission_claim", owner, claimTargetId)`, 요청 ID는 `BindClaimRequestAsync`로 계정·행동·대상에 묶는다. 미달(`mission_not_complete`)은 커밋 시점 진행으로 판정하고 자연키를 소비하지 않는다. 대상 기간은 현재 또는 **직전 기간**까지 받는다(재시도 중 05시·월요일 경계를 넘어도 같은 대상 유지. 그 결과 받지 않은 어제 일간 미션도 하루 동안 수령 가능). 이벤트는 수령 종료 시각까지. 응답은 당시 결과와 최신 스냅샷으로 재생된다.
 - 전투: `battle_settle`이 최초 커밋에만 미션 진행을 같은 트랜잭션에 쓴다(재생은 원장만). 발생 시각은 서버가 기록한 출격 예약 시각(`entry_reserve` 원장 `committedat`)이라 늦게 도착한 정산도 출격 당시 기간·이벤트에 들어간다. 05시 직전에 출격한 판은 전날로 센다. 미션 차트를 못 읽으면 진행 없이 정산한다. `round` 없는 구형 요청은 라운드 진행이 없다.
+- 정책(2026-12-08 사용자 확정): 일·주간 미션은 직전 기간까지 수령 허용(경계 재시도 보호, 목록에는 현재 기간만 표시). 전투 진행은 출격 예약 시각(`entry_reserve` 커밋 시각) 기준으로 기간에 넣는다.
 - 런타임 키: `missionClaimEnabled: true`(기본 꺼짐). 꺼지면 진행 기록·조회·신규 수령이 모두 닫히고(`mission_not_configured`) 이미 커밋된 수령만 재생한다. `BestRound_Normal`은 `battleMaxRound`도 필요하다.
 - 클라이언트: 보호 빌드는 로컬 미션 진행(`VisitEventMissions`·`RecordEventBattle`)을 쓰지 않는다. 출석 팝업의 이벤트 미션 모드가 열릴 때·날짜가 바뀔 때 `EconomyGateway.LoadMissionStatusAsync`로 서버 진행을 받아 표시하고, 수령은 `AttendanceService.ClaimAsync(missionKey)` → `ClaimMissionAsync`(요청 ID는 계정·대상 해시라 재시도가 같은 ID)다. 비경제 빌드는 기존 로컬 경로 그대로다. 출석 팝업 외 미션 UI는 저장소에 없다.
 - 검사: `.NET` 신규 `MissionClaimChecks`(같은 날 여러 방문·05시 경계, 이벤트 중간 시작, 시작 전·종료 후 방문, 수령 유예와 종료, 늦은 정산의 출격 시각 사용, 재생 정산 미누적, HARD는 횟수만, 기간 최고 라운드·상한, 일·주 경계 초기화, 05시·월요일 넘어 직전 기간 수령, 두 기간 뒤 거절, 오래된 항목 정리, 05시 직전 출격, 응답 유실·동시 수령 1회, 계정·이벤트 격리, 닫힌 유형·비활성 이벤트 거절, 플래그 꺼짐, 차트 누락 시 정산 통과, 차트 검증). `npm test`의 스키마 열 수·커밋 열 목록 갱신.
@@ -113,7 +114,7 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 
 - 원본: 보호 빌드의 유닛·족장 소지는 `economystate.items`의 `unit:<id>`·`chief:<id>` 보유권(0/1)이고 레벨은 `characters`다. `chief:0`은 기본 보유라 `items`에 쓰지 않는다. 클라이언트 표시 경로(`ApplyEconomySnapshot` → `RewardInventory` → `PlayerCharacterManager.GetCount`·`GetChiefCount`·`GetLevel` → 강화 화면·`PlayerChiefManager.Load`)는 이미 연결돼 있어 Unity 변경은 없다. 보호 빌드의 클라이언트 쓰기(`AddOwnedCharacter`, 상점 캐릭터 보상, 테스트 해금, 레거시 가져오기)는 막혀 있다.
 - 공용 지급: `CharacterOwnership.Apply`와 `EconomyPlan.Ownership`. 이미 보유하면 그대로 두고(중복은 보유 유지), 없으면 1로 표시한다. 잘못된 키는 `invalid_item`, 4,000바이트 초과는 `inventory_limit`로 계획 전체를 거절한다. 게임에 있는 ID 확인은 `CharacterOwnership.KnownIds`(적용 `UnitBaseStats` 강화 비용 행)로 지급 출처가 한다.
-- 시작 소지(2026-12-08 결정, 임시): 계정 개설(`CharacterOwnership.Starter`)이 드론 덱 유닛 5종(unit:1000·1004·1008·1012·1100)을 지급한다. 튜토리얼은 자체 파티라 로비에서 처음 보인다. 족장은 기본 0번만 보유한다. 이미 개설된 계정에는 소급되지 않는다. 비경제 빌드는 여전히 빈 목록으로 시작한다. 비경제 빌드는 로비 족장 패널에서 1~3번 족장을 고르면 무료로 보유 처리하지만 보호 빌드는 보유권이 없으면 선택을 거절한다. 족장 시작 지급은 기획 결정이 필요하다.
+- 시작 소지(2026-12-08 확정): 게임은 덱 단위로 지급한다. 시작 덱은 드론 덱 6명이다. 계정 개설(`CharacterOwnership.Starter`)이 유닛 5종(unit:1000·1004·1008·1012·1100)을 지급하고, 족장 알팡(chief:0)은 기본 보유다. 튜토리얼은 자체 파티라 로비에서 처음 보인다. 이미 개설된 계정에는 소급되지 않는다. 비경제 빌드는 여전히 빈 목록으로 시작한다. 다른 덱의 족장(1~3번)은 그 덱을 지급할 때 함께 연다.
 - 상점 유닛 상품: 서버 상점 차트 파서가 보상을 Gold·Diamond·Essence로 제한하므로 유닛 상품이 없다. 범위에서 뺐다.
 - 기존 테스트 지갑의 보정과 레거시 `PlayerCharacterData` 이관은 하지 않는다(G4 생략).
 - 배포: 새 열은 없다. 우편 등 지급 출처가 이 헬퍼를 쓸 때 펑션을 다시 배포한다. 이번 변경만으로는 개설 동작이 바뀌지 않는다.
