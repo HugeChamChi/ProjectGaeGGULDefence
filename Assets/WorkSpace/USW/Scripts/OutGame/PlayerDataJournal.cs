@@ -18,6 +18,7 @@ internal sealed class EconomySettingsJournal
     public string BaseSaveId;
     public System.Collections.Generic.List<string> AttemptedSaveIds;
     public string SaveId;
+    public string PlayerName;
     public int SelectedIconId;
     public int SelectedFrameId;
     public System.Collections.Generic.List<string> CompletedTutorials;

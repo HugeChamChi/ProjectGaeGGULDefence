@@ -270,15 +270,18 @@ internal sealed class SpendQueue
                     if (!_balances.ApplyEconomySnapshot(session.Generation, snapshot, fromSpendBatch: true)) return;
                     journal.InFlight.Clear();
                 }
-                else if (status == "rejected" && (int?)response["index"] is int index && index >= 0 && index < journal.InFlight.Count)
+                // A closed function or a malformed batch never commits on retry: drop the queue and reload like a rejection.
+                else if (EconomyGateway.IsClosed(status) || status == "invalid_request"
+                    || status == "rejected" && (int?)response["index"] is int at && at >= 0 && at < journal.InFlight.Count)
                 {
+                    int index = status == "rejected" ? (int)response["index"] : 0;
                     foreach (var entry in journal.InFlight.Skip(index).Concat(journal.Queued).Where(item => item.Operation == "entry_reserve"))
                     {
                         if (journal.KeptEntry == entry.Id) journal.KeptEntry = "";
                         EconomyGateway.ForgetEntry(entry.Id);
                         // An already-started scene transition still needs its in-memory run ID until GameManager consumes it.
                     }
-                    journal.Rejection = (string)response["reason"] ?? "rejected";
+                    journal.Rejection = (string)response["reason"] ?? status;
                     journal.InFlight.Clear();
                     journal.Queued.Clear();
                     if (snapshot != null) _balances.ApplyEconomySnapshot(session.Generation, snapshot, fromSpendBatch: true);

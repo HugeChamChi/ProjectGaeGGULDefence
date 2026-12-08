@@ -29,6 +29,8 @@ public class BackendGameData
     private string _owner;
     private string _serverSaveId;
     private bool _hasSaveId;
+    // Survives ClearSession: a retried login must not insert while the earlier insert is unanswered.
+    private string _insertingOwner;
     private Dictionary<string, int> _loadedBestRounds;
     private readonly ConditionalWeakTable<PlayerData, LoadedRow> _loadedRows = new();
     private sealed class LoadedRow
@@ -97,7 +99,9 @@ public class BackendGameData
     // -------------------------
     // 데이터 불러오기
     // -------------------------
-    public virtual void GameDataGet(Action<PlayerData> onComplete = null)
+    public virtual void GameDataGet(Action<PlayerData> onComplete = null) => GameDataGet(onComplete, true);
+
+    private void GameDataGet(Action<PlayerData> onComplete, bool allowInsert)
     {
         string owner = Backend.UserInDate;
         int session = _session;
@@ -110,21 +114,26 @@ public class BackendGameData
 
                 if (rows.Count <= 0)
                 {
+                    // A timed-out insert may still commit; a second insert now would duplicate the row.
+                    if (!allowInsert || _insertingOwner == owner) { Debug.LogWarning("PlayerData insert pending; retry later."); onComplete?.Invoke(null); return; }
                     // 서버 경제 빌드도 행을 만든다. PlayerDataToParam이 비경제 허용 필드만 쓰고 잔액은 서버 지갑에서 받는다.
                     Debug.Log("PlayerData 없음 → 신규 생성");
                     GameDataInsert(onComplete);
                     return;
                 }
 
-                if (rows.Count != 1) { Debug.LogWarning("PlayerData duplicate rows require repair."); onComplete?.Invoke(null); return; }
+                int index = SelectRow(rows);
+                JsonData row = rows[index];
+                if (rows.Count != 1) Debug.LogWarning("PlayerData duplicate rows: using " + row.GetString("inDate", "") + " of " + rows.Count);
                 PlayerData data;
-                try { data = ParsePlayerData(rows[0]); }
+                try { data = ParsePlayerData(row); }
                 catch (Exception error) { Debug.LogWarning("PlayerData format: " + error.GetType().Name + ": " + error.Message); onComplete?.Invoke(null); return; }
                 Dictionary<string, int> bestRounds = null;
-                try { bestRounds = RoundRecordBackendStore.ReadBestRounds(rows[0]); }
+                try { bestRounds = RoundRecordBackendStore.ReadBestRounds(row); }
                 catch (Exception error) { Debug.LogWarning("PlayerData round snapshot: " + error.GetType().Name); }
-                _loadedRows.Add(data, new LoadedRow(rows[0]["inDate"].ToString(), owner,
-                    rows[0].ContainsKey(SaveIdColumn) && rows[0][SaveIdColumn] != null, session, bestRounds));
+                // A save ID shared by a duplicate row cannot address one row; the first save then uses inDate.
+                _loadedRows.Add(data, new LoadedRow(row["inDate"].ToString(), owner,
+                    row.ContainsKey(SaveIdColumn) && row[SaveIdColumn] != null && !SharesSaveId(rows, index), session, bestRounds));
                 onComplete?.Invoke(data);
             }
             else
@@ -133,6 +142,27 @@ public class BackendGameData
                 onComplete?.Invoke(null);
             }
         });
+    }
+
+    // Duplicates come from an insert retried while the first was in flight. Prefer the most recently
+    // saved row (updatedAt) so saves keep landing on it; ties keep the first inserted row (oldest inDate).
+    private static int SelectRow(JsonData rows)
+    {
+        int best = 0;
+        for (int i = 1; i < rows.Count; i++)
+        {
+            int updated = string.CompareOrdinal(rows[i].GetString("updatedAt", ""), rows[best].GetString("updatedAt", ""));
+            if (updated > 0 || updated == 0 && string.CompareOrdinal(rows[i].GetString("inDate", ""), rows[best].GetString("inDate", "")) < 0) best = i;
+        }
+        return best;
+    }
+
+    private static bool SharesSaveId(JsonData rows, int selected)
+    {
+        string id = rows[selected].GetString(SaveIdColumn, null);
+        for (int i = 0; i < rows.Count; i++)
+            if (i != selected && id != null && rows[i].GetString(SaveIdColumn, null) == id) return true;
+        return false;
     }
 
     // -------------------------
@@ -164,8 +194,10 @@ public class BackendGameData
         // Initial columns belong to insertion only. Ordinary saves must not overwrite records.
         param.Add("BestRound_NORMAL", 0);
         param.Add("BestRound_HARD", 0);
+        _insertingOwner = owner;
         Backend.GameData.Insert(TABLE_NAME, param, bro =>
         {
+            if (_insertingOwner == owner) _insertingOwner = null;
             if (session != _session || owner != Backend.UserInDate) { onComplete?.Invoke(null); return; }
             if (bro.IsSuccess())
             {
@@ -176,8 +208,9 @@ public class BackendGameData
             }
             else
             {
+                // The failed response may hide a committed insert; reuse that row instead of inserting again.
                 Debug.LogError("PlayerData 생성 실패 : " + bro);
-                onComplete?.Invoke(null);
+                GameDataGet(onComplete, false);
             }
         });
     }
@@ -273,7 +306,7 @@ public class BackendGameData
         {
             if (!response.IsSuccess()) { callback(false, null); return; }
             var rows = response.FlattenRows();
-            callback(true, rows.Count == 1 ? rows[0].GetString(SaveIdColumn, "") : null);
+            callback(true, rows.Count > 0 ? rows[SelectRow(rows)].GetString(SaveIdColumn, "") : null);
         });
     }
 
@@ -284,7 +317,8 @@ public class BackendGameData
     {
         if (EconomyGateway.Enabled) return false;
         string owner = _owner; int session = _session;
-        if (string.IsNullOrEmpty(_inDate) || owner != Backend.UserInDate || string.IsNullOrEmpty(row.InDate) || expectedSaveId != _serverSaveId) return false;
+        // A save ID shared by duplicate rows cannot address one row; wait for the first ordinary save.
+        if (!_hasSaveId || string.IsNullOrEmpty(_inDate) || owner != Backend.UserInDate || string.IsNullOrEmpty(row.InDate) || expectedSaveId != _serverSaveId) return false;
         var playerWhere = new Where(); playerWhere.Equal("PlayerSaveId", expectedSaveId);
         var characterWhere = new Where(); characterWhere.Equal("Data", row.Json);
         var playerParam = new Param(); playerParam.Add("Gold", next.Gold); playerParam.Add("Diamond", next.Diamond); playerParam.Add("RewardInventory", JsonMapper.ToJson(next.RewardInventory)); playerParam.Add("PlayerSaveId", next.SaveId);
@@ -372,6 +406,7 @@ public class BackendGameData
         {
             var settings = new Param();
             settings.Add(SaveIdColumn, data.SaveId ?? string.Empty);
+            settings.Add(COLUMN_PLAYER_NAME, data.PlayerName ?? string.Empty);
             settings.Add("SelectedIconId", data.SelectedIconId);
             settings.Add("SelectedFrameId", data.SelectedFrameId);
             settings.Add("CompletedTutorials", JsonMapper.ToJson(data.CompletedTutorials));

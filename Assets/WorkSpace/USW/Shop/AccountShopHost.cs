@@ -277,6 +277,8 @@ namespace GaeGGUL.Shop.UI
                             "account_not_ready" => "서버 재화를 불러오지 못했어요",
                             "previous_purchase_checked" => "이전 구매 확인을 마쳤어요. 새 상품을 다시 선택해 주세요.",
                             "previous_purchase_pending" => "이전 구매 결과를 아직 확인 중이에요.",
+                            "client_update_required" => "앱을 업데이트한 뒤 다시 시도해 주세요.",
+                            _ when EconomyGateway.IsClosed(status) => "지금은 구매할 수 없어요.",
                             _ => "구매 결과 확인 대기 · 같은 상품으로 다시 시도해 주세요"
                         });
                     }
