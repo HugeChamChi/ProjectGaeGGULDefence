@@ -288,7 +288,7 @@ namespace GaeGGUL.Shop.UI
                     if (balances.OwnsSession(generation)) Say("구매 결과를 확인하지 못했어요. 다시 시도해 주세요.");
                 }
                 finally { _buying = false; if (this != null) Refresh(); }
-                if (granted && this != null) await ShowRewardAsync(product);
+                if (granted && this != null) await ShowRewardAsync(product, settings);
                 return;
             }
             _buying = true; Refresh();
@@ -335,7 +335,7 @@ namespace GaeGGUL.Shop.UI
                 Say("구매 결과를 확인해야 합니다. 재접속해 주세요.");
             }
             finally { _buying = false; localBusy.Dispose(); if (this != null) Refresh(); }
-            if (localGranted && this != null) await ShowRewardAsync(product);
+            if (localGranted && this != null) await ShowRewardAsync(product, settings);
         }
 
         // 새 결제 직전에 서버 스냅샷을 다시 받아 서버 구매 횟수로 한도를 판정한다.
@@ -369,12 +369,12 @@ namespace GaeGGUL.Shop.UI
                 foreach (var slot in section.Slots)
                     if (slot.product != null && slot.product.StoreId == storeId)
                     {
-                        ShowRewardAsync(slot.product).Forget();
+                        ShowRewardAsync(slot.product, settings).Forget();
                         return;
                     }
         }
 
-        private static UniTask ShowRewardAsync(ShopProductViewData product)
+        private static async UniTask ShowRewardAsync(ShopProductViewData product, ShopCatalogSettings settings)
         {
             var rewards = new System.Collections.Generic.List<(Sprite Icon, int Amount)>();
             // 차트 상품의 Rewards는 기본 보상을 첫 항목으로 포함한다. 비어 있을 때만 Amount를 쓰고, 첫 항목 아이콘은 상품 티어 아트를 쓴다.
@@ -382,7 +382,28 @@ namespace GaeGGUL.Shop.UI
             for (int i = 0; i < product.Rewards.Count; i++)
                 if (AppPopups.Amount(product.Rewards[i].Amount) > 0)
                     rewards.Add((i == 0 ? product.Icon : product.Rewards[i].Icon, AppPopups.Amount(product.Rewards[i].Amount)));
-            return AppPopups.ShowRewardsAsync(rewards);
+            await AppPopups.ShowRewardsAsync(rewards);
+            // 팝업을 닫으면 전투 보상처럼 상단 재화 칸으로 날아간다.
+            if (settings == null) return;
+            var flights = new System.Collections.Generic.List<BattleRewardHandoff.Entry>();
+            if (product.Rewards.Count == 0) AddFlight(flights, settings, product.RewardCurrency, AppPopups.Amount(product.Amount));
+            for (int i = 0; i < product.Rewards.Count; i++)
+                AddFlight(flights, settings, product.Rewards[i].Currency ?? (i == 0 ? product.RewardCurrency : null),
+                    AppPopups.Amount(product.Rewards[i].Amount));
+            LobbyRewardFlight.Play(flights);
+        }
+
+        private static void AddFlight(System.Collections.Generic.List<BattleRewardHandoff.Entry> flights, ShopCatalogSettings settings,
+            CurrencyType? currency, int amount)
+        {
+            BattleRewardHandoff.Target? target = currency switch
+            {
+                CurrencyType.Gold => BattleRewardHandoff.Target.Gold,
+                CurrencyType.Diamond => BattleRewardHandoff.Target.Diamond,
+                CurrencyType.Essence => BattleRewardHandoff.Target.Essence,
+                _ => null
+            };
+            if (target != null && amount > 0) flights.Add(new BattleRewardHandoff.Entry(target.Value, settings.FlyIcon(currency.Value), amount));
         }
     }
 }

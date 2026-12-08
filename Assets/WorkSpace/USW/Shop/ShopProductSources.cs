@@ -186,13 +186,13 @@ namespace GaeGGUL.Shop.UI
                 {
                     ShopId = item.ShopID, StoreId = p.StoreId, Title = string.IsNullOrEmpty(p.Name) ? settings.CurrencyName(reward) : p.Name,
                     Amount = item.Amount.ToString("N0"), CostCurrency = item.CurrencyType, CostIcon = settings.CostIcon(item.CurrencyType),
-                    Icon = settings.Pile(reward, daily ? 0 : i), Tag = p.Tag, SoldOut = purchased.Contains(item.ShopID)
+                    Icon = settings.Pile(reward, daily ? 0 : i), Tag = p.Tag, SoldOut = purchased.Contains(item.ShopID), RewardCurrency = reward
                 };
                 if (daily || p.Section == ShopCategory.Gold || p.Section == ShopCategory.Essence)
                     view.CatalogQuote = EconomyGateway.Quote(item.ShopID, p.Section.ToString(), item.CurrencyType,
                         item.Price, reward, item.Amount, p.Limit);
                 foreach (var extra in p.Rewards)
-                    view.Rewards.Add(new ShopRewardView { Icon = settings.Pile(extra.Currency, 0), Amount = extra.Amount.ToString("N0") });
+                    view.Rewards.Add(new ShopRewardView { Icon = settings.Pile(extra.Currency, 0), Amount = extra.Amount.ToString("N0"), Currency = extra.Currency });
                 switch (item.CurrencyType)
                 {
                     case CurrencyType.Free:
@@ -231,7 +231,8 @@ namespace GaeGGUL.Shop.UI
                     ShopId = item.ShopId, Title = settings.Gold.Name, Icon = settings.Pile(CurrencyType.Gold, i),
                     Amount = item.GoldAmount > 0 ? item.GoldAmount.ToString("N0") : "수량 미정",
                     Price = item.DiamondPrice > 0 ? item.DiamondPrice.ToString("N0") : "가격 미정",
-                    CostCurrency = CurrencyType.Diamond, CostIcon = settings.CostIcon(CurrencyType.Diamond), CanBuy = canBuy && item.IsConfigured
+                    CostCurrency = CurrencyType.Diamond, CostIcon = settings.CostIcon(CurrencyType.Diamond), CanBuy = canBuy && item.IsConfigured,
+                    RewardCurrency = CurrencyType.Gold
                 });
             }
             return list;
@@ -250,7 +251,7 @@ namespace GaeGGUL.Shop.UI
                 {
                     StoreId = definition.id, Title = settings.Diamond.Name, Icon = settings.Pile(CurrencyType.Diamond, 0),
                     Amount = amounts[definition.id].ToString("N0") + "개", Price = price,
-                    CostCurrency = CurrencyType.Cash, CanBuy = available
+                    CostCurrency = CurrencyType.Cash, CanBuy = available, RewardCurrency = CurrencyType.Diamond
                 });
             }
             return list;

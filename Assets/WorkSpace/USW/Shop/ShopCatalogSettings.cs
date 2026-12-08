@@ -49,6 +49,10 @@ namespace GaeGGUL.Shop.UI
         public Sprite CostIcon(CurrencyType currency) =>
             currency == CurrencyType.Gold ? GoldCostIcon : currency == CurrencyType.Diamond ? DiamondCostIcon : currency == CurrencyType.Ad ? AdIcon : null;
 
+        /// <summary>Small currency icon flown to the lobby top bar after a purchase (null when the currency has none).</summary>
+        public Sprite FlyIcon(CurrencyType currency) =>
+            currency == CurrencyType.Gold ? GoldCostIcon : currency == CurrencyType.Diamond ? DiamondCostIcon : currency == CurrencyType.Essence ? EssenceIcon : null;
+
         public string CurrencyName(CurrencyType currency) =>
             currency == CurrencyType.Gold ? Gold?.Name : currency == CurrencyType.Diamond ? Diamond?.Name : currency == CurrencyType.Essence ? EssenceName : null;
     }

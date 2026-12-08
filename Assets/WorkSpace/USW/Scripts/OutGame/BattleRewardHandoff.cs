@@ -8,7 +8,7 @@ using UnityEngine;
 public static class BattleRewardHandoff
 {
     /// <summary>로비 상단의 도착 자리.</summary>
-    public enum Target { Experience, Gold, Essence }
+    public enum Target { Experience, Gold, Essence, Diamond }
 
     /// <summary>날아갈 보상 한 종류.</summary>
     public readonly struct Entry

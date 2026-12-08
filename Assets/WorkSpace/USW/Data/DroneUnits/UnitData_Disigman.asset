@@ -43,7 +43,7 @@ MonoBehaviour:
   unitTribe: 5
   iconAddress: Disigmang_1
   prefabAddress: Disigman
-  icon: {fileID: 21300000, guid: f5fd4e4aa7e945c96982ebb910d62644, type: 3}
+  icon: {fileID: 21300000, guid: 71514778e82047a9805ef99648a73414, type: 3}
   prefab: {fileID: 1999589956366409926, guid: 77d0141904d40fd4dbbc6c90f9014adf, type: 3}
   description: "\uB4DC\uB860 \uC5C6\uC774 \uBCF8\uCCB4\uAC00 \uC9C1\uC811 \uC0AC\uACA9\uD558\uB294
     \uC2DC\uAC04 \uD68C\uBCF5 \uB51C\uB7EC. \uC2A4\uD0AC \uC218\uCE58\uB294 \uC804\uC6A9
