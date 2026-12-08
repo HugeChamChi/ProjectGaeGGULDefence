@@ -11,7 +11,7 @@ DEV(`ggd-dev`) 기준이다. LIVE는 아래 [LIVE](#live-ggdgooglepurchaselive) 
 
 ## 한 번에 배포 (권장)
 
-저장소 루트의 터미널에서 실행한다. 로컬 검사 → 런타임 설정(`attendanceRewards` 7개 포함) 확인 → DB 스키마 대조 → 빌드 → 배포 계획 → OTP 입력(화면에 표시 안 됨) → 업로드 순서로 진행하고, 한 단계라도 실패하면 멈춘다.
+저장소 루트의 터미널에서 실행한다. 로컬 검사 → 런타임 설정(`attendanceRewards` 7개 포함) 확인 → DB 스키마 대조(콘솔 세션이 만료됐으면 로그인 창을 띄우고, DEV는 md에만 있는 열을 자동 추가) → 빌드 → 배포 계획 → OTP 입력(화면에 표시 안 됨) → 업로드 순서로 진행하고, 한 단계라도 실패하면 멈춘다.
 
 ```powershell
 node tools/backnd-mcp/function-deploy.mjs --env DEV

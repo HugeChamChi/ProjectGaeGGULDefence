@@ -2,7 +2,7 @@
 //   node tools/backnd-mcp/function-deploy.mjs --env DEV
 //   node tools/backnd-mcp/function-deploy.mjs --env LIVE --confirm-live
 //   --skip-checks  로컬 검사(dotnet·node) 생략
-// 순서: 로컬 검사 → 런타임 설정 확인 → DB 스키마 대조 → 빌드 → 배포 계획 → OTP 입력 → 배포.
+// 순서: 로컬 검사 → 런타임 설정 확인 → DB 스키마 대조(콘솔 만료 시 로그인, DEV는 빠진 열 자동 추가) → 빌드 → 배포 계획 → OTP 입력 → 배포.
 // OTP는 화면·파일·로그에 남기지 않고 배포 프로세스의 환경 변수로만 넘긴다.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,13 +50,36 @@ function checkRuntime() {
   if (runtime.battleMaxRound === undefined) console.log('- 경고: battleMaxRound 없음: 서버 최고 라운드 기록·라운드 보상 수령이 닫힌다');
 }
 
+function dbTable(command) {
+  const result = spawnSync(process.execPath, [path.join(here, 'db-table.mjs'), command, '--env', env], { cwd: root, encoding: 'utf8' });
+  const text = (result.stdout ?? '').trim();
+  try { return { report: JSON.parse(text.slice(text.indexOf('{'))), text }; } catch { return { report: null, text: text + (result.stderr ?? '') }; }
+}
+
 function checkSchema() {
   process.stdout.write(`- ${env} DB 스키마 대조(DB-SCHEMA.md) ... `);
-  const result = spawnSync(process.execPath, [path.join(here, 'db-table.mjs'), 'status', '--env', env], { cwd: root, encoding: 'utf8' });
-  const text = (result.stdout ?? '').trim();
-  let report;
-  try { report = JSON.parse(text.slice(text.indexOf('{'))); } catch { report = null; }
-  if (!report?.ok) { console.log('확인 실패'); console.log(text + (result.stderr ?? '')); fail('콘솔 로그인 확인: node tools/backnd-mcp/chart-upload.mjs login'); }
+  let { report, text } = dbTable('status');
+  // 콘솔 세션이 만료됐으면 로그인 창을 띄우고 다시 대조한다.
+  if (report?.code === 'LOGIN_REQUIRED') {
+    console.log('콘솔 로그인 필요: 브라우저 창에서 로그인하세요');
+    spawnSync(process.execPath, [path.join(here, 'chart-upload.mjs'), 'login'], { cwd: root, stdio: 'inherit' });
+    process.stdout.write(`- ${env} DB 스키마 대조(재시도) ... `);
+    ({ report, text } = dbTable('status'));
+  }
+  if (!report?.ok) { console.log('확인 실패'); console.log(text); fail('콘솔 로그인 확인: node tools/backnd-mcp/chart-upload.mjs login'); }
+  // DEV는 md에만 있는 열을 바로 추가한다. LIVE는 사람이 직접 추가한다.
+  if (!report.matches && env === 'DEV') {
+    console.log('불일치 → 빠진 열 추가');
+    const added = dbTable('add-columns');
+    if (!added.report?.ok) {
+      for (const t of added.report?.tables ?? []) if (t.issues?.length || !t.exists) console.log(`  ${t.table}: ${t.exists ? t.issues.join(', ') : '테이블 없음'}`);
+      if (!added.report?.tables) console.log(added.text);
+      fail('열 추가로 해결되지 않는 차이가 남았다. 위 목록을 콘솔에서 직접 맞춘다');
+    }
+    process.stdout.write(`- ${env} DB 스키마 대조(열 추가 후) ... `);
+    ({ report, text } = dbTable('status'));
+    if (!report?.ok) { console.log('확인 실패'); console.log(text); fail('스키마 재확인 실패'); }
+  }
   if (!report.matches) {
     console.log('불일치');
     for (const t of report.tables) if (t.issues?.length || !t.exists) console.log(`  ${t.table}: ${t.exists ? t.issues.join(', ') : '테이블 없음'}`);
