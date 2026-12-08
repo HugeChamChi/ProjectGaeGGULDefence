@@ -56,6 +56,10 @@ public sealed class AppInitialization : IDisposable
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(90), DelayType.Realtime);
         var token = timeout.Token;
+        var bootTimer = System.Diagnostics.Stopwatch.StartNew();
+        // 제한 시간에 걸려도 그 전에 끝난 Table/Player 분기의 오류를 진단에 남긴다.
+        var branchErrors = new Exception[2];
+        string loginOwner = null;
         try
         {
             var init = Backend.Initialize();
@@ -126,16 +130,45 @@ public sealed class AppInitialization : IDisposable
             _sessionReplaced = false;
             Backend.ErrorHandler.OnOtherDeviceLoginDetectedError = () => { _sessionReplaced = true; IsReady = false; };
             // Editor 직접 진입에서 사용했던 계정의 메모리 데이터도 새 게스트에게 넘기지 않는다.
+            loginOwner = Backend.UserInDate;
             Player.ClearAll();
             Player.Inject(_backendData);
-            await Table.InitializeAsync().AttachExternalCancellation(token);
-            await Player.InitializeAsync().AttachExternalCancellation(token);
+            UnityEngine.Debug.Log($"[BootTiming] login {bootTimer.ElapsedMilliseconds}ms");
+            // 필수 OutgameBalance가 첫 CDN 갱신을 맡는다(종전과 같은 30초). 이후 Table·Player는 채워진 차트 캐시를 읽는다.
+            using (var outgame = CancellationTokenSource.CreateLinkedTokenSource(token))
+            using (outgame.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime))
+                await GGD.BackendCharts.OutgameBalance.Chart.LoadAsync(outgame.Token);
+            // Table(에셋·상점 차트)은 계정 데이터 로드와 함께 받는다. Player는 Table을 읽는 단계 직전에 기다린다.
+            // 두 곳이 기다리므로 다중 대기를 지원하는 AsyncLazy로 공유한다.
+            var tables = Table.InitializeAsync().ToAsyncLazy();
+            // 한쪽이 실패해도 다른 쪽이 끝난 뒤 보고해 재시도가 이전 시도의 작업과 겹치지 않게 한다.
+            await UniTask.WhenAll(CaptureAsync(tables.Task, branchErrors, 0), CaptureAsync(Player.InitializeAsync(tables.Task), branchErrors, 1))
+                .AttachExternalCancellation(token);
+            var failure = branchErrors[0] ?? branchErrors[1];
+            if (failure != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
             if (Player.PlayerData.Data == null) throw new InvalidOperationException("플레이어 데이터를 불러오지 못했습니다.");
+            UnityEngine.Debug.Log($"[BootTiming] table+player {bootTimer.ElapsedMilliseconds}ms");
             IsReady = true;
             completion.TrySetResult();
         }
+        // 화면 파괴가 아닌 취소는 로딩 화면이 재시도 버튼을 띄우도록 오류로 바꾼다.
+        // 실제 제한 시간 만료만 타임아웃으로, 계정 교체·세션 끊김으로 인한 취소는 별도 사유로 남긴다.
+        catch (OperationCanceledException error) when (!_lifetime.IsCancellationRequested)
+        {
+            bool accountChanged = loginOwner != null && (_sessionReplaced || !Backend.IsLogin || Backend.UserInDate != loginOwner);
+            if (!accountChanged && error.CancellationToken.IsCancellationRequested)
+                completion.TrySetException(new TimeoutException("서버 응답이 늦어 불러오지 못했습니다. 다시 시도해 주세요.", branchErrors[0] ?? branchErrors[1] ?? error));
+            else
+                completion.TrySetException(new InvalidOperationException("계정 상태가 바뀌어 불러오기를 중단했습니다. 다시 시도해 주세요.", error));
+        }
         catch (Exception error) { completion.TrySetException(error); }
         finally { _operation = null; }
+    }
+
+    private static async UniTask CaptureAsync(UniTask task, Exception[] errors, int index)
+    {
+        try { await task; }
+        catch (Exception error) { errors[index] = error; }
     }
 
     /// <summary>Rebuilds only account-owned state after a confirmed account switch, preserving boot order.</summary>

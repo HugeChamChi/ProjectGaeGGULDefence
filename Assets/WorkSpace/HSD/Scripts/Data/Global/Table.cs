@@ -13,18 +13,25 @@ public static class Table
 
     public static async UniTask InitializeAsync()
     {
-        // 1. 차트 ID를 먼저 로드합니다.
-        await Chart.InitializeAsync();
-
-        // 2. 로드된 ID를 사용하여 나머지 테이블들을 초기화합니다.
-        await UniTask.WhenAll(
-            Profile.InitializeAsync(),
-            Character.InitializeAsync(),
-            Item.InitializeAsync(),
-            Shop.InitializeAsync(),
-            Projectile.InitializeAsync()
-        );
+        // 확률 ID 목록은 아래 테이블이 읽지 않으므로 함께 받는다.
+        // 하나가 실패해도 모두 끝난 뒤 첫 오류를 던져, 재시도가 남은 작업과 겹치지 않게 한다.
+        var errors = await UniTask.WhenAll(new[] {
+            CaptureAsync(Chart.InitializeAsync()),
+            CaptureAsync(Profile.InitializeAsync()),
+            CaptureAsync(Character.InitializeAsync()),
+            CaptureAsync(Item.InitializeAsync()),
+            CaptureAsync(Shop.InitializeAsync()),
+            CaptureAsync(Projectile.InitializeAsync())
+        });
+        foreach (var error in errors)
+            if (error != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
 
         Debug.Log("<color=green><b>Table</b></color> initialized successfully.");
+    }
+
+    private static async UniTask<System.Exception> CaptureAsync(UniTask task)
+    {
+        try { await task; return null; }
+        catch (System.Exception error) { return error; }
     }
 }

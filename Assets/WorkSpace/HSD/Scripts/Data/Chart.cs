@@ -13,15 +13,19 @@ public static class Chart
 
     // 이미 로드한 데이터(JSON)를 담아두는 캐시
     private static Dictionary<string, JsonData> _probDataCache = new Dictionary<string, JsonData>();
+    // 부팅 시도 세대. 늦게 온 이전 시도의 응답이 새 시도의 맵에 쓰지 않게 한다.
+    private static int _generation;
 
     public static async UniTask InitializeAsync()
     {
+        int generation = ++_generation;
         _probNameIdMap.Clear();
         _probDataCache.Clear();
 
         var probabilities = new UniTaskCompletionSource<BackendReturnObject>();
         Backend.Probability.GetProbabilityCardListV2(result => probabilities.TrySetResult(result));
         var probBro = await probabilities.Task;
+        if (generation != _generation) return;
 
         // 확률 리스트 로드
         if (probBro.IsSuccess())

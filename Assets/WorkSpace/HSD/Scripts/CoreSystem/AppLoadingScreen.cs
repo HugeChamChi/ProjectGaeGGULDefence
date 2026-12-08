@@ -164,6 +164,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
         if (_loading) return;
         _loading = true;
         var token = this.GetCancellationTokenOnDestroy();
+        var bootTimer = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             ResetProgress();
@@ -190,18 +191,21 @@ public sealed class AppLoadingScreen : MonoBehaviour
             // Restore the existing guest/linked account before consulting its tutorial record.
             // A device-only legacy flag cannot establish completion for the authenticated owner.
             await _initialization.InitializeAsync(token, _startLogin);
+            Debug.Log($"[BootTiming] account ready {bootTimer.ElapsedMilliseconds}ms");
             _sessionReplacedShown = false;
             ReportProgress(_initializedProgress);
             if (_shopTest || _tutorialProgress.IsCompleted)
             {
                 Show(_returningMessage);
-                if (!_shopTest) await PreloadResearchAsync(token);
-                await _scenes.TransitionToSceneAsync(_lobbyScene, afterLoad: () =>
+                // 영구 강화 선로딩은 페이드 인과 함께 진행하고, 로비 씬을 불러오기 전에 끝낸다.
+                var research = _shopTest ? UniTask.CompletedTask : PreloadResearchAsync(token);
+                await _scenes.TransitionToSceneAsync(_lobbyScene, beforeLoad: () => research, afterLoad: () =>
                 {
                     ReportProgress(1f);
                     Hide();
                     return UniTask.CompletedTask;
                 }).AttachExternalCancellation(token);
+                Debug.Log($"[BootTiming] lobby shown {bootTimer.ElapsedMilliseconds}ms");
             }
             else
             {
@@ -216,6 +220,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
                     // Remove the boot cover while the persistent transition is still opaque.
                     Hide();
                 }).AttachExternalCancellation(token);
+                Debug.Log($"[BootTiming] tutorial shown {bootTimer.ElapsedMilliseconds}ms");
             }
         }
         catch (OperationCanceledException) { }

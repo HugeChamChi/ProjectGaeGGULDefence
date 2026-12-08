@@ -35,19 +35,53 @@ public static class Player
     }
 
     /// <summary>Coalesces overlapping initialization for the same account without clearing loaded balances twice.</summary>
-    public static UniTask InitializeAsync()
+    /// <param name="tablesReady">Table 초기화를 함께 돌릴 때 넘긴다. Table을 읽는 일일 초기화 단계 직전에 기다린다.</param>
+    public static UniTask InitializeAsync(UniTask tablesReady = default)
     {
         string owner = BackEnd.Backend.UserInDate;
         if (_initialization != null && _initializingOwner == owner) return _initialization.Task;
         if (_initialization != null) ClearAll();
         var completion = _initialization = new UniTaskCompletionSource();
         _initializingOwner = owner;
-        InitializeCoreAsync(completion, owner, _initializationGeneration).Forget();
+        InitializeCoreAsync(completion, owner, _initializationGeneration, tablesReady).Forget();
         return completion.Task;
     }
 
-    private static async UniTaskVoid InitializeCoreAsync(UniTaskCompletionSource completion, string owner, int generation)
+    // 계정과 무관한 전투 밸런스 차트. OutgameBalance 이후라 차트 캐시가 채워져 있다.
+    // 예외는 결과로 돌려줘 초기화가 먼저 실패해도 회수되고, attempt 취소로 늦은 설치를 막는다.
+    private static async UniTask<Exception> LoadBalanceChartsAsync(CancellationToken attempt)
     {
+        try
+        {
+            var errors = await UniTask.WhenAll(new[] { Timed(t => UnitBalanceChartLoader.InitializeAsync(t), attempt), Timed(t => UnitBonusChart.InitializeAsync(t), attempt), Timed(t => GGD.BackendCharts.RunBalance.Chart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.SkillBalance.Chart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.DebuffChart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.TotemBalance.Chart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.SelectionCards.Chart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.BossPatterns.Chart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.PenaltyBalance.Chart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.UnitTotemLevelBonusChart.LoadAsync(t), attempt) });
+            foreach (var error in errors) if (error != null) return error;
+            return null;
+        }
+        catch (Exception error) { return error; }
+    }
+
+    // 로더마다 종전과 같은 30초 제한을 주고, 모든 로더가 끝날 때까지 결과(오류)를 회수한다.
+    private static async UniTask<Exception> Timed(Func<CancellationToken, UniTask> load, CancellationToken attempt)
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(attempt);
+            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime);
+            await load(timeout.Token);
+            return null;
+        }
+        catch (Exception error) { return error; }
+    }
+
+    // 진행 중인 초기화의 차트 시도. ClearAll이 즉시 취소한다.
+    private static CancellationTokenSource _chartAttempt;
+
+    private static async UniTaskVoid InitializeCoreAsync(UniTaskCompletionSource completion, string owner, int generation, UniTask tablesReady)
+    {
+        using var attempt = new CancellationTokenSource();
+        _chartAttempt = attempt;
+        UniTask<Exception> balanceCharts = default;
+        bool chartsPending = false;
         try
         {
         // 0. 아웃게임 밸런스 차트: 신규 계정 생성과 스태미나 계산이 읽으므로 플레이어 데이터보다 먼저 받는다. 실패하면 로그인에서 멈춘다.
@@ -55,8 +89,11 @@ public static class Player
         using (outgameTimeout.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime))
             await GGD.BackendCharts.OutgameBalance.Chart.LoadAsync(outgameTimeout.Token);
         RequireCurrentInitialization(owner, generation);
-        // 1. 핵심 데이터(플레이어 정보) 먼저 초기화
-        await PlayerData.InitalizeAsync();
+        // 1. 핵심 데이터(플레이어 정보) 먼저 초기화. 요청을 보낸 뒤 응답을 기다리는 동안 밸런스 차트를 읽는다.
+        var playerData = PlayerData.InitalizeAsync();
+        balanceCharts = LoadBalanceChartsAsync(attempt.Token);
+        chartsPending = true;
+        await playerData;
         RequireCurrentInitialization(owner, generation);
         if (!PlayerData.IsReady) throw new InvalidOperationException("플레이어 데이터를 불러오지 못했거나 저장 충돌 확인이 필요합니다.");
         if (EconomyGateway.Enabled && !PlayerData.HasEconomySnapshot)
@@ -64,6 +101,10 @@ public static class Player
         await UniTask.WhenAll(EconomyGateway.Enabled ? UniTask.CompletedTask : Characters.InitializeAsync(), LobbyProgress.InitializeAsync());
         RequireCurrentInitialization(owner, generation);
         await RoundRecords.InitializeAsync(owner, _backendData?.GetLoadedBestRounds(owner));
+        RequireCurrentInitialization(owner, generation);
+
+        // 일일 초기화부터는 상점·프로필 테이블을 읽는다.
+        await tablesReady;
         RequireCurrentInitialization(owner, generation);
 
         // 2. 서버 시간과 비교하여 새로운 날인지 판단
@@ -75,20 +116,12 @@ public static class Player
         RequireCurrentInitialization(owner, generation);
         await GGD.Events.EventChartLoader.InitializeAsync(owner);
         RequireCurrentInitialization(owner, generation);
-        using (var unitChartTimeout = new CancellationTokenSource())
-        using (unitChartTimeout.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime))
-            await UnitBalanceChartLoader.InitializeAsync(unitChartTimeout.Token);
+        chartsPending = false;
+        var chartError = await balanceCharts;
+        if (chartError != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(chartError).Throw();
         RequireCurrentInitialization(owner, generation);
 
         // 3. 나머지는 병렬로 초기화하되, IsNewDay 상태를 참조함
-        using (var bonusTimeout = new CancellationTokenSource())
-        using (bonusTimeout.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime))
-            await UnitBonusChart.InitializeAsync(bonusTimeout.Token);
-        RequireCurrentInitialization(owner, generation);
-        using (var runBalanceTimeout = new CancellationTokenSource())
-        using (runBalanceTimeout.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime))
-            await UniTask.WhenAll(GGD.BackendCharts.RunBalance.Chart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.SkillBalance.Chart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.DebuffChart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.TotemBalance.Chart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.SelectionCards.Chart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.BossPatterns.Chart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.PenaltyBalance.Chart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.UnitTotemLevelBonusChart.LoadAsync(runBalanceTimeout.Token));
-        RequireCurrentInitialization(owner, generation);
         await UniTask.WhenAll(
             Profile.InitalizeAsync(),
             Mail.InitalizeAsync(),
@@ -122,9 +155,23 @@ public static class Player
         OnAccountReady?.Invoke();
         completion.TrySetResult();
         }
-        catch (OperationCanceledException) { completion.TrySetCanceled(); }
-        catch (Exception error) { completion.TrySetException(error); }
-        finally { if (ReferenceEquals(_initialization, completion)) { _initialization = null; _initializingOwner = null; } }
+        // 취소 토큰을 넘겨 호출자가 제한 시간 만료와 계정 교체 취소를 구분하게 한다.
+        catch (OperationCanceledException error) { await SettleChartsAsync(); completion.TrySetCanceled(error.CancellationToken); }
+        catch (Exception error) { await SettleChartsAsync(); completion.TrySetException(error); }
+        finally
+        {
+            if (ReferenceEquals(_chartAttempt, attempt)) _chartAttempt = null;
+            if (ReferenceEquals(_initialization, completion)) { _initialization = null; _initializingOwner = null; }
+        }
+
+        // 실패한 시도의 차트 로드를 취소하고 끝날 때까지 기다린다(결과는 버린다).
+        async UniTask SettleChartsAsync()
+        {
+            attempt.Cancel();
+            if (!chartsPending) return;
+            chartsPending = false;
+            await balanceCharts;
+        }
     }
 
     private static void RequireCurrentInitialization(string owner, int generation)
@@ -134,6 +181,7 @@ public static class Player
     public static void ClearAll()
     {
         _initializationGeneration++;
+        _chartAttempt?.Cancel();
         _initialization?.TrySetCanceled(); _initialization = null; _initializingOwner = null;
         _debounceCts?.Cancel();
         _debounceCts?.Dispose();

@@ -154,12 +154,17 @@ public class AudioManager : MonoBehaviour
     public async UniTask PreloadPaletteAsync(CancellationToken cancellationToken)
     {
         if (_palette == null) return;
+        // Request every clip first so background loads overlap instead of loading one clip at a time.
         foreach (var cue in _palette.Cues)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (cue?.Clip != null && cue.Clip.loadState == AudioDataLoadState.Unloaded) cue.Clip.LoadAudioData();
+        }
+        foreach (var cue in _palette.Cues)
+        {
             if (cue?.Clip == null) continue;
-            if (cue.Clip.loadState == AudioDataLoadState.Unloaded) cue.Clip.LoadAudioData();
-            await UniTask.WaitWhile(() => cue.Clip.loadState == AudioDataLoadState.Loading, cancellationToken: cancellationToken);
+            if (cue.Clip.loadState == AudioDataLoadState.Loading)
+                await UniTask.WaitWhile(() => cue.Clip.loadState == AudioDataLoadState.Loading, cancellationToken: cancellationToken);
             if (cue.Clip.loadState == AudioDataLoadState.Failed)
                 Debug.LogError("[AudioManager] Approved clip failed to load: " + cue.Clip.name);
         }

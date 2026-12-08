@@ -57,7 +57,8 @@ namespace GaeGGUL.Shop
         {
             _loadRequest++;
             IsReady = false;
-            _refreshRequired = true;
+            // 다음 차트 조회(부팅이면 선행 OutgameBalance)가 전체를 갱신해 한 부팅의 차트가 같은 스냅샷을 읽는다.
+            BackendChartReader.RequestRefresh();
         }
 
         public async UniTask InitializeAsync(bool refresh = false)
