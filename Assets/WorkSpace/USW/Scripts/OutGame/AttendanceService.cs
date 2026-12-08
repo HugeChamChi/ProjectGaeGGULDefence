@@ -82,6 +82,10 @@ public sealed class AttendanceService
                 }
                 int dayToClaim = Evaluate().ClaimableDay;
                 if (dayToClaim == 0) return (ClaimResult.NotReady, 0);
+                // 상점처럼 화면에 먼저 반영하고 spend_batch 대기열 순서로 확정한다. 자격·금액은 서버가 다시 판정한다.
+                string queued = _data.Spend.ClaimAttendance(_data.Data.AttendanceLastVisitDay);
+                if (queued == "queued") return (ClaimResult.Claimed, dayToClaim);
+                if (queued != null) return (ClaimResult.NotReady, 0);
                 int claimNumber = _data.ServerAttendanceClaims + 1;
                 token.ThrowIfCancellationRequested();
                 string result = await EconomyGateway.ClaimAttendanceAsync(_data, claimNumber);

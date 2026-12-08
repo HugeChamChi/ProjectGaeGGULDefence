@@ -119,7 +119,8 @@ public class BFunc
             if (operation == CharacterUpgrade.Action)
                 return await CharacterUpgrade.ApplyAsync(economy, owner, request, environment, ResearchUpgrade.ReadChart);
             if (operation == SpendBatch.Action)
-                return await SpendBatch.ApplyAsync(economy, owner, request, environment, requestTime, ResearchUpgrade.ReadChart);
+                return await SpendBatch.ApplyAsync(economy, owner, request, environment, requestTime, ResearchUpgrade.ReadChart,
+                    attendanceRewards: Attendance.ParseRewards(runtime["attendanceRewards"]));
             if (operation == BattleRun.Entry)
                 return await BattleRun.ReserveAsync(economy, owner, request, environment, requestTime, ResearchUpgrade.ReadChart);
             if (operation == BattleRun.Settle)
@@ -138,7 +139,11 @@ public class BFunc
             if (operation != "economy_snapshot") return await ShopExchange.BuyAsync(economy, owner, request, operation == "buy_daily", environment);
             // 기존 유저가 모두 테스트 계정이라 LIVE도 첫 스냅샷에서 빈 지갑을 연다(2026-12-04 결정).
             var snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: true);
-            if ((string)snapshot["status"] == "ready") snapshot["spendBatchVersion"] = 1;
+            if ((string)snapshot["status"] == "ready")
+            {
+                snapshot["spendBatchVersion"] = 1;
+                snapshot["spendBatchAttendance"] = 1; // 출석 수령도 spend_batch 항목으로 받는다(2026-12-08).
+            }
             snapshot = await Attendance.RecordVisitAsync(economy, owner, snapshot, requestTime,
                 Attendance.ParseRewards(runtime["attendanceRewards"]));
             return await MissionClaim.RecordVisitAsync(economy, owner, snapshot, requestTime,

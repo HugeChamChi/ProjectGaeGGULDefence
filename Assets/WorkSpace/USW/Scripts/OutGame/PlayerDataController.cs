@@ -234,18 +234,22 @@ public class PlayerDataController : IDisposable, Global.IClearable
         if (EconomyGateway.Enabled && data != null)
         {
             long diamond = _economySnapshot?.Diamond ?? 0, gold = _economySnapshot?.Gold ?? 0, essence = _economySnapshot?.Essence ?? 0;
+            int claims = ServerAttendanceClaims;
+            string claimDay = _economySnapshot?.ClaimDay ?? "";
             if (_economySnapshot.HasValue)
                 foreach (var item in Spend.Projected)
                 {
                     diamond += item.Diamond;
                     gold += item.Gold;
                     essence += item.Essence;
+                    if (item.Operation != SpendQueue.AttendanceClaim) continue;
+                    claims++;
+                    claimDay = _economySnapshot.Value.VisitDay ?? item.Day; // 서버도 수령일을 최신 방문일로 둔다.
                 }
             data.Diamond = (int)Math.Clamp(diamond, 0, int.MaxValue);
             (data.Stamina, data.LastStaminaRecoveryTime) = ServerStaminaDisplay(data);
             data.AttendanceLastVisitDay = _economySnapshot?.VisitDay ?? "";
-            data.AttendanceLastDay = _economySnapshot?.ClaimDay ?? "";
-            int claims = ServerAttendanceClaims;
+            data.AttendanceLastDay = claimDay;
             data.AttendanceCount = claims == 0 ? 0 : (claims - 1) % AttendanceConfig.CycleDays + 1;
             data.AttendancePendingDays = (_economySnapshot?.Visits ?? 0) - claims;
             data.RewardInventory = new RewardInventory();
@@ -434,11 +438,19 @@ public class PlayerDataController : IDisposable, Global.IClearable
         int stamina = _economySnapshot.Value.Stamina;
         long at = _economySnapshot.Value.StaminaAt;
         int max = data.MaxStamina;
-        if (at <= 0) stamina = Math.Max(stamina, max);
+        // The server adds attendance stamina to the stored value without moving its recovery time,
+        // so before the first entry it is added before the fill to max.
+        bool unfilled = at <= 0;
         bool unknownSpendTime = false;
         foreach (var item in Spend.Projected)
         {
             if (item.Stamina == 0) continue;
+            if (item.Operation == SpendQueue.AttendanceClaim)
+            {
+                stamina = (int)Math.Clamp((long)stamina + item.Stamina, 0, int.MaxValue);
+                continue;
+            }
+            if (unfilled) { stamina = Math.Max(stamina, max); unfilled = false; }
             unknownSpendTime |= item.StaminaAt <= 0;
             long actionAt = Math.Max(at, item.StaminaAt);
             if (!unknownSpendTime && _backendData != null && at > 0 && actionAt > at && stamina < max)
@@ -446,6 +458,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
             if (at <= 0 || stamina >= max) at = actionAt;
             stamina = (int)Math.Clamp((long)stamina + item.Stamina, 0, int.MaxValue);
         }
+        if (unfilled) stamina = Math.Max(stamina, max);
         if (unknownSpendTime) return (stamina, 0);
         if (_backendData != null && ClockReady && stamina < max && at > 0)
             return _backendData.CalculateStaminaRecovery(stamina, at, max, _clock());

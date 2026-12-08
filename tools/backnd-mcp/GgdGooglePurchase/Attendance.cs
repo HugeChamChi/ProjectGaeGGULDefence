@@ -5,7 +5,8 @@ using Newtonsoft.Json.Linq;
 
 namespace BackendFunction;
 
-internal sealed record AttendanceChange(string Day, int ClaimNumber = 0);
+// Batch: a batch claim may use the previous day when a newer visit was recorded before the batch arrived.
+internal sealed record AttendanceChange(string Day, int ClaimNumber = 0, bool Batch = false);
 internal sealed record AttendanceReward(string Currency, int Amount);
 
 internal static class Attendance
@@ -34,8 +35,9 @@ internal static class Attendance
         return snapshot;
     }
 
+    // claimDay: spend_batch claims carry the visit day they were shown on, so a batch sent just after reset still matches it.
     internal static async Task<JObject> ClaimAsync(EconomyService economy, string owner, JObject request,
-        DateTimeOffset now, AttendanceReward[] rewards)
+        DateTimeOffset now, AttendanceReward[] rewards, string claimDay = null)
     {
         if (request["claimNumber"]?.Type != JTokenType.Integer || (long?)request["claimNumber"] is not (> 0 and <= int.MaxValue)
             || !Guid.TryParseExact((string)request["requestId"], "N", out var attempt) || attempt == Guid.Empty)
@@ -49,10 +51,12 @@ internal static class Attendance
         string binding = await economy.BindClaimRequestAsync(owner, attempt, Claim, input);
         if (binding != null) return EconomyService.Status(binding);
         if (previous != null) return await economy.ReplayAsync(previous, owner, Claim, input);
+        if (claimDay != null && claimDay != Day(now) && claimDay != Day(now.AddDays(-1)))
+            return EconomyService.Status("attendance_not_available");
         var reward = rewards[(number - 1) % CycleDays];
         return await economy.CommitAsync(owner, new EconomyPlan(key, Claim, input,
             Diamond: reward.Currency == "Diamond" ? reward.Amount : 0, Gold: reward.Currency == "Gold" ? reward.Amount : 0,
-            Stamina: reward.Currency == "Stamina" ? reward.Amount : 0, Attendance: new AttendanceChange(Day(now), number)));
+            Stamina: reward.Currency == "Stamina" ? reward.Amount : 0, Attendance: new AttendanceChange(claimDay ?? Day(now), number, claimDay != null)));
     }
 
     internal static string Apply(EconomyState state, AttendanceChange change)
@@ -66,10 +70,12 @@ internal static class Attendance
         }
         else
         {
-            if (order != 0 || change.ClaimNumber - 1 != state.AttendanceClaims || change.ClaimNumber > state.AttendanceVisits)
+            if (order > 0 || (order < 0 && !change.Batch)
+                || change.ClaimNumber - 1 != state.AttendanceClaims || change.ClaimNumber > state.AttendanceVisits)
                 return "attendance_not_available";
             state.AttendanceClaims++;
-            state.AttendanceClaimDay = change.Day;
+            // A late batch claim used the latest visit's turn too, so the claim day follows the visit day.
+            state.AttendanceClaimDay = state.AttendanceVisitDay;
         }
         return null;
     }

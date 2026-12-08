@@ -316,7 +316,7 @@ internal static class EconomyGateway
         int generation = balances.SessionGeneration;
         var response = await DiamondPurchaseService.InvokeServerAsync(Request("economy_snapshot"));
         if ((string)response?["status"] != "ready" || !balances.OwnsSession(generation)) return false;
-        balances.Spend.SetSupported((int?)response["spendBatchVersion"] == 1);
+        balances.Spend.SetSupported((int?)response["spendBatchVersion"] == 1, (int?)response["spendBatchAttendance"] == 1);
         if (!balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return false;
         balances.ApplyAttendanceRewards(generation, response["attendanceRewards"] as JArray);
         return true;
@@ -382,13 +382,16 @@ internal static class EconomyGateway
         return status;
     }
 
+    /// <summary>계정·회차 해시라 단건 수령과 spend_batch 항목, 재시도가 같은 요청 ID를 쓴다.</summary>
+    internal static string AttendanceRequestId(int claimNumber) => DiamondPurchaseService.AccountHash(
+        "attendance_claim:" + Backend.UserInDate + ":" + claimNumber.ToString(CultureInfo.InvariantCulture)).Substring(0, 32);
+
     internal static async UniTask<string> ClaimAttendanceAsync(PlayerDataController balances, int claimNumber)
     {
         int generation = balances.SessionGeneration;
         var request = Request("attendance_claim");
         request.Add("claimNumber", claimNumber);
-        string target = claimNumber.ToString(CultureInfo.InvariantCulture);
-        request.Add("requestId", DiamondPurchaseService.AccountHash("attendance_claim:" + Backend.UserInDate + ":" + target).Substring(0, 32));
+        request.Add("requestId", AttendanceRequestId(claimNumber));
         var result = await DiamondPurchaseService.InvokeServerAsync(request);
         if (!balances.OwnsSession(generation)) return "retry";
         string status = (string)result?["status"];

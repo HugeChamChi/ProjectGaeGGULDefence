@@ -13,7 +13,7 @@ internal static class SpendBatch
 
     internal static async Task<JObject> ApplyAsync(EconomyService economy, string owner, JObject request, string environment,
         DateTimeOffset now, Func<string, JArray> readChart,
-        Func<string, bool, Dictionary<int, ShopExchange.Offer>> readOffers = null)
+        Func<string, bool, Dictionary<int, ShopExchange.Offer>> readOffers = null, AttendanceReward[] attendanceRewards = null)
     {
         var items = ReadItems(request["items"]);
         if (items == null || items.Count is < 1 or > MaxItems) return EconomyService.Status("invalid_request");
@@ -21,7 +21,8 @@ internal static class SpendBatch
         JObject snapshot = null;
         for (int index = 0; index < items.Count; index++)
         {
-            var result = await ApplyItemAsync(economy, owner, items[index] as JObject, environment, now, readChart, readOffers);
+            var result = await ApplyItemAsync(economy, owner, items[index] as JObject, environment, now, readChart, readOffers,
+                attendanceRewards);
             string status = (string)result?["status"];
             if (status == "committed")
             {
@@ -31,7 +32,7 @@ internal static class SpendBatch
             }
             if (status is not ("invalid_request" or "operation_conflict" or "offer_changed" or "insufficient_balance"
                 or "insufficient_stamina" or "purchase_limit" or "economy_limit" or "inventory_limit"
-                or "purchase_history_limit" or "run_finished"))
+                or "purchase_history_limit" or "run_finished" or "attendance_not_available" or "attendance_not_configured"))
                 return EconomyService.Status("retry");
 
             var current = await economy.ReadStateAsync(owner);
@@ -51,7 +52,7 @@ internal static class SpendBatch
 
     private static Task<JObject> ApplyItemAsync(EconomyService economy, string owner, JObject item, string environment,
         DateTimeOffset now, Func<string, JArray> readChart,
-        Func<string, bool, Dictionary<int, ShopExchange.Offer>> readOffers)
+        Func<string, bool, Dictionary<int, ShopExchange.Offer>> readOffers, AttendanceReward[] attendanceRewards)
     {
         string operation = item?["operation"]?.Type == JTokenType.String ? (string)item["operation"] : null;
         if (operation is "buy_exchange" or "buy_daily"
@@ -59,6 +60,8 @@ internal static class SpendBatch
             && item["requestId"]?.Type == JTokenType.String
             && (operation == "buy_exchange" || item["day"]?.Type == JTokenType.String))
             return ShopExchange.BuyAsync(economy, owner, item, operation == "buy_daily", environment, readOffers);
+        if (operation == Attendance.Claim && item["requestId"]?.Type == JTokenType.String && item["day"]?.Type == JTokenType.String)
+            return Attendance.ClaimAsync(economy, owner, item, now, attendanceRewards, (string)item["day"]);
         if (operation == BattleRun.Refill && item["requestId"]?.Type == JTokenType.String
             && TryQuote(item, "expectedCost", out int? refillCost) && TryQuote(item, "expectedAmount", out int? refillAmount))
             return BattleRun.RefillAsync(economy, owner, item, environment, now, readChart, refillCost, refillAmount);

@@ -15,6 +15,7 @@ internal sealed class SpendQueue
 {
     private const int MaxItems = 30;
     private const double FlushSeconds = 60;
+    internal const string AttendanceClaim = "attendance_claim";
     private readonly PlayerDataController _balances;
     private Session _session;
 
@@ -24,7 +25,7 @@ internal sealed class SpendQueue
     internal sealed class Item
     {
         public string Operation, Id, Day, Quote;
-        public int OfferId, Diamond, Gold, Essence, Stamina, Cost, Amount;
+        public int OfferId, Diamond, Gold, Essence, Stamina, Cost, Amount, Claim;
         public long StaminaAt;
         public bool LegacyEntry;
 
@@ -39,7 +40,12 @@ internal sealed class SpendQueue
             else
             {
                 item["requestId"] = Id;
-                if (Operation == "stamina_refill")
+                if (Operation == AttendanceClaim)
+                {
+                    item["claimNumber"] = Claim;
+                    item["day"] = Day;
+                }
+                else if (Operation == "stamina_refill")
                 {
                     item["expectedCost"] = Cost;
                     item["expectedAmount"] = Amount;
@@ -68,7 +74,7 @@ internal sealed class SpendQueue
         internal readonly string Owner;
         internal readonly int Generation;
         internal readonly Journal Journal;
-        internal bool Supported, ProjectsInFlight, TriedRestore;
+        internal bool Supported, AttendanceSupported, ProjectsInFlight, TriedRestore;
         internal double NextFlush;
         internal UniTaskCompletionSource<string> Flush;
 
@@ -94,9 +100,11 @@ internal sealed class SpendQueue
         }
     }
 
-    internal void SetSupported(bool supported)
+    internal void SetSupported(bool supported, bool attendance)
     {
-        if (Current is { } session) session.Supported |= supported;
+        if (Current is not { } session) return;
+        session.Supported |= supported;
+        session.AttendanceSupported |= supported && attendance;
     }
 
     internal bool Enabled => Current is { } session && (session.Supported || HasWork(session)
@@ -153,6 +161,30 @@ internal sealed class SpendQueue
         };
         if ((long)data.Diamond + item.Diamond > int.MaxValue || (long)data.Gold + item.Gold > int.MaxValue
             || (long)_balances.DisplayedEssence + item.Essence > int.MaxValue)
+            return "economy_limit";
+        Enqueue(session, item);
+        return "queued";
+    }
+
+    /// <summary>
+    /// Shows the next attendance reward from the server table and queues the claim behind earlier spends.
+    /// The server re-judges eligibility and amount. Null when the server takes only single attendance_claim requests.
+    /// </summary>
+    internal string ClaimAttendance(string day)
+    {
+        var session = Current;
+        if (session is not { AttendanceSupported: true }) return null;
+        var rewards = _balances.ServerAttendanceRewards;
+        if (!CanQueue(session) || rewards == null || string.IsNullOrEmpty(day)) return "account_not_ready";
+        int number = _balances.ServerAttendanceClaims + 1 + Projected.Count(item => item.Operation == AttendanceClaim);
+        var reward = rewards[(number - 1) % AttendanceConfig.CycleDays];
+        var item = new Item { Operation = AttendanceClaim, Id = EconomyGateway.AttendanceRequestId(number), Claim = number, Day = day };
+        if (reward.Currency == MailRewardConfig.Currency.Gold) item.Gold = reward.Amount;
+        else if (reward.Currency == MailRewardConfig.Currency.Diamond) item.Diamond = reward.Amount;
+        else item.Stamina = reward.Amount;
+        var data = _balances.Data;
+        if ((long)data.Diamond + item.Diamond > int.MaxValue || (long)data.Gold + item.Gold > int.MaxValue
+            || (long)data.Stamina + item.Stamina > int.MaxValue)
             return "economy_limit";
         Enqueue(session, item);
         return "queued";
