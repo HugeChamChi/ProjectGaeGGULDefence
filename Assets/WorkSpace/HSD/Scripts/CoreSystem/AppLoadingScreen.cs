@@ -169,8 +169,11 @@ public sealed class AppLoadingScreen : MonoBehaviour
         {
             ResetProgress();
             Show(_loginMessage);
+            Debug.Log($"[BootTiming] startup begin {Time.realtimeSinceStartup:F2}s since app start");
             // Render the small boot cover before loading/activating the battle scene.
             await UniTask.NextFrame(cancellationToken: token);
+            // 로그인과 무관한 정의 에셋을 업데이트 확인·로그인과 함께 받는다. 실패하면 Table 초기화가 다시 받아 보고한다.
+            Table.PreloadAssetsAsync().Forget(_ => { });
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (!_shopTest && SceneManager.GetActiveScene().name == BootSceneName && _retryButton != null
                 && await HasPlayUpdateAsync(token))
@@ -180,6 +183,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
                 if (_actionLabel != null) _actionLabel.text = "업데이트";
                 return;
             }
+            Debug.Log($"[BootTiming] play update check {bootTimer.ElapsedMilliseconds}ms");
 #endif
             // 저장된 로그인이 없는 첫 실행은 사용자가 Google/게스트를 고를 때까지 기다린다.
             if (!_shopTest && _startLogin == AppInitialization.StartLogin.Remembered
@@ -198,13 +202,15 @@ public sealed class AppLoadingScreen : MonoBehaviour
             {
                 Show(_returningMessage);
                 // 영구 강화 선로딩은 페이드 인과 함께 진행하고, 로비 씬을 불러오기 전에 끝낸다.
-                var research = _shopTest ? UniTask.CompletedTask : PreloadResearchAsync(token);
+                var research = _shopTest ? UniTask.CompletedTask : PreloadResearchAsync(token)
+                    .ContinueWith(() => Debug.Log($"[BootTiming] research preload {bootTimer.ElapsedMilliseconds}ms"));
                 await _scenes.TransitionToSceneAsync(_lobbyScene, beforeLoad: () => research, afterLoad: () =>
                 {
+                    Debug.Log($"[BootTiming] lobby loaded {bootTimer.ElapsedMilliseconds}ms");
                     ReportProgress(1f);
                     Hide();
                     return UniTask.CompletedTask;
-                }).AttachExternalCancellation(token);
+                }, fadeSeconds: 0f).AttachExternalCancellation(token);
                 Debug.Log($"[BootTiming] lobby shown {bootTimer.ElapsedMilliseconds}ms");
             }
             else
@@ -212,6 +218,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
                 Show(_startupMessage);
                 await _scenes.TransitionToSceneAsync(_tutorialScene, afterLoad: async () =>
                 {
+                    Debug.Log($"[BootTiming] tutorial loaded {bootTimer.ElapsedMilliseconds}ms");
                     ReportProgress(_sceneLoadedProgress);
                     var tutorial = FindFirstObjectByType<IngameTutorialDirector>();
                     if (tutorial == null) throw new InvalidOperationException("Tutorial director missing.");
@@ -219,7 +226,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
                     ReportProgress(1f);
                     // Remove the boot cover while the persistent transition is still opaque.
                     Hide();
-                }).AttachExternalCancellation(token);
+                }, fadeSeconds: 0f).AttachExternalCancellation(token);
                 Debug.Log($"[BootTiming] tutorial shown {bootTimer.ElapsedMilliseconds}ms");
             }
         }

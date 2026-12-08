@@ -138,11 +138,13 @@ public sealed class AppInitialization : IDisposable
             using (var outgame = CancellationTokenSource.CreateLinkedTokenSource(token))
             using (outgame.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime))
                 await GGD.BackendCharts.OutgameBalance.Chart.LoadAsync(outgame.Token);
+            UnityEngine.Debug.Log($"[BootTiming] outgame chart {bootTimer.ElapsedMilliseconds}ms");
             // Table(에셋·상점 차트)은 계정 데이터 로드와 함께 받는다. Player는 Table을 읽는 단계 직전에 기다린다.
             // 두 곳이 기다리므로 다중 대기를 지원하는 AsyncLazy로 공유한다.
             var tables = Table.InitializeAsync().ToAsyncLazy();
             // 한쪽이 실패해도 다른 쪽이 끝난 뒤 보고해 재시도가 이전 시도의 작업과 겹치지 않게 한다.
-            await UniTask.WhenAll(CaptureAsync(tables.Task, branchErrors, 0), CaptureAsync(Player.InitializeAsync(tables.Task), branchErrors, 1))
+            var tablesTimed = tables.Task.ContinueWith(() => UnityEngine.Debug.Log($"[BootTiming] tables {bootTimer.ElapsedMilliseconds}ms"));
+            await UniTask.WhenAll(CaptureAsync(tablesTimed, branchErrors, 0), CaptureAsync(Player.InitializeAsync(tables.Task), branchErrors, 1))
                 .AttachExternalCancellation(token);
             var failure = branchErrors[0] ?? branchErrors[1];
             if (failure != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();

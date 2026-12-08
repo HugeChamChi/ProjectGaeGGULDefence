@@ -65,18 +65,21 @@ public sealed class ResearchChartService : IDisposable
                 rows = JsonMapper.ToObject(config.BundledChart.text);
             }
             pending = ResearchChartParser.Parse(rows);
-            var sprites = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+            // 아이콘을 한꺼번에 요청한 뒤 기다린다. 하나씩 기다리면 아이콘마다 한 프레임 이상 걸린다.
+            var sprites = new Dictionary<string, AsyncOperationHandle<Sprite>>(StringComparer.Ordinal);
             foreach (var tree in pending.Values)
                 foreach (var node in tree.Nodes)
-                {
-                    if (!sprites.TryGetValue(node.IconAddress, out var sprite))
+                    if (!sprites.ContainsKey(node.IconAddress))
                     {
                         var handle = Addressables.LoadAssetAsync<Sprite>(node.IconAddress);
                         handles.Add(handle);
-                        sprite = await handle.ToUniTask(cancellationToken: timeout.Token);
-                        if (sprite == null) throw new InvalidOperationException("Missing research icon: " + node.IconAddress);
-                        sprites.Add(node.IconAddress, sprite);
+                        sprites.Add(node.IconAddress, handle);
                     }
+            foreach (var tree in pending.Values)
+                foreach (var node in tree.Nodes)
+                {
+                    var sprite = await sprites[node.IconAddress].ToUniTask(cancellationToken: timeout.Token);
+                    if (sprite == null) throw new InvalidOperationException("Missing research icon: " + node.IconAddress);
                     node.Icon = sprite;
                 }
             timeout.Token.ThrowIfCancellationRequested();
