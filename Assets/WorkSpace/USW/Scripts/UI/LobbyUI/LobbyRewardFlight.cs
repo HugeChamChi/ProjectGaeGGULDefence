@@ -21,20 +21,20 @@ public sealed class LobbyRewardFlight : MonoBehaviour
     private const string ProfilePath = TopPanelPath + "/ProfileLayout";
     private const string GoldPath = TopPanelPath + "/CurrencyRow/GoldCard";
     private const string DiamondPath = TopPanelPath + "/CurrencyRow/DiamondCard";
-    private const int SortingOrder = 4000;
+    private const int SortingOrder = 5100; // 상점 보상 팝업(AppPopups 5000) 위에 그린다.
 
     // 연출 시간(초)과 크기(화면 높이 비율). 화면 연출 전용 값이라 데이터로 빼지 않는다.
     // 레퍼런스(운빨존많겜 로비 보상 GIF, 약 1.8초): 아이콘이 하나씩 나와 잠깐 떠 있다가 줄지어 날아간다.
-    // 출발 전 대기가 길다는 의견(2026-12-08)으로 시작·퍼짐·머무름을 줄였다. 날아가는 시간은 그대로.
-    private const float StartDelay = .1f;
-    private const float PopSeconds = .25f;
-    private const float ScatterSeconds = .4f;
-    private const float HoldSeconds = .1f;
-    private const float FlySeconds = .7f;
-    private const float FlyStagger = .05f;
+    // 출발 전 대기가 길다는 의견(2026-12-08)으로 시작·퍼짐·머무름을 줄였고, 12-09 전체를 더 빠르게 했다.
+    private const float StartDelay = 0f;
+    private const float PopSeconds = .15f;
+    private const float ScatterSeconds = .22f;
+    private const float HoldSeconds = .03f;
+    private const float FlySeconds = .5f;
+    private const float FlyStagger = .03f;
     private const float FlyPullBack = 1.3f;
-    private const float EntryStagger = .12f;
-    private const float IconStagger = .07f;
+    private const float EntryStagger = .06f;
+    private const float IconStagger = .04f;
     private const float IconSize = .042f;
     private const float ScatterRadius = .12f;
     private const float FloatRadius = .012f;
