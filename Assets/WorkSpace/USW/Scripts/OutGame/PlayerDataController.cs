@@ -126,13 +126,18 @@ public class PlayerDataController : IDisposable, Global.IClearable
     {
         var completion = new UniTaskCompletionSource();
         InitData(() => completion.TrySetResult());
+        // 서버 시간은 계정 조회와 무관하므로 같이 요청한다(InitData가 만든 세션 토큰 사용).
+        var clock = SyncClockAsync();
+        int generation = _generation;
         await completion.Task;
         if (!IsReady) return;
+        await clock;
+        // Clear()의 세션 취소가 _data를 비우기 전에 여기를 재개할 수 있다.
+        if (!Matches(generation) || !IsReady) return;
         bool ownershipChanged = false;
         foreach (var entry in _data.RewardInventory.Owned)
             if (entry.Type == RewardType.Unit && entry.Count > 1) { entry.Count = 1; ownershipChanged = true; }
         if (ownershipChanged) SaveAndRefresh();
-        await SyncClockAsync();
         RecoverStamina();
         if (IsDirty) await TrySaveAsync();
     }
