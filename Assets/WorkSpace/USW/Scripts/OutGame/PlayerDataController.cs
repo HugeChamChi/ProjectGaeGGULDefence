@@ -251,7 +251,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
                     claims++;
                     claimDay = _economySnapshot.Value.VisitDay ?? item.Day; // 서버도 수령일을 최신 방문일로 둔다.
                 }
-            data.Diamond = (int)Math.Clamp(diamond, 0, int.MaxValue);
+            // 환불 회수로 생긴 마이너스 잔액은 그대로 보여 준다(2026-12-09 결정).
+            data.Diamond = (int)Math.Clamp(diamond, int.MinValue, int.MaxValue);
             (data.Stamina, data.LastStaminaRecoveryTime) = ServerStaminaDisplay(data);
             data.AttendanceLastVisitDay = _economySnapshot?.VisitDay ?? "";
             data.AttendanceLastDay = claimDay;
@@ -262,10 +263,10 @@ public class PlayerDataController : IDisposable, Global.IClearable
                 foreach (var item in _economySnapshot.Value.Items)
                     data.RewardInventory.Owned.Add(new RewardOwnedEntry { Type = item.Type, TargetId = item.TargetId, Count = item.Count });
             int inventoryEssence = data.RewardInventory.Owned.Find(item => item.Type == RewardType.Currency && item.TargetId == EssenceCurrencyId)?.Count ?? 0;
-            if (essence > 0) AddEssence(data, (int)Math.Min(essence, int.MaxValue - inventoryEssence));
+            if (essence != 0) AddEssence(data, (int)Math.Clamp(essence, int.MinValue - (long)inventoryEssence, int.MaxValue - (long)inventoryEssence));
             // Research shows the server levels plus queued upgrades; their gold is held back until the batch commits.
             data.UpgradeProgress = ResearchUpgradeQueue.Display(_economyUpgrades, out int pendingResearch);
-            data.Gold = (int)Math.Clamp(gold - pendingResearch, 0, int.MaxValue);
+            data.Gold = (int)Math.Clamp(gold - pendingResearch, int.MinValue, int.MaxValue);
             if (_economyAccountProgress is { } account)
             {
                 var curve = _accountProgression?.CurrentRequiredExperience;
@@ -284,15 +285,16 @@ public class PlayerDataController : IDisposable, Global.IClearable
     {
         if (!EconomyGateway.Enabled || !IsReady || !Matches(generation) || snapshot == null) return false;
         long revision = (long?)snapshot["revision"] ?? -1;
-        int diamond = (int?)snapshot["diamond"] ?? -1;
-        int gold = (int?)snapshot["gold"] ?? -1;
-        int essence = (int?)snapshot["essence"] ?? -1;
+        // 환불 회수는 잔액을 마이너스로 둘 수 있다(2026-12-09 결정). 값이 없을 때만 거절한다.
+        int? diamondValue = (int?)snapshot["diamond"], goldValue = (int?)snapshot["gold"], essenceValue = (int?)snapshot["essence"];
+        if (!diamondValue.HasValue || !goldValue.HasValue || !essenceValue.HasValue) return false;
+        int diamond = diamondValue.Value, gold = goldValue.Value, essence = essenceValue.Value;
         int stamina = (int?)snapshot["stamina"] ?? 0;
         long staminaAt = (long?)snapshot["staminaAt"] ?? 0;
         int visits = (int?)snapshot["attendanceVisits"] ?? 0;
         int claims = (int?)snapshot["attendanceClaims"] ?? 0;
         bool? removeAds = (bool?)snapshot["removeAds"];
-        if (revision < 1 || diamond < 0 || gold < 0 || essence < 0 || stamina < 0 || claims < 0 || visits < claims || !removeAds.HasValue
+        if (revision < 1 || stamina < 0 || claims < 0 || visits < claims || !removeAds.HasValue
             || snapshot["dailyShopPurchases"] is not Newtonsoft.Json.Linq.JObject purchases) return false;
         if (_economySnapshot.HasValue && revision <= _economySnapshot.Value.Revision) return true;
         if (!RewardInventory.TryReadEconomyItems(snapshot["items"], out var items)) return false;

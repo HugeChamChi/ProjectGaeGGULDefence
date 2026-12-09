@@ -157,3 +157,4 @@ await RoundRewardClaimChecks.RunAsync();
 await SpendBatchChecks.RunAsync();
 await MailClaimChecks.RunAsync();
 await MissionClaimChecks.RunAsync();
+await RefundChecks.RunAsync();

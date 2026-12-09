@@ -224,8 +224,9 @@ internal static class EconomyChecks
             && store.Purchases["refund-receipt"].PurchaseState == "revoked",
             "Repeated void processing with a lost ACK reverses the paid grant once and revokes the purchase");
         var spent = new EconomyPlan("refund-spent", "google_refund", "spent-diamond", Diamond: -100, Refund: true);
-        Check((string)(await service.CommitAsync(refundOwner, spent))["status"] == "insufficient_balance"
-            && await store.ReadOperation(spent.Key) == null, "An insolvent refund keeps the wallet intact and available for review");
+        // 2026-12-09 결정: 이미 쓴 재화의 환불 회수는 잔액을 마이너스로 남긴다.
+        Check((string)(await service.CommitAsync(refundOwner, spent))["status"] == "committed"
+            && (await store.ReadState(refundOwner)).Diamond == -100, "An insolvent refund leaves a negative balance");
         string Status(JObject result) => (string)result["status"];
         DateTimeOffset now;
 

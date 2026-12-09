@@ -310,11 +310,17 @@ internal static class EconomyGateway
     internal static async UniTask<bool> RefreshAttendanceAsync(PlayerDataController balances)
         => await RefreshSnapshotAsync(balances) && balances.ServerAttendanceRewards != null;
 
+    private static int _refundCheckedGeneration = -1;
+
     /// <summary>지갑 스냅샷 반영 여부만 돌려준다. 출석 보상 미설정은 실패로 보지 않는다.</summary>
     internal static async UniTask<bool> RefreshSnapshotAsync(PlayerDataController balances)
     {
         int generation = balances.SessionGeneration;
-        var response = await DiamondPurchaseService.InvokeServerAsync(Request("economy_snapshot"));
+        var request = Request("economy_snapshot");
+        // 환불 회수 확인은 세션 첫 스냅샷에서 한 번만 서버에 맡긴다(뒤끝 요금 규칙 R2).
+        // 보낸 순간 표시해 겹친 요청이 중복으로 붙이지 않는다. 실패해도 서버가 그날 첫 방문에 다시 확인한다.
+        if (_refundCheckedGeneration != generation) { _refundCheckedGeneration = generation; request.Add("refundCheck", 1); }
+        var response = await DiamondPurchaseService.InvokeServerAsync(request);
         if ((string)response?["status"] != "ready" || !balances.OwnsSession(generation)) return false;
         balances.Spend.SetSupported((int?)response["spendBatchVersion"] == 1, (int?)response["spendBatchAttendance"] == 1);
         if (!balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return false;

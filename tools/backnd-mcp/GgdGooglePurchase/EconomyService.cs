@@ -91,7 +91,7 @@ internal sealed record EconomyPlan(string Key, string Action, string InputHash, 
     StaminaEntry Entry = null, string Result = null, CharacterLevelUp CharacterLevel = null,
     IReadOnlyCollection<string> Ownership = null, BattleProgress Battle = null, RoundRewardClaim RoundReward = null,
     MissionChange Missions = null,
-    bool RetryableRejection = false);
+    bool RetryableRejection = false, bool RevokeRemoveAds = false);
 
 internal interface IEconomyStore
 {
@@ -378,7 +378,11 @@ internal sealed class EconomyService(IEconomyStore store)
         long gold = (long)(current?.Gold ?? 0) + plan.Gold;
         long essence = (long)(current?.Essence ?? 0) + plan.Essence;
         long stamina = (long)(current?.Stamina ?? 0) + plan.Stamina;
-        if (diamond < 0 || gold < 0 || essence < 0 || stamina < 0) return ("insufficient_balance", null);
+        // 환불 회수는 잔액을 마이너스로 남긴다(2026-12-09 결정). 마이너스 잔액은 지급으로 메울 수 있고 차감은 막는다.
+        if (!plan.Refund && ((plan.Diamond < 0 && diamond < 0) || (plan.Gold < 0 && gold < 0)
+            || (plan.Essence < 0 && essence < 0) || (plan.Stamina < 0 && stamina < 0)))
+            return ("insufficient_balance", null);
+        if (stamina < 0 || diamond < int.MinValue || gold < int.MinValue || essence < int.MinValue) return ("economy_limit", null);
         if (diamond > int.MaxValue || gold > int.MaxValue || essence > int.MaxValue || stamina > int.MaxValue || current?.Revision == long.MaxValue)
             return ("economy_limit", null);
         if (plan.Items != null)
@@ -405,7 +409,7 @@ internal sealed class EconomyService(IEconomyStore store)
             Gold = (int)gold,
             Essence = (int)essence,
             Stamina = (int)stamina,
-            RemoveAds = current?.RemoveAds == true || plan.UnlockRemoveAds,
+            RemoveAds = (current?.RemoveAds == true && !plan.RevokeRemoveAds) || plan.UnlockRemoveAds,
             Items = inventory,
             DailyShopDay = dailyDay,
             DailyShopPurchases = dailyPurchases,

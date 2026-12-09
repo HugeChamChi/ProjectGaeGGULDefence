@@ -139,6 +139,17 @@ public class BFunc
             if (operation != "economy_snapshot") return await ShopExchange.BuyAsync(economy, owner, request, operation == "buy_daily", environment);
             // 기존 유저가 모두 테스트 계정이라 LIVE도 첫 스냅샷에서 빈 지갑을 연다(2026-12-04 결정).
             var snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: true);
+            // 환불 회수 확인: 앱이 세션 첫 스냅샷에 붙이는 refundCheck, 또는 그날 첫 방문(앱이 플래그를 빼도 하루 1회는 확인).
+            // 호출 수를 늘리지 않게 스냅샷에 얹는다(요금 규칙 R2). 확인했으면 회수 여부와 관계없이 스냅샷을 다시 읽는다.
+            if ((string)snapshot["status"] == "ready"
+                && ((int?)request["refundCheck"] == 1
+                    // 방문일은 출석 보상이 설정돼 있을 때만 갱신되므로 그때만 하루 1회 기준으로 쓴다.
+                    || Attendance.ParseRewards(runtime["attendanceRewards"]) != null
+                        && Attendance.Day(requestTime) != (string)snapshot["snapshot"]?["attendanceVisitDay"]))
+            {
+                await SyncRefundsAsync(db, economy, owner, environment);
+                snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: false);
+            }
             if ((string)snapshot["status"] == "ready")
             {
                 snapshot["spendBatchVersion"] = 1;
@@ -298,6 +309,47 @@ public class BFunc
         var matches = ledger.OfType<JObject>().Where(entry => (string)entry["Id"] == receiptId).ToArray();
         if (matches.Length == 0) return null;
         return matches.Length == 1 && (string)matches[0]["ProductId"] == productId ? "granted" : "account_data_conflict";
+    }
+
+    // 환불 확인 실패는 스냅샷을 막지 않는다. 다음 로그인 때 다시 확인한다.
+    private static async Task<int> SyncRefundsAsync(Client db, EconomyService economy, string owner, string environment)
+    {
+        try
+        {
+            return await IapRefund.SyncAsync(economy, owner, environment,
+                receiptId => FindPurchase(db, receiptId),
+                async receiptId =>
+                {
+                    // 같은 계정의 다른 지급 결제가 광고 제거를 주면 유지한다. 지급 이력 전체를 넘겨 본다.
+                    for (int offset = 0; ; offset += 100)
+                    {
+                        var page = await db.From<IapPurchase>().Where(x => x.Owner == owner && x.PurchaseState == "granted")
+                            .OrderBy(x => x.ReceiptId).Skip(offset).Take(100).ToList();
+                        if (page.Any(x => x.ReceiptId != receiptId && IapPurchase.TryParseGrantPayload(x.GrantPayload, out _, out _, out _, out bool ads) && ads))
+                            return true;
+                        if (page.Count < 100) return false;
+                    }
+                },
+                async (receiptId, state) =>
+                {
+                    string at = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+                    var saved = await db.From<IapPurchase>().Where(x => x.ReceiptId == receiptId && x.Owner == owner && x.PurchaseState == state)
+                        .Set(x => x.PurchaseState, "voided").Set(x => x.StoreState, "refunded").Set(x => x.RevokedAt, at).Update();
+                    return saved.AffectedRows == 1;
+                },
+                (limit, offset) =>
+                {
+                    var response = Backend.Refund.GetRefundList(limit, offset, RefundSortOrder.DESC);
+                    if (!response.IsSuccess()) { LogPurchaseError(null, "refund_list_" + response.GetStatusCode()); return null; }
+                    return JObject.Parse(response.GetReturnValuetoJSON().ToJson());
+                },
+                orderId =>
+                {
+                    var marked = Backend.Refund.UpdateRefundStatus(orderId, RefundStatus.REFUND_COMPLETED);
+                    if (!marked.IsSuccess()) LogPurchaseError(null, "refund_mark_" + marked.GetStatusCode());
+                });
+        }
+        catch (Exception) { LogPurchaseError(null, "refund_check_failed"); return 0; }
     }
 
     private static Task<IapPurchase> FindPurchase(Client db, string receiptId) =>

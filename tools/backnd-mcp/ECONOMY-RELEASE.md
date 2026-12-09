@@ -15,8 +15,8 @@
 - 서버: 스냅샷·교환·일일 상점·영구 강화가 LIVE에서도 동작하고 첫 스냅샷에서 빈 지갑을 연다. 일반 `status`는 `ready`, `grant`는 지급 후 `granted`·`confirm: true`를 반환하고 클라이언트가 Play 주문을 확정(소비)한다. `qa_*`는 DEV 전용이다. 출석은 런타임에 `attendanceRewards`가 없어 DEV·LIVE 모두 `attendance_not_configured`다.
 - 클라이언트: `GGD_SERVER_IAP`·`GGD_SERVER_ECONOMY`는 빌드 메뉴 `GaeGGUL/Build/Android APK (LIVE Server Economy Test)`만 지정한다. 출시형 빌드는 `GgdGooglePurchaseLive`, Editor·Development·내부 빌드는 `GgdGooglePurchase`를 부른다(`ChartEnvironment`와 같은 조건). 실제 AdMob 광고 단위를 쓰므로 테스트 중 광고를 보지 않는다.
 - 테스트 조건: Play 라이선스 테스터, 업로드 키 서명 APK 사이드로드, `PlayerData` 행이 있는 계정(일반 빌드로 한 번 로그인한 계정), 미확정 주문이 남지 않은 상품. DEV `qa_grant`로 처리한 미소비 주문이나 컷오버 이전 주문은 LIVE에서 `review_required`가 된다.
-- 남은 한계: `verified` 행은 재검증 없이 지급하고 환불 회수 경로가 없다.
-- 결제 복구·환불은 Google Play 정책(미확정 주문 3일 후 자동 환불, Play 환불 처리)을 따른다(2026-12-06 결정). 별도 회수 경로는 만들지 않는다.
+- 남은 한계: `verified` 행은 재검증 없이 지급한다. 환불 회수는 아래 2026-12-09 절.
+- 결제 복구는 Google Play 정책(미확정 주문 3일 후 자동 환불)을 따른다(2026-12-06 결정). 환불 회수는 2026-12-09 결정으로 뒤끝 환불 관리 목록을 서버가 읽어 처리한다.
 
 ## 호출 인증과 키
 
@@ -235,7 +235,7 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 
 DEV 펑션은 커밋 실패 시 응답에 `dbError`(DB 거절 사유, 요청 내용 없음)를 붙이고, `qa_cas_probe`로 조건부 갱신이 0행일 때 트랜잭션 전체가 취소되는지 확인한다. LIVE에서는 둘 다 비활성이다.
 
-- `iap_purchase.purchase_state`는 `reserved` → `verified` → `granted`로만 바뀐다. 환불 회수(`revoked`) 전이는 공통 트랜잭션에 남아 있지만 현재 이를 호출하는 경로가 없다. `reserved`와 `verified`는 펑션이 조건부로 쓰고, `granted`·`revoked`는 `economystate` 갱신·`economyoperation` 기록과 같은 트랜잭션에서만 쓴다. `store_state`는 예약 시 `pending`이며 Play 확정·환불 연동 전까지 다른 값을 쓰지 않는다.
+- `iap_purchase.purchase_state`는 `reserved` → `verified` → `granted` → (환불) `revoked`, 또는 지급 전 환불이면 `reserved`/`verified` → `voided`다. `revoked`는 회수 커밋과 같은 트랜잭션에서만, `voided`는 재화 변화 없이 조건부로 쓴다. 지급 경로는 `reserved`·`verified`만 받는다. `reserved`와 `verified`는 펑션이 조건부로 쓰고, `granted`·`revoked`는 `economystate` 갱신·`economyoperation` 기록과 같은 트랜잭션에서만 쓴다. `store_state`는 예약 시 `pending`이며 Play 확정·환불 연동 전까지 다른 값을 쓰지 않는다.
 - `grant_payload`는 예약 시점의 서버 카탈로그 지급액 `{"diamond":0,"gold":0,"essence":0,"removeAds":false}`이다. 지급 단계는 이 값을 다시 읽어 쓰며, 형식이 맞지 않으면 `review_required`로 멈춘다.
 - 패키지 한도는 `economystate.packagecounts` JSON에 `{"package_first_adventure:account":1,"package_weekly_growth:2026-11-30":1}`처럼 기록한다. 주 시작은 KST 월요일 05시다. 패키지 지급 시 8주보다 오래된 주간 키를 정리하고 `account` 키는 유지한다. 한도 초과 결제는 `verified`로 남아 운영 검토 대상이 된다. 보존 기간보다 오래된 주간 기간의 결제는 한도를 다시 셀 수 없으므로 `review_required`로 멈춘다. `verified` 행의 재시도는 영수증을 다시 검증하지 않으므로, LIVE 전에 오래된 `verified` 행의 재검증 또는 만료 처리를 추가한다.
 - DEV는 지정 테스트 계정의 첫 `economy_snapshot`에서 빈 지갑(`revision` 1)을 자동 개설한다. LIVE는 `live_disabled`로 막혀 있으며 자동 개설하지 않는다. DEV 지갑을 초기화할 때는 해당 `owner`의 `economystate` 행, `economyoperation` 행 전부(개설·출석 방문·수령 키 포함), `granted` 상태의 `iap_purchase` 행을 함께 지운다. 원장 행이 남으면 새 지갑보다 리비전이 높아 재생 시 계속 `retry`를 반환한다. 기존 잔액·보유권·과거 주문을 넣는 이관 경로는 아직 없다.
@@ -319,4 +319,15 @@ $env:GGD_PURCHASE_ENVIRONMENT = 'DEV'
 3. **P0**. 뒤끝 공식 응답에 테스트 여부, 현재 승인·소비 상태·수량이 노출되지 않는다. Play 격리와 환불 정책, 실기기 미확정 주문 및 승인 기한을 검증해야 한다.
 4. **P0**. 7일 출석의 DEV 권한과 원자적 지급을 먼저 확인한다. 관리자 유닛 우편은 서버 우편 원본을 다시 추가한 뒤 확인한다. 이벤트·퀘스트, 광고 상점, 기존 우편·쿠폰, 강화·성장·강화재료, 출격, 전투 영구 정산과 운영자 조정은 서버 검증 근거와 연결이 필요하다.
 5. **P1**. 가격 확인에 CDN 목록·콘텐츠 호출이 필요하다. 신규 교환은 인증·원장·상태 읽기와 2작업 트랜잭션을 실행한다. 호출 한도, 원장 보존 정책, 실제 데이터 크기와 응답 지연은 DEV에서 측정한다.
-6. **P0**. Play LIVE 활성화 전 결제 시작 시 구매 자격, 서버 한도 표시, 승인·소비 복구 작업과 RTDN 또는 Voided Purchases를 연결한다. 환불 회수 호출 경로는 Play 주문 조회 연동과 함께 제거되어 현재 없다. 이미 쓴 상품, 광고 제거, 기존 주문과 거절된 결제의 운영 환불은 정책 및 실제 콘솔 권한 검증이 필요하다.
+6. **P0**. Play LIVE 활성화 전 결제 시작 시 구매 자격, 서버 한도 표시, 승인·소비 복구 작업을 연결한다. 환불 회수는 2026-12-09 뒤끝 환불 관리 목록으로 연결했다(DEV 실주문 미검증). 이미 쓴 상품, 광고 제거, 기존 주문과 거절된 결제의 운영 환불은 정책 및 실제 콘솔 권한 검증이 필요하다.
+
+## 2026-12-09 환불 회수
+
+결정: 환불하면 지급분을 회수하고 잔액이 모자라면 마이너스로 둔다. 광고 제거와 패키지 지급분도 회수한다.
+
+- 경로: 앱이 세션 첫 `economy_snapshot`에 `refundCheck: 1`을 붙이고, 출석 보상이 설정돼 있으면 서버가 그날 첫 방문 스냅샷에서도 확인한다(앱이 플래그를 빼도 하루 1회). 별도 호출 없이 스냅샷에 얹는다(뒤끝 요금 규칙 R2). 펑션이 `Backend.Refund.GetRefundList`(펑션 SDK 5.18.17, 앱 SDK 5.18.3에는 없음)를 50건씩 최대 20쪽 읽고, 확인 뒤 스냅샷을 다시 읽는다. 스냅샷을 아예 부르지 않는 변조 앱은 확인되지 않는다.
+- 대상: `orderStatus`가 `REFUNDED`·`NOTIFICATION_SENT`이고, 검증 때 `AddDetail`로 남긴 `ggdReceipt`·`ggdOwner`(호출 계정 해시)·`ggdEnvironment`가 맞으며, `iap_purchase.order_hash`가 `orderID` 해시와 같은 행만.
+- 처리: `granted`는 `google_refund` 계획(`grant_payload`만큼 음수, `Refund: true`, 광고 제거는 다른 지급 결제가 광고 제거를 주지 않을 때만 해제)을 공통 커밋한다. 작업 키는 `google_refund` + 영수증 ID라 목록이 반복돼도 한 번만 회수한다. `reserved`·`verified`는 `voided`. 끝나면 `UpdateRefundStatus(orderID, REFUND_COMPLETED)`. 표시 실패는 다음 로그인 때 다시 표시만 한다.
+- 마이너스 잔액: `EconomyService.Apply`는 환불만 음수를 허용한다. 음수 잔액에서는 그 재화의 차감을 막고 지급은 받는다. 앱 `ApplyEconomySnapshot`은 음수를 표시한다.
+- 패키지 구매 횟수(`packagecounts`)는 되돌리지 않는다. 회수 결과는 다음 스냅샷으로 반영된다.
+- 검사: `test/RefundChecks.cs` 17건(형식이 다른 행, 지급과 겹친 환불 포함). DEV 실제 환불 주문으로 목록 형식·`orderID`와 주문 해시 일치·완료 표시는 아직 미검증.
