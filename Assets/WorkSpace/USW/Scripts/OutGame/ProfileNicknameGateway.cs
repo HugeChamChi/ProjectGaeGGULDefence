@@ -52,7 +52,8 @@ public class ProfileNicknameGateway
         var result = await completion.Task.AttachExternalCancellation(token);
         if (owner != Owner || revision != _revision || !ReferenceEquals(data, Player.PlayerData.Data) || !result.IsSuccess()) return;
         var row = result.GetReturnValuetoJSON()["row"];
-        if (row.ContainsKey("nickname") && row["nickname"] != null) ApplyName(row["nickname"].ToString());
+        // 닉네임 미설정 계정은 저장된 임시 이름(유저#XXXXXX)을 지우지 않는다.
+        if (row.ContainsKey("nickname") && row["nickname"] != null && !string.IsNullOrEmpty(row["nickname"].ToString())) ApplyName(row["nickname"].ToString());
     }
 
     /// <summary>Persists the confirmed display name using the existing account journal.</summary>

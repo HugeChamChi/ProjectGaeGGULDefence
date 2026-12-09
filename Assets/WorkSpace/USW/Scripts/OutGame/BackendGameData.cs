@@ -179,7 +179,8 @@ public class BackendGameData
         progression.Validate();
         var newData = new PlayerData
         {
-            PlayerName = Backend.UserNickName ?? "유저",
+            // 게스트 등 뒤끝 닉네임이 없는 계정은 구분 가능한 임시 이름을 받는다(중복 허용, 프로필에서 변경).
+            PlayerName = string.IsNullOrEmpty(Backend.UserNickName) ? "유저#" + Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant() : Backend.UserNickName,
             Gold = Mathf.Max(0, economy.CurrentInitialGold),
             Diamond = Mathf.Max(0, economy.CurrentInitialDiamond),
             Stamina = DefaultMaxStamina,
