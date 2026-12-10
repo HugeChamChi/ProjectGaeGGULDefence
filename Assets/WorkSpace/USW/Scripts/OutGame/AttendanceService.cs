@@ -7,7 +7,7 @@ using UnityEngine;
 public sealed class AttendanceService
 {
     /// <summary>Outcome of one claim attempt.</summary>
-    public enum ClaimResult { Claimed, ClaimedSavePending, AlreadyClaimed, NotReady, TimeUnavailable, Invalid }
+    public enum ClaimResult { Claimed, ClaimedSavePending, AlreadyClaimed, NotReady, TimeUnavailable, Invalid, NotComplete, PeriodClosed }
 
     private readonly PlayerDataController _data;
     private readonly Func<CancellationToken, UniTask<DateTime?>> _serverUtc;
@@ -77,8 +77,13 @@ public sealed class AttendanceService
                     string claimed = await EconomyGateway.ClaimMissionAsync(_data, target);
                     if (claimed == "committed") return (ClaimResult.Claimed, 1);
                     await EconomyGateway.LoadMissionStatusAsync(_data);
-                    return (claimed is "mission_not_configured" or "mission_not_supported" or "mission_not_found"
-                        ? ClaimResult.Invalid : ClaimResult.NotReady, 0);
+                    return (claimed switch
+                    {
+                        "mission_not_configured" or "mission_not_supported" or "mission_not_found" => ClaimResult.Invalid,
+                        "mission_not_complete" => ClaimResult.NotComplete,
+                        "mission_period_closed" => ClaimResult.PeriodClosed,
+                        _ => ClaimResult.NotReady
+                    }, 0);
                 }
                 int dayToClaim = Evaluate().ClaimableDay;
                 if (dayToClaim == 0) return (ClaimResult.NotReady, 0);

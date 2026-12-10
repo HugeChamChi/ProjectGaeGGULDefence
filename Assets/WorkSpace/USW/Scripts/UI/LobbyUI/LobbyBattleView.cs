@@ -123,6 +123,7 @@ public sealed class LobbyBattleView : MonoBehaviour
     private void OnDisable()
     {
         _rewardLoad?.Cancel(); _rewardLoad?.Dispose(); _rewardLoad = null;
+        _rewardsReady = false; // OnEnable이 다시 받는다. 남겨 두면 RefreshStamina가 한 번 더 조회한다.
         Player.RoundRecords.OnChanged -= RefreshRecord;
         if (_playerData != null) _playerData.OnUpdateUI -= RefreshStamina;
         _playerData = null;
@@ -187,6 +188,10 @@ public sealed class LobbyBattleView : MonoBehaviour
     private void RefreshStamina(PlayerData data)
     {
         RefreshRewards();
+        // 세션이 바뀌면 서버 수령 목록이 비워지므로(Clear) 탭을 다시 열지 않아도 한 번 다시 받는다.
+        if (EconomyGateway.Enabled && _rewardsReady && _playerData != null && _playerData.IsReady
+            && !_playerData.HasServerRoundRewardClaims)
+            LoadRewardsAsync().Forget();
         if (_staminaCostText == null) return;
         if (_staminaConfig == null) { _staminaCostText.text = "—"; return; }
         _staminaCostText.text = _staminaConfig.CurrentStageEntryCost.ToString();

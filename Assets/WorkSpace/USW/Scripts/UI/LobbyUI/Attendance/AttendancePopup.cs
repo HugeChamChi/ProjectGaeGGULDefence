@@ -135,6 +135,8 @@ public sealed class AttendancePopup : UI_Base
                 AttendanceService.ClaimResult.AlreadyClaimed => "오늘 출석 보상은 이미 받았어요.",
                 AttendanceService.ClaimResult.TimeUnavailable => "서버 시간을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
                 AttendanceService.ClaimResult.Invalid => "출석 보상 설정을 확인할 수 없어요.",
+                AttendanceService.ClaimResult.NotComplete => "아직 미션 조건을 달성하지 않았어요.",
+                AttendanceService.ClaimResult.PeriodClosed => "보상 수령 기간이 끝났어요.",
                 _ => "계정 정보를 불러오는 중이에요. 잠시 후 다시 시도해 주세요."
             };
             Render();
