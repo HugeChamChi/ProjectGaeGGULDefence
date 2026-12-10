@@ -47,8 +47,9 @@ namespace GaeGGUL.IAP
         private float _paymentReadyUntil;
         public bool HasPendingPurchases => _pending.Count != 0;
         public bool HasUnconfirmedPayout => _pending.Values.Any(purchase => !purchase.PayoutApplied);
-        private bool HasPendingProduct(string productId) => _pending.Values.Any(purchase =>
-            purchase.Order.CartOrdered.Items().Any(item => item.Product.definition.id == productId));
+        // 지급까지 끝나고 Play 확정만 남은 주문은 막지 않는다(그 사이 재구매는 Play가 거절한다).
+        private bool HasPendingProduct(string productId) => _pending.Values.Any(purchase => !purchase.PayoutApplied
+            && purchase.Order.CartOrdered.Items().Any(item => item.Product.definition.id == productId));
         public bool IsCheckingPayout => _busyProcessing;
         private bool IsPurchaseBusy => _busy || IsCheckingPayout;
         public bool CanRecoverPurchases => _connected && IsCurrentAccount() && !IsPurchaseBusy && Time.realtimeSinceStartup >= _recoveryUntil;
@@ -448,16 +449,18 @@ namespace GaeGGUL.IAP
             if (!OwnsStoreSession()) return;
             _purchasesLoaded = true;
             foreach (var confirmed in orders.ConfirmedOrders) OnPurchaseConfirmed(confirmed);
-            if (Player.PlayerData.IsReady && !Player.PlayerData.IsDirty)
+            if (Player.PlayerData.IsReady)
             {
                 var active = orders.PendingOrders.Select(order => order.Info.TransactionID)
                     .Concat(orders.DeferredOrders.Select(order => order.Info.TransactionID)).ToHashSet();
                 // A consumed item can disappear from Play's active orders before its callback arrives.
+                // 서버 경제는 로컬 영수증을 쓰지 않으므로 서버 지급 확인(PayoutApplied)으로 판단한다.
                 foreach (var entry in _pending.ToArray())
                 {
                     if (active.Contains(entry.Value.Order.Info.TransactionID)
                         || (_confirming.TryGetValue(entry.Key, out float until) && Time.realtimeSinceStartup < until)
-                        || !Player.PlayerData.Data.DiamondPurchases.Exists(receipt => receipt.Id == entry.Key)) continue;
+                        || !(entry.Value.PayoutApplied || (!Player.PlayerData.IsDirty
+                            && Player.PlayerData.Data.DiamondPurchases.Exists(receipt => receipt.Id == entry.Key)))) continue;
                     _pending.Remove(entry.Key);
                     _confirming.Remove(entry.Key);
                 }

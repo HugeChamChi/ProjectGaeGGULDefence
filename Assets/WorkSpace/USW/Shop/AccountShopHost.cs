@@ -114,7 +114,7 @@ namespace GaeGGUL.Shop.UI
                 page.SetRemoveAds("지급 확인 중", false);
                 return;
             }
-            if (_iap != null && _iap.HasPendingPurchases)
+            if (_iap != null && _iap.HasUnconfirmedPayout)
             {
                 page.SetRemoveAds("구매 복구", _iap.CanRecoverPurchases && !_buying);
                 return;
@@ -132,7 +132,7 @@ namespace GaeGGUL.Shop.UI
 
         private void BuyRemoveAds()
         {
-            if (_iap != null && _iap.HasPendingPurchases)
+            if (_iap != null && _iap.HasUnconfirmedPayout)
             {
                 if (_iap.TryRecoverPurchases()) Say("구매 내역 확인 중…");
                 return;
