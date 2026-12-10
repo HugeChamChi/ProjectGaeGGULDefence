@@ -385,6 +385,7 @@ public sealed class LobbyBattleView : MonoBehaviour
             }
             UpdateTrackLayout();
             _rewardsReady = serverStatus == "ready";
+            if (!_rewardsReady) Debug.LogWarning("[RoundRewards] status " + serverStatus);
             _rewardStatus = _rewardsReady ? "" : serverStatus == "round_reward_not_configured" ? "라운드 보상 준비 중" : "보상 상태 조회 실패 · 탭을 다시 열어 주세요";
             RefreshRecord();
         }

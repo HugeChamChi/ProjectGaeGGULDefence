@@ -210,7 +210,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
                     ReportProgress(1f);
                     Hide();
                     return UniTask.CompletedTask;
-                }, fadeSeconds: 0f).AttachExternalCancellation(token);
+                }).AttachExternalCancellation(token);
                 Debug.Log($"[BootTiming] lobby shown {bootTimer.ElapsedMilliseconds}ms");
             }
             else
@@ -226,7 +226,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
                     ReportProgress(1f);
                     // Remove the boot cover while the persistent transition is still opaque.
                     Hide();
-                }, fadeSeconds: 0f).AttachExternalCancellation(token);
+                }).AttachExternalCancellation(token);
                 Debug.Log($"[BootTiming] tutorial shown {bootTimer.ElapsedMilliseconds}ms");
             }
         }
