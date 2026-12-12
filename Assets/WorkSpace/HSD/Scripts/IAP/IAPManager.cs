@@ -369,6 +369,8 @@ namespace GaeGGUL.IAP
                 if (!granted || !IsCurrentAccount())
                 {
                     SetStatus(payoutPreviouslyApplied ? "스토어 확인 대기 · 구매 복구로 재시도" : "지급 확인 대기 · 구매 복구로 재시도");
+                    ShowPurchaseDiagnostic("지급 실패: " + (DiamondPurchaseService.LastGrantStatus ?? "server_disabled")
+                        + (IsCurrentAccount() ? "" : " / account_changed"));
                     return;
                 }
                 if (_pending.ContainsKey(id)) _pending[id] = (order, true);
@@ -379,7 +381,7 @@ namespace GaeGGUL.IAP
                 try { _store.ConfirmPurchase(order); }
                 catch { _confirming.Remove(id); throw; }
             }
-            catch (Exception) { SetStatus("결제 확인 대기 · 구매 복구로 재시도"); }
+            catch (Exception error) { SetStatus("결제 확인 대기 · 구매 복구로 재시도"); ShowPurchaseDiagnostic("확인 오류: " + error.Message); }
             finally
             {
                 _busyProcessing = false; _busy = false; waiting?.Dispose(); RefreshButtons();
@@ -387,6 +389,13 @@ namespace GaeGGUL.IAP
             }
         }
         private bool _busyProcessing;
+
+        // Development 빌드에서만 지급 실패 사유를 띄운다(기기 로그 없이 원인 확인).
+        private static void ShowPurchaseDiagnostic(string reason)
+        {
+            Debug.LogWarning("[IAPManager] " + reason);
+            if (Debug.isDebugBuild && !AppPopups.IsShowing) AppPopups.AlertAsync("결제 진단", reason?.Replace(":", "\n").Replace(",", "\n")).Forget(); // 긴 사유가 한 줄로 잘리지 않게
+        }
 
         /// <summary>Weekly period key stamped on package receipts ("주마다 1회").</summary>
         public static string PackagePeriodKey() => GaeGGUL.Shop.DailyShopManager.GetPeriodKey(ServerClock.UtcNow, weekly: true);

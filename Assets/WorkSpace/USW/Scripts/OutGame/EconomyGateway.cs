@@ -311,6 +311,8 @@ internal static class EconomyGateway
         => await RefreshSnapshotAsync(balances) && balances.ServerAttendanceRewards != null;
 
     private static int _refundCheckedGeneration = -1;
+    /// <summary>마지막 economy_snapshot 결과(진단용): 서버 status, 응답 없음, 반영 실패.</summary>
+    internal static string LastSnapshotStatus { get; private set; }
 
     /// <summary>지갑 스냅샷 반영 여부만 돌려준다. 출석 보상 미설정은 실패로 보지 않는다.</summary>
     internal static async UniTask<bool> RefreshSnapshotAsync(PlayerDataController balances)
@@ -321,9 +323,10 @@ internal static class EconomyGateway
         // 보낸 순간 표시해 겹친 요청이 중복으로 붙이지 않는다. 실패해도 서버가 그날 첫 방문에 다시 확인한다.
         if (_refundCheckedGeneration != generation) { _refundCheckedGeneration = generation; request.Add("refundCheck", 1); }
         var response = await DiamondPurchaseService.InvokeServerAsync(request);
+        LastSnapshotStatus = response == null ? "no_response: " + DiamondPurchaseService.LastInvokeError : (string)response["status"] ?? "no_status";
         if ((string)response?["status"] != "ready" || !balances.OwnsSession(generation)) return false;
         balances.Spend.SetSupported((int?)response["spendBatchVersion"] == 1, (int?)response["spendBatchAttendance"] == 1);
-        if (!balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return false;
+        if (!balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) { LastSnapshotStatus = "apply_failed"; return false; }
         balances.ApplyAttendanceRewards(generation, response["attendanceRewards"] as JArray);
         return true;
     }

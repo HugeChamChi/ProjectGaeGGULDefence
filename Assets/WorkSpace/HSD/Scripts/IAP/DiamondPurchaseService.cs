@@ -168,6 +168,7 @@ namespace GaeGGUL.IAP
             int generation = _balances.SessionGeneration;
             double grantStartedAt = Time.realtimeSinceStartupAsDouble;
             var result = await InvokeServerAsync(request);
+            LastGrantStatus = result == null ? "no_response: " + LastInvokeError : (string)result["status"] ?? "no_status";
             double grantFinishedAt = Time.realtimeSinceStartupAsDouble;
             bool applyingWallet = false;
             bool walletApplied = false;
@@ -189,9 +190,14 @@ namespace GaeGGUL.IAP
             }
         }
 
+        /// <summary>마지막 결제 지급 응답(진단용): 서버 status 또는 호출 실패 사유.</summary>
+        internal static string LastGrantStatus { get; private set; }
+        /// <summary>마지막 펑션 호출 실패 사유(진단용).</summary>
+        internal static string LastInvokeError { get; private set; }
+
         internal static async UniTask<JObject> InvokeServerAsync(Param request)
         {
-            if (!Backend.IsLogin) return null;
+            if (!Backend.IsLogin) { LastInvokeError = "not_logged_in"; return null; }
             string owner = Backend.UserInDate;
             var done = new UniTaskCompletionSource<BackendReturnObject>();
             using var timeout = new CancellationTokenSource();
@@ -200,13 +206,18 @@ namespace GaeGGUL.IAP
             {
                 Backend.BFunc.InvokeFunction(ServerFunction, request, result => done.TrySetResult(result));
                 var response = await done.Task.AttachExternalCancellation(timeout.Token);
-                if (!response.IsSuccess() || owner != Backend.UserInDate) return null;
+                if (!response.IsSuccess() || owner != Backend.UserInDate)
+                {
+                    LastInvokeError = response.IsSuccess() ? "owner_changed" : response.GetStatusCode() + " " + response.GetErrorCode() + " " + response.GetMessage();
+                    return null;
+                }
                 // 뒤끝펑션은 반환 객체를 JSON 문자열로 감싸 {"result":"{...}"}로 보낸다.
                 var result = JObject.Parse(response.GetReturnValuetoJSON().ToJson())["result"];
                 return result?.Type == JTokenType.String ? JObject.Parse((string)result) : result as JObject;
             }
-            catch (Exception)
+            catch (Exception error)
             {
+                LastInvokeError = error is OperationCanceledException ? "timeout_15s" : error.GetType().Name;
                 // A timed out function may still have written the grant. The account reload reconciles it.
                 return null;
             }

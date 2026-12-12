@@ -97,7 +97,8 @@ public static class Player
         RequireCurrentInitialization(owner, generation);
         if (!PlayerData.IsReady) throw new InvalidOperationException("플레이어 데이터를 불러오지 못했거나 저장 충돌 확인이 필요합니다.");
         if (EconomyGateway.Enabled && !PlayerData.HasEconomySnapshot)
-            throw new InvalidOperationException("서버 경제 데이터를 확인할 수 없습니다. 다시 시도해 주세요.");
+            throw new InvalidOperationException("서버 경제 데이터를 확인할 수 없습니다. 다시 시도해 주세요."
+                + (UnityEngine.Debug.isDebugBuild ? "\n(" + (EconomyGateway.LastSnapshotStatus ?? "not_called") + ")" : ""));
         await UniTask.WhenAll(EconomyGateway.Enabled ? UniTask.CompletedTask : Characters.InitializeAsync(), LobbyProgress.InitializeAsync());
         RequireCurrentInitialization(owner, generation);
         await RoundRecords.InitializeAsync(owner, _backendData?.GetLoadedBestRounds(owner));

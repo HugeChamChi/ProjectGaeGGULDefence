@@ -180,10 +180,11 @@ public class BFunc
         }
 
         string rawReceipt = (string)request["receipt"];
-        var receipt = GoogleReceipt.Read(rawReceipt, owner, rsa);
-        if (receipt == null) return Status("invalid_purchase");
+        var receipt = GoogleReceipt.Read(rawReceipt, owner, rsa, out string receiptReject);
+        // DEV만 거절한 검사 이름을 붙인다(클라이언트는 granted만 성공으로 본다).
+        if (receipt == null) return Status(environment == "DEV" ? "invalid_purchase:" + receiptReject : "invalid_purchase");
         string productId = (string)request["productId"];
-        if (productId != receipt.ProductId) return Status("invalid_purchase");
+        if (productId != receipt.ProductId) return Status(environment == "DEV" ? "invalid_purchase:product_id" : "invalid_purchase");
         string receiptId = receipt.Id;
 
         var purchase = await FindPurchase(db, receiptId);
