@@ -190,6 +190,20 @@ namespace GaeGGUL.IAP
             }
         }
 
+        /// <summary>같은 Play 계정이 보유한 광고 제거를 지금 계정에 복구한다(서버 경제 전용).</summary>
+        internal async UniTask<bool> RestoreRemoveAdsAsync(string receipt)
+        {
+            if (!EconomyGateway.Enabled || string.IsNullOrEmpty(receipt)) return false;
+            int generation = _balances.SessionGeneration;
+            var request = new Param();
+            request.Add("operation", "restore_remove_ads");
+            request.Add("receiptVersion", ReceiptVersion);
+            request.Add("receipt", receipt);
+            var result = await InvokeServerAsync(request);
+            LastGrantStatus = result == null ? "no_response: " + LastInvokeError : (string)result["status"] ?? "no_status";
+            return (string)result?["status"] == "restored" && _balances.ApplyCashEconomySnapshot(generation, result["snapshot"] as JObject);
+        }
+
         /// <summary>마지막 결제 지급 응답(진단용): 서버 status 또는 호출 실패 사유.</summary>
         internal static string LastGrantStatus { get; private set; }
         /// <summary>마지막 펑션 호출 실패 사유(진단용).</summary>

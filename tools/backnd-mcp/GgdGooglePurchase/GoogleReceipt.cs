@@ -33,7 +33,8 @@ internal sealed record GoogleReceipt(string Id, string OrderHash, string Product
     internal static GoogleReceipt Read(string receipt, string owner, RSA key) => Read(receipt, owner, key, out _);
 
     /// <summary>reason은 거절한 검사 이름(DEV 진단용). 통과하면 null.</summary>
-    internal static GoogleReceipt Read(string receipt, string owner, RSA key, out string reason)
+    /// <summary>requireOwner=false는 광고 제거 구매 복구 전용: 다른 게임 계정이 산 같은 Play 계정 영수증도 받는다.</summary>
+    internal static GoogleReceipt Read(string receipt, string owner, RSA key, out string reason, bool requireOwner = true)
     {
         reason = "size";
         if (string.IsNullOrEmpty(receipt) || receipt.Length > 65536) return null;
@@ -66,7 +67,7 @@ internal sealed record GoogleReceipt(string Id, string OrderHash, string Product
                 : String(purchase, "packageName") != PackageName ? "package"
                 : !IsInteger(purchase["purchaseState"], 0) ? "purchase_state"
                 : purchase.ContainsKey("quantity") && !IsInteger(purchase["quantity"], 1) ? "quantity"
-                : (external ?? obfuscated) != ownerHash ? (external ?? obfuscated) == null ? "owner_missing" : "owner"
+                : requireOwner && (external ?? obfuscated) != ownerHash ? (external ?? obfuscated) == null ? "owner_missing" : "owner"
                 : external != null && obfuscated != null && external != obfuscated ? "owner_conflict"
                 : purchase["acknowledged"]?.Type != JTokenType.Boolean ? "acknowledged"
                 : purchase["purchaseTime"]?.Type != JTokenType.Integer ? "purchase_time" : null;

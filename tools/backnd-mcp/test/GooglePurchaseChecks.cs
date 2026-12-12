@@ -81,6 +81,9 @@ Check(GoogleReceipt.Read(Signed(edited), owner, key) == null, "Signed pending st
 edited["purchaseState"] = 0;
 edited["obfuscatedExternalAccountId"] = "different";
 Check(GoogleReceipt.Read(Signed(edited), owner, key) == null, "Conflicting account IDs rejected");
+Check(GoogleReceipt.Read(Signed(edited), owner, key, out _, requireOwner: false) == null, "Restore still rejects conflicting account IDs");
+Check(GoogleReceipt.Read(Signed(purchase), "another-owner", key) == null, "Other game account receipt rejected for grants");
+Check(GoogleReceipt.Read(Signed(purchase), "another-owner", key, out _, requireOwner: false) == receipt, "Restore accepts same Play account receipt from another game account");
 edited.Remove("obfuscatedExternalAccountId");
 edited["acknowledged"] = true;
 Check(GoogleReceipt.Read(Signed(edited), owner, key)?.Acknowledged == true, "Acknowledged purchase is identified for reconciliation");

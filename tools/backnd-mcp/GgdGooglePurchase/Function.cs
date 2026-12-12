@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Amazon.Lambda.Core;
 using BackEnd;
@@ -147,7 +148,7 @@ public class BFunc
                     || Attendance.ParseRewards(runtime["attendanceRewards"]) != null
                         && Attendance.Day(requestTime) != (string)snapshot["snapshot"]?["attendanceVisitDay"]))
             {
-                await SyncRefundsAsync(db, economy, owner, environment);
+                await SyncRefundsAsync(db, economy, owner, environment, (bool?)snapshot["snapshot"]?["removeAds"] == true);
                 snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: false);
             }
             if ((string)snapshot["status"] == "ready")
@@ -164,6 +165,7 @@ public class BFunc
         string publicKey = (string)runtime["googlePlayPublicKey"];
         if (string.IsNullOrWhiteSpace(publicKey)) return Status("not_configured");
         using var rsa = GoogleReceipt.ImportPublicKey(publicKey);
+        if (operation == RestoreRemoveAdsAction) return await RestoreRemoveAdsAsync(db, economy, owner, environment, rsa, (string)request["receipt"]);
         // qa_*는 DEV 검사용으로 주문을 확정하지 않는다. 일반 grant는 지급 후 클라이언트가 Play 주문을 확정한다.
         bool qa = operation is "qa_status" or "qa_grant";
         if (!qa && operation is not ("status" or "grant")) return Status("invalid_request");
@@ -286,6 +288,30 @@ public class BFunc
         return FormatGrant(committed, receiptId, productId, qa);
     }
 
+    internal const string RestoreRemoveAdsAction = "restore_remove_ads";
+    private const string RestoreRemoveAdsOperation = "remove_ads_restore";
+
+    // 광고 제거는 Play 계정 보유 상품이라 같은 Play 계정 영수증이면 지금 게임 계정에도 연다(구매 복구). 계정·영수증마다 1회, 환불된 영수증은 거절.
+    private static async Task<JObject> RestoreRemoveAdsAsync(Client db, EconomyService economy, string owner, string environment, RSA rsa, string rawReceipt)
+    {
+        var receipt = GoogleReceipt.Read(rawReceipt, owner, rsa, out string reject, requireOwner: false);
+        if (receipt == null || receipt.ProductId != "remove_ads")
+            return Status(environment == "DEV" ? "invalid_purchase:" + (reject ?? "product_id") : "invalid_purchase");
+        var purchase = await FindPurchase(db, receipt.Id);
+        if (purchase != null && purchase.PurchaseState is "revoked" or "voided") return Status("refunded");
+        var state = await economy.ReadStateAsync(owner);
+        if (state == null) return Status("account_not_ready");
+        if (state.RemoveAds) return new JObject { ["status"] = "restored", ["snapshot"] = state.Snapshot() };
+        var plan = new EconomyPlan(EconomyService.HashParts(RestoreRemoveAdsOperation, owner, receipt.Id), RestoreRemoveAdsOperation,
+            EconomyService.HashParts(environment, receipt.Id), UnlockRemoveAds: true, RetryableRejection: true,
+            Result: new JObject { ["receiptId"] = receipt.Id }.ToString(Formatting.None));
+        var result = await economy.CommitAsync(owner, plan);
+        // 이미 복구한 영수증이 환불로 회수됐으면 재생 결과에 광고 제거가 없다.
+        if ((string)result["status"] == "committed")
+            result["status"] = (bool?)result["snapshot"]?["removeAds"] == true ? "restored" : "refunded";
+        return result;
+    }
+
     private static async Task<JObject> ReplayGrantedAsync(EconomyService economy, IapPurchase purchase, string owner,
         string environment, string receiptId, string productId, bool qa)
     {
@@ -313,7 +339,7 @@ public class BFunc
     }
 
     // 환불 확인 실패는 스냅샷을 막지 않는다. 다음 로그인 때 다시 확인한다.
-    private static async Task<int> SyncRefundsAsync(Client db, EconomyService economy, string owner, string environment)
+    private static async Task<int> SyncRefundsAsync(Client db, EconomyService economy, string owner, string environment, bool removeAds)
     {
         try
         {
@@ -348,9 +374,26 @@ public class BFunc
                 {
                     var marked = Backend.Refund.UpdateRefundStatus(orderId, RefundStatus.REFUND_COMPLETED);
                     if (!marked.IsSuccess()) LogPurchaseError(null, "refund_mark_" + marked.GetStatusCode());
+                },
+                // 광고 제거가 있는 계정만 복구 기록을 읽는다(질의 1회).
+                !removeAds ? null : async () =>
+                {
+                    try
+                    {
+                        var operations = await db.From<EconomyOperation>()
+                            .Where(x => x.Owner == owner && x.Action == RestoreRemoveAdsOperation && x.Outcome == "committed").Take(100).ToList();
+                        return operations.Select(x => RestoredReceipt(x.Result)).Where(id => !string.IsNullOrEmpty(id)).ToArray();
+                    }
+                    catch (Exception) { LogPurchaseError(null, "restore_refund_read_failed"); throw; }
                 });
         }
         catch (Exception) { LogPurchaseError(null, "refund_check_failed"); return 0; }
+    }
+
+    private static string RestoredReceipt(string result)
+    {
+        try { return (string)JObject.Parse(string.IsNullOrEmpty(result) ? "{}" : result)["receiptId"]; }
+        catch (JsonException) { return null; }
     }
 
     private static Task<IapPurchase> FindPurchase(Client db, string receiptId) =>

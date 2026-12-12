@@ -44,6 +44,38 @@ internal static class IapRefund
 
     private static string Text(JToken token) => token?.Type == JTokenType.String ? (string)token : null;
 
+    internal const string RestoreRevokeAction = "remove_ads_restore_refund";
+
+    /// <summary>처리 완료 여부와 관계없이 환불된 영수증 ID. 다른 계정이 먼저 완료 표시해도 복구 계정이 회수할 수 있게 한다.</summary>
+    internal static IEnumerable<string> ReadRefundedReceipts(JToken body, string environment)
+    {
+        if (body?["rows"] is not JArray list) yield break;
+        foreach (var item in list.OfType<JObject>())
+        {
+            string status = Text(item["orderStatus"]);
+            if (status == null || !(PendingStatus.Contains(status) || status == "REFUND_COMPLETED")) continue;
+            JObject details;
+            try { details = item["details"]?.Type == JTokenType.String ? JObject.Parse((string)item["details"]) : item["details"] as JObject; }
+            catch (Newtonsoft.Json.JsonException) { continue; }
+            string receiptId = Text(details?["ggdReceipt"]);
+            if (!string.IsNullOrEmpty(receiptId) && Text(details["ggdEnvironment"]) == environment) yield return receiptId;
+        }
+    }
+
+    // 다른 게임 계정에서 복구한 광고 제거: 원구매가 환불되면 회수한다. 복구한 다른 영수증이나 지급 결제가 남아 있으면 유지.
+    private static async Task RevokeRestoredAsync(EconomyService economy, string owner, string environment, HashSet<string> refunded,
+        Func<Task<IReadOnlyCollection<string>>> restoredReceipts, Func<string, Task<bool>> otherRemoveAds)
+    {
+        var restored = await restoredReceipts();
+        var revoked = restored.Where(refunded.Contains).ToArray();
+        if (revoked.Length == 0) return;
+        // 유지할 때는 기록하지 않는다(키를 쓰면 나중에 남은 근거가 환불돼도 회수하지 못한다).
+        if (restored.Any(id => !refunded.Contains(id)) || await otherRemoveAds(null)) return;
+        foreach (string receiptId in revoked)
+            await economy.CommitAsync(owner, new EconomyPlan(EconomyService.HashParts(RestoreRevokeAction, owner, receiptId), RestoreRevokeAction,
+                EconomyService.HashParts(environment, receiptId), RevokeRemoveAds: true, RetryableRejection: true));
+    }
+
     /// <summary>회수 계획. 다른 지급 결제가 광고 제거를 주고 있으면 광고 제거는 유지한다.</summary>
     internal static EconomyPlan Plan(IapPurchase purchase, string environment, bool otherRemoveAds)
     {
@@ -59,14 +91,16 @@ internal static class IapRefund
     /// </summary>
     internal static async Task<int> SyncAsync(EconomyService economy, string owner, string environment,
         Func<string, Task<IapPurchase>> find, Func<string, Task<bool>> otherRemoveAds, Func<string, string, Task<bool>> revokeUngranted,
-        Func<int, int, JToken> list, Action<string> complete)
+        Func<int, int, JToken> list, Action<string> complete, Func<Task<IReadOnlyCollection<string>>> restoredReceipts = null)
     {
         var pending = new List<Row>();
+        var refunded = new HashSet<string>(StringComparer.Ordinal);
         for (int page = 0; page < MaxPages; page++)
         {
             var body = list(PageSize, page * PageSize);
             if (body == null) break;
             pending.AddRange(ReadPending(body));
+            refunded.UnionWith(ReadRefundedReceipts(body, environment));
             if ((body["rows"] as JArray)?.Count < PageSize) break;
         }
         int handled = 0;
@@ -107,6 +141,12 @@ internal static class IapRefund
             if (!done) continue;
             complete(row.OrderId);
             handled++;
+        }
+        // 복구 회수는 결제 환불 처리 뒤에 하고, 실패해도 결제 환불 결과를 막지 않는다(다음 확인 때 다시 시도).
+        if (restoredReceipts != null && refunded.Count > 0)
+        {
+            try { await RevokeRestoredAsync(economy, owner, environment, refunded, restoredReceipts, otherRemoveAds); }
+            catch (Exception) { }
         }
         return handled;
     }

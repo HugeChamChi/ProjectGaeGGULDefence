@@ -131,6 +131,7 @@ namespace GaeGGUL.IAP
         private void InitializeStore()
         {
             _owner = BackEnd.Backend.UserInDate;
+            _rejectedRestores.Clear();
             _accountGeneration = Player.PlayerData.SessionGeneration;
             _paymentReady = EditorFakeStore;
             _purchases = EditorFakeStore
@@ -425,6 +426,37 @@ namespace GaeGGUL.IAP
         {
             _busy = false; RefreshButtons();
             SetStatus("구매 취소 또는 실패");
+            // Play가 이미 보유했다고 거절하면 보유 주문을 다시 받아 지금 계정에 복구한다.
+            if (failedOrder.FailureReason == PurchaseFailureReason.DuplicateTransaction) TryRecoverPurchases();
+        }
+
+        private bool _restoringRemoveAds;
+        // 서버가 확정 거절한 복구 영수증. 같은 세션에서 다시 보내지 않는다(요금 규칙).
+        private readonly HashSet<string> _rejectedRestores = new();
+
+        // 확정된 광고 제거 주문은 Play 계정 보유분이다. 지금 계정에 없으면 서버에 복구를 요청한다.
+        private void RestoreOwnedRemoveAds(IEnumerable<ConfirmedOrder> confirmed)
+        {
+            if (!_sellsRemoveAds || _restoringRemoveAds || !EconomyGateway.Enabled || !Player.PlayerData.IsReady || Player.PlayerData.HasRemoveAds) return;
+            var order = confirmed.FirstOrDefault(o => o.CartOrdered.Items().Any(item => RemoveAdsIap.IsRemoveAds(item.Product.definition.id)));
+            if (order != null && !_rejectedRestores.Contains(order.Info.Receipt)) RestoreRemoveAdsAsync(order.Info.Receipt).Forget();
+        }
+
+        private async UniTaskVoid RestoreRemoveAdsAsync(string receipt)
+        {
+            _restoringRemoveAds = true;
+            try
+            {
+                if (await _purchases.RestoreRemoveAdsAsync(receipt)) SetStatus("광고 제거 복구 완료");
+                else
+                {
+                    string status = DiamondPurchaseService.LastGrantStatus ?? "";
+                    // 응답 없음·일시 오류만 다음 조회에서 다시 시도한다.
+                    if (!(status.StartsWith("no_response") || status is "retry" or "account_not_ready")) _rejectedRestores.Add(receipt);
+                    ShowPurchaseDiagnostic("restore_remove_ads: " + status);
+                }
+            }
+            finally { _restoringRemoveAds = false; if (this != null) RefreshButtons(); }
         }
 
         private void OnPurchaseDeferred(DeferredOrder deferredOrder)
@@ -458,6 +490,7 @@ namespace GaeGGUL.IAP
             if (!OwnsStoreSession()) return;
             _purchasesLoaded = true;
             foreach (var confirmed in orders.ConfirmedOrders) OnPurchaseConfirmed(confirmed);
+            RestoreOwnedRemoveAds(orders.ConfirmedOrders);
             if (Player.PlayerData.IsReady)
             {
                 var active = orders.PendingOrders.Select(order => order.Info.TransactionID)

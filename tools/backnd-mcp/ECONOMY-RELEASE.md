@@ -331,3 +331,14 @@ $env:GGD_PURCHASE_ENVIRONMENT = 'DEV'
 - 마이너스 잔액: `EconomyService.Apply`는 환불만 음수를 허용한다. 음수 잔액에서는 그 재화의 차감을 막고 지급은 받는다. 앱 `ApplyEconomySnapshot`은 음수를 표시한다.
 - 패키지 구매 횟수(`packagecounts`)는 되돌리지 않는다. 회수 결과는 다음 스냅샷으로 반영된다.
 - 검사: `test/RefundChecks.cs` 17건(형식이 다른 행, 지급과 겹친 환불 포함). DEV 실제 환불 주문으로 목록 형식·`orderID`와 주문 해시 일치·완료 표시는 아직 미검증.
+
+## 2026-12-13 Play 영수증 형식 변경과 광고 제거 구매 복구
+
+- 영수증: 2026-12 Play가 서명 JSON의 `products`를 객체 배열로 보내기 시작해 `invalid_purchase`가 났다. 객체 원소는 `productId` 일치·`quantity` 1(있을 때)만 받는다(커밋 4d159868). DEV 펑션은 `invalid_purchase:<검사>`로 거절 사유를 돌려준다. **LIVE 펑션은 아직 이전 판정이라 재배포가 필요하다.**
+- 결정(사용자, "보통 게임 방식"): 광고 제거는 Play 계정 보유 상품으로 보고, 같은 Play 계정이 보유하면 지금 게임 계정에도 복구한다.
+- 경로: 앱이 Play 구매 내역의 확정된 `remove_ads` 주문을 보면(지금 계정에 없을 때만) `restore_remove_ads`를 호출한다. 결제 시 Play `ITEM_ALREADY_OWNED`(`DuplicateTransaction`)도 같은 조회를 시작한다. 확정 거절된 영수증은 세션당 1회만 보낸다.
+- 서버: 서명·패키지·상태·수량은 그대로 검사하고 영수증 계정 해시만 보지 않는다(`requireOwner: false`). 상품은 `remove_ads`만. `iap_purchase` 행이 `revoked`·`voided`면 `refunded`. 작업 키 `remove_ads_restore`+계정+영수증, 결과에 영수증 ID를 남기고 `UnlockRemoveAds`만 연다(재화·`iap_purchase` 변화 없음). 온라인 검증(`ValidateReceipt`)은 하지 않는다.
+- 환불: 일일 환불 확인 때 완료 표시된 행까지 읽어, 이 계정이 복구에 쓴 영수증이 환불됐으면 `remove_ads_restore_refund`로 광고 제거를 회수한다. 다른 복구 영수증이나 광고 제거 지급 결제가 남아 있으면 유지(기록하지 않음).
+- 비용: 광고 제거가 있는 계정의 환불 확인 때만 `economyoperation`을 계정·작업으로 1회 읽는다(최대 100행, DEV 읽기량 미측정). 이 단계 실패는 결제 환불 회수를 막지 않는다.
+- 수용한 위험: 같은 Play 계정의 게임 계정 여러 개가 광고 제거를 받는다. 복구 뒤 같은 계정에 지급된 광고 제거 결제가 환불되면 복구분과 관계없이 해제된다(드묾). 캡처한 영수증으로 다른 Play 계정에 재전송하는 경우와 `iap_purchase` 행이 없는 이관 전 구매의 환불은 막지 못한다(재화 아님).
+- 검사: `GooglePurchaseChecks` 61건(복구용 계정 검사 생략 포함), `RefundChecks` 22건(복구 계정 회수·유지). DEV 기기 복구·환불 회수는 미검증.

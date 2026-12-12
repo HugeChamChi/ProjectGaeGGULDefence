@@ -123,6 +123,25 @@ internal static class RefundChecks
             _ => { });
         Check(raced == 1 && store3.Purchases["race"].PurchaseState == "revoked" && (await store3.ReadState(owner)).Diamond == 0,
             "A grant racing the void is revoked on the re-read");
+        // 다른 게임 계정에서 복구한 광고 제거: 원구매 환불(다른 계정이 이미 완료 표시)이면 회수, 남은 복구 영수증이 있으면 유지.
+        const string restorer = "restore-account";
+        var store4 = new EconomyChecks.Store();
+        var service4 = new EconomyService(store4);
+        Check((string)(await service4.CommitAsync(restorer, new EconomyPlan("open", "open", "o"), true))["status"] == "committed", "seed restorer");
+        Check((string)(await service4.CommitAsync(restorer, new EconomyPlan("restore-r", "remove_ads_restore", "r", UnlockRemoveAds: true)))["status"] == "committed",
+            "seed restore");
+        var refundedR = new JObject { ["rows"] = new JArray(new JObject { ["orderID"] = "GPA.r", ["orderStatus"] = "REFUND_COMPLETED",
+            ["details"] = Detail("receipt-r", "original-buyer") }) };
+        Task<int> SyncRestorer(params string[] restored) => IapRefund.SyncAsync(service4, restorer, env,
+            id => Task.FromResult<IapPurchase>(null), id => Task.FromResult(false), (id, state) => Task.FromResult(false),
+            (limit, offset) => offset == 0 ? refundedR : null, _ => { },
+            () => Task.FromResult<IReadOnlyCollection<string>>(restored));
+        Check(IapRefund.ReadRefundedReceipts(refundedR, env).SequenceEqual(new[] { "receipt-r" }) && !IapRefund.ReadRefundedReceipts(refundedR, "LIVE").Any(),
+            "Completed refunds are read for restored accounts in the same environment");
+        await SyncRestorer("receipt-r", "receipt-s");
+        Check((await store4.ReadState(restorer)).RemoveAds, "Another unrefunded restore keeps remove-ads");
+        await SyncRestorer("receipt-r");
+        Check(!(await store4.ReadState(restorer)).RemoveAds, "Restore from a refunded receipt is revoked");
         Console.WriteLine($"PASS {passed} refund checks");
     }
 }
