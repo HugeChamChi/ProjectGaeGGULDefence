@@ -51,6 +51,16 @@ public sealed class AppInitialization : IDisposable
         await operation.Task.AttachExternalCancellation(cancellationToken);
     }
 
+    // Development 빌드는 Credential Manager 실패 사유를 함께 띄운다(기기 로그 없이 원인 확인).
+    private static string GoogleSignInFailed()
+    {
+        string reason = GoogleIdentityAuth.LastError;
+        if (!UnityEngine.Debug.isDebugBuild || reason == null) return "Google 로그인을 완료하지 못했습니다. 다시 시도해 주세요.";
+        // 화면에서 잘리지 않게 긴 패키지 접두어를 떼고 유형과 메시지를 줄을 나눠 보인다.
+        reason = reason.Replace("android.credentials.GetCredentialException.", "").Replace("androidx.credentials.", "");
+        return "Google 로그인 실패\n" + reason.Replace(": ", "\n");
+    }
+
     private async UniTask InitializeCoreAsync(UniTaskCompletionSource completion, StartLogin start)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
@@ -72,7 +82,7 @@ public sealed class AppInitialization : IDisposable
             if (firstGoogle)
             {
                 string idToken = await _identity.RequestIdTokenAsync(true, token);
-                if (string.IsNullOrEmpty(idToken)) throw new InvalidOperationException("Google 로그인을 완료하지 못했습니다. 다시 시도해 주세요.");
+                if (string.IsNullOrEmpty(idToken)) throw new InvalidOperationException(GoogleSignInFailed());
                 Backend.BMember.AuthorizeFederation(idToken, FederationType.Google, result => login.TrySetResult(result));
             }
             else if (identityLogin)
@@ -89,7 +99,7 @@ public sealed class AppInitialization : IDisposable
                 else
                 {
                     string idToken = await _identity.RequestIdTokenAsync(recoveringSwitch, token);
-                    if (string.IsNullOrEmpty(idToken)) throw new InvalidOperationException("Google 로그인을 완료하지 못했습니다. 다시 시도해 주세요.");
+                    if (string.IsNullOrEmpty(idToken)) throw new InvalidOperationException(GoogleSignInFailed());
                     var exists = new UniTaskCompletionSource<bool>();
                     Backend.BMember.CheckUserInBackend(idToken, FederationType.Google, result => exists.TrySetResult(result.StatusCode == 200));
                     if (!await exists.Task.AttachExternalCancellation(token)) throw new InvalidOperationException("연동된 Google 게임 계정을 확인하지 못했습니다.");
