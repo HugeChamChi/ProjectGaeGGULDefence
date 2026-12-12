@@ -3,7 +3,7 @@ using System.Threading;
 using BackEnd;
 using Cysharp.Threading.Tasks;
 
-/// <summary>Backend and root initialization boundary for explicit Google account changes.</summary>
+/// <summary>Backend and root initialization boundary for explicit logout and current-account reload.</summary>
 public class AccountSwitchGateway
 {
     private readonly AppInitialization _initialization;
@@ -27,13 +27,6 @@ public class AccountSwitchGateway
         foreach (var manager in managers) if (manager.IsDirty) return false;
         return CanLeave;
     }
-    /// <summary>Checks existing Google identity without creating a new backend account.</summary>
-    public virtual async UniTask<bool> ExistsAsync(string idToken, CancellationToken token)
-    {
-        var completion = new UniTaskCompletionSource<bool>();
-        Backend.BMember.CheckUserInBackend(idToken, FederationType.Google, result => completion.TrySetResult(result.StatusCode == 200));
-        return await completion.Task.AttachExternalCancellation(token);
-    }
     /// <summary>Ends the old backend session. A late result still owns the transition.</summary>
     public virtual UniTask<bool> LogoutAsync()
     {
@@ -43,27 +36,16 @@ public class AccountSwitchGateway
     }
     /// <summary>Invalidates old account caches, callbacks and local reminders.</summary>
     public virtual void ClearAccount() { Player.ClearAll(); ServerClock.Invalidate(); }
-    /// <summary>Authenticates the selected existing Google account. Tokens are not logged.</summary>
-    public virtual UniTask<bool> LoginAsync(string idToken)
-    {
-        var completion = new UniTaskCompletionSource<bool>();
-        Backend.BMember.AuthorizeFederation(idToken, FederationType.Google, result => completion.TrySetResult(result.IsSuccess()));
-        return completion.Task;
-    }
-    /// <summary>Remembers linked Google login after successful authentication.</summary>
-    public virtual void RememberLogin() => GoogleAccountAuth.RememberIdentityLogin();
-    /// <summary>Persists a transition guard so failed transitions never create a new guest on restart.</summary>
-    public virtual void SetPending(bool pending) => GoogleAccountAuth.SetSwitchPending(pending);
-    /// <summary>Reloads all account data before recreating lobby presenters/views.</summary>
-    public virtual UniTask ReloadLobbyAsync(CancellationToken token) => ReloadLobbyAsync(token, clearCurrentAccount: false);
+    /// <summary>Forgets the remembered Google/guest login so the boot scene asks how to start.</summary>
+    public virtual void ForgetLogin() { Backend.BMember.DeleteGuestInfo(); GoogleAccountAuth.ForgetGoogleLogin(); }
+    /// <summary>Loads the boot scene; AppLoadingScreen shows the login choice there.</summary>
+    public virtual UniTask ReturnToLoginAsync() => _scenes.TransitionToSceneAsync(AppLoadingScreen.BootSceneName);
 
-    internal UniTask ReloadCurrentLobbyAsync(CancellationToken token) => ReloadLobbyAsync(token, clearCurrentAccount: true);
-
-    private UniTask ReloadLobbyAsync(CancellationToken token, bool clearCurrentAccount) =>
+    internal UniTask ReloadCurrentLobbyAsync(CancellationToken token) =>
         _scenes.TransitionToSceneAsync("LobbyScene", beforeLoad: () =>
         {
             token.ThrowIfCancellationRequested();
-            if (clearCurrentAccount) ClearAccount();
+            ClearAccount();
             return _initialization.ReloadAuthenticatedPlayerAsync(token);
         });
 }

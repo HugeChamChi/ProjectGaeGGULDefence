@@ -93,6 +93,15 @@ public sealed class AppLoadingScreen : MonoBehaviour
     private void Start()
     {
         if (_shopTest || SceneManager.GetActiveScene().name == BootSceneName) BeginStartup();
+        // 로그아웃이 BootScene으로 돌아오면 저장된 로그인이 없으므로 로그인 선택부터 다시 시작한다.
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (_shopTest || scene.name != BootSceneName) return;
+        _startLogin = AppInitialization.StartLogin.Remembered;
+        BeginStartup();
     }
 
     private void BeginStartup() => LoadStartupAsync().Forget();
@@ -235,6 +244,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
         {
             // Development 빌드는 기기 로그 없이 원인을 볼 수 있게 실제 오류 문장을 함께 띄운다.
             ShowRetry(_shopTest ? "상점 테스트 로딩 실패\n" + error.Message
+                : Debug.isDebugBuild && error.Message.StartsWith("Google 로그인 실패", StringComparison.Ordinal) ? error.Message
                 : Debug.isDebugBuild ? _failureMessage + "\n" + error.GetType().Name + ": " + error.Message : _failureMessage);
             Debug.LogWarning("[AppLoadingScreen] Startup preparation failed: " + error.Message);
         }
@@ -371,6 +381,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
 
     private void OnDestroy()
     {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
         if (_retryButton != null) _retryButton.onClick.RemoveListener(OnActionClicked);
     }
 }

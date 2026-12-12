@@ -197,16 +197,6 @@ public static class Player
         OnAccountCleared?.Invoke();
         RoundRecords.Clear();
         GGD.Events.EventChartLoader.Clear();
-        UnitBonusChart.Clear();
-        GGD.BackendCharts.UnitTotemLevelBonusChart.Clear();
-        GGD.BackendCharts.RunBalance.Chart.Clear();
-        GGD.BackendCharts.SkillBalance.Chart.Clear();
-        GGD.BackendCharts.DebuffChart.Clear();
-        GGD.BackendCharts.TotemBalance.Chart.Clear();
-        GGD.BackendCharts.SelectionCards.Chart.Clear();
-        GGD.BackendCharts.BossPatterns.Chart.Clear();
-        GGD.BackendCharts.PenaltyBalance.Chart.Clear();
-        GGD.BackendCharts.OutgameBalance.Chart.Clear();
         PlayerData.Clear();
         Profile.Clear();
         Mail.Clear();
@@ -217,6 +207,17 @@ public static class Player
         DailyData.Clear();
         WeeklyData.Clear();
         Tutorial.Clear();
+        // 밸런스 차트는 마지막에 비운다. 위 Clear가 보내는 갱신 이벤트에 로비 화면(덱 강화 등)이 차트를 다시 읽는다.
+        UnitBonusChart.Clear();
+        GGD.BackendCharts.UnitTotemLevelBonusChart.Clear();
+        GGD.BackendCharts.RunBalance.Chart.Clear();
+        GGD.BackendCharts.SkillBalance.Chart.Clear();
+        GGD.BackendCharts.DebuffChart.Clear();
+        GGD.BackendCharts.TotemBalance.Chart.Clear();
+        GGD.BackendCharts.SelectionCards.Chart.Clear();
+        GGD.BackendCharts.BossPatterns.Chart.Clear();
+        GGD.BackendCharts.PenaltyBalance.Chart.Clear();
+        GGD.BackendCharts.OutgameBalance.Chart.Clear();
     }
 
     /// <summary>

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 using VContainer;
 
 /// <summary>
-/// Lobby account center: member code copy, Google link and push consent/OS state.
+/// Lobby account center: member code copy, Google link, logout and push consent/OS state.
 /// Also surfaces save-sync recovery only while account data has an unsaved or conflicting change.
 /// </summary>
 public sealed class AccountPopup : UI_Base
@@ -42,7 +42,7 @@ public sealed class AccountPopup : UI_Base
 
     private bool _busy;
     private bool _confirmServer;
-    private bool _confirmSwitch;
+    private bool _confirmLogout;
 
     protected override void Awake()
     {
@@ -52,21 +52,21 @@ public sealed class AccountPopup : UI_Base
         _pushToggle?.onClick.AddListener(TogglePush);
         _retrySave?.onClick.AddListener(() => RetrySaveAsync().Forget());
         _useServer?.onClick.AddListener(UseServerRecord);
-        _changeAccount?.onClick.AddListener(ChangeAccount);
+        _changeAccount?.onClick.AddListener(Logout);
         if (Player.PlayerData != null) Player.PlayerData.OnSaveStatusChanged += RefreshSync;
     }
 
     private void OnDestroy()
     {
         if (Player.PlayerData != null) Player.PlayerData.OnSaveStatusChanged -= RefreshSync;
-        _changeAccount?.onClick.RemoveListener(ChangeAccount);
+        _changeAccount?.onClick.RemoveListener(Logout);
     }
 
     /// <inheritdoc />
     public override void Open()
     {
         base.Open();
-        _confirmServer = false; _confirmSwitch = false; Message("");
+        _confirmServer = false; _confirmLogout = false; Message("");
         Refresh();
         LoadAsync().Forget();
     }
@@ -88,9 +88,9 @@ public sealed class AccountPopup : UI_Base
         if (_googleLabel != null) _googleLabel.text = linked ? "Google 연동됨" : "Google 연동";
         if (_googleStatus != null) { _googleStatus.text = ""; _googleStatus.gameObject.SetActive(false); }
         if (_googleLinkedMark != null) _googleLinkedMark.SetActive(linked);
-        if (_google != null) _google.interactable = !linked && !_busy;
+        if (_google != null) _google.interactable = _account != null && _account.CanLink && !_busy;
         if (_changeAccount != null) _changeAccount.interactable = !_busy && (_switch == null || !_switch.IsBusy);
-        if (_deleteAccount != null) _deleteAccount.interactable = !_busy && (_switch == null || !_switch.NeedsRecovery);
+        if (_deleteAccount != null) _deleteAccount.interactable = !_busy && (_switch == null || !_switch.IsBusy);
         RefreshPush();
         RefreshSync();
     }
@@ -134,30 +134,26 @@ public sealed class AccountPopup : UI_Base
     }
 
     /// <inheritdoc />
-    public override UniTask CloseAsync() => _busy || (_switch != null && (_switch.IsBusy || _switch.NeedsRecovery)) ? UniTask.CompletedTask : base.CloseAsync();
+    public override UniTask CloseAsync() => _busy || (_switch != null && _switch.IsBusy) ? UniTask.CompletedTask : base.CloseAsync();
 
-    private void ChangeAccount()
+    private void Logout()
     {
-        if (_busy || _switch == null) return;
-        if (!_switch.NeedsRecovery && !_confirmSwitch)
-        {
-            _confirmSwitch = true;
-            Message(_account != null && _account.CanLink
-                ? "현재 게스트 진행은 Google에 연동되지 않았어요. 다른 계정으로 이동하려면 계정 변경을 한 번 더 눌러 주세요."
-                : "다른 Google 계정으로 로그인할까요? 계정 변경을 한 번 더 눌러 주세요.");
-            return;
-        }
-        _confirmSwitch = false; SwitchAccountAsync().Forget();
+        if (_busy || _switch == null || _account == null) return;
+        // 게스트는 로그아웃하면 다시 들어올 방법이 없어 연동된 계정만 허용한다.
+        if (!_account.IsLinked)
+        { Message(_account.CanLink ? "게스트 계정은 Google 연동 후 로그아웃할 수 있어요." : "계정 정보를 확인하는 중이에요."); return; }
+        if (!_confirmLogout) { _confirmLogout = true; Message("로그아웃할까요? 한 번 더 누르면 로그인 화면으로 돌아가요."); return; }
+        _confirmLogout = false; LogoutAsync().Forget();
     }
-    private async UniTaskVoid SwitchAccountAsync()
+    private async UniTaskVoid LogoutAsync()
     {
-        _busy = true; Refresh(); Message("Google 계정을 선택해 주세요.");
+        _busy = true; Refresh(); Message("로그아웃 중…");
         try
         {
-            string result = await _switch.SwitchAsync(this.GetCancellationTokenOnDestroy());
-            if (this != null) { Refresh(); Message(result); }
+            // 성공하면 씬이 바뀌며 이 팝업은 사라진다.
+            string result = await _switch.LogoutAsync();
+            if (this != null) Message(result);
         }
-        catch (System.OperationCanceledException) { }
         finally { _busy = false; if (this != null) Refresh(); }
     }
 

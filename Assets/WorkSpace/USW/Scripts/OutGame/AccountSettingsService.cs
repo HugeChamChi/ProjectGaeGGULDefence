@@ -39,7 +39,8 @@ public sealed class AccountSettingsService
             if (!response.IsSuccess()) return "계정 정보를 조회하지 못했습니다. 다시 시도해 주세요.";
             var row = response.GetReturnValuetoJSON()["row"];
             _nickname = Read(row, "nickname"); _subscription = Read(row, "subscriptionType");
-            _federated = !string.IsNullOrEmpty(Read(row, "federationId"));
+            // federationId가 비어 오는 연동 계정이 있어 가입 유형(customSignUp = 게스트/커스텀 외)도 함께 본다.
+            _federated = !string.IsNullOrEmpty(Read(row, "federationId")) || (_subscription != "" && _subscription != "customSignUp");
             _server = Read(row, "propertyGroup"); if (string.IsNullOrEmpty(_server)) _server = "기본 그룹 (미지정)";
             _owner = owner;
             // This account-status request can finish after a profile nickname change.
