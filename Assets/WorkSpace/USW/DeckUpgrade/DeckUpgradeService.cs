@@ -33,6 +33,8 @@ namespace GaeGGUL.DeckUpgrade
         public int Gold => UsesAccountData ? Player.PlayerData.Data?.Gold ?? 0 : _progress.money;
         private void HandleBalance(PlayerData data)
         {
+            // 계정 정리 후 준비 완료 전(재로드 중)에는 밸런스 차트가 비어 있어 그리지 않는다. 준비 완료 때 다시 그린다.
+            if (_owner == null) return;
             // 서버 경제 빌드는 스냅샷마다 서버 레벨을 다시 읽는다(다른 기기의 강화 포함).
             if (EconomyGateway.Enabled && !IsBusy && _owner == BackEnd.Backend.UserInDate) _progress = _store.Load();
             OnChanged?.Invoke();
@@ -45,6 +47,8 @@ namespace GaeGGUL.DeckUpgrade
         }
         private void HandleAccountCleared()
         {
+            // 이미 정리됨(재로드 재시도): 차트가 비어 있을 수 있어 다시 그리지 않는다.
+            if (_owner == null) return;
             _owner = null;
             _progress = new DeckUpgradeProgress { money = 0 };
             OnChanged?.Invoke();
