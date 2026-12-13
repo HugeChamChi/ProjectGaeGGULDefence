@@ -367,6 +367,15 @@ namespace GaeGGUL.IAP
                     : isPackage
                     ? await _purchases.FulfillPackageAsync(id, product.definition.id, package, PackagePeriodKey(), order.Info.Receipt)
                     : await _purchases.FulfillAsync(id, product.definition.id, _diamondPayouts[product.definition.id], order.Info.Receipt));
+                // 응답을 못 받았어도 서버는 지급을 끝냈을 수 있다. 버퍼링을 유지한 채 3초 뒤 한 번 더 확인한다(영수증마다 한 번만 지급돼 중복 지급은 없다).
+                // 버퍼링을 닫으면 그 사이 상점을 떠나 보상 연출을 놓칠 수 있다.
+                if (!granted && !recovered && !EditorFakeStore && EconomyGateway.Enabled && IsCurrentAccount()
+                    && DiamondPurchaseService.LastGrantStatus is "retry" or "no_response: timeout_15s")
+                {
+                    await UniTask.Delay(TimeSpan.FromSeconds(3), DelayType.Realtime);
+                    if (IsCurrentAccount())
+                        granted = await _purchases.FulfillOnServerAsync(id, product.definition.id, order.Info.Receipt, pendingAt, recovered: true);
+                }
                 if (!granted || !IsCurrentAccount())
                 {
                     SetStatus(payoutPreviouslyApplied ? "스토어 확인 대기 · 구매 복구로 재시도" : "지급 확인 대기 · 구매 복구로 재시도");
