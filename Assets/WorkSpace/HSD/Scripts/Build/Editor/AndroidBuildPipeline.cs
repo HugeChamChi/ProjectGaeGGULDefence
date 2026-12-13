@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace GaeGGUL.Build.Editor
 {
-    public static class AndroidBuildPipeline
+    public static partial class AndroidBuildPipeline
     {
         private const string KeystorePasswordEnvVar = "GAEGGUL_KEYSTORE_PASS";
         private const string OutputDirectory = "Builds/Android";
@@ -216,6 +216,7 @@ namespace GaeGGUL.Build.Editor
                     hash = BitConverter.ToString(sha.ComputeHash(artifact)).Replace("-", "").ToLowerInvariant();
                 File.Move(stagedPath, outputPath);
                 Debug.Log($"[AndroidBuildPipeline] 빌드 성공: {outputPath}, {PlayerSettings.bundleVersion} ({PlayerSettings.Android.bundleVersionCode}), SHA-256 {hash}");
+                OnBuildSucceeded(outputPath);
             }
             finally
             {
@@ -224,6 +225,9 @@ namespace GaeGGUL.Build.Editor
                 PlayerSettings.Android.useCustomKeystore = previousCustomKeystore;
             }
         }
+
+        // 빌드 성공 후 로컬 전용 후처리. 구현은 저장소에 없는 개인 파일(AndroidBuildPipeline.Local.cs)에 두고, 없으면 호출되지 않는다.
+        static partial void OnBuildSucceeded(string path);
 
         private const string BackendSettingsPath = "Assets/TheBackend/Resources/TheBackendSettings.asset";
     }

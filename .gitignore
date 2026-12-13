@@ -192,3 +192,6 @@ Assets/WorkSpace/HSD/GEMINI.md.meta
 **/*.p12
 **/*.pfx
 **/backnd-console-profile/
+
+# 개인 빌드 후처리(AndroidBuildPipeline.OnBuildSucceeded 구현)
+Assets/WorkSpace/HSD/Scripts/Build/Editor/AndroidBuildPipeline.Local.cs*
