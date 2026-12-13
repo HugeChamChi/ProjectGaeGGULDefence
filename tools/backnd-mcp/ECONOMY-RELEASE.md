@@ -7,6 +7,11 @@
 - DEV 펑션은 모든 인증 계정을 받는다. `testAccountInDate` 확인(`account_not_allowed`)을 제거했다. owner는 호출자 인증에서만 정해진다.
 - 기존 유저는 모두 테스트 계정이라 G4 이관은 하지 않는다. LIVE는 출격·정산(P0) 완료 후 LIVE 테이블 생성, 실결제 경로 활성화, `live_disabled`·`allowAutoOpenInDev` 해제를 한 번에 진행한다.
 
+## 2026-12-13 사용자 결정: LIVE는 DEV 완료 후 한 번에
+
+- DEV에서 남은 기기 검증까지 끝낸 뒤 그 상태를 LIVE로 한 번에 옮긴다. 그 전에는 LIVE 펑션을 재배포하지 않는다(현재 LIVE는 2026-12 Play 영수증 형식을 거절한다).
+- 2026-12-13 조회 기준 LIVE와 DEV의 차이: `live_economystate`에 `staminaat`·`characters`·`accountprogress`·`missionprogress` 없음, `live_adminmail` 없음, `purchase-runtime.LIVE.local.json`에 `attendanceRewards`·`battleMaxRound`·`missionClaimEnabled` 없음. 옮길 때 열과 설정을 먼저 맞추고 배포한다.
+
 ## 2026-12-04 LIVE 결제 테스트 개방
 
 사용자 결정으로 출격·정산(P0) 전에 LIVE에서 결제→재화 지급을 먼저 확인한다. 일반 출시 빌드 차단(`RequirePublicReleaseReady`)은 그대로다.
