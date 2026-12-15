@@ -37,27 +37,32 @@ public class EconomyState : BaseModel
     [Column("accountprogress")] public string AccountProgress { get; set; }
     [Column("missionprogress")] public string MissionProgress { get; set; }
 
-    internal JObject Snapshot() => new()
+    internal JObject Snapshot()
     {
-        ["revision"] = Revision,
-        ["diamond"] = Diamond,
-        ["gold"] = Gold,
-        ["essence"] = Essence,
-        ["removeAds"] = RemoveAds,
-        ["items"] = JObject.Parse(string.IsNullOrEmpty(Items) ? "{}" : Items),
-        ["dailyShopDay"] = DailyShopDay ?? "",
-        ["dailyShopPurchases"] = JObject.Parse(string.IsNullOrEmpty(DailyShopPurchases) ? "{}" : DailyShopPurchases),
-        ["packageCounts"] = JObject.Parse(string.IsNullOrEmpty(PackageCounts) ? "{}" : PackageCounts),
-        ["stamina"] = Stamina,
-        ["staminaAt"] = StaminaAt,
-        ["attendanceVisitDay"] = AttendanceVisitDay ?? "",
-        ["attendanceClaimDay"] = AttendanceClaimDay ?? "",
-        ["attendanceVisits"] = AttendanceVisits,
-        ["attendanceClaims"] = AttendanceClaims,
-        ["upgrades"] = JObject.Parse(string.IsNullOrEmpty(Upgrades) ? "{}" : Upgrades),
-        ["characters"] = JObject.Parse(string.IsNullOrEmpty(Characters) ? "{}" : Characters),
-        ["accountProgress"] = AccountProgression.Snapshot(AccountProgress)
-    };
+        var (upgrades, upgradeBatch) = ResearchUpgrade.ReadUpgrades(Upgrades);
+        return new JObject
+        {
+            ["revision"] = Revision,
+            ["diamond"] = Diamond,
+            ["gold"] = Gold,
+            ["essence"] = Essence,
+            ["removeAds"] = RemoveAds,
+            ["items"] = JObject.Parse(string.IsNullOrEmpty(Items) ? "{}" : Items),
+            ["dailyShopDay"] = DailyShopDay ?? "",
+            ["dailyShopPurchases"] = JObject.Parse(string.IsNullOrEmpty(DailyShopPurchases) ? "{}" : DailyShopPurchases),
+            ["packageCounts"] = JObject.Parse(string.IsNullOrEmpty(PackageCounts) ? "{}" : PackageCounts),
+            ["stamina"] = Stamina,
+            ["staminaAt"] = StaminaAt,
+            ["attendanceVisitDay"] = AttendanceVisitDay ?? "",
+            ["attendanceClaimDay"] = AttendanceClaimDay ?? "",
+            ["attendanceVisits"] = AttendanceVisits,
+            ["attendanceClaims"] = AttendanceClaims,
+            ["upgrades"] = upgrades,
+            ["upgradeBatchId"] = upgradeBatch,
+            ["characters"] = JObject.Parse(string.IsNullOrEmpty(Characters) ? "{}" : Characters),
+            ["accountProgress"] = AccountProgression.Snapshot(AccountProgress)
+        };
+    }
 }
 
 [Table(DbTables.EconomyOperation, TableType.FlexibleTable, ClientAccess = false,
@@ -90,7 +95,7 @@ internal sealed record EconomyPlan(string Key, string Action, string InputHash, 
     int Stamina = 0, AttendanceChange Attendance = null, ResearchBatch Research = null,
     StaminaEntry Entry = null, string Result = null, CharacterLevelUp CharacterLevel = null,
     IReadOnlyCollection<string> Ownership = null, BattleProgress Battle = null, RoundRewardClaim RoundReward = null,
-    MissionChange Missions = null,
+    MissionChange Missions = null, IReadOnlyDictionary<string, int> LegacyPackages = null,
     bool RetryableRejection = false, bool RevokeRemoveAds = false);
 
 internal interface IEconomyStore
@@ -214,7 +219,7 @@ internal sealed class BackndEconomyStore(Client db) : IEconomyStore
 internal sealed class EconomyService(IEconomyStore store)
 {
     internal const int StringColumnByteLimit = 4000;
-    private const int PackageHistoryRetentionWeeks = 8;
+    internal const int PackageHistoryRetentionWeeks = 8;
     private const string RequestBound = "request_bound";
 
     internal static string HashParts(params string[] parts) =>
@@ -372,6 +377,12 @@ internal sealed class EconomyService(IEconomyStore store)
             if (count >= packageLimit.Limit) return ("purchase_limit", null);
             counts[packageLimit.Key] = count + 1;
             packageCounts = counts.ToString(Formatting.None);
+            if (Encoding.UTF8.GetByteCount(packageCounts) > StringColumnByteLimit) return ("purchase_history_limit", null);
+        }
+        if (plan.LegacyPackages != null)
+        {
+            if (LegacyPackages.IsDone(JObject.Parse(packageCounts))) return (LegacyPackages.AlreadyImported, null);
+            packageCounts = LegacyPackages.Merge(packageCounts, plan.LegacyPackages);
             if (Encoding.UTF8.GetByteCount(packageCounts) > StringColumnByteLimit) return ("purchase_history_limit", null);
         }
         long diamond = (long)(current?.Diamond ?? 0) + plan.Diamond;

@@ -16,6 +16,7 @@ internal sealed class SpendQueue
     private const int MaxItems = 30;
     private const double FlushSeconds = 60;
     internal const string AttendanceClaim = "attendance_claim";
+    private const string LegacyWallet = "legacy_wallet";
     private readonly PlayerDataController _balances;
     private Session _session;
 
@@ -24,7 +25,7 @@ internal sealed class SpendQueue
     [Serializable]
     internal sealed class Item
     {
-        public string Operation, Id, Day, Quote;
+        public string Operation, Id, Day, Quote, Mode;
         public int OfferId, Diamond, Gold, Essence, Stamina, Cost, Amount, Claim;
         public long StaminaAt;
         public bool LegacyEntry;
@@ -36,6 +37,7 @@ internal sealed class SpendQueue
             {
                 item["runId"] = Id;
                 if (!LegacyEntry) item["expectedCost"] = Cost;
+                if (!string.IsNullOrEmpty(Mode)) item["mode"] = Mode;
             }
             else
             {
@@ -203,22 +205,37 @@ internal sealed class SpendQueue
         return true;
     }
 
-    internal string ReserveEntry(int cost)
+    /// <param name="mode">NORMAL/HARD. 서버가 예약에 남겨 모드별 전투 미션에 쓴다.</param>
+    internal string ReserveEntry(int cost, string mode)
     {
         var session = Current;
         if (!CanQueue(session) || cost <= 0) return null;
-        if (!string.IsNullOrEmpty(session.Journal.KeptEntry)) return session.Journal.KeptEntry;
+        if (!string.IsNullOrEmpty(session.Journal.KeptEntry))
+        {
+            SetEntryMode(session.Journal.KeptEntry, mode);
+            return session.Journal.KeptEntry;
+        }
         string legacyRun = EconomyGateway.GetKeptEntry();
         if (legacyRun == null && _balances.Data.Stamina < cost) return null;
         string runId = legacyRun ?? NewId();
         session.Journal.KeptEntry = runId;
         Enqueue(session, new Item
         {
-            Operation = "entry_reserve", Id = runId, Cost = cost, LegacyEntry = legacyRun != null,
+            Operation = "entry_reserve", Id = runId, Cost = cost, Mode = mode, LegacyEntry = legacyRun != null,
             Stamina = legacyRun == null ? -cost : 0, StaminaAt = TrustedNow
         });
         if (legacyRun != null) EconomyGateway.ForgetEntry(legacyRun);
         return runId;
+    }
+
+    /// <summary>시작하지 못한 예약을 다른 모드로 다시 쓸 때. 이미 보낸 예약은 처음 모드로 남고 그 판은 모드별 미션에서만 빠진다.</summary>
+    internal void SetEntryMode(string runId, string mode)
+    {
+        if (Current is not { } session) return;
+        var entry = session.Journal.Queued.Find(item => item.Operation == "entry_reserve" && item.Id == runId);
+        if (entry == null || entry.Mode == mode) return;
+        entry.Mode = mode;
+        Save(session);
     }
 
     internal void KeepEntry(string runId)
@@ -246,8 +263,9 @@ internal sealed class SpendQueue
 
     internal void Tick()
     {
-        if (Current is not { } session || session.Flush != null || !HasWork(session)
-            || Time.realtimeSinceStartupAsDouble < session.NextFlush) return;
+        if (EconomyGateway.Retry.Halted || Current is not { } session || session.Flush != null
+            || Time.realtimeSinceStartupAsDouble < session.NextFlush
+            || !HasWork(session) && (!session.Supported || !EconomyGateway.HasLegacyWalletRequest(session.Owner))) return;
         FlushAsync().Forget();
     }
 
@@ -263,6 +281,7 @@ internal sealed class SpendQueue
         var session = Current;
         if (session == null || !_balances.IsReady) return UniTask.FromResult("account_not_ready");
         if (!string.IsNullOrEmpty(session.Journal.Rejection)) return UniTask.FromResult("rejected");
+        if (EconomyGateway.Retry.Halted) return UniTask.FromResult("retry"); // BootScene에서 다시 받은 뒤 이어서 보낸다.
         if (session.Flush != null) return session.Flush.Task;
         if (!HasWork(session) && (!session.Supported || !EconomyGateway.HasLegacyWalletRequest(session.Owner)))
             return UniTask.FromResult("committed");
@@ -274,11 +293,19 @@ internal sealed class SpendQueue
     private async UniTaskVoid FlushCoreAsync(Session session, UniTaskCompletionSource<string> completion)
     {
         string outcome = "retry";
+        string sendId = null; // 보냈지만 아직 결과를 모르는 요청
         try
         {
             while (ResearchUpgradeQueue.IsFlushing && Current == session) await UniTask.Yield();
             if (Current != session) return;
-            if (session.Supported && !await EconomyGateway.FlushLegacyWalletAsync(_balances)) return;
+            if (session.Supported && EconomyGateway.HasLegacyWalletRequest(session.Owner))
+            {
+                if (!EconomyGateway.Retry.CanSend(LegacyWallet, Time.realtimeSinceStartupAsDouble)) return;
+                sendId = LegacyWallet;
+                if (!await EconomyGateway.FlushLegacyWalletAsync(_balances)) return;
+                EconomyGateway.Retry.Resolved(sendId);
+                sendId = null;
+            }
             var journal = session.Journal;
             while (Current == session)
             {
@@ -291,6 +318,9 @@ internal sealed class SpendQueue
                     session.ProjectsInFlight = true;
                     Save(session);
                 }
+                string batch = "spend:" + journal.InFlight[0].Id;
+                if (!EconomyGateway.Retry.CanSend(batch, Time.realtimeSinceStartupAsDouble)) return;
+                sendId = batch;
                 var request = EconomyGateway.Request("spend_batch");
                 request.Add("items", new JArray(journal.InFlight.Select(item => item.Request())).ToString(Formatting.None));
                 var response = await DiamondPurchaseService.InvokeServerAsync(request);
@@ -321,6 +351,8 @@ internal sealed class SpendQueue
                     outcome = "rejected";
                 }
                 else return;
+                EconomyGateway.Retry.Resolved(sendId);
+                sendId = null;
                 Save(session);
                 _balances.PublishSpendSnapshot();
                 if (outcome == "rejected") return;
@@ -329,6 +361,7 @@ internal sealed class SpendQueue
         catch (Exception error) { Debug.LogWarning("[SpendQueue] " + error.GetType().Name); }
         finally
         {
+            if (sendId != null && Current == session) EconomyGateway.Retry.Failed(sendId, Time.realtimeSinceStartupAsDouble, FlushSeconds);
             session.NextFlush = Time.realtimeSinceStartupAsDouble + FlushSeconds;
             session.Flush = null;
             completion.TrySetResult(outcome);

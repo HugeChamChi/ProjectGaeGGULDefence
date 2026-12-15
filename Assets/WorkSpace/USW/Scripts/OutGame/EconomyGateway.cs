@@ -15,6 +15,13 @@ internal static class EconomyGateway
     internal static readonly bool Enabled = false;
 #endif
 
+    /// <summary>강화·소비·정산 대기열이 함께 쓰는 재시도 판정. 계정 데이터를 비울 때 초기화한다.</summary>
+    internal static readonly EconomyRetryGate Retry = new();
+
+    /// <summary>잔액에 걸린 강화·소비가 아직 서버에서 확정되지 않았는지. 거절된 소비는 로비의 재화 동기화 안내가 따로 처리한다.</summary>
+    internal static bool HasUnconfirmedWallet(PlayerDataController balances) => Enabled && !balances.Spend.NeedsReload
+        && (balances.Spend.HasPending || ResearchUpgradeQueue.HasPending || Backend.IsLogin && HasLegacyWalletRequest(Backend.UserInDate));
+
     [Serializable]
     private sealed class PendingExchange
     {
@@ -72,10 +79,14 @@ internal static class EconomyGateway
     {
         if (!Enabled || !Backend.IsLogin) return;
         int generation = balances.SessionGeneration;
-        await RefreshAttendanceAsync(balances);
-        if (!balances.OwnsSession(generation)) return;
-        await FlushLegacyWalletAsync(balances);
-        if (!balances.OwnsSession(generation)) return;
+        // 스냅샷도 못 받으면 대기열을 보내도 실패한다. 재시도 횟수만 쓰므로 여기서 멈춘다.
+        if (!await RefreshSnapshotAsync(balances) || !balances.OwnsSession(generation)) return;
+        if (HasLegacyWalletRequest(Backend.UserInDate))
+        {
+            if (balances.Spend.Enabled) await balances.Spend.FlushAsync(); // 재시도 횟수를 함께 센다.
+            else await FlushLegacyWalletAsync(balances);
+            if (!balances.OwnsSession(generation)) return;
+        }
         await balances.Spend.RestoreAsync();
         if (balances.OwnsSession(generation)) await ResearchUpgradeQueue.FlushAsync(balances);
         if (balances.OwnsSession(generation)) await FlushBattlesAsync(balances);
@@ -90,6 +101,7 @@ internal static class EconomyGateway
         {
             var pending = ReadPending(key);
             if (pending != null) await SubmitAsync(balances, generation, key, pending);
+            else { SignedPrefs.DeleteKey(key); PlayerPrefs.Save(); } // 읽을 수 없는 기록은 다시 보낼 수 없다.
         }
         if (!balances.OwnsSession(generation)) return false;
         if (balances.Spend.Enabled && HasPendingRefill)
@@ -207,12 +219,12 @@ internal static class EconomyGateway
 
     private static bool _flushingBattles;
     private static double _nextBattleRetry;
-    private const double BattleRetrySeconds = 60;
+    private const double BattleRetrySeconds = 60, BattleFlushSeconds = 20;
 
     /// <summary>Called every second by the balance loop; retries a waiting settlement once a minute.</summary>
     internal static void RetryBattlesIfDue(PlayerDataController balances)
     {
-        if (!Enabled || _flushingBattles || !Backend.IsLogin || Time.realtimeSinceStartupAsDouble < _nextBattleRetry) return;
+        if (!Enabled || Retry.Halted || _flushingBattles || !Backend.IsLogin || Time.realtimeSinceStartupAsDouble < _nextBattleRetry) return;
         _nextBattleRetry = Time.realtimeSinceStartupAsDouble + BattleRetrySeconds;
         if (SignedPrefs.HasKey(BattleKey(Backend.UserInDate))) FlushBattlesAsync(balances).Forget();
     }
@@ -221,24 +233,31 @@ internal static class EconomyGateway
     // Each request is tried once per flush: a run waiting on the server does not hold back the runs after it.
     internal static async UniTask FlushBattlesAsync(PlayerDataController balances)
     {
-        if (!Enabled || !Backend.IsLogin || _flushingBattles) return;
+        if (!Enabled || !Backend.IsLogin || _flushingBattles || Retry.Halted) return;
         string key = BattleKey(Backend.UserInDate);
         if (!SignedPrefs.HasKey(key)) return;
         _flushingBattles = true;
         var tried = new System.Collections.Generic.HashSet<string>();
+        int generation = balances.SessionGeneration;
+        string sendId = null; // 보냈지만 아직 결과를 모르는 요청
+        bool failed = false;
+        double startedAt = Time.realtimeSinceStartupAsDouble;
         try
         {
-            int generation = balances.SessionGeneration;
             if (balances.Spend.Enabled && await balances.Spend.FlushAsync() != "committed") return;
             while (balances.OwnsSession(generation))
             {
                 var queue = ReadBattles(key);
                 queue.Items.RemoveAll(item => item.Settled && (!item.AdBonus || item.AdBonusSent));
                 WriteBattles(key, queue);
-                var next = queue.Items.Find(item => !tried.Contains((item.Settled ? "ad:" : "settle:") + item.RunId));
+                var next = queue.Items.Find(item => !tried.Contains(BattleSendId(item))
+                    && Retry.CanSend(BattleSendId(item), Time.realtimeSinceStartupAsDouble));
                 if (next == null) return;
+                // 느린 실패가 이어지면 로그인 제한 시간을 다 쓴다. 나머지는 다음 주기에 보낸다.
+                if (failed && Time.realtimeSinceStartupAsDouble - startedAt > BattleFlushSeconds) return;
                 bool settle = !next.Settled;
-                tried.Add((settle ? "settle:" : "ad:") + next.RunId);
+                sendId = BattleSendId(next);
+                tried.Add(sendId);
                 var request = Request(settle ? "battle_settle" : "battle_ad_bonus");
                 request.Add("runId", next.RunId);
                 if (settle)
@@ -248,7 +267,19 @@ internal static class EconomyGateway
                     if (next.Round > 0) request.Add("round", next.Round);
                 }
                 string status = await SendBattleAsync(balances, generation, request);
-                if (status == "retry") continue;
+                if (!balances.OwnsSession(generation)) return;
+                // 응답 자체가 없으면 다음 정산도 같은 시간을 기다린다. 로그인 제한 시간을 쓰지 않게 이번 전송은 여기서 끝낸다.
+                if (status == "no_response") return;
+                if (status == "retry")
+                {
+                    Retry.Failed(sendId, Time.realtimeSinceStartupAsDouble, BattleRetrySeconds);
+                    sendId = null;
+                    failed = true;
+                    if (Retry.Halted) return;
+                    continue;
+                }
+                Retry.Resolved(sendId);
+                sendId = null;
                 queue = ReadBattles(key);
                 var item = queue.Items.Find(entry => entry.RunId == next.RunId);
                 if (item == null) continue;
@@ -259,14 +290,23 @@ internal static class EconomyGateway
                 WriteBattles(key, queue);
             }
         }
-        finally { _flushingBattles = false; }
+        catch (Exception error) { Debug.LogWarning("[EconomyGateway] battle flush: " + error.GetType().Name); }
+        finally
+        {
+            if (sendId != null && balances.OwnsSession(generation))
+                Retry.Failed(sendId, Time.realtimeSinceStartupAsDouble, BattleRetrySeconds);
+            _flushingBattles = false;
+        }
     }
+
+    private static string BattleSendId(PendingBattle item) => (item.Settled ? "ad:" : "settle:") + item.RunId;
 
     private static async UniTask<string> SendBattleAsync(PlayerDataController balances, int generation, Param request)
     {
         var response = await DiamondPurchaseService.InvokeServerAsync(request);
         if (!balances.OwnsSession(generation)) return "retry";
-        string status = (string)response?["status"] ?? "retry";
+        if (response == null) return "no_response";
+        string status = (string)response["status"] ?? "retry";
         if (status == "committed")
             return balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject) ? status : "retry";
         // Final refusals leave the queue; anything else (network, chart, configuration) is retried later.
@@ -314,6 +354,9 @@ internal static class EconomyGateway
     /// <summary>마지막 economy_snapshot 결과(진단용): 서버 status, 응답 없음, 반영 실패.</summary>
     internal static string LastSnapshotStatus { get; private set; }
 
+    /// <summary>전환 전 패키지 구매가 아직 서버 한도로 옮겨지지 않았다. 끝날 때까지 패키지 결제를 시작하지 않는다. 이전 펑션이면 항상 false.</summary>
+    internal static bool PackageImportPending { get; private set; }
+
     /// <summary>지갑 스냅샷 반영 여부만 돌려준다. 출석 보상 미설정은 실패로 보지 않는다.</summary>
     internal static async UniTask<bool> RefreshSnapshotAsync(PlayerDataController balances)
     {
@@ -326,6 +369,8 @@ internal static class EconomyGateway
         LastSnapshotStatus = response == null ? "no_response: " + DiamondPurchaseService.LastInvokeError : (string)response["status"] ?? "no_status";
         if ((string)response?["status"] != "ready" || !balances.OwnsSession(generation)) return false;
         balances.Spend.SetSupported((int?)response["spendBatchVersion"] == 1, (int?)response["spendBatchAttendance"] == 1);
+        ResearchUpgradeQueue.CharactersSupported = (int?)response["upgradeBatchCharacters"] == 1;
+        PackageImportPending = (int?)response["packageImportPending"] == 1;
         if (!balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) { LastSnapshotStatus = "apply_failed"; return false; }
         balances.ApplyAttendanceRewards(generation, response["attendanceRewards"] as JArray);
         return true;
@@ -408,7 +453,8 @@ internal static class EconomyGateway
             ? "retry" : status ?? "retry";
     }
 
-    /// <summary>캐릭터 한 단계 강화. 자연키(캐릭터·목표 레벨)라 같은 요청 재시도는 한 번만 차감된다.</summary>
+    /// <summary>캐릭터 한 단계 강화(이전 펑션용 단건 경로. 지원 서버는 upgrade_batch로 묶는다).
+    /// 자연키(캐릭터·목표 레벨)라 같은 요청 재시도는 한 번만 차감된다.</summary>
     internal static async UniTask<string> UpgradeCharacterAsync(PlayerDataController balances, string characterId, int targetLevel)
     {
         if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return "account_not_ready";

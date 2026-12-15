@@ -36,6 +36,9 @@ public sealed class AppInitialization : IDisposable
     public AppInitialization(BackendGameData backendData, GoogleIdentityAuth identity)
     { _backendData = backendData; _identity = identity; Player.Inject(backendData); }
 
+    /// <summary>다음 InitializeAsync가 로그인과 계정 데이터를 처음부터 다시 받게 한다.</summary>
+    internal void RequireReload() => IsReady = false;
+
     /// <summary>중복 시작은 합치고 실패 후에는 다시 시도할 수 있다.</summary>
     public async UniTask InitializeAsync(CancellationToken cancellationToken, StartLogin start = StartLogin.Remembered)
     {
@@ -139,6 +142,9 @@ public sealed class AppInitialization : IDisposable
             // SDK 스레드에서 올 수 있어 플래그만 세우고 화면 처리는 AppLoadingScreen이 메인 스레드에서 한다.
             _sessionReplaced = false;
             Backend.ErrorHandler.OnOtherDeviceLoginDetectedError = () => { _sessionReplaced = true; IsReady = false; };
+            // 점검·과다 호출은 대기열을 다시 보내도 실패한다. 바로 멈추고 로비에서 첫 화면으로 안내한다(뒤끝 요금 규칙 R1).
+            Backend.ErrorHandler.OnMaintenanceError = EconomyGateway.Retry.Halt;
+            Backend.ErrorHandler.OnTooManyRequestError = EconomyGateway.Retry.Halt;
             // Editor 직접 진입에서 사용했던 계정의 메모리 데이터도 새 게스트에게 넘기지 않는다.
             loginOwner = Backend.UserInDate;
             Player.ClearAll();

@@ -15,15 +15,28 @@ namespace BackendFunction;
 internal sealed record ResearchNode(string Id, int MaxLevel, bool Purchasable, int BaseCost, int CostStep, string[] Parents,
     bool RequireAnyParent, bool RequireAllParentsMax, int RequiredTotalLevel, string ExclusiveGroup);
 
-internal sealed record ResearchStep(bool Reset, string Tree, string Node);
+// Character != null: one character level-up to Level (CharacterUpgrade rules) instead of a research node.
+internal sealed record ResearchStep(bool Reset, string Tree, string Node, string Character = null, int Level = 0);
 
-internal sealed record ResearchBatch(IReadOnlyDictionary<string, List<ResearchNode>> Trees, IReadOnlyList<ResearchStep> Steps);
+internal sealed record ResearchBatch(IReadOnlyDictionary<string, List<ResearchNode>> Trees, IReadOnlyList<ResearchStep> Steps,
+    IReadOnlyDictionary<string, CharacterPrice> CharacterPrices = null, int CharacterMaxLevel = 0, string BatchId = null);
 
 internal static class ResearchUpgrade
 {
     internal const string Action = "upgrade_batch";
     internal const int MaxSteps = 200;
     private const int MaxIdLength = 64;
+    // upgrades JSON에 트리와 함께 두는 마지막 확정 묶음 ID. 트리 키는 차트에 있는 이름만 받으므로 겹치지 않는다.
+    private const string BatchKey = "$batch";
+
+    /// <summary>저장된 upgrades를 트리와 마지막 확정 묶음 ID로 나눈다. 앱은 응답을 못 받은 묶음이 이미 확정됐는지 이 ID로 안다.</summary>
+    internal static (JObject Trees, string BatchId) ReadUpgrades(string json)
+    {
+        var trees = JObject.Parse(string.IsNullOrEmpty(json) ? "{}" : json);
+        string batch = (string)trees[BatchKey] ?? "";
+        trees.Remove(BatchKey);
+        return (trees, batch);
+    }
 
     internal static string ChartName(string environment) => environment == "LIVE" ? "LIVE_ResearchBalance" : "DEV_ResearchBalance";
 
@@ -34,14 +47,31 @@ internal static class ResearchUpgrade
         if (steps == null || !Guid.TryParseExact((string)request["batchId"], "N", out var id) || id == Guid.Empty)
             return EconomyService.Status("invalid_request");
         string key = EconomyService.RequestKey(owner, id);
-        string input = EconomyService.HashParts(steps.SelectMany(s => new[] { s.Reset ? "reset" : "up", s.Tree, s.Node }).ToArray());
+        string input = EconomyService.HashParts(steps.SelectMany(s => s.Character != null
+            ? new[] { "character", s.Character, s.Level.ToString(CultureInfo.InvariantCulture) }
+            : new[] { s.Reset ? "reset" : "up", s.Tree, s.Node }).ToArray());
         var previous = await economy.ReadOperationAsync(key);
         if (previous != null) return await economy.ReplayAsync(previous, owner, Action, input);
 
-        var rows = (readChart ?? ReadChart)(ChartName(environment));
-        var trees = rows == null ? null : Parse(rows);
-        if (trees == null) return EconomyService.Status("catalog_unavailable");
-        return await economy.CommitAsync(owner, new EconomyPlan(key, Action, input, Research: new ResearchBatch(trees, steps)));
+        // Each chart is read only when the batch has that kind of step.
+        readChart ??= ReadChart;
+        var trees = new Dictionary<string, List<ResearchNode>>(StringComparer.Ordinal);
+        if (steps.Any(s => s.Character == null))
+        {
+            var rows = readChart(ChartName(environment));
+            trees = rows == null ? null : Parse(rows);
+        }
+        Dictionary<string, CharacterPrice> prices = null;
+        int? maxLevel = 0;
+        if (steps.Any(s => s.Character != null))
+        {
+            prices = CharacterUpgrade.ParsePrices(readChart(CharacterUpgrade.ChartName(environment)));
+            maxLevel = CharacterUpgrade.ReadMaxLevel(readChart(BattleRun.OutgameChart(environment)));
+        }
+        if (trees == null || (steps.Any(s => s.Character != null) && (prices == null || maxLevel == null)))
+            return EconomyService.Status("catalog_unavailable");
+        return await economy.CommitAsync(owner, new EconomyPlan(key, Action, input,
+            Research: new ResearchBatch(trees, steps, prices, maxLevel.Value, id.ToString("N"))));
     }
 
     // The Unity SDK Param carries the steps as one JSON string; a JSON array is accepted as well.
@@ -56,6 +86,15 @@ internal static class ResearchUpgrade
         var steps = new List<ResearchStep>(array.Count);
         foreach (var entry in array)
         {
+            // {"op":"character","character":"unit:1000","level":3}: the target level, priced by the server.
+            if (entry is JObject character && character["op"]?.Type == JTokenType.String && (string)character["op"] == "character")
+            {
+                string characterId = character["character"]?.Type == JTokenType.String ? (string)character["character"] : null;
+                if (!CharacterUpgrade.IsCharacterId(characterId) || character["level"]?.Type != JTokenType.Integer
+                    || (long)character["level"] is not (>= 2 and <= 1000)) return null;
+                steps.Add(new ResearchStep(false, null, null, characterId, (int)character["level"]));
+                continue;
+            }
             if (entry is not JObject step || step["op"]?.Type != JTokenType.String
                 || step["tree"]?.Type != JTokenType.String || step["node"]?.Type != JTokenType.String) return null;
             string op = (string)step["op"], tree = (string)step["tree"], node = (string)step["node"];
@@ -74,6 +113,14 @@ internal static class ResearchUpgrade
         long cost = 0;
         foreach (var step in batch.Steps)
         {
+            if (step.Character != null)
+            {
+                // Charged at once; research gold is checked against what is left after all steps.
+                if (batch.CharacterPrices?.TryGetValue(step.Character + "/" + step.Level, out var price) != true) return "upgrade_rejected";
+                string error = CharacterUpgrade.Apply(state, new CharacterLevelUp(step.Character, step.Level, batch.CharacterMaxLevel, price));
+                if (error != null) return error;
+                continue;
+            }
             if (!batch.Trees.TryGetValue(step.Tree, out var nodes)) return "upgrade_rejected";
             var levels = saved[step.Tree] as JObject;
             if (saved[step.Tree] != null && levels == null) return "upgrade_state_invalid";
@@ -93,7 +140,9 @@ internal static class ResearchUpgrade
         }
         foreach (var tree in saved.Properties().ToList())
             if (tree.Value is JObject levels && !levels.HasValues) tree.Remove();
-        if (cost > state.Gold) return "insufficient_balance";
+        // Only research gold is checked here: a refund can leave gold negative, which must not block diamond/token character steps.
+        if (cost > 0 && cost > state.Gold) return "insufficient_balance";
+        if (batch.BatchId != null) saved[BatchKey] = batch.BatchId;
         string json = saved.ToString(Formatting.None);
         if (Encoding.UTF8.GetByteCount(json) > EconomyService.StringColumnByteLimit) return "upgrade_limit";
         state.Gold -= (int)cost;

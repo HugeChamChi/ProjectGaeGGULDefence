@@ -1,0 +1,66 @@
+using System;
+using System.Threading.Tasks;
+
+// 강화·소비·정산 대기열의 재시도 상한(EconomyRetryGate). 대기열 본체는 뒤끝 SDK에 묶여 있어 판정만 검사한다.
+internal static class QueueRetryChecks
+{
+    internal static Task RunAsync()
+    {
+        int passed = 0;
+        void Check(bool condition, string label)
+        {
+            if (!condition) throw new InvalidOperationException(label);
+            passed++;
+        }
+
+        var gate = new EconomyRetryGate();
+        Check(gate.CanSend("upgrade:a", 0) && !gate.Halted, "A new request can be sent at once");
+        gate.Failed("upgrade:a", 100, 15);
+        Check(!gate.Halted && !gate.CanSend("upgrade:a", 100) && gate.Wait("upgrade:a", 105) == 10, "The first failure waits for the retry interval");
+        Check(!gate.CanSend("upgrade:a", 114.9), "A direct flush cannot send before the interval ends");
+        Check(gate.CanSend("upgrade:a", 115), "One automatic retry is allowed after the interval");
+        Check(gate.CanSend("spend:b", 100), "Another request is not delayed by this failure");
+        gate.Failed("upgrade:a", 115, 15);
+        Check(gate.Halted && gate.Wait("upgrade:a", 1000) == null, "The second failure stops the request for good");
+        Check(!gate.CanSend("spend:b", 1000) && !gate.CanSend("settle:c", 1000), "The second failure stops every queue");
+        gate.Resolved("upgrade:a");
+        Check(gate.Halted, "A late response does not resume stopped queues");
+        gate.Reset();
+        Check(!gate.Halted && gate.CanSend("upgrade:a", 115), "Reloading the account starts a new count");
+
+        gate = new EconomyRetryGate();
+        gate.Failed("spend:a", 0, 60);
+        gate.Resolved("spend:a");
+        gate.Failed("spend:a", 60, 60);
+        Check(!gate.Halted, "A confirmed request clears its own failures");
+
+        gate = new EconomyRetryGate();
+        gate.Failed("upgrade:a", 0, 15);
+        gate.Failed("spend:b", 0, 60);
+        gate.Failed("settle:r", 0, 60);
+        gate.Failed("ad:r", 0, 60);
+        Check(!gate.Halted, "Failures of different requests are not added together, including settle and ad of one run");
+        gate.Resolved("spend:b");
+        gate.Failed("settle:r", 60, 60);
+        Check(gate.Halted, "Another request's success does not clear this request's failure");
+
+        gate = new EconomyRetryGate();
+        gate.Halt();
+        Check(gate.Halted && !gate.CanSend("upgrade:a", 0), "Maintenance stops sending without counting");
+
+        gate = new EconomyRetryGate();
+        gate.Failed("settle:r", 0, 60);
+        gate.Failed("legacy_wallet", 0, 60);
+        gate.ParkBattles();
+        Check(!gate.Halted && gate.Wait("settle:r", 1000) == null, "A settlement that still fails after the reload is parked");
+        Check(gate.CanSend("upgrade:a", 1000) && gate.CanSend("settle:other", 1000), "Parking one settlement keeps the other queues working");
+        Check(gate.CanSend("legacy_wallet", 60), "A wallet request is never parked: parking it would lock the shop and entries");
+        gate.Failed("legacy_wallet", 60, 60);
+        Check(gate.Halted, "A wallet request keeps its failure count while battles are parked");
+        gate.Reset();
+        Check(gate.CanSend("settle:r", 1000), "The parked settlement is sent again after the next reload");
+
+        Console.WriteLine($"PASS {passed} queue retry checks");
+        return Task.CompletedTask;
+    }
+}

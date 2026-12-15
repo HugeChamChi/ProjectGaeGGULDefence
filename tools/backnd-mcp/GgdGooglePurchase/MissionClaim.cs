@@ -29,8 +29,10 @@ internal static class MissionClaim
     private const int MaxKeyLength = 64;
 
     // AttendanceDays: 서버 방문일. BattleCount_All: 출격 예약에 묶인 최초 커밋 정산. BestRound_Normal: battle_settle과 같은 상한 적용 라운드.
-    // 닫음: BattleCount_Normal/Hard(모드가 출격에 묶이지 않음), PlaySeconds_Normal(검증된 플레이 시간 없음).
-    internal static readonly string[] OpenDataKeys = { "AttendanceDays", "BattleCount_All", "BestRound_Normal" };
+    // BattleCount_Normal/Hard: 출격 예약에 남긴 모드와 정산 모드가 같은 판만 센다(모드 없이 예약한 이전 앱의 판은 세지 않음).
+    // 닫음: PlaySeconds_Normal(검증된 플레이 시간 없음).
+    internal static readonly string[] OpenDataKeys =
+        { "AttendanceDays", "BattleCount_Normal", "BattleCount_Hard", "BattleCount_All", "BestRound_Normal" };
     private static readonly string[] DataKeys =
         { "AttendanceDays", "BattleCount_Normal", "BattleCount_Hard", "BattleCount_All", "PlaySeconds_Normal", "BestRound_Normal" };
 
@@ -83,7 +85,7 @@ internal static class MissionClaim
 
     // battle_settle의 최초 커밋에만 붙는다(재생은 원장 결과만 돌려준다). 발생 시각은 서버가 기록한 출격 예약 시각.
     internal static MissionChange ForBattle(JObject runtime, string environment, Func<string, JArray> readChart,
-        string entryCommittedAt, DateTimeOffset now, int normalRound)
+        string entryCommittedAt, DateTimeOffset now, int normalRound, string mode)
     {
         if (!DateTimeOffset.TryParse(entryCommittedAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at)) return null;
         var catalog = Load(runtime, environment, readChart);
@@ -91,7 +93,7 @@ internal static class MissionClaim
         var credits = new List<MissionCredit>();
         foreach (var m in catalog.Missions.Where(m => m.Open && catalog.CanProgress(m, at)))
         {
-            if (m.DataKey == "BattleCount_All") credits.Add(new MissionCredit(Target(m, Period(m, at)), m.Target, Add: 1));
+            if (m.DataKey == "BattleCount_All" || m.DataKey == (mode == "NORMAL" ? "BattleCount_Normal" : mode == "HARD" ? "BattleCount_Hard" : null)) credits.Add(new MissionCredit(Target(m, Period(m, at)), m.Target, Add: 1));
             else if (m.DataKey == "BestRound_Normal" && normalRound > 0)
                 credits.Add(new MissionCredit(Target(m, Period(m, at)), m.Target, Max: normalRound));
         }

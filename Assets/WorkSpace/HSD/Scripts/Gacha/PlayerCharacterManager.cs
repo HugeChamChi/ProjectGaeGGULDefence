@@ -22,10 +22,10 @@ public class PlayerCharacterManager : Global.IClearable
             return Player.PlayerData.HasEconomySnapshot && (id == 0 || Player.PlayerData.Data.RewardInventory.Count(RewardType.Chief, id) > 0) ? 1 : 0;
         return (Player.Characters.Data?.Characters.Find(x => x.Id == ChiefId(id))?.Count ?? 0) > 0 ? 1 : 0;
     }
-    /// <summary>계정 캐릭터 강화 레벨(unit:1000, chief:0). 서버 경제 빌드는 서버 스냅샷 값.</summary>
+    /// <summary>계정 캐릭터 강화 레벨(unit:1000, chief:0). 서버 경제 빌드는 서버 스냅샷 값 + 확정 대기 중인 강화.</summary>
     public int GetLevel(string characterId)
     {
-        if (EconomyGateway.Enabled) return Player.PlayerData.ServerCharacterLevel(characterId);
+        if (EconomyGateway.Enabled) return Player.PlayerData.CharacterLevel(characterId);
         return Player.Characters.IsReady ? Player.Characters.Data.Characters.Find(x => x.Id == characterId)?.Level ?? 1 : 1;
     }
     public void AddChief(int id, int count = 1) => AddRecord(ChiefId(id), count);

@@ -38,13 +38,13 @@
 | 7 | `removeads` | bool | ❌ | `false` | 광고 제거 권한 |
 | 8 | `items` | **json** | ❌ | — | 보유권 `{"unit:42":1,"chief:3":1}`. 콘솔 json 열 한도는 12KB지만 펑션 모델은 `string`(뒤끝 문자열 최대 4KB)으로 쓰므로 `StringColumnByteLimit` 4,000바이트를 넘으면 `inventory_limit`로 거절 |
 | 9 | `dailyshoppurchases` | string | ❌ | `{}` | 오늘 일일상점 구매 수 `{"61":1}` |
-| 10 | `packagecounts` | string | ❌ | `{}` | 패키지 한도 `{"package_first_adventure:account":1}` |
+| 10 | `packagecounts` | string | ❌ | `{}` | 패키지 한도 `{"package_first_adventure:account":1}`. `legacyImported`는 전환 전 구매 이관 완료 표시(상품 키 아님) |
 | 11 | `attendancevisits` | int32 | ❌ | `0` | 누적 방문 일수 |
 | 12 | `attendanceclaims` | int32 | ❌ | `0` | 누적 출석 수령 횟수 |
 | 13 | `dailyshopday` | string | ✅ | — | 일일상점 기준 날짜 `2026-12-02` |
 | 14 | `attendancevisitday` | string | ✅ | — | 마지막 방문 날짜 |
 | 15 | `attendanceclaimday` | string | ✅ | — | 마지막 출석 수령 날짜 |
-| 16 | `upgrades` | string | ✅ | — | 영구 강화 레벨 `{"BASIC":{"1-1":3}}`. 펑션은 항상 `{}` 이상을 쓴다 |
+| 16 | `upgrades` | string | ✅ | — | 영구 강화 레벨 `{"BASIC":{"1-1":3}}`. `$batch`는 마지막 확정 묶음 ID(트리 아님). 펑션은 항상 `{}` 이상을 쓴다 |
 | 17 | `staminaat` | int64 | ❌ | `0` | 스태미나 회복 기준 서버 시각(Unix 초). `0`은 첫 출격 전이며 첫 출격 때 최대치로 채운다 |
 | 18 | `characters` | string | ✅ | — | 캐릭터별 성장 상태 `{"unit:1000":{"level":3},"chief:0":{"level":2}}`. 없는 캐릭터·필드는 기본값(레벨 1). 펑션은 항상 `{}` 이상을 쓴다. 확장 규칙은 아래 참고 |
 | 19 | `accountprogress` | string | ✅ | — | 계정 진행 `{"level":3,"exp":120,"bestRoundNormal":25}`. `battle_settle`이 계정 EXP·레벨과 서버 검증 NORMAL 최고 라운드를 같은 커밋에 쓰고 `round_reward_claim`이 최고 라운드로 수령을 판정한다. 없는 필드는 기본값(레벨 1, EXP 0, 기록 0). 펑션은 항상 `{}` 이상을 쓴다. JSON 열 확장 규칙을 따른다 |

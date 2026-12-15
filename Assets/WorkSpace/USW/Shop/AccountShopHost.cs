@@ -356,7 +356,7 @@ namespace GaeGGUL.Shop.UI
             try { fresh = await EconomyGateway.RefreshSnapshotAsync(balances); }
             finally { _buying = false; }
             if (this == null || !balances.OwnsSession(generation)) return false;
-            if (!fresh || balances.Spend.HoldSnapshot) { Say("구매 내역을 확인하지 못했어요. 잠시 후 다시 시도해 주세요."); return false; }
+            if (!fresh || balances.Spend.HoldSnapshot || EconomyGateway.PackageImportPending) { Say("구매 내역을 확인하지 못했어요. 잠시 후 다시 시도해 주세요."); return false; }
             var package = System.Linq.Enumerable.FirstOrDefault(Table.Shop.Catalog.Products(ShopCategory.Package), p => p.StoreId == storeId);
             if (package == null) { Say("준비 중이에요"); return false; }
             string period = null;

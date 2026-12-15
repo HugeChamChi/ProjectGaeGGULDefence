@@ -6,7 +6,7 @@ using System.Linq;
 public sealed class UnitLevelSnapshot
 {
     public static UnitLevelSnapshot FromAccount() => new UnitLevelSnapshot(
-        EconomyGateway.Enabled ? Player.PlayerData.ServerCharacterLevels
+        EconomyGateway.Enabled ? Player.PlayerData.CharacterLevels
         : Player.Characters.IsReady
             ? Player.Characters.Data.Characters.Select(entry => new KeyValuePair<string, int>(entry.Id, entry.Level))
             : Enumerable.Empty<KeyValuePair<string, int>>());

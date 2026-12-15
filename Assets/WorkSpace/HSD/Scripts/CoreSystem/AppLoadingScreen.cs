@@ -38,6 +38,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
     [Inject] private SceneChangeManager _scenes;
     [Inject] private AppInitialization _initialization;
     [Inject] private AccountSwitchGateway _accountSwitch;
+    [Inject] private AccountSwitchService _logout;
     [Inject] private IngameTutorialProgress _tutorialProgress;
     [Inject] private ResearchSaveService _research;
     [SerializeField] private string _loginChoiceMessage = "시작할 방법을 골라 주세요.";
@@ -53,7 +54,9 @@ public sealed class AppLoadingScreen : MonoBehaviour
     private AppInitialization.StartLogin _startLogin;
     private Button _guestButton;
     private string _retryLabel;
+    [SerializeField] private string _economyRetryMessage = "서버에서 재화 사용을 아직 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
     private bool _recoveringSpend;
+    private bool _economyReboot; // 경제 대기열이 멈춰 BootScene으로 돌아온 시작
     private string _failedSpendReloadOwner;
 #if UNITY_ANDROID && !UNITY_EDITOR
     private AppUpdateManager _playUpdateManager;
@@ -206,6 +209,21 @@ public sealed class AppLoadingScreen : MonoBehaviour
             await _initialization.InitializeAsync(token, _startLogin);
             Debug.Log($"[BootTiming] account ready {bootTimer.ElapsedMilliseconds}ms");
             _sessionReplacedShown = false;
+            if (_economyReboot)
+            {
+                // 다시 받은 뒤에도 재화 사용이 확정되지 않으면 자동으로 반복하지 않고 버튼을 기다린다.
+                // 전투 정산만 남았으면 그 정산을 보류하고 로비로 들어간다. 기록은 남아 다음 시작 때 다시 보낸다.
+                if (EconomyGateway.Retry.Halted || EconomyGateway.HasUnconfirmedWallet(Player.PlayerData))
+                {
+                    EconomyGateway.Retry.Halt(); // 버튼을 누르기 전에는 뒤에서도 보내지 않는다.
+                    _initialization.RequireReload();
+                    ShowRetry(_economyRetryMessage);
+                    return;
+                }
+                EconomyGateway.Retry.ParkBattles();
+                _economyReboot = false;
+                await UniTask.WaitWhile(() => _scenes.IsTransitioning, cancellationToken: token);
+            }
             ReportProgress(_initializedProgress);
             if (_shopTest || _tutorialProgress.IsCompleted)
             {
@@ -324,6 +342,9 @@ public sealed class AppLoadingScreen : MonoBehaviour
             && Player.PlayerData.Spend.NeedsReload && !AppPopups.IsShowing
             && SceneManager.GetActiveScene().name is "LobbyScene" or "ShopTestLobby")
             RecoverSpendAsync().Forget();
+        else if (EconomyGateway.Enabled && EconomyGateway.Retry.Halted && !_loading && !_recoveringSpend && !_initialization.SessionReplaced
+            && !AppPopups.IsShowing && !_shopTest && CanLeaveLobby && (_cover == null || !_cover.activeSelf))
+            RebootForEconomyAsync().Forget();
         if (_progressFill == null || _cover == null || !_cover.activeSelf) return;
         // Ease toward a goal short of the next stage so the bar keeps moving without claiming completion.
         float goal = _reportedProgress + (1f - _reportedProgress) * _progressCreepCap;
@@ -365,6 +386,34 @@ public sealed class AppLoadingScreen : MonoBehaviour
 
         bool OwnsSpendRecovery() => generation == balances.SessionGeneration && BackEnd.Backend.IsLogin
             && BackEnd.Backend.UserInDate == owner && !_initialization.SessionReplaced;
+    }
+
+    // 로그아웃이나 출격이 이미 화면을 바꾸는 중이면 끼어들지 않는다.
+    private bool CanLeaveLobby => !_scenes.IsTransitioning && !_logout.IsBusy && SceneManager.GetActiveScene().name == _lobbyScene;
+
+    /// <summary>자동 재시도까지 실패한 경제 대기열: 첫 화면으로 돌아가 로그인과 계정 데이터부터 다시 받는다. 대기열 기록은 그대로 둔다.</summary>
+    private async UniTaskVoid RebootForEconomyAsync()
+    {
+        _recoveringSpend = true;
+        var balances = Player.PlayerData;
+        int generation = balances.SessionGeneration;
+        try
+        {
+            if (!await AppPopups.AlertAsync("서버 연결 오류", "서버와 연결이 원활하지 않아요. 확인을 누르면 첫 화면으로 돌아가 다시 연결합니다.")
+                || generation != balances.SessionGeneration || _initialization.SessionReplaced) return;
+            await Player.UpdateDirtyDataAsync();
+            if (generation != balances.SessionGeneration || _initialization.SessionReplaced || !CanLeaveLobby) return;
+            _economyReboot = true;
+            _initialization.RequireReload();
+            await _accountSwitch.ReturnToLoginAsync();
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error)
+        {
+            Debug.LogWarning("[EconomyRetry] Return to boot failed: " + error.GetType().Name);
+            if (_economyReboot) ShowRetry(_failureMessage); // 로비에 남았으면 버튼으로 같은 절차를 다시 시작한다.
+        }
+        finally { _recoveringSpend = false; }
     }
 
     private void ResetProgress()

@@ -95,7 +95,7 @@ public class UI_PartySelectPresenter
                 return;
             }
             var player = Player.PlayerData;
-            if (!await player.ReserveEntryAsync(config.CurrentStageEntryCost))
+            if (!await player.ReserveEntryAsync(config.CurrentStageEntryCost, test ? "HARD" : "NORMAL"))
             {
                 if (player.IsReady && string.IsNullOrEmpty(player.Data.PendingEntryId) && player.Data.Stamina < config.CurrentStageEntryCost)
                     _staminaPopup?.Show(player.Data.Stamina, config.CurrentStageEntryCost);

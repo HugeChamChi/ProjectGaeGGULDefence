@@ -5,6 +5,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="TestRunner.cs" />
     <Compile Include="GooglePurchaseChecks.cs" />
     <Compile Include="EconomyChecks.cs" />
     <Compile Include="ResearchUpgradeChecks.cs" />
@@ -15,6 +16,11 @@
     <Compile Include="MailClaimChecks.cs" />
     <Compile Include="MissionClaimChecks.cs" />
     <Compile Include="RefundChecks.cs" />
+    <Compile Include="PackageMigrationChecks.cs" />
+    <Compile Include="QueueRetryChecks.cs" />
+    <Compile Include="UpgradeProjectionChecks.cs" />
+    <Compile Include="../../../Assets/WorkSpace/HSD/Scripts/CoreSystem/EconomyRetryGate.cs" />
+    <Compile Include="../../../Assets/WorkSpace/HSD/Scripts/Research/UpgradeProjection.cs" />
     <ProjectReference Include="../GgdGooglePurchase/BackendFunction.csproj" />
     <Reference Include="Backend"><HintPath>../GgdGooglePurchase/dll/Backend.dll</HintPath></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>../GgdGooglePurchase/dll/Newtonsoft.Json.dll</HintPath></Reference>

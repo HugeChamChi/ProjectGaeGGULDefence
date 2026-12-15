@@ -18,11 +18,13 @@ public class PlayerDataController : IDisposable, Global.IClearable
     private string _economyShopDay;
     private Newtonsoft.Json.Linq.JObject _economyShopPurchases;
     private Newtonsoft.Json.Linq.JObject _economyPackageCounts;
+    private string _economyUpgradeBatch; // 서버에 마지막으로 반영된 upgrade_batch ID
     private Newtonsoft.Json.Linq.JObject _economyUpgrades;
     private Dictionary<string, int> _economyCharacterLevels = new();
-    /// <summary>서버 경제 빌드의 캐릭터 강화 레벨. 기록이 없으면 1레벨.</summary>
-    internal int ServerCharacterLevel(string id) => id != null && _economyCharacterLevels.TryGetValue(id, out int level) ? level : 1;
-    internal IEnumerable<KeyValuePair<string, int>> ServerCharacterLevels => _economyCharacterLevels;
+    private Dictionary<string, int> _displayCharacterLevels = new();
+    /// <summary>서버 경제 빌드의 캐릭터 강화 레벨(서버 레벨 + 확정 대기 중인 강화). 기록이 없으면 1레벨.</summary>
+    internal int CharacterLevel(string id) => id != null && _displayCharacterLevels.TryGetValue(id, out int level) ? level : 1;
+    internal IEnumerable<KeyValuePair<string, int>> CharacterLevels => _displayCharacterLevels;
     // accountProgress: 서버가 battle_settle에서 정산한 계정 레벨·EXP와 NORMAL 최고 라운드. 구형 서버 응답에는 없다(null).
     private (int Level, int Exp, int BestRoundNormal)? _economyAccountProgress;
     private HashSet<string> _serverRoundRewardClaims;
@@ -144,7 +146,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Invalidates callbacks while retaining the owner's pending journal on disk.</summary>
     public void Clear()
     {
-        _generation++; _characterPurchase = false; _economySnapshot = null; _economyUpgrades = null; _economyCharacterLevels = new();
+        EconomyGateway.Retry.Reset();
+        _generation++; _characterPurchase = false; _economySnapshot = null; _economyUpgrades = null; _economyUpgradeBatch = null; _economyCharacterLevels = new(); _displayCharacterLevels = new();
         _economyAccountProgress = null; _serverRoundRewardClaims = null; _serverMissions = null;
         _economyShopDay = null; _economyShopPurchases = null; _economyPackageCounts = null;
         _deferredSpendSnapshot = null;
@@ -251,6 +254,13 @@ public class PlayerDataController : IDisposable, Global.IClearable
                     claims++;
                     claimDay = _economySnapshot.Value.VisitDay ?? item.Day; // 서버도 수령일을 최신 방문일로 둔다.
                 }
+            // Research and character levels show the server levels plus queued upgrades; their cost is held back until the batch commits.
+            var upgrades = ResearchUpgradeQueue.Display(_economyUpgrades, _economyCharacterLevels, _economyUpgradeBatch);
+            data.UpgradeProgress = upgrades.Research;
+            _displayCharacterLevels = upgrades.CharacterLevels;
+            diamond -= upgrades.Diamond;
+            gold -= upgrades.Gold;
+            essence -= upgrades.Essence;
             // 환불 회수로 생긴 마이너스 잔액은 그대로 보여 준다(2026-12-09 결정).
             data.Diamond = (int)Math.Clamp(diamond, int.MinValue, int.MaxValue);
             (data.Stamina, data.LastStaminaRecoveryTime) = ServerStaminaDisplay(data);
@@ -264,9 +274,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
                     data.RewardInventory.Owned.Add(new RewardOwnedEntry { Type = item.Type, TargetId = item.TargetId, Count = item.Count });
             int inventoryEssence = data.RewardInventory.Owned.Find(item => item.Type == RewardType.Currency && item.TargetId == EssenceCurrencyId)?.Count ?? 0;
             if (essence != 0) AddEssence(data, (int)Math.Clamp(essence, int.MinValue - (long)inventoryEssence, int.MaxValue - (long)inventoryEssence));
-            // Research shows the server levels plus queued upgrades; their gold is held back until the batch commits.
-            data.UpgradeProgress = ResearchUpgradeQueue.Display(_economyUpgrades, out int pendingResearch);
-            data.Gold = (int)Math.Clamp(gold - pendingResearch, int.MinValue, int.MaxValue);
+            data.Gold = (int)Math.Clamp(gold, int.MinValue, int.MaxValue);
             if (_economyAccountProgress is { } account)
             {
                 var curve = _accountProgression?.CurrentRequiredExperience;
@@ -310,6 +318,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         _economyShopPurchases = purchases;
         _economyPackageCounts = snapshot["packageCounts"] as Newtonsoft.Json.Linq.JObject;
         _economyUpgrades = snapshot["upgrades"] as Newtonsoft.Json.Linq.JObject;
+        _economyUpgradeBatch = (string)snapshot["upgradeBatchId"];
         _economyCharacterLevels = ReadCharacterLevels(snapshot["characters"] as JObject);
         _economyAccountProgress = ReadAccountProgress(snapshot["accountProgress"] as JObject) ?? _economyAccountProgress;
         if (!fromSpendBatch)
@@ -631,9 +640,9 @@ public class PlayerDataController : IDisposable, Global.IClearable
         if (!EconomyGateway.Enabled && IsReady && AttendanceRules.Accrue(_data, today)) SaveAndRefresh();
     }
     /// <summary>Reserves one paid entry. Failed navigation/retry reuses the reservation without charging twice.</summary>
-    public async UniTask<bool> ReserveEntryAsync(int cost)
+    public async UniTask<bool> ReserveEntryAsync(int cost, string mode)
     {
-        if (EconomyGateway.Enabled) return await ReserveServerEntryAsync(cost);
+        if (EconomyGateway.Enabled) return await ReserveServerEntryAsync(cost, mode);
         if (!IsReady || cost <= 0) return false;
         if (string.IsNullOrEmpty(_data.PendingEntryId))
         {
@@ -644,13 +653,17 @@ public class PlayerDataController : IDisposable, Global.IClearable
         return await TrySaveAsync();
     }
     /// <summary>Prepare a run ID and keep the reservation until the battle starts.</summary>
-    private async UniTask<bool> ReserveServerEntryAsync(int cost)
+    private async UniTask<bool> ReserveServerEntryAsync(int cost, string mode)
     {
         if (!IsReady || cost <= 0 || Spend.NeedsReload) return false;
-        if (!string.IsNullOrEmpty(_data.PendingEntryId)) return true;
+        if (!string.IsNullOrEmpty(_data.PendingEntryId))
+        {
+            if (Spend.Enabled) Spend.SetEntryMode(_data.PendingEntryId, mode);
+            return true;
+        }
         int generation = _generation;
         string runId;
-        if (Spend.Enabled) runId = Spend.ReserveEntry(cost);
+        if (Spend.Enabled) runId = Spend.ReserveEntry(cost, mode);
         else
         {
             var (status, remoteRunId) = await EconomyGateway.ReserveEntryAsync(this);

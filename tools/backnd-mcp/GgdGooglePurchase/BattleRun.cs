@@ -35,7 +35,10 @@ internal static class BattleRun
         DateTimeOffset now, Func<string, JArray> readChart, int? expectedCost = null, bool replayFinished = false)
     {
         string runId = ReadRunId(request);
-        if (runId == null) return EconomyService.Status("invalid_request");
+        // mode는 2026-12-15 추가. 예약 원장의 결과에만 남기고 입력 해시에는 넣지 않아, 이전 펑션에 보냈던 예약도 그대로 재생된다.
+        var mode = request["mode"];
+        if (runId == null || (mode != null && (mode.Type != JTokenType.String || (string)mode is not ("NORMAL" or "HARD"))))
+            return EconomyService.Status("invalid_request");
         string key = EntryKey(owner, runId);
         string input = EconomyService.HashParts(runId);
         var previous = await economy.ReadOperationAsync(key);
@@ -50,7 +53,8 @@ internal static class BattleRun
         if (settings == null) return EconomyService.Status("catalog_unavailable");
         if (expectedCost.HasValue && expectedCost.Value != settings.Entry.Cost)
             return await economy.RecordOutcomeAsync(owner, key, Entry, input, "offer_changed");
-        return WithRun(await economy.CommitAsync(owner, new EconomyPlan(key, Entry, input, Entry: settings.Entry)), runId);
+        return WithRun(await economy.CommitAsync(owner, new EconomyPlan(key, Entry, input, Entry: settings.Entry,
+            Result: mode == null ? null : new JObject { ["mode"] = mode }.ToString(Formatting.None))), runId);
     }
 
     // Diamond refill: the chart sets price and amount; the client sends only a retry ID.
@@ -116,7 +120,8 @@ internal static class BattleRun
         var result = new JObject { ["gold"] = gold, ["essence"] = essence, ["progress"] = progress };
         if (normalRound > 0) result["round"] = normalRound;
         // 미션 진행은 최초 커밋에만 붙는다(재생은 위에서 끝난다). 미션 차트를 못 읽으면 진행 없이 정산한다.
-        var missions = now == null ? null : MissionClaim.ForBattle(runtime, environment, readChart, entry.CommittedAt, now.Value, normalRound);
+        var missions = now == null ? null : MissionClaim.ForBattle(runtime, environment, readChart, entry.CommittedAt, now.Value, normalRound,
+            ReadMode(entry) == mode ? mode : null);
         return await economy.CommitAsync(owner, new EconomyPlan(key, Settle, input, Gold: gold, Essence: essence,
             Result: result.ToString(Formatting.None), Battle: new BattleProgress(experience, curve, normalRound), Missions: missions));
     }
@@ -171,6 +176,13 @@ internal static class BattleRun
     {
         if ((string)result["status"] == "committed") result["runId"] = runId;
         return result;
+    }
+
+    // 예약할 때 정한 모드. 모드 없이 예약한 이전 앱이면 null.
+    private static string ReadMode(EconomyOperation entry)
+    {
+        try { return (string)JObject.Parse(entry.Result ?? "{}")["mode"]; }
+        catch (JsonException) { return null; }
     }
 
     private static string ReadRunId(JObject request) =>

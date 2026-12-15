@@ -56,11 +56,13 @@ internal static class MissionClaimChecks
             MissionClaim.ClaimAsync(service, who, new JObject { ["claimTargetId"] = target, ["requestId"] = requestId ?? Guid.NewGuid().ToString("N") },
                 now, config ?? runtime, "DEV", Charts);
         async Task<JObject> Battle(string mode, int round, DateTimeOffset enteredAt, DateTimeOffset settledAt, string who = owner,
-            string run = null)
+            string run = null, string reserved = null)
         {
             (await store.ReadState(who)).Stamina = 30;
             run ??= Guid.NewGuid().ToString("N");
-            await BattleRun.ReserveAsync(service, who, new JObject { ["runId"] = run }, "DEV", enteredAt, Charts);
+            var entry = new JObject { ["runId"] = run };
+            if (reserved != null) entry["mode"] = reserved;
+            await BattleRun.ReserveAsync(service, who, entry, "DEV", enteredAt, Charts);
             store.Operations[EconomyService.HashParts(BattleRun.Entry, who, run)].CommittedAt = enteredAt.UtcDateTime.ToString("O");
             return await BattleRun.SettleAsync(service, who,
                 new JObject { ["runId"] = run, ["mode"] = mode, ["progress"] = "0", ["round"] = round }, "DEV", runtime, Charts, settledAt);
@@ -84,7 +86,7 @@ internal static class MissionClaimChecks
         await Visit(Kst("2026-12-08T12:30:00"));
         Check(await Progress("att_ev2", Kst("2026-12-08T13:00:00")) == 1, "First visit after a mid-day start counts");
         var status = await Status(Kst("2026-12-08T13:00:00"));
-        Check(status["missions"].All(m => (string)m["missionKey"] is not ("hard_count" or "seconds" or "att_off")),
+        Check(status["missions"].All(m => (string)m["missionKey"] is not ("seconds" or "att_off")),
             "Closed condition types and disabled events are not listed");
 
         // Claim below target: refused without consuming the natural key.
@@ -139,6 +141,25 @@ internal static class MissionClaimChecks
         await Battle("NORMAL", 500, day, day, fighter);
         Check(await Progress("round", day, fighter) == 20, "Round is cut by battleMaxRound and the target");
 
+        // Mode missions count only a run whose reservation named the same mode.
+        Check(await Progress("hard_count", day, fighter) == 0, "A run reserved without a mode does not count for a mode mission");
+        await Battle("HARD", 5, day, day, fighter, reserved: "NORMAL");
+        Check(await Progress("hard_count", day, fighter) == 0, "A run reserved for another mode does not count for the settled mode");
+        await Battle("NORMAL", 15, day, day, fighter, reserved: "HARD");
+        Check(await Progress("round", day, fighter) == 20 && await Progress("hard_count", day, fighter) == 0,
+            "A kept HARD reservation replayed as NORMAL adds no mode count");
+        const string switched = "mission-switched";
+        await service.CommitAsync(switched, EconomyAccountOpening.MakeDevOpenPlan(switched), allowNewAccount: true);
+        await Battle("NORMAL", 15, day, day, switched, reserved: "HARD");
+        Check(await Progress("round", day, switched) == 15, "A kept HARD reservation played as NORMAL still records the NORMAL round");
+        string hard = Guid.NewGuid().ToString("N");
+        await Battle("HARD", 5, day, day, fighter, hard, "HARD");
+        Check(await Progress("hard_count", day, fighter) == 1, "A run reserved and settled as HARD counts once");
+        var rebound = await BattleRun.ReserveAsync(service, fighter, new JObject { ["runId"] = hard, ["mode"] = "NORMAL" }, "DEV", day, Charts, replayFinished: true);
+        Check((string)rebound["status"] == "committed" && (string)rebound["result"]["mode"] == "HARD", "A replayed reservation keeps its first mode");
+        Check((string)(await BattleRun.ReserveAsync(service, fighter, new JObject { ["runId"] = Guid.NewGuid().ToString("N"), ["mode"] = "EASY" },
+            "DEV", day, Charts))["status"] == "invalid_request", "An unknown mode is refused");
+
         // Lost response and concurrent claims grant once.
         int diamond = (await State(fighter)).Diamond;
         store.DropNextResponse = true;
@@ -176,8 +197,7 @@ internal static class MissionClaimChecks
         // Isolation: accounts and events do not share progress; closed types and unknown targets are refused.
         Check(await Progress("att3", Kst("2026-12-08T13:00:00"), racer) == 1 && await Progress("att3", Kst("2026-12-08T13:00:00"), "mission-none") == -1,
             "Other accounts keep their own progress");
-        Check((string)(await Claim("ev1/hard_count/Event", Kst("2026-12-08T13:00:00")))["status"] == "mission_not_supported"
-            && (string)(await Claim("/seconds/Event", Kst("2026-12-08T13:00:00")))["status"] == "mission_not_supported",
+        Check((string)(await Claim("/seconds/Event", Kst("2026-12-08T13:00:00")))["status"] == "mission_not_supported",
             "Closed condition types cannot be claimed");
         Check((string)(await Claim("ev2/att3/Event", Kst("2026-12-08T13:00:00")))["status"] == "mission_not_found", "A mission under another event is not found");
         Check((string)(await Claim("off/att_off/Event", Kst("2026-12-08T13:00:00")))["status"] == "mission_period_closed", "Disabled event is closed");
@@ -219,7 +239,7 @@ internal static class MissionClaimChecks
             && MissionClaim.Parse(events, new JArray(Mission("a", "nope", "AttendanceDays", "Event", "1", "Gold:1"))) == null,
             "Invalid mission rows reject the whole chart");
         var many = new JArray(Enumerable.Range(0, 40).Select(i => (JToken)Mission("daily_" + i, "", "BattleCount_All", "Daily", "1", "Gold:1")));
-        var closedMany = new JArray(Enumerable.Range(0, 40).Select(i => (JToken)Mission("hard_" + i, "", "BattleCount_Hard", "Daily", "1", "Gold:1")));
+        var closedMany = new JArray(Enumerable.Range(0, 40).Select(i => (JToken)Mission("hard_" + i, "", "PlaySeconds_Normal", "Daily", "1", "Gold:1")));
         Check(MissionClaim.Parse(events, many) == null && MissionClaim.Parse(events, closedMany) != null
             && MissionClaim.Parse(events, missions) != null, "Open missions that could exceed the 4,000-byte column are refused");
 

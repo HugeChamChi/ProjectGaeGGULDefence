@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="GooglePurchaseChecks" />
+    <AssemblyMetadata Include="GgdBuild" Value="$(GGD_FUNCTION_BUILD)" />
     <EmbeddedResource Include="../../../Assets/Resources/IAPProductCatalog.json" LogicalName="IapCatalog.json" />
     <EmbeddedResource Include="purchase-runtime.$(GGD_PURCHASE_ENVIRONMENT).local.json" LogicalName="PurchaseRuntime.json"
                       Condition="Exists('purchase-runtime.$(GGD_PURCHASE_ENVIRONMENT).local.json')" />

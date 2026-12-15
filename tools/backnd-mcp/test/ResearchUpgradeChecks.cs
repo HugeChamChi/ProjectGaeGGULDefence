@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -44,6 +45,8 @@ internal static class ResearchUpgradeChecks
             "Batch is priced by the server chart and committed once");
         Check((int)first["snapshot"]["upgrades"]["BASIC"]["1-1"] == 3 && (int)first["snapshot"]["upgrades"]["BASIC"]["2-2"] == 1,
             "Snapshot returns the committed levels");
+        Check((string)first["snapshot"]["upgradeBatchId"] == batch.ToString("N") && ((JObject)first["snapshot"]["upgrades"]).Count == 1,
+            "Snapshot names the confirmed batch apart from the trees");
 
         var replay = await Send(Request(batch, ("up", "1-1"), ("up", "1-1"), ("up", "1-1"), ("up", "2-1"), ("up", "2-2")));
         Check((string)replay["status"] == "committed" && (await store.ReadState(owner)).Gold == 8_850, "Retried batch is not charged twice");
@@ -140,6 +143,64 @@ internal static class ResearchUpgradeChecks
         var free = (JArray)bundled.DeepClone();
         free.OfType<JObject>().First(r => (string)r["TreeKey"] == "BASIC")["BaseCost"] = 0;
         Check(ResearchUpgrade.Parse(free) == null, "BASIC node without a gold cost rejects the chart");
+
+        // Character steps ride the same batch: one commit, server prices per currency, whole batch rejected together.
+        JObject Cost(string id, int level, string item, int amount) => new()
+            { ["RecordType"] = "UpgradeCost", ["CharacterKey"] = id, ["TargetLevel"] = level.ToString(), ["ItemKey"] = item, ["Amount"] = amount.ToString() };
+        var costs = new JArray(Cost("unit:1000", 2, "UpgradeTokenA", 5), Cost("unit:1000", 3, "Gold", 300), Cost("unit:1000", 4, "Gold", 1),
+            Cost("unit:1004", 2, "Gold", 10), Cost("chief:0", 2, "Diamond", 7), Cost("chief:0", 3, "Diamond", 9));
+        var outgame = new JArray(new JObject { ["Key"] = "DeckUpgrade.MaxLevel", ["Value"] = "3" });
+        Func<string, JArray> Charts(JArray research = null, JArray unitStats = null) => name =>
+            name.EndsWith("ResearchBalance") ? research : name.EndsWith("UnitBaseStats") ? unitStats : name.EndsWith("OutgameBalance") ? outgame : null;
+        JObject Steps(params JObject[] steps) => new() { ["batchId"] = Guid.NewGuid().ToString("N"), ["steps"] = new JArray(steps) };
+        JObject Up(string node) => new() { ["op"] = "up", ["tree"] = "BASIC", ["node"] = node };
+        JObject Level(string character, JToken level) => new() { ["op"] = "character", ["character"] = character, ["level"] = level };
+
+        var mixedStore = new EconomyChecks.Store();
+        var mixedService = new EconomyService(mixedStore);
+        await mixedService.CommitAsync(owner, new EconomyPlan("seed-mixed", "open_account_dev", "seed", Diamond: 10, Gold: 10_000, Essence: 8,
+            Items: new Dictionary<string, int> { ["unit:1000"] = 1 }), allowNewAccount: true);
+        Task<JObject> SendMixed(JObject request, Func<string, JArray> read = null) =>
+            ResearchUpgrade.ApplyAsync(mixedService, owner, request, "DEV", read ?? Charts(bundled, costs));
+
+        var mixed = Steps(Up("1-1"), Level("unit:1000", 2), Level("unit:1000", 3), Level("chief:0", 2));
+        var mixedResult = await SendMixed(mixed);
+        var mixedState = await mixedStore.ReadState(owner);
+        Check((string)mixedResult["status"] == "committed" && mixedState.Revision == 2 && mixedState.Gold == 10_000 - 200 - 300
+            && mixedState.Essence == 3 && mixedState.Diamond == 3, "Research and character steps commit once at server prices per currency");
+        Check((int)mixedResult["snapshot"]["characters"]["unit:1000"]["level"] == 3 && (int)mixedResult["snapshot"]["characters"]["chief:0"]["level"] == 2
+            && (int)mixedResult["snapshot"]["upgrades"]["BASIC"]["1-1"] == 1, "Snapshot returns character and research levels");
+        Check((string)(await SendMixed(mixed))["status"] == "committed" && (await mixedStore.ReadState(owner)).Revision == 2,
+            "Retried mixed batch is not charged twice");
+        Check((string)(await SendMixed(Steps(Up("1-1"), Level("unit:1000", 4))))["status"] == "upgrade_rejected"
+            && (await mixedStore.ReadState(owner)).Revision == 2, "A character step above the max level rejects the research steps too");
+        Check((string)(await SendMixed(Steps(Level("chief:0", 2))))["status"] == "upgrade_rejected", "A stale target level is rejected");
+        Check((string)(await SendMixed(Steps(Level("unit:1004", 2))))["status"] == "character_not_owned"
+            && (await mixedStore.ReadState(owner)).Gold == 9_500, "An unowned character is rejected without charge");
+        Check((string)(await SendMixed(Steps(Level("unit:2000", 2))))["status"] == "upgrade_rejected", "A character without a price row is rejected");
+        Check((string)(await SendMixed(Steps(Level("unit:1000", 3)), Charts(bundled, null)))["status"] == "catalog_unavailable",
+            "Missing character chart is retryable");
+        Check((string)(await SendMixed(Steps(Level("unit:01", 2))))["status"] == "invalid_request"
+            && (string)(await SendMixed(Steps(Level("unit:1000", "3"))))["status"] == "invalid_request"
+            && (string)(await SendMixed(Steps(Level("unit:1000", 1))))["status"] == "invalid_request", "Malformed character steps are invalid");
+
+        const string tight = "research-tight";
+        await mixedService.CommitAsync(tight, new EconomyPlan("seed-tight", "open_account_dev", "seed", Gold: 400, Essence: 5,
+            Items: new Dictionary<string, int> { ["unit:1000"] = 1 }), allowNewAccount: true);
+        var noResearch = Charts(null, costs);
+        Check((string)(await ResearchUpgrade.ApplyAsync(mixedService, tight, Steps(Level("unit:1000", 2)), "DEV", noResearch))["status"] == "committed",
+            "A character-only batch does not need the research chart");
+        Check((string)(await ResearchUpgrade.ApplyAsync(mixedService, tight, Steps(Up("1-1"), Level("unit:1000", 3)), "DEV", Charts(bundled, costs)))["status"]
+            == "insufficient_balance" && (await mixedStore.ReadState(tight)).Gold == 400, "Research and character gold are checked together");
+
+        // A refund can leave gold negative; a diamond-priced character step must still commit.
+        const string refunded = "research-refunded";
+        await mixedService.CommitAsync(refunded, new EconomyPlan("seed-refunded", "open_account_dev", "seed", Diamond: 10), allowNewAccount: true);
+        (await mixedStore.ReadState(refunded)).Gold = -50;
+        var diamondOnly = await ResearchUpgrade.ApplyAsync(mixedService, refunded, Steps(Level("chief:0", 2)), "DEV", noResearch);
+        var afterRefund = await mixedStore.ReadState(refunded);
+        Check((string)diamondOnly["status"] == "committed" && afterRefund.Diamond == 3 && afterRefund.Gold == -50,
+            "Negative gold does not block a diamond character step");
 
         Console.WriteLine($"PASS {passed} research upgrade checks");
     }

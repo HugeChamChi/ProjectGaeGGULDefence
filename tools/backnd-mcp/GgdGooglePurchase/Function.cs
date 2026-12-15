@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Amazon.Lambda.Core;
@@ -22,6 +23,8 @@ public class BFunc
     private const int ReceiptVersion = 2;
     // Set only in DEV so database refusal reasons never reach LIVE replies.
     private static BackndEconomyStore devStore;
+    private static readonly string BuildId = typeof(BFunc).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .FirstOrDefault(entry => entry.Key == "GgdBuild")?.Value ?? "";
 
     public Stream Function(Stream stream, ILambdaContext context)
     {
@@ -151,10 +154,16 @@ public class BFunc
                 await SyncRefundsAsync(db, economy, owner, environment, (bool?)snapshot["snapshot"]?["removeAds"] == true);
                 snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: false);
             }
+            // 서버 경제 이전 패키지 구매를 계정당 한 번 서버 한도로 옮긴다. 옮긴 뒤에는 추가 조회가 없다.
+            snapshot = await LegacyPackages.ImportAsync(economy, owner, snapshot, requestTime, ReadPurchaseHistory,
+                async receiptId => await FindPurchase(db, receiptId) != null);
             if ((string)snapshot["status"] == "ready")
             {
                 snapshot["spendBatchVersion"] = 1;
                 snapshot["spendBatchAttendance"] = 1; // 출석 수령도 spend_batch 항목으로 받는다(2026-12-08).
+                snapshot["upgradeBatchCharacters"] = 1; // 캐릭터 강화도 upgrade_batch 단계로 받는다(2026-12-14).
+                // 이관이 끝나지 않은 계정은 한도가 비어 보이므로 앱이 패키지 결제를 시작하지 않는다.
+                if (!LegacyPackages.IsDone(snapshot["snapshot"]?["packageCounts"] as JObject)) snapshot["packageImportPending"] = 1;
             }
             snapshot = await Attendance.RecordVisitAsync(economy, owner, snapshot, requestTime,
                 Attendance.ParseRewards(runtime["attendanceRewards"]));
@@ -172,7 +181,8 @@ public class BFunc
         if (qa && environment != "DEV") return Status("live_disabled");
         if (!DateTimeOffset.TryParseExact((string)runtime["qaPurchasesFromUtc"], "yyyy-MM-dd'T'HH:mm:ss.fff'Z'",
             CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var qaCutover)) return Status("not_configured");
-        if (operation == "status") return new JObject { ["status"] = "ready", ["receiptVersion"] = ReceiptVersion };
+        // build: 배포 도구가 업로드한 소스가 실제로 반영됐는지 비교하는 식별값(functions.mjs sourceBuildId).
+        if (operation == "status") return new JObject { ["status"] = "ready", ["receiptVersion"] = ReceiptVersion, ["build"] = BuildId };
         if (operation == "qa_status")
         {
             await FindPurchase(db, "schema-probe");
@@ -275,6 +285,12 @@ public class BFunc
                 ? offer.PeriodKey(DateTimeOffset.FromUnixTimeMilliseconds(receipt.PurchaseTimeMs))
                 : purchase.PackagePeriod;
             purchase.PackagePeriod = period;
+            if (!await LegacyPackages.EnsureAsync(economy, owner, requestTime, ReadPurchaseHistory,
+                async id => await FindPurchase(db, id) != null))
+            {
+                LogPurchaseError(null, "legacy_package_pending");
+                return Status("retry");
+            }
             packageLimit = new PackagePurchaseLimit(ShopExchange.PackageCountKey(productId, period), offer.Limit, () => requestTime);
         }
         else
@@ -329,6 +345,13 @@ public class BFunc
         var rows = JArray.Parse(response.FlattenRows().ToJson());
         failure = "account_not_ready";
         return rows.Count == 1 ? rows[0] as JObject : null;
+    }
+
+    // 열이 없거나 비었으면 "", 조회 실패나 행이 하나가 아니면 null. 이관 실패로 스냅샷을 막지 않는다.
+    private static string ReadPurchaseHistory()
+    {
+        try { return ReadPlayer(out _) is { } row ? (string)row["DiamondPurchases"] ?? "" : null; }
+        catch (Exception) { LogPurchaseError(null, "legacy_package_read_failed"); return null; }
     }
 
     internal static string CheckGrant(JArray ledger, string receiptId, string productId)

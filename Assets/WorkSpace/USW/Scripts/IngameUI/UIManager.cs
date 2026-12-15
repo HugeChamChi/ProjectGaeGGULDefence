@@ -532,7 +532,7 @@ public class UIManager : MonoBehaviour
                 await balance.PrepareEntryAsync(token, mode);
                 token.ThrowIfCancellationRequested();
                 var player = Player.PlayerData;
-                if (!await player.ReserveEntryAsync(config.CurrentStageEntryCost))
+                if (!await player.ReserveEntryAsync(config.CurrentStageEntryCost, scene == "HardIngameScene" ? "HARD" : "NORMAL"))
                 {
                     ShowNavigationFailure(player.IsReady && string.IsNullOrEmpty(player.Data.PendingEntryId) && player.Data.Stamina < config.CurrentStageEntryCost
                         ? $"스태미나가 부족합니다. 현재: {player.Data.Stamina} / 필요: {config.CurrentStageEntryCost}"
