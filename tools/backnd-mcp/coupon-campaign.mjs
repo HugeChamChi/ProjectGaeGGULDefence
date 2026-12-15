@@ -38,7 +38,7 @@ export function campaignPayload(opts, chartId, rows, now = new Date()) {
   if (couponName.length > 20) throw new Fail('BAD_ARGS', `쿠폰 이름은 접두어 포함 20자까지입니다: ${couponName}`);
   if (!/^(?=.*[A-Z])[A-Z0-9]{2,16}$/.test(opts.code ?? '')) throw new Fail('BAD_ARGS', '--code는 영문 대문자를 포함한 영문·숫자 2~16자여야 합니다.');
   const endDate = /^\d{4}-\d{2}-\d{2}$/.test(opts.end ?? '') ? new Date(opts.end + 'T14:59:00.000Z') : null; // 한국 시각 23:59
-  if (!endDate || Number.isNaN(endDate.getTime()) || endDate <= now) throw new Fail('BAD_ARGS', '--end는 오늘 이후의 YYYY-MM-DD여야 합니다.');
+  if (!endDate || Number.isNaN(endDate.getTime()) || !endDate.toISOString().startsWith(opts.end) || endDate <= now) throw new Fail('BAD_ARGS', '--end는 오늘 이후의 YYYY-MM-DD여야 합니다.');
   const rewardDetail = Object.entries(CURRENCIES).filter(([key]) => opts[key] !== undefined).map(([key, itemID]) => {
     const row = rows.find(r => r.itemID === itemID);
     if (!row) throw new Fail('REWARD_NOT_FOUND', `${REWARD_CHART}에 ${itemID} 행이 없습니다.`);
@@ -66,7 +66,8 @@ export function campaignDifferences(sent, stored) {
 }
 
 const plain = row => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value && typeof value === 'object' ? value.S ?? value.N ?? null : value]));
-const listCampaigns = async (page, projectId) => (await apiJson(page, 'GET', `/${projectId}/project/coupon/v4?limit=100`)).rows;
+const listCampaigns = async (page, projectId, name = '') =>
+  (await apiJson(page, 'GET', `/${projectId}/project/coupon/v4?limit=100${name && '&couponName=' + encodeURIComponent(name)}`)).rows;
 const summary = row => ({ id: row.id, name: row.couponName, type: row.couponType, start: row.validityStartDate, end: row.validityEndDate, used: row.status?.used, total: row.status?.total });
 
 function serverAllows(env, name) {
@@ -89,14 +90,14 @@ async function create(opts) {
     if (!chart?.selectedChartFileId) throw new Fail('REWARD_CHART_NOT_FOUND', `${REWARD_CHART} 차트가 '우편 사용'으로 적용돼 있지 않습니다.`);
     const rows = (await apiJson(page, 'GET', `/${projectId}/project/coupon/v2.2/chart/check/${chart.selectedChartFileId}`)).rows.map(plain);
     const payload = campaignPayload(opts, Number(chart.selectedChartFileId), rows);
-    if ((await listCampaigns(page, projectId)).some(row => row.couponName === payload.couponName))
+    if ((await listCampaigns(page, projectId, payload.couponName)).some(row => row.couponName === payload.couponName))
       throw new Fail('ALREADY_EXISTS', `${payload.couponName} 캠페인이 이미 있습니다. 같은 이름은 다시 쓰지 않습니다.`);
 
     await apiJson(page, 'POST', `/${projectId}/project/coupon/v4`, payload);
     let created;
     for (let i = 0; i < 20 && created?.isCreating !== 'n'; i++) {
       if (i) await page.waitForTimeout(1500);
-      created = (await listCampaigns(page, projectId)).find(row => row.couponName === payload.couponName);
+      created = (await listCampaigns(page, projectId, payload.couponName)).find(row => row.couponName === payload.couponName);
     }
     if (created?.isCreating !== 'n') throw new Fail('CREATE_NOT_CONFIRMED', '생성 요청은 보냈지만 완료를 확인하지 못했습니다. 다시 만들지 말고 list로 확인하세요.');
     const stored = await apiJson(page, 'GET', `/${projectId}/project/coupon/v4/${created.id}`);

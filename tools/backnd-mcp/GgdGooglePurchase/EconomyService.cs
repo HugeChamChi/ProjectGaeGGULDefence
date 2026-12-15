@@ -216,7 +216,8 @@ internal sealed class BackndEconomyStore(Client db) : IEconomyStore
     }
 }
 
-internal sealed class EconomyService(IEconomyStore store)
+// log은 확정된 변화 한 건마다 한 번 부른다. 실패해도 확정 결과는 바뀌지 않는다.
+internal sealed class EconomyService(IEconomyStore store, Action<JObject> log = null)
 {
     internal const int StringColumnByteLimit = 4000;
     internal const int PackageHistoryRetentionWeeks = 8;
@@ -245,15 +246,35 @@ internal sealed class EconomyService(IEconomyStore store)
 
     internal async Task<JObject> CommitAsync(string owner, EconomyPlan plan, bool allowNewAccount = false)
     {
+        var sent = new List<(string At, JObject Entry)>();
+        // 응답을 못 받은 커밋은 원장에 이 호출이 보낸 행이 있을 때만 기록한다(다른 요청이 확정한 행은 그 요청이 기록한다).
+        void LogSent(EconomyOperation found)
+        {
+            if (found.Outcome == "committed" && found.Owner == owner && found.Action == plan.Action && found.InputHash == plan.InputHash)
+                WriteLog(sent.FirstOrDefault(attempt => attempt.At == found.CommittedAt).Entry);
+        }
+        Task<JObject> Replay(EconomyOperation found)
+        {
+            LogSent(found);
+            return ReplayAsync(found, owner, plan.Action, plan.InputHash);
+        }
+        async Task<JObject> Reject(string status)
+        {
+            var outcome = await RecordOutcomeAsync(owner, plan.Key, plan.Action, plan.InputHash, status);
+            // 앞 시도가 이미 확정됐으면 거절 대신 그 결과가 돌아온다. 로그용 조회가 실패해도 결과는 그대로 돌려준다.
+            try { if (sent.Count > 0 && await store.ReadOperation(plan.Key) is { } landed) LogSent(landed); }
+            catch (Exception) { }
+            return outcome;
+        }
         for (int attempt = 0; attempt < 2; attempt++)
         {
             var existing = await store.ReadOperation(plan.Key);
-            if (existing != null) return await ReplayAsync(existing, owner, plan.Action, plan.InputHash);
+            if (existing != null) return await Replay(existing);
             var current = await store.ReadState(owner);
             if (current == null && !allowNewAccount) return Status("account_not_ready");
             var (error, next) = Apply(owner, current, plan);
             if (plan.DailyShop is { } daily && !daily.IsCurrent())
-                return await RecordOutcomeAsync(owner, plan.Key, plan.Action, plan.InputHash, "offer_changed");
+                return await Reject("offer_changed");
             if (error != null)
             {
                 // Verified Play payments and refunds stay recoverable after a temporary balance limit.
@@ -262,9 +283,9 @@ internal sealed class EconomyService(IEconomyStore store)
                     || plan.RetryableRejection)
                 {
                     existing = await store.ReadOperation(plan.Key);
-                    return existing == null ? Status(error) : await ReplayAsync(existing, owner, plan.Action, plan.InputHash);
+                    return existing == null ? Status(error) : await Replay(existing);
                 }
-                return await RecordOutcomeAsync(owner, plan.Key, plan.Action, plan.InputHash, error);
+                return await Reject(error);
             }
 
             var operation = new EconomyOperation
@@ -278,10 +299,15 @@ internal sealed class EconomyService(IEconomyStore store)
                 Result = plan.Battle?.Result(plan.Result) ?? plan.Result ?? "{}",
                 CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
             };
+            var entry = DescribeLog(current, next, plan, operation);
+            sent.Add((operation.CommittedAt, entry));
             try
             {
                 if (await store.TryCommit(current, next, operation, plan.Purchase, plan.Refund))
+                {
+                    WriteLog(entry);
                     return Committed(operation, next);
+                }
             }
             catch (DatabaseException)
             {
@@ -289,7 +315,21 @@ internal sealed class EconomyService(IEconomyStore store)
             }
         }
         var committed = await store.ReadOperation(plan.Key);
-        return committed == null ? Status("retry") : await ReplayAsync(committed, owner, plan.Action, plan.InputHash);
+        return committed == null ? Status("retry") : await Replay(committed);
+    }
+
+    private JObject DescribeLog(EconomyState before, EconomyState after, EconomyPlan plan, EconomyOperation operation)
+    {
+        if (log == null) return null;
+        try { return EconomyLog.Describe(before, after, plan, operation); }
+        catch (Exception) { return null; }
+    }
+
+    private void WriteLog(JObject entry)
+    {
+        if (entry == null) return;
+        try { log(entry); }
+        catch (Exception) { } // 원장이 근거다. 로그가 빠져도 지급 결과는 그대로 둔다.
     }
 
     internal async Task<JObject> RecordOutcomeAsync(string owner, string key, string action, string fingerprint, string status)

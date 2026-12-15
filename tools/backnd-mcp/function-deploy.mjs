@@ -136,7 +136,7 @@ try { await functionBuild(env); } catch (error) { console.log('실패'); fail(er
 console.log('완료');
 
 const checkPlan = () => functionDeployment(env, false).catch(error => fail('배포 계획 확인 실패: ' + error.message));
-const needsLogin = session => !session || ['expired', 'missing', 'none', 'absent'].includes(session);
+const needsLogin = session => session !== 'valid';
 let plan = await checkPlan();
 console.log(`- 배포 계획 확인: ${plan.function}`);
 async function retryLogin() {

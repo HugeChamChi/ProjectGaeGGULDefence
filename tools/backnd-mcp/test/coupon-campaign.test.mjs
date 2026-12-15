@@ -18,7 +18,7 @@ test('campaign body uses the environment name and the chart rows the function ac
 
 test('invalid campaigns are rejected before anything is sent', () => {
   for (const change of [{ env: 'TEST' }, { env: 'LIVE' }, { title: 'DEV_X' }, { title: 'TOO_LONG_TITLE_0001' }, { code: '123456' }, { code: 'lower1' },
-    { count: '0' }, { count: '1.5' }, { end: '2026-12-01' }, { end: 'soon' }, { gold: '-1' }, { gold: undefined, stamina: undefined }])
+    { count: '0' }, { count: '1.5' }, { end: '2026-12-01' }, { end: 'soon' }, { end: '2027-02-30' }, { gold: '-1' }, { gold: undefined, stamina: undefined }])
     assert.throws(() => build(change), undefined, JSON.stringify(change));
   assert.equal(build({ env: 'LIVE', confirmLive: true }).couponName, 'LIVE_ECONOMY_TEST_01');
   assert.throws(() => campaignPayload(base, 7, [], now));

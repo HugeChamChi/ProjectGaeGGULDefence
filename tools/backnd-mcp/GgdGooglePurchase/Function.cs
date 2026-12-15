@@ -32,7 +32,10 @@ public class BFunc
         {
             Backend.Initialize(ref stream);
             devStore = null;
-            var result = RunAsync().GetAwaiter().GetResult();
+            economyLogs.Clear();
+            JObject result;
+            try { result = RunAsync().GetAwaiter().GetResult(); }
+            finally { WriteEconomyLogs(); }
             if ((string)result["status"] == "retry" && devStore?.LastFailure is { } failure) result["dbError"] = failure;
             string status = (string)result["status"];
             if (status is "review_required" or "account_data_conflict")
@@ -67,6 +70,24 @@ public class BFunc
         }
     }
 
+    private static readonly List<JObject> economyLogs = new();
+
+    // 응답 전에 끝낸다. 뒤에 남기면 다음 호출의 다른 유저 인증으로 기록될 수 있다.
+    private static void WriteEconomyLogs()
+    {
+        if (economyLogs.Count == 0) return;
+        try
+        {
+            var (actions, count, transactions) = EconomyLog.Combine(economyLogs);
+            var log = new Param();
+            log.Add("actions", actions);
+            log.Add("count", count);
+            log.Add("transactions", transactions);
+            Backend.GameLog.InsertLogV2(EconomyLog.LogType, log, EconomyLog.RetentionDays);
+        }
+        catch (Exception) { } // 원장이 근거다. 로그가 빠져도 지급 결과는 그대로 둔다.
+    }
+
     private static async Task<JObject> RunAsync()
     {
         var requestTime = DateTimeOffset.UtcNow;
@@ -90,7 +111,7 @@ public class BFunc
         var db = new Client(database.ToString());
         var store = new BackndEconomyStore(db);
         if (environment == "DEV") devStore = store;
-        var economy = new EconomyService(store);
+        var economy = new EconomyService(store, economyLogs.Add);
         string operation = (string)request["operation"];
         if (operation == "qa_cas_probe")
             return environment == "DEV" ? await store.ProbeStaleRevisionAsync(owner) : Status("live_disabled");
