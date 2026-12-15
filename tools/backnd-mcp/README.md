@@ -21,6 +21,13 @@ node Tools/backnd-mcp/db-table.mjs rows --env DEV --owner 2026-04-26T18:49:57.02
 node Tools/backnd-mcp/db-table.mjs delete-rows --env DEV --owner <inDate> [--table economystate]
 ```
 
+2026-12-15: **쿠폰 캠페인 생성·조회 추가** (`coupon-campaign.mjs`, MCP `create_coupon_campaign`·`list_coupon_campaigns`). 이름은 `<환경>_<title>`(20자까지), 보상은 `COMMON_RewardItems`의 재화만 된다. 저장된 내용을 다시 읽어 대조하고, 펑션이 지급할 캠페인인지 `serverAllows`로 알려 준다. LIVE는 `--confirm-live`가 필요하다.
+
+```powershell
+node tools/backnd-mcp/coupon-campaign.mjs list
+node tools/backnd-mcp/coupon-campaign.mjs create --env DEV --title ECONOMY_TEST_01 --code DEVECONOMY01 --count 100 --end 2027-01-31 --gold 100 --diamond 10 --stamina 5
+```
+
 2026-11-14: **차트 업로드·적용 자동화 추가** (`chart-upload.mjs`, MCP `upload_chart`·`console_chart_status`). 뒤끝은 공개 업로드 API가 없어 콘솔 웹(console.thebackend.io)을 Playwright로 연다. 엑셀 해석은 콘솔 페이지 자신의 코드가 하고(파일 입력에 파일을 넣음), 서버 처리 완료 대기 → 저장된 행이 콘솔이 보낸 행과 같은지 대조 → 적용 → 선택 파일 변경 확인 순서다. 대조가 틀리면 적용하지 않는다. 콘솔 내부 API(`consoleapi.thebackend.io/{project}/project/chart/...`)는 비공개라 콘솔 개편 시 깨질 수 있다.
 
 ```powershell
@@ -115,9 +122,7 @@ LevelBonuses.xlsx는 초안 보관용이며 이번 배포 대상에서 제외한
 경로 코드 검증:
 
 ```powershell
-dotnet run --project tools/backnd-mcp/test/RouteCompile.csproj -p:RouteSymbols=UNITY_EDITOR -- DEV
-dotnet run --project tools/backnd-mcp/test/RouteCompile.csproj -p:RouteSymbols=DEVELOPMENT_BUILD -- DEV
-dotnet run --project tools/backnd-mcp/test/RouteCompile.csproj -- LIVE
+node tools/backnd-mcp/run-tests.mjs --only route:
 ```
 
 ## 실서버 조회 조건
@@ -133,9 +138,27 @@ dotnet run --project tools/backnd-mcp/test/RouteCompile.csproj -- LIVE
 
 ## 검증
 
+백엔드 변경은 단위 테스트 실행기로 확인한다. 단위마다 별도 프로세스로 실행하고, 실패해도 나머지를 계속 돌린 뒤 `outputs/backend-tests/latest/`에 `summary.md`·`summary.json`·단위별 로그를 남긴다. 종료 코드는 전부 통과 0, 실패 1, 사용법 오류 2이고, 다른 도구나 에이전트는 종료 코드와 `summary.json`의 `exitCode`·`totals`·`results`로 판정한다. `--out`은 실행마다 비우는 폴더라 `outputs/backend-tests/` 아래만 받는다.
+
 ```powershell
-npm.cmd test --prefix tools/backnd-mcp
-dotnet build tools/backnd-mcp/test/BridgeCompile.csproj --nologo -v quiet
+node tools/backnd-mcp/run-tests.mjs                        # 전체(약 40초)
+node tools/backnd-mcp/run-tests.mjs --list                 # 단위 목록
+node tools/backnd-mcp/run-tests.mjs --only cs:research-upgrade,node:   # 이름 또는 접두어
+```
+
+| 접두어 | 단위 | 내용 |
+|---|---|---|
+| `cs:` | `test/TestRunner.cs`에 등록한 묶음(google-purchase, economy, research-upgrade, character-upgrade, battle-run, round-reward, spend-batch, mail-coupon, mission-claim, refund) | 뒤끝 펑션 판정·커밋을 모의 저장소로 검사 |
+| `node:` | `test/*.test.mjs` 파일마다 | backnd-mcp 도구(차트·스키마·배포·MCP 프로토콜) |
+| `route:` | editor·development·release | `UnitBalanceChartRoute` 정의 기호별 DEV/LIVE 선택 |
+| `build:` | chart-reader-bridge | 차트 조회 브리지 컴파일 |
+| `unity:` | economy-android·editor | Unity가 마지막으로 남긴 `Library/Bee` 컴파일 설정과 현재 `Assembly-CSharp.csproj` 소스로 Unity 내장 컴파일러 실행. 컴파일만 하며, 컴파일 기록이나 Unity 설치의 컴파일러를 찾지 못하면 SKIP. csproj에 아직 없는 새 `.cs`도 포함한다. 다른 asmdef의 참조 DLL은 마지막 Unity 빌드 시점이라 그 뒤의 API 변경은 잡지 못한다 |
+
+새 C# 묶음은 `test/*Checks.cs`에 `RunAsync`를 만들고 `TestRunner.cs`에 등록한다. 각 묶음은 혼자 실행해도 통과해야 한다. 검사는 실행기로만 돌린다(`npm test`·`dotnet run` 직접 실행은 결과 파일이 남지 않는다).
+
+기타 확인:
+
+```powershell
 node tools/backnd-mcp/check-local.mjs
 node tools/backnd-mcp/check-live.mjs
 # 업로드하고 적용한 뒤 1차 대상 3개 대조 (두 번째 인자 DEV 또는 LIVE, 생략 시 DEV)

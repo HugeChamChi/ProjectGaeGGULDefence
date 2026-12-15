@@ -11,22 +11,43 @@ const project = path.join(projectRoot, 'tools/backnd-mcp/GgdGooglePurchase');
 const runtimePath = environment => path.join(project, `purchase-runtime.${environment}.local.json`);
 let building = false;
 
+/** 배포할 소스·설정의 식별값. 펑션 어셈블리에 넣고 status 응답의 build와 비교한다. 설정 값 자체는 드러나지 않는다. */
+export function sourceBuildId(environment, directory = project) {
+  const hash = createHash('sha256').update(environment);
+  const sources = fs.readdirSync(directory).filter(name => /\.(cs|csproj)$/.test(name) || name === 'backend-sdk.json').sort();
+  for (const file of [...sources.map(name => path.join(directory, name)), path.join(directory, `purchase-runtime.${environment}.local.json`),
+    path.join(projectRoot, 'Assets/Resources/IAPProductCatalog.json')])
+    hash.update('\0' + path.basename(file) + '\0').update(fs.existsSync(file) ? fs.readFileSync(file) : '');
+  return hash.digest('hex').slice(0, 16);
+}
+
+/** 업로드 명령의 성공·실패와 원격 식별값으로 실제 반영 여부를 판정한다. 확인하지 못하면 성공으로 보지 않는다. */
+export function deployOutcome(expected, remote) {
+  return remote === expected ? 'deployed' : remote === null ? 'unknown' : 'not_deployed';
+}
+
 // DEV와 LIVE는 같은 뒤끝 프로젝트(테이블 dev_/live_ 접두어)라 같은 인증 프로필에 펑션 이름으로 나눈다(2026-12-04 결정).
 export const functionTarget = environment => ({
   profile: 'ggd-dev',
   name: environment === 'LIVE' ? 'GgdGooglePurchaseLive' : 'GgdGooglePurchase'
 });
 
-async function backend(args, environment = '') {
+export function backendCommand() {
   const installed = process.env.LOCALAPPDATA
     && path.join(process.env.LOCALAPPDATA, 'AFI/Function/bin/backend.exe');
-  const command = installed && fs.existsSync(installed) ? installed : 'backend';
+  return installed && fs.existsSync(installed) ? installed : 'backend';
+}
+
+async function backend(args, environment = '', input = null) {
+  const command = backendCommand();
   let stdout;
   try {
-    ({ stdout } = await exec(command, [...args, '--json', '--non-interactive'], {
+    const call = exec(command, [...args, '--json', '--non-interactive'], {
       cwd: projectRoot, windowsHide: true, timeout: 240_000,
-      env: { ...process.env, GGD_PURCHASE_ENVIRONMENT: environment },
-    }));
+      env: { ...process.env, GGD_PURCHASE_ENVIRONMENT: environment, GGD_FUNCTION_BUILD: environment ? sourceBuildId(environment) : '' },
+    });
+    if (input !== null) call.child.stdin.end(input);
+    ({ stdout } = await call);
   } catch (error) {
     if (error.code === 'ENOENT') throw new Error('BACKEND_CLI_MISSING: Install the official BACKND Function CLI.');
     if (!error.stdout) throw new Error('BACKEND_CLI_FAILED: Check the command in the local terminal.');
@@ -140,12 +161,23 @@ export const functionBuild = environment => withBuild(async () => {
   return { built: true, project, environment };
 });
 
+/** 지금 원격 펑션이 답하는 식별값. 응답이 없으면 null, 식별값이 없는 이전 빌드면 "". */
+export async function remoteBuildId(environment) {
+  const { profile, name } = functionTarget(environment);
+  try {
+    const data = await backend(['invoke', name, '--project', project, '--profile', profile, '--data', '-', '--yes'], '',
+      JSON.stringify({ operation: 'status', receiptVersion: 2 }));
+    const reply = JSON.parse(data.functionResult);
+    return reply.status === 'ready' ? reply.build ?? '' : null;
+  } catch { return null; }
+}
+
 export async function functionDeployment(environment, confirm) {
   const { profile, name } = functionTarget(environment);
   const args = ['deploy', name, '--project', project, '--profile', profile];
   if (!confirm) {
     const plan = await backend([...args, '--dry-run']);
-    return { dryRun: true, profile, function: name, buildRequired: plan.buildRequired === true };
+    return { dryRun: true, profile, function: name, buildRequired: plan.buildRequired === true, consoleSession: plan.consoleSession };
   }
   return withBuild(async () => {
     const result = await functionSetup(environment);

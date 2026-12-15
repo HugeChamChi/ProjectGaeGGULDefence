@@ -29,8 +29,7 @@
 
    ```powershell
    git status --short
-   dotnet run --project tools/backnd-mcp/test/GooglePurchaseChecks.csproj
-   npm --prefix tools/backnd-mcp test
+   node tools/backnd-mcp/run-tests.mjs
    ```
 
 2. **먼저 DEV에서 권한과 트랜잭션을 검증한다.** 11월 30일 `GaeGGULDefence`를 DEV 테스트 대상으로 지정했고, `ggd-dev`의 인증·테스트 로그인과 로컬 런타임 설정을 확인했다. 앞선 `GgdGooglePurchase` 배포는 뒤끝 배포 API의 `403 explicit deny`로 거절됐다. 펑션이 열리면 보호 테이블 ACL과 CLI 호출부터 확인한다. 기기 테스트에는 배포 키 없이 로그인 사용자 권한으로 호출할 수 있는 확정 경로가 필요하다. [DEV 연동 절차](ECONOMY-RELEASE.md#빌드와-dev-연동)

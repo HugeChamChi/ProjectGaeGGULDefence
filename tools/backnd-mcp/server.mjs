@@ -123,6 +123,18 @@ register('create_db_tables', 'DB-SCHEMA.md 기준으로 콘솔에 없는 뒤끝 
 }, ({ environment, confirmLive, table }) => chartUpload(['create', '--env', environment,
   ...(confirmLive ? ['--confirm-live'] : []), ...(table ? ['--table', table] : [])], 'db-table.mjs'), false, true);
 
+register('list_coupon_campaigns', '뒤끝 콘솔의 쿠폰 캠페인 이름·기간·사용 수를 조회합니다. 쿠폰 코드는 반환하지 않습니다. 뒤끝 콘솔 로그인 필요.', {},
+  () => chartUpload(['list'], 'coupon-campaign.mjs'), true, true);
+
+const couponAmount = z.number().int().min(1).max(1_000_000).optional();
+register('create_coupon_campaign', '뒤끝 콘솔에 공용 쿠폰 캠페인(<환경>_<title>)을 만들고 저장 내용을 대조합니다. 보상은 COMMON_RewardItems의 재화만 됩니다. 펑션 런타임 설정 couponCampaigns에 같은 이름이 있어야 지급됩니다(결과의 serverAllows). LIVE는 confirmLive=true가 필요합니다. 뒤끝 콘솔 로그인 필요.', {
+  environment: z.enum(['DEV', 'LIVE']), title: z.string().regex(/^[A-Z0-9][A-Z0-9_]*$/).describe('접두어 없는 이름. 접두어 포함 20자까지.'),
+  code: z.string().regex(/^[A-Z0-9]{2,16}$/), count: z.number().int().min(1).max(300_000).default(100), end: z.iso.date().describe('마지막 사용일(한국 시각).'),
+  gold: couponAmount, diamond: couponAmount, stamina: couponAmount, confirmLive: z.boolean().default(false),
+}, ({ environment, title, code, count, end, gold, diamond, stamina, confirmLive }) => chartUpload(['create', '--env', environment, '--title', title,
+  '--code', code, '--count', String(count), '--end', end, ...Object.entries({ gold, diamond, stamina }).flatMap(([key, value]) => value ? ['--' + key, String(value)] : []),
+  ...(confirmLive ? ['--confirm-live'] : [])], 'coupon-campaign.mjs'), false, true);
+
 const owner = z.string().regex(/^[0-9A-Za-z:.\-]{1,64}$/).describe('뒤끝 유저 inDate. 예: 2026-04-26T18:49:57.024Z');
 const ownerTable = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/).optional().describe('접두어 없는 md 테이블 이름. 생략하면 owner 컬럼이 있는 md의 전체 테이블.');
 

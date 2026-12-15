@@ -11,7 +11,7 @@ DEV(`ggd-dev`) 기준이다. LIVE는 아래 [LIVE](#live-ggdgooglepurchaselive) 
 
 ## 한 번에 배포 (권장)
 
-저장소 루트의 터미널에서 실행한다. 로컬 검사 → 런타임 설정(`attendanceRewards` 7개 포함) 확인 → DB 스키마 대조(콘솔 세션이 만료됐으면 로그인 창을 띄우고, DEV는 md에만 있는 열을 자동 추가) → 빌드 → 배포 계획 → OTP 입력(화면에 표시 안 됨) → 업로드 순서로 진행하고, 한 단계라도 실패하면 멈춘다.
+저장소 루트의 터미널에서 실행한다. 로컬 검사 → 런타임 설정(`attendanceRewards` 7개 포함) 확인 → DB 스키마 대조(콘솔 세션이 만료됐으면 로그인 창을 띄우고, DEV는 md에만 있는 열을 자동 추가) → 빌드 → 배포 계획 → CLI 콘솔 세션 확인(로그인은 1시간 유효. 만료·없음이면 기본 브라우저 로그인 후 재확인, 실패·시간 초과 시 Enter로 재시도) → OTP 입력(화면에 표시 안 됨) → 업로드 순서로 진행한다.
 
 ```powershell
 node tools/backnd-mcp/function-deploy.mjs --env DEV
@@ -25,8 +25,7 @@ node tools/backnd-mcp/function-deploy.mjs --env LIVE --confirm-live
 저장소 루트에서 실행한다.
 
 ```powershell
-dotnet run --project tools/backnd-mcp/test/GooglePurchaseChecks.csproj
-npm --prefix tools/backnd-mcp test
+node tools/backnd-mcp/run-tests.mjs --only cs:,node:   # 펑션·도구 단위 테스트, 결과 outputs/backend-tests/latest/summary.md
 node --input-type=module -e "import {functionBuild} from './tools/backnd-mcp/functions.mjs'; console.log(await functionBuild('DEV'))"
 ```
 
@@ -70,6 +69,12 @@ $env:BACKEND_CONSOLE_OTP = '123456'; & $backend deploy GgdGooglePurchase .backen
 ```powershell
 '{"operation":"qa_status","receiptVersion":2}' | & $backend invoke GgdGooglePurchase --project . --profile ggd-dev --data - --json --non-interactive --yes
 '{"operation":"mail_list","economyVersion":1}' | & $backend invoke GgdGooglePurchase --project . --profile ggd-dev --data - --json --non-interactive --yes
+```
+
+`function-deploy.mjs`는 업로드 뒤 `status` 응답의 `build`가 로컬 소스·설정 식별값과 같은지 최대 4번 확인해 성공 여부를 정한다. 업로드 명령의 성공·실패만으로 판단하지 않는다. 직접 확인할 때는 아래 두 값이 같아야 한다.
+
+```powershell
+node --input-type=module -e "import {sourceBuildId,remoteBuildId} from './tools/backnd-mcp/functions.mjs'; console.log(sourceBuildId('DEV'), await remoteBuildId('DEV'))"
 ```
 
 `functionResult`가 각각 `qa_ready`, `mail_disabled`이면 기본 DEV 경로가 응답하는 상태다. `qa_status`가 `retry`면 이전 버전이거나 DB 테이블·컬럼 이름이 [경제 스키마](ECONOMY-RELEASE.md#dev-콘솔-스키마)와 다르다.

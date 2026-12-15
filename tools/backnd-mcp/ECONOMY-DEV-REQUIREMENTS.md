@@ -63,12 +63,11 @@ G1의 배포 또는 기기 호출 권한이 막히면 G0 및 로컬 모의 검�
 
 ## 5. 실행 절차
 
-저장소 루트에서 아래 검사를 순서대로 실행한다. 테스트 프로젝트와 함수 빌드가 산출물을 공유할 수 있다.
+저장소 루트에서 아래 검사를 순서대로 실행한다.
 
 ```powershell
 git status --short
-dotnet run --project tools/backnd-mcp/test/GooglePurchaseChecks.csproj
-npm --prefix tools/backnd-mcp test
+node tools/backnd-mcp/run-tests.mjs
 node tools/backnd-mcp/migration/dry-run.mjs tools/backnd-mcp/migration/sample.json
 ```
 
