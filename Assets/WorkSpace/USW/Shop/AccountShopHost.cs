@@ -28,13 +28,16 @@ namespace GaeGGUL.Shop.UI
         private CancellationTokenSource _visible;
         private float _nextStockRetry;
         private float _nextEconomyRefresh;
+        // 상품 차트를 못 받았으면 30초 간격으로 탭을 열 때마다 최대 3회 다시 받는다(비용 규칙 R3).
+        private float _nextCatalogRetry;
+        private int _catalogRetries;
 
         private void OnEnable()
         {
             page.PurchaseRequested += Purchase;
             page.RemoveAdsRequested += BuyRemoveAds;
             if (_iap != null) { _iap.ProductsChanged += Refresh; _iap.PayoutGranted += ShowPaidReward; }
-            _nextEconomyRefresh = 0;
+            _nextCatalogRetry = 0; _catalogRetries = 0;
             Say("", 0f);
             _visible = new CancellationTokenSource();
             RefreshLoop(_visible.Token).Forget();
@@ -64,18 +67,23 @@ namespace GaeGGUL.Shop.UI
                             _iap.PayoutGranted += ShowPaidReward;
                         }
                         _iap.CheckPaymentAvailability();
+                        // 서버 재화는 로그인과 서버 응답마다 갱신되고 일·주 기간 전환은 화면이 계산한다. 상점은 5분이 지났을 때만 다시 받는다(비용 규칙 R2).
+                        // 탭을 다시 열어도 초기화하지 않는다. 패키지는 결제 직전에 따로 다시 받는다.
                         if (EconomyGateway.Enabled && !_buying && Time.realtimeSinceStartup >= _nextEconomyRefresh)
                         {
-                            _nextEconomyRefresh = Time.realtimeSinceStartup + 30f;
+                            _nextEconomyRefresh = Time.realtimeSinceStartup + 300f;
                             var balances = Player.PlayerData;
                             int generation = balances.SessionGeneration;
                             await EconomyGateway.RefreshAsync(balances);
-                            if (!token.IsCancellationRequested && balances.OwnsSession(generation))
-                            {
-                                if (!balances.HasEconomySnapshot) Say("서버 재화를 불러오지 못했어요. 연결을 확인해 주세요.");
-                                else if (!_buying && !Table.Shop.Catalog.IsReady)
-                                    await Table.Shop.Catalog.InitializeAsync(refresh: true);
-                            }
+                            if (!token.IsCancellationRequested && balances.OwnsSession(generation) && !balances.HasEconomySnapshot)
+                                Say("서버 재화를 불러오지 못했어요. 연결을 확인해 주세요.");
+                        }
+                        if (EconomyGateway.Enabled && !_buying && !token.IsCancellationRequested && Player.PlayerData.HasEconomySnapshot
+                            && !Table.Shop.Catalog.IsReady && _catalogRetries < 3 && Time.realtimeSinceStartup >= _nextCatalogRetry)
+                        {
+                            _catalogRetries++;
+                            _nextCatalogRetry = Time.realtimeSinceStartup + 30f;
+                            await Table.Shop.Catalog.InitializeAsync(refresh: true);
                         }
                         if (!EconomyGateway.Enabled && !_buying && Player.Shop.IsInitialized &&
                             (Time.realtimeSinceStartup >= _nextStockRetry || Player.Shop.Daily.IsReady))

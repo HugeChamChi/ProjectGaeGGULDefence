@@ -71,6 +71,15 @@ public sealed class LobbyBattleView : MonoBehaviour
     private const string RecordMode = "NORMAL";
     private float _nextRecordRetry;
     private const float RecordRetrySeconds = 30f;
+    // 실패한 기록 조회·저장의 자동 재시도는 탭을 열 때마다 최대 3회(비용 규칙 R3). 이후는 기록을 눌러 재시도한다.
+    private const int MaxAutoRecordRetries = 3;
+    private int _recordRetries;
+    // 다른 기기 변경을 위해 기록·보상 상태는 10분이 지나면 탭을 열 때 다시 받는다(비용 규칙 R2, 5~20분).
+    private const float StateCacheSeconds = 600f;
+    private float _recordsFetchedAt;
+    private float _rewardsLoadedAt;
+    // 수령 응답을 못 받으면 서버가 이미 확정했을 수 있다. 다음에 열 때 상태를 다시 받는다.
+    private bool _reloadRewards;
 
     private void Awake()
     {
@@ -112,18 +121,23 @@ public sealed class LobbyBattleView : MonoBehaviour
     {
         Player.RoundRecords.OnChanged += RefreshRecord;
         RefreshRecord();
-        RetryRecords();
+        // 기록과 보상 상태는 로그인·정산·수령 응답으로 갱신된다. 탭을 열 때마다 받지 않고
+        // 실패했거나 아직 못 받았거나 10분이 지났을 때만 받는다(비용 규칙 R2).
+        _recordRetries = 0;
+        if (!string.IsNullOrEmpty(Player.RoundRecords.Status) || Time.unscaledTime - _recordsFetchedAt >= StateCacheSeconds) RetryRecords();
         _playerData = Player.PlayerData;
         if (_playerData != null) _playerData.OnUpdateUI += RefreshStamina;
+        // RefreshStamina보다 먼저 시작해야 세션 변경 시 두 번 조회하지 않는다.
+        if (!_rewardsReady || _reloadRewards || Time.unscaledTime - _rewardsLoadedAt >= StateCacheSeconds
+            || EconomyGateway.Enabled && _playerData?.HasServerRoundRewardClaims != true) LoadRewardsAsync().Forget();
         RefreshStamina(_playerData?.Data);
-        LoadRewardsAsync().Forget();
         if (_built) StartHover();
     }
 
     private void OnDisable()
     {
+        // 진행 중이던 조회를 끊으면 _rewardsReady가 false로 남아 다음에 열 때 다시 받는다. 받은 상태는 유지한다.
         _rewardLoad?.Cancel(); _rewardLoad?.Dispose(); _rewardLoad = null;
-        _rewardsReady = false; // OnEnable이 다시 받는다. 남겨 두면 RefreshStamina가 한 번 더 조회한다.
         Player.RoundRecords.OnChanged -= RefreshRecord;
         if (_playerData != null) _playerData.OnUpdateUI -= RefreshStamina;
         _playerData = null;
@@ -172,6 +186,7 @@ public sealed class LobbyBattleView : MonoBehaviour
     private void RetryRecords()
     {
         _nextRecordRetry = Time.unscaledTime + RecordRetrySeconds;
+        _recordsFetchedAt = Time.unscaledTime;
         Player.RoundRecords.RefreshAsync().Forget();
     }
 
@@ -203,7 +218,8 @@ public sealed class LobbyBattleView : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (Time.unscaledTime >= _nextRecordRetry && !string.IsNullOrEmpty(Player.RoundRecords.Status)) RetryRecords();
+        if (Time.unscaledTime >= _nextRecordRetry && _recordRetries < MaxAutoRecordRetries
+            && !string.IsNullOrEmpty(Player.RoundRecords.Status)) { _recordRetries++; RetryRecords(); }
         if (!_built || _scroll.viewport.rect.size == _viewportSize) return;
         // Respond to safe-area/aspect changes without overriding normal user dragging.
         _focus?.Kill(); _focus = null;
@@ -357,6 +373,8 @@ public sealed class LobbyBattleView : MonoBehaviour
     private async UniTaskVoid LoadRewardsAsync()
     {
         _rewardsReady = false;
+        _reloadRewards = false;
+        _rewardsLoadedAt = Time.unscaledTime;
         _rewardStatus = "보상 불러오는 중";
         RefreshRecord();
         _rewardLoad?.Cancel(); _rewardLoad?.Dispose();
@@ -414,9 +432,10 @@ public sealed class LobbyBattleView : MonoBehaviour
         try {
             bool saved = await _playerData.ClaimRoundRewardAsync(reward);
             RefreshRewards();
+            if (!saved) _reloadRewards = true;
             if (!saved && status != null) status.text = "저장 확인 후 재시도";
         }
-        catch (System.Exception error) { Debug.LogWarning("[RoundRewards] " + error.Message); }
+        catch (System.Exception error) { _reloadRewards = true; Debug.LogWarning("[RoundRewards] " + error.Message); }
         finally { _claimingReward = false; RefreshRewards(); }
     }
 

@@ -232,14 +232,17 @@ namespace GaeGGUL.IAP
         private async UniTaskVoid CheckPaymentAvailabilityAsync()
         {
             _checkingPayment = true;
-            _nextPaymentCheck = Time.realtimeSinceStartup + 45f;
+            // 결제 서버 준비 확인은 5분마다(비용 규칙 R2). 결과는 6분 유효해 확인 사이에 버튼이 꺼지지 않는다.
+            // 준비 안 됨(일시 지연 포함)이면 1분 뒤 다시 확인한다. 상점이 열려 있을 때만 호출된다.
+            _nextPaymentCheck = Time.realtimeSinceStartup + 300f;
             try
             {
                 bool ready = await DiamondPurchaseService.IsServerReadyAsync();
+                if (!ready) _nextPaymentCheck = Time.realtimeSinceStartup + 60f;
                 if (_connected && IsCurrentAccount())
                 {
                     _paymentReady = ready;
-                    _paymentReadyUntil = Time.realtimeSinceStartup + 60f;
+                    _paymentReadyUntil = Time.realtimeSinceStartup + 360f;
                     RefreshButtons();
                 }
             }

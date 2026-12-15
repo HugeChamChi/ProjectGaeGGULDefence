@@ -273,7 +273,10 @@ public static class Player
     private static double _pausedAt;
     /// <summary>Battle deltas stay in memory until settlement; explicit transactions still save immediately.</summary>
     public static bool IsBattleActive { get; private set; }
-    private const int DebounceDelayMs = 30000;
+    // 비용 규칙 R6(자동 저장 5~20분): 마지막 변경 후 5분 무변경, 첫 변경 후 최대 10분에 저장한다.
+    // 변경은 로컬 저널에 바로 남고, 일시정지·종료·전투 종료·명시 저장은 즉시 보낸다.
+    private const int DebounceDelayMs = 300000;
+    private const int MaxSaveDelayMs = 600000;
 
     public static void BeginBattle()
     {
@@ -311,7 +314,7 @@ public static class Player
     }
 
     /// <summary>
-    /// Local journals are immediate. Cloud writes coalesce for 30 seconds, bounded by a 60-second flush.
+    /// Local journals are immediate. Cloud writes coalesce for 5 minutes, bounded by a 10-minute flush.
     /// 유닛 연속 레벨업, 연속 골드 획득 등 잦은 상태 변화가 일어날 때 이 함수를 호출하세요.
     /// </summary>
     public static void RequestDebouncedSave()
@@ -333,7 +336,7 @@ public static class Player
             double now = UnityEngine.Time.realtimeSinceStartupAsDouble;
             int delay = (int)Math.Ceiling(Math.Max(0, Math.Min(
                 DebounceDelayMs - (now - _lastPendingSave) * 1000,
-                60000 - (now - _firstPendingSave) * 1000)));
+                MaxSaveDelayMs - (now - _firstPendingSave) * 1000)));
             if (delay <= 0) break;
             if (await UniTask.Delay(delay, DelayType.Realtime, cancellationToken: token).SuppressCancellationThrow()) return;
         }
@@ -346,7 +349,8 @@ public static class Player
         {
             while (true)
             {
-                await UniTask.Delay(TimeSpan.FromSeconds(60), DelayType.Realtime, cancellationToken: token);
+                // 저장 요청 없이 바뀐 데이터를 위한 점검. 저장할 변경이 있을 때만 쓴다(비용 규칙 R6).
+                await UniTask.Delay(TimeSpan.FromSeconds(300), DelayType.Realtime, cancellationToken: token);
                 try { if (!IsBattleActive && _firstPendingSave < 0) await UpdateDirtyDataAsync(); }
                 catch (Exception error) { UnityEngine.Debug.LogWarning("[Save] Pending changes retained: " + error.Message); }
             }

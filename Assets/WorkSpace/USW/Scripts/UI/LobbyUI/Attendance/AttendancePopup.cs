@@ -29,6 +29,9 @@ public sealed class AttendancePopup : UI_Base
     private string _renderedDay;
     private float _nextCountdown;
     private float _nextProgressSync;
+    // 열려 있는 동안 실패한 서버 진행 조회의 자동 재시도는 최대 3회(비용 규칙 R3). 열 때와 날짜가 바뀔 때 다시 센다.
+    private const int MaxAutoProgressRetries = 3;
+    private int _progressRetries;
     private string _notice;
     [SerializeField] private string _eventKey;
     private MissionDefinition[] _missions=Array.Empty<MissionDefinition>();
@@ -59,6 +62,7 @@ public sealed class AttendancePopup : UI_Base
     {
         base.Open();
         _notice = null; _timeReady = Service.UseSynchronizedClock(); Render();
+        _progressRetries = 0;
         if (EconomyGateway.Enabled && !MissionMode) RefreshServerProgressAsync().Forget();
         if (EconomyGateway.Enabled && MissionMode) RefreshMissionStatusAsync().Forget();
     }
@@ -229,14 +233,16 @@ public sealed class AttendancePopup : UI_Base
         if (!wasReady) { Render(); return; }
         // Crossing the reset boundary while open re-evaluates the new day; otherwise only the countdown text changes.
         if (EconomyGateway.Enabled && !MissionMode && _config != null && Time.unscaledTime >= _nextProgressSync
+            && _progressRetries < MaxAutoProgressRetries
             && (Service.ServerRewards == null || Player.PlayerData.Data?.AttendanceLastVisitDay != _config.DayKey(Service.EstimatedServerUtc)))
-            RefreshServerProgressAsync().Forget();
-        // 서버 미션 조회가 실패했으면 15초마다 다시 묻는다.
-        if (EconomyGateway.Enabled && MissionMode && !Player.PlayerData.HasServerMissions && Time.unscaledTime >= _nextProgressSync)
-            RefreshMissionStatusAsync().Forget();
+        { _progressRetries++; RefreshServerProgressAsync().Forget(); }
+        // 서버 미션 조회가 실패했으면 15초마다 다시 묻는다(최대 3회).
+        if (EconomyGateway.Enabled && MissionMode && !Player.PlayerData.HasServerMissions && Time.unscaledTime >= _nextProgressSync
+            && _progressRetries < MaxAutoProgressRetries)
+        { _progressRetries++; RefreshMissionStatusAsync().Forget(); }
         if (_config != null && _config.DayKey(Service.EstimatedServerUtc) != _renderedDay)
         {
-            _notice = null; Render();
+            _notice = null; _progressRetries = 0; Render();
             if (EconomyGateway.Enabled && MissionMode && Time.unscaledTime >= _nextProgressSync) RefreshMissionStatusAsync().Forget();
         }
         else if (CurrentStatus().ClaimedToday) SetStatus(StatusText(CurrentStatus()));
