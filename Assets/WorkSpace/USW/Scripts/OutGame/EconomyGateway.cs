@@ -365,7 +365,8 @@ internal static class EconomyGateway
         // 환불 회수 확인은 세션 첫 스냅샷에서 한 번만 서버에 맡긴다(뒤끝 요금 규칙 R2).
         // 보낸 순간 표시해 겹친 요청이 중복으로 붙이지 않는다. 실패해도 서버가 그날 첫 방문에 다시 확인한다.
         if (_refundCheckedGeneration != generation) { _refundCheckedGeneration = generation; request.Add("refundCheck", 1); }
-        var response = await DiamondPurchaseService.InvokeServerAsync(request);
+        // 로그인의 첫 스냅샷은 환불·이전 구매·방문 확인까지 겹쳐 가장 느리고, 응답을 버리면 로그인이 실패한다. 이후에는 버튼이 기다리므로 짧게 둔다.
+        var response = await DiamondPurchaseService.InvokeServerAsync(request, balances.HasEconomySnapshot ? 15 : AppInitialization.SlowResponseSeconds);
         LastSnapshotStatus = response == null ? "no_response: " + DiamondPurchaseService.LastInvokeError : (string)response["status"] ?? "no_status";
         if ((string)response?["status"] != "ready" || !balances.OwnsSession(generation)) return false;
         balances.Spend.SetSupported((int?)response["spendBatchVersion"] == 1, (int?)response["spendBatchAttendance"] == 1);
@@ -376,13 +377,13 @@ internal static class EconomyGateway
         return true;
     }
 
-    /// <summary>로비 라운드 보상: 서버 최고 기록(스냅샷)과 현재 차트 키별 수령 여부를 받는다.</summary>
-    internal static async UniTask<string> LoadRoundRewardStatusAsync(PlayerDataController balances)
+    /// <summary>로비 라운드 보상: 서버 최고 기록(스냅샷)과 현재 차트 키별 수령 여부를 받는다. 취소된 조회의 늦은 응답은 버린다.</summary>
+    internal static async UniTask<string> LoadRoundRewardStatusAsync(PlayerDataController balances, System.Threading.CancellationToken token)
     {
         if (!Enabled || !Backend.IsLogin) return "account_not_ready";
         int generation = balances.SessionGeneration;
-        var result = await DiamondPurchaseService.InvokeServerAsync(Request("round_reward_status"));
-        if (!balances.OwnsSession(generation)) return "retry";
+        var result = await DiamondPurchaseService.InvokeServerAsync(Request("round_reward_status"), AppInitialization.SlowResponseSeconds);
+        if (token.IsCancellationRequested || !balances.OwnsSession(generation)) return "retry";
         string status = (string)result?["status"] ?? "retry";
         if (status != "ready") return status;
         return balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)

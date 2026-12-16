@@ -209,17 +209,19 @@ namespace GaeGGUL.IAP
         /// <summary>마지막 펑션 호출 실패 사유(진단용).</summary>
         internal static string LastInvokeError { get; private set; }
 
-        internal static async UniTask<JObject> InvokeServerAsync(Param request)
+        /// <param name="timeoutSeconds">응답을 기다리는 한도. 지나면 늦게 온 응답은 버리고 null을 돌려준다.</param>
+        internal static async UniTask<JObject> InvokeServerAsync(Param request, int timeoutSeconds = 15)
         {
             if (!Backend.IsLogin) { LastInvokeError = "not_logged_in"; return null; }
             string owner = Backend.UserInDate;
             var done = new UniTaskCompletionSource<BackendReturnObject>();
             using var timeout = new CancellationTokenSource();
-            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(15), DelayType.Realtime);
+            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(timeoutSeconds), DelayType.Realtime);
             try
             {
                 Backend.BFunc.InvokeFunction(ServerFunction, request, result => done.TrySetResult(result));
                 var response = await done.Task.AttachExternalCancellation(timeout.Token);
+                Player.ReportInitializationProgress(); // 로그인 중 밀린 정산이 여러 건이어도 응답이 오는 동안에는 시간 초과로 보지 않는다.
                 if (!response.IsSuccess() || owner != Backend.UserInDate)
                 {
                     LastInvokeError = response.IsSuccess() ? "owner_changed" : response.GetStatusCode() + " " + response.GetErrorCode() + " " + response.GetMessage();
@@ -231,7 +233,7 @@ namespace GaeGGUL.IAP
             }
             catch (Exception error)
             {
-                LastInvokeError = error is OperationCanceledException ? "timeout_15s" : error.GetType().Name;
+                LastInvokeError = error is OperationCanceledException ? "timeout_" + timeoutSeconds + "s" : error.GetType().Name;
                 // A timed out function may still have written the grant. The account reload reconciles it.
                 return null;
             }

@@ -11,6 +11,11 @@ public sealed class AppInitialization : IDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private UniTaskCompletionSource _operation;
     private volatile bool _sessionReplaced;
+
+    /// <summary>로그인 단계와 로비 첫 조회가 서버 응답 하나를 기다리는 한도(초). 늦게 온 응답도 받아 로그인이 실패하지 않게 한다.
+    /// 버튼을 막고 기다리는 구매·소비·수령은 기본 15초를 쓴다.</summary>
+    internal const int SlowResponseSeconds = 45;
+
     /// <summary>로그인과 모든 Player 초기화가 성공했을 때만 true.</summary>
     public bool IsReady { get; private set; }
 
@@ -67,7 +72,15 @@ public sealed class AppInitialization : IDisposable
     private async UniTask InitializeCoreAsync(UniTaskCompletionSource completion, StartLogin start)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
-        using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(90), DelayType.Realtime);
+        // 전체 시간이 아니라 무응답 시간을 잰다. 응답이나 단계가 하나 끝날 때마다 다시 세어, 느린 응답이 이어져도 도착하는 동안에는 실패로 보지 않는다.
+        var limit = TimeSpan.FromSeconds(2 * SlowResponseSeconds);
+        var timer = timeout.CancelAfterSlim(limit, DelayType.Realtime);
+        void RestartLimit()
+        {
+            if (timeout.IsCancellationRequested) return;
+            timer.Dispose();
+            timer = timeout.CancelAfterSlim(limit, DelayType.Realtime);
+        }
         var token = timeout.Token;
         var bootTimer = System.Diagnostics.Stopwatch.StartNew();
         // 제한 시간에 걸려도 그 전에 끝난 Table/Player 분기의 오류를 진단에 남긴다.
@@ -85,6 +98,7 @@ public sealed class AppInitialization : IDisposable
             if (firstGoogle)
             {
                 string idToken = await _identity.RequestIdTokenAsync(true, token);
+                RestartLimit();
                 if (string.IsNullOrEmpty(idToken)) throw new InvalidOperationException(GoogleSignInFailed());
                 Backend.BMember.AuthorizeFederation(idToken, FederationType.Google, result => login.TrySetResult(result));
             }
@@ -97,15 +111,18 @@ public sealed class AppInitialization : IDisposable
                     var restore = new UniTaskCompletionSource<BackendReturnObject>();
                     Backend.BMember.LoginWithTheBackendToken(result => restore.TrySetResult(result));
                     restored = await restore.Task.AttachExternalCancellation(token);
+                    RestartLimit();
                 }
                 if (restored != null && restored.IsSuccess()) login.TrySetResult(restored);
                 else
                 {
                     string idToken = await _identity.RequestIdTokenAsync(recoveringSwitch, token);
+                    RestartLimit();
                     if (string.IsNullOrEmpty(idToken)) throw new InvalidOperationException(GoogleSignInFailed());
                     var exists = new UniTaskCompletionSource<bool>();
                     Backend.BMember.CheckUserInBackend(idToken, FederationType.Google, result => exists.TrySetResult(result.StatusCode == 200));
                     if (!await exists.Task.AttachExternalCancellation(token)) throw new InvalidOperationException("연동된 Google 게임 계정을 확인하지 못했습니다.");
+                    RestartLimit();
                     Backend.BMember.AuthorizeFederation(idToken, FederationType.Google, result => login.TrySetResult(result));
                 }
             }
@@ -113,11 +130,13 @@ public sealed class AppInitialization : IDisposable
             {
                 // A linked guest cannot log in as a guest again; never fall back to creating a new guest account.
                 string code = await GoogleAccountAuth.RequestServerAuthCodeAsync(token);
+                RestartLimit();
                 if (string.IsNullOrEmpty(code)) throw new InvalidOperationException("Google 로그인을 완료하지 못했습니다. 다시 시도해 주세요.");
                 Backend.BMember.AuthorizeFederation(code, FederationType.GPGS2, result => login.TrySetResult(result));
             }
             else Backend.BMember.GuestLogin(result => login.TrySetResult(result));
             var response = await login.Task.AttachExternalCancellation(token);
+            RestartLimit();
             if (!firstGoogle && !identityLogin && !GoogleAccountAuth.PrefersGoogleLogin
                 && response.GetStatusCode() == "401"
                 && response.GetErrorCode() == "BadUnauthorizedException"
@@ -145,14 +164,16 @@ public sealed class AppInitialization : IDisposable
             // 점검·과다 호출은 대기열을 다시 보내도 실패한다. 바로 멈추고 로비에서 첫 화면으로 안내한다(뒤끝 요금 규칙 R1).
             Backend.ErrorHandler.OnMaintenanceError = EconomyGateway.Retry.Halt;
             Backend.ErrorHandler.OnTooManyRequestError = EconomyGateway.Retry.Halt;
+            limit = TimeSpan.FromSeconds(4 * SlowResponseSeconds); // 여기부터는 요청마다 제한이 있다. 그 제한이 먼저 걸리도록 넉넉히 둔다.
+            RestartLimit();
             // Editor 직접 진입에서 사용했던 계정의 메모리 데이터도 새 게스트에게 넘기지 않는다.
             loginOwner = Backend.UserInDate;
             Player.ClearAll();
             Player.Inject(_backendData);
             UnityEngine.Debug.Log($"[BootTiming] login {bootTimer.ElapsedMilliseconds}ms");
-            // 필수 OutgameBalance가 첫 CDN 갱신을 맡는다(종전과 같은 30초). 이후 Table·Player는 채워진 차트 캐시를 읽는다.
+            // 필수 OutgameBalance가 첫 CDN 갱신을 맡는다. 이후 Table·Player는 채워진 차트 캐시를 읽는다.
             using (var outgame = CancellationTokenSource.CreateLinkedTokenSource(token))
-            using (outgame.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime))
+            using (outgame.CancelAfterSlim(TimeSpan.FromSeconds(SlowResponseSeconds), DelayType.Realtime))
                 await GGD.BackendCharts.OutgameBalance.Chart.LoadAsync(outgame.Token);
             UnityEngine.Debug.Log($"[BootTiming] outgame chart {bootTimer.ElapsedMilliseconds}ms");
             // Table(에셋·상점 차트)은 계정 데이터 로드와 함께 받는다. Player는 Table을 읽는 단계 직전에 기다린다.
@@ -160,7 +181,7 @@ public sealed class AppInitialization : IDisposable
             var tables = Table.InitializeAsync().ToAsyncLazy();
             // 한쪽이 실패해도 다른 쪽이 끝난 뒤 보고해 재시도가 이전 시도의 작업과 겹치지 않게 한다.
             var tablesTimed = tables.Task.ContinueWith(() => UnityEngine.Debug.Log($"[BootTiming] tables {bootTimer.ElapsedMilliseconds}ms"));
-            await UniTask.WhenAll(CaptureAsync(tablesTimed, branchErrors, 0), CaptureAsync(Player.InitializeAsync(tables.Task), branchErrors, 1))
+            await UniTask.WhenAll(CaptureAsync(tablesTimed, branchErrors, 0), CaptureAsync(Player.InitializeAsync(tables.Task, RestartLimit), branchErrors, 1))
                 .AttachExternalCancellation(token);
             var failure = branchErrors[0] ?? branchErrors[1];
             if (failure != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
@@ -180,7 +201,7 @@ public sealed class AppInitialization : IDisposable
                 completion.TrySetException(new InvalidOperationException("계정 상태가 바뀌어 불러오기를 중단했습니다. 다시 시도해 주세요.", error));
         }
         catch (Exception error) { completion.TrySetException(error); }
-        finally { _operation = null; }
+        finally { timer.Dispose(); _operation = null; }
     }
 
     private static async UniTask CaptureAsync(UniTask task, Exception[] errors, int index)

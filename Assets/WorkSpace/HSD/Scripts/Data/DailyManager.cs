@@ -23,7 +23,8 @@ public class DailyManager : Global.IClearable
     public async UniTask InitializeAsync()
     {
         // 한국 표준시(KST, UTC+9) 기준으로 초기화 시간을 설정합니다.
-        if (!ServerClock.IsSynced && !await ServerClock.SyncAsync(CancellationToken.None))
+        // 여기서 시간을 못 받으면 로그인이 실패하므로 다른 로그인 조회만큼 기다린다.
+        if (!ServerClock.IsSynced && !await ServerClock.SyncAsync(CancellationToken.None, AppInitialization.SlowResponseSeconds))
             throw new InvalidOperationException("일일 초기화에 필요한 서버 시간을 확인하지 못했습니다.");
         DateTime nowUtc = ServerClock.UtcNow;
         DateTime nowKst = Server.ToKST(nowUtc);

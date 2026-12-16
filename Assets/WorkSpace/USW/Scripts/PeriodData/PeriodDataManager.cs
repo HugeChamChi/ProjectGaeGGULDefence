@@ -83,7 +83,7 @@ namespace GGD.Periods
             RestorePending();
             EnsurePeriod();
             // Missing fields use model defaults without an unconditional write on every login.
-            if (IsDirty) await SaveAsync();
+            if (IsDirty) await SaveAsync(AppInitialization.SlowResponseSeconds);
         }
         private void RestorePending()
         {
@@ -106,7 +106,8 @@ namespace GGD.Periods
                 catch { _conflict = true; throw; }
             }
         }
-        public async UniTask SaveAsync()
+        public UniTask SaveAsync() => SaveAsync(15);
+        private async UniTask SaveAsync(int timeoutSeconds)
         {
             if (_save == null)
             {
@@ -115,9 +116,9 @@ namespace GGD.Periods
                 if (_conflict) throw new InvalidOperationException(_table + " conflict; save blocked.");
                 var operation = _save = new UniTaskCompletionSource();
                 SaveCoreAsync(operation, _owner, _generation).Forget();
-                await WaitAsync(operation); return;
+                await WaitAsync(operation, timeoutSeconds); return;
             }
-            await WaitAsync(_save);
+            await WaitAsync(_save, timeoutSeconds);
         }
         private async UniTaskVoid SaveCoreAsync(UniTaskCompletionSource operation, string owner, int generation)
         {
@@ -183,13 +184,13 @@ namespace GGD.Periods
         private static async UniTask<TResult> WaitAsync<TResult>(UniTaskCompletionSource<TResult> completion)
         {
             using var timeout = new CancellationTokenSource();
-            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(15), DelayType.Realtime);
+            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(AppInitialization.SlowResponseSeconds), DelayType.Realtime);
             return await completion.Task.AttachExternalCancellation(timeout.Token);
         }
-        private static async UniTask WaitAsync(UniTaskCompletionSource completion)
+        private static async UniTask WaitAsync(UniTaskCompletionSource completion, int timeoutSeconds)
         {
             using var timeout = new CancellationTokenSource();
-            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(15), DelayType.Realtime);
+            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(timeoutSeconds), DelayType.Realtime);
             await completion.Task.AttachExternalCancellation(timeout.Token);
         }
         private static string Signature(string period, string payload) => (period ?? "") + "\n" + (payload ?? "");

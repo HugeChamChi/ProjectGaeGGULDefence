@@ -27,6 +27,7 @@ public static class Player
     private static UniTaskCompletionSource _initialization;
     private static int _initializationGeneration;
     private static string _initializingOwner;
+    private static Action _onInitializationStep;
 
     public static void Inject(BackendGameData backendData)
     {
@@ -36,13 +37,15 @@ public static class Player
 
     /// <summary>Coalesces overlapping initialization for the same account without clearing loaded balances twice.</summary>
     /// <param name="tablesReady">Table 초기화를 함께 돌릴 때 넘긴다. Table을 읽는 일일 초기화 단계 직전에 기다린다.</param>
-    public static UniTask InitializeAsync(UniTask tablesReady = default)
+    /// <param name="onStep">단계 하나가 끝날 때마다 부른다. 기다리는 쪽이 무응답 제한을 다시 센다.</param>
+    public static UniTask InitializeAsync(UniTask tablesReady = default, Action onStep = null)
     {
         string owner = BackEnd.Backend.UserInDate;
         if (_initialization != null && _initializingOwner == owner) return _initialization.Task;
         if (_initialization != null) ClearAll();
         var completion = _initialization = new UniTaskCompletionSource();
         _initializingOwner = owner;
+        _onInitializationStep = onStep;
         InitializeCoreAsync(completion, owner, _initializationGeneration, tablesReady).Forget();
         return completion.Task;
     }
@@ -60,13 +63,13 @@ public static class Player
         catch (Exception error) { return error; }
     }
 
-    // 로더마다 종전과 같은 30초 제한을 주고, 모든 로더가 끝날 때까지 결과(오류)를 회수한다.
+    // 로더마다 로그인 조회와 같은 제한을 주고, 모든 로더가 끝날 때까지 결과(오류)를 회수한다.
     private static async UniTask<Exception> Timed(Func<CancellationToken, UniTask> load, CancellationToken attempt)
     {
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(attempt);
-            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime);
+            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(AppInitialization.SlowResponseSeconds), DelayType.Realtime);
             await load(timeout.Token);
             return null;
         }
@@ -86,7 +89,7 @@ public static class Player
         {
         // 0. 아웃게임 밸런스 차트: 신규 계정 생성과 스태미나 계산이 읽으므로 플레이어 데이터보다 먼저 받는다. 실패하면 로그인에서 멈춘다.
         using (var outgameTimeout = new CancellationTokenSource())
-        using (outgameTimeout.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime))
+        using (outgameTimeout.CancelAfterSlim(TimeSpan.FromSeconds(AppInitialization.SlowResponseSeconds), DelayType.Realtime))
             await GGD.BackendCharts.OutgameBalance.Chart.LoadAsync(outgameTimeout.Token);
         RequireCurrentInitialization(owner, generation);
         // 1. 핵심 데이터(플레이어 정보) 먼저 초기화. 요청을 보낸 뒤 응답을 기다리는 동안 밸런스 차트를 읽는다.
@@ -162,7 +165,7 @@ public static class Player
         finally
         {
             if (ReferenceEquals(_chartAttempt, attempt)) _chartAttempt = null;
-            if (ReferenceEquals(_initialization, completion)) { _initialization = null; _initializingOwner = null; }
+            if (ReferenceEquals(_initialization, completion)) { _initialization = null; _initializingOwner = null; _onInitializationStep = null; }
         }
 
         // 실패한 시도의 차트 로드를 취소하고 끝날 때까지 기다린다(결과는 버린다).
@@ -176,14 +179,20 @@ public static class Player
     }
 
     private static void RequireCurrentInitialization(string owner, int generation)
-    { if (generation != _initializationGeneration || owner != BackEnd.Backend.UserInDate) throw new OperationCanceledException(); }
+    {
+        if (generation != _initializationGeneration || owner != BackEnd.Backend.UserInDate) throw new OperationCanceledException();
+        ReportInitializationProgress();
+    }
+
+    /// <summary>계정 데이터를 받는 중 응답이 하나 도착했음을 알린다. 초기화 중이 아니면 아무 일도 하지 않는다.</summary>
+    internal static void ReportInitializationProgress() => _onInitializationStep?.Invoke();
 
     // 모든 하위 매니저들의 데이터를 초기화합니다. (로그아웃, 계정 변경 시 호출)
     public static void ClearAll()
     {
         _initializationGeneration++;
         _chartAttempt?.Cancel();
-        _initialization?.TrySetCanceled(); _initialization = null; _initializingOwner = null;
+        _initialization?.TrySetCanceled(); _initialization = null; _initializingOwner = null; _onInitializationStep = null;
         _debounceCts?.Cancel();
         _debounceCts?.Dispose();
         _debounceCts = null;

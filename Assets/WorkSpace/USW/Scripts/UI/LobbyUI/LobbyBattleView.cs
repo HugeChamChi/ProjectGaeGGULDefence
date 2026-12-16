@@ -31,7 +31,8 @@ public sealed class LobbyBattleView : MonoBehaviour
     private System.Threading.CancellationTokenSource _rewardLoad;
     private bool _claimingReward;
     private bool _rewardsReady;
-    private string _rewardStatus = "보상 불러오는 중";
+    // 실패 안내만 담는다. 조회 중에는 문구를 띄우지 않고, 서버 설정 전이면 말풍선이 잠긴 채 사유만 로그에 남는다.
+    private string _rewardStatus = "";
     [SerializeField] private Button _bestButton;
     [SerializeField] private TMP_Text _bestValue;
     [SerializeField] private Button _startButton;
@@ -375,7 +376,7 @@ public sealed class LobbyBattleView : MonoBehaviour
         _rewardsReady = false;
         _reloadRewards = false;
         _rewardsLoadedAt = Time.unscaledTime;
-        _rewardStatus = "보상 불러오는 중";
+        _rewardStatus = "";
         RefreshRecord();
         _rewardLoad?.Cancel(); _rewardLoad?.Dispose();
         _rewardLoad = new System.Threading.CancellationTokenSource();
@@ -383,15 +384,16 @@ public sealed class LobbyBattleView : MonoBehaviour
         var token = source.Token;
         try
         {
-            source.CancelAfterSlim(System.TimeSpan.FromSeconds(30), DelayType.Realtime);
-            var rewards = await RoundReachRewards.LoadAsync(token);
+            RoundReachRewards.Definition[] rewards;
+            using (source.CancelAfterSlim(System.TimeSpan.FromSeconds(30), DelayType.Realtime)) // 차트만. 서버 조회는 호출이 따로 제한한다.
+                rewards = await RoundReachRewards.LoadAsync(token);
             token.ThrowIfCancellationRequested();
             // 서버 상태를 못 받으면 버블은 그리되 수령은 잠근다.
             string serverStatus = "ready";
             if (EconomyGateway.Enabled)
             {
                 var player = _playerData;
-                serverStatus = player == null ? "account_not_ready" : await EconomyGateway.LoadRoundRewardStatusAsync(player);
+                serverStatus = player == null ? "account_not_ready" : await EconomyGateway.LoadRoundRewardStatusAsync(player, token);
                 token.ThrowIfCancellationRequested();
             }
             _roundRewards = rewards;
@@ -409,7 +411,7 @@ public sealed class LobbyBattleView : MonoBehaviour
             UpdateTrackLayout();
             _rewardsReady = serverStatus == "ready";
             if (!_rewardsReady) Debug.LogWarning("[RoundRewards] status " + serverStatus);
-            _rewardStatus = _rewardsReady ? "" : serverStatus == "round_reward_not_configured" ? "라운드 보상 준비 중" : "보상 상태 조회 실패 · 탭을 다시 열어 주세요";
+            _rewardStatus = _rewardsReady || serverStatus == "round_reward_not_configured" ? "" : "보상 상태 조회 실패 · 탭을 다시 열어 주세요";
             RefreshRecord();
         }
         catch (System.OperationCanceledException) {
@@ -419,6 +421,7 @@ public sealed class LobbyBattleView : MonoBehaviour
             }
         }
         catch (System.Exception error) {
+            if (source != _rewardLoad) return; // 끊긴 이전 조회의 늦은 실패가 새 결과를 덮지 않게 한다.
             _rewardStatus = "보상 조회 실패 · 탭을 다시 열어 주세요";
             RefreshRecord();
             Debug.LogWarning("[RoundRewards] " + error.Message);

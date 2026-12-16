@@ -52,6 +52,8 @@ public class BackendGameData
     }
     private readonly System.Collections.Generic.HashSet<string> _submittedSaveIds = new();
     public bool HasWriteConflict { get; private set; }
+    /// <summary>불러오기 응답이 하나 올 때마다 부른다. 신규 계정은 조회·생성·재조회가 이어져 기다리는 쪽이 제한을 다시 센다.</summary>
+    internal Action OnLoadResponse;
     private int _session;
     /// <summary>Authenticated owner, overridable by isolated transport tests.</summary>
     protected virtual string CurrentOwner => Backend.UserInDate;
@@ -108,6 +110,7 @@ public class BackendGameData
         Backend.GameData.GetMyData(TABLE_NAME, new Where(), bro =>
         {
             if (session != _session || owner != Backend.UserInDate) { onComplete?.Invoke(null); return; }
+            OnLoadResponse?.Invoke();
             if (bro.IsSuccess())
             {
                 JsonData rows = bro.FlattenRows();
@@ -200,6 +203,7 @@ public class BackendGameData
         {
             if (_insertingOwner == owner) _insertingOwner = null;
             if (session != _session || owner != Backend.UserInDate) { onComplete?.Invoke(null); return; }
+            OnLoadResponse?.Invoke();
             if (bro.IsSuccess())
             {
                 _loadedRows.Add(newData, new LoadedRow(bro.GetInDate(), owner, true, session,

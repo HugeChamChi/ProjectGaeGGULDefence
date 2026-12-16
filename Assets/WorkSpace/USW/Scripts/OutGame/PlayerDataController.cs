@@ -172,13 +172,21 @@ public class PlayerDataController : IDisposable, Global.IClearable
     private async UniTaskVoid LoadAsync(int generation, Action done, CancellationToken token)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-        using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(SaveTimeoutSeconds), DelayType.Realtime);
         try
         {
             SetStatus("재화 불러오는 중");
             var completion = new UniTaskCompletionSource<PlayerData>();
-            _backendData.GameDataGet(value => completion.TrySetResult(value));
-            var value = await completion.Task.AttachExternalCancellation(timeout.Token);
+            PlayerData value;
+            IDisposable StartLimit() => timeout.CancelAfterSlim(TimeSpan.FromSeconds(AppInitialization.SlowResponseSeconds), DelayType.Realtime);
+            var timer = StartLimit();
+            void RestartLimit() { timer.Dispose(); timer = StartLimit(); Player.ReportInitializationProgress(); }
+            try
+            {
+                _backendData.OnLoadResponse = RestartLimit;
+                _backendData.GameDataGet(row => completion.TrySetResult(row));
+                value = await completion.Task.AttachExternalCancellation(timeout.Token);
+            }
+            finally { _backendData.OnLoadResponse = null; timer.Dispose(); }
             if (!Matches(generation)) return;
             if (value == null) { SetStatus("재화 조회 실패, 다시 시도해 주세요."); return; }
             _backendData.AcceptLoadedRow(value);
