@@ -122,7 +122,7 @@ public sealed class LobbyProfilePopup : UI_Base
         _previewName.text = _nickname.text;
         _memberCode.text = string.IsNullOrEmpty(BackEnd.Backend.UID) ? "—" : BackEnd.Backend.UID;
         _level.text = data == null ? "—" : data.PlayerLevel.ToString();
-        _experience.text = data == null ? "— / —" : data.MaxExp <= 0 ? "MAX" : $"{data.PlayerExp:N0} / {data.MaxExp:N0}";
+        _experience.text = data == null ? "— / —" : data.MaxExp <= 0 ? L10n.Get("ui_max") : $"{data.PlayerExp:N0} / {data.MaxExp:N0}";
         _experienceFill.fillAmount = data == null ? 0 : data.MaxExp <= 0 ? 1 : Mathf.Clamp01((float)data.PlayerExp / data.MaxExp);
         _bestRound.text = normalBest.HasValue ? normalBest.Value.ToString("N0") : "—";
         _normalRecord.text = _bestRound.text;

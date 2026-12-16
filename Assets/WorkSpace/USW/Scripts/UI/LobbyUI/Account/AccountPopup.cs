@@ -100,7 +100,7 @@ public sealed class AccountPopup : UI_Base
         if (_device == null) return;
         bool on = _device.PushConsent;
         if (_pushToggleBackground != null) _pushToggleBackground.color = on ? ToggleOn : ToggleOff;
-        if (_pushToggleLabel != null) { _pushToggleLabel.text = on ? "ON" : "OFF"; _pushToggleLabel.color = on ? ToggleOnLabel : ToggleOffLabel; }
+        if (_pushToggleLabel != null) { _pushToggleLabel.text = L10n.Get(on ? "ui_on" : "ui_off"); _pushToggleLabel.color = on ? ToggleOnLabel : ToggleOffLabel; }
         if (_pushStatus != null) _pushStatus.text = _device.PushStatus;
     }
 

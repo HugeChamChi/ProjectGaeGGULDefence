@@ -181,7 +181,7 @@ public sealed class DamageContributionRowView : IDisposable
         _bar.anchorMax=new Vector2(_shownBar,1f);
         _damage.text=Format(_shownDamage);
         _share.text=(_shownShare*100f).ToString("0.0")+"%";
-        _dps.text="DPS "+Format(_shownDps);
+        _dps.text=L10n.GetFormatted("damage_chart_dps",Format(_shownDps));
         _textWait=0f;
         _positionTween?.Complete();
     }
@@ -200,7 +200,7 @@ public sealed class DamageContributionRowView : IDisposable
         if(_textWait<.04f) return;
         _textWait=0f; _damage.text=Format(_shownDamage);
         _share.text=(_shownShare*100f).ToString("0.0")+"%";
-        _dps.text="DPS "+Format(_shownDps);
+        _dps.text=L10n.GetFormatted("damage_chart_dps",Format(_shownDps));
     }
 
     /// <summary>큰 피해에 작은 색 강조를 더한다.</summary>

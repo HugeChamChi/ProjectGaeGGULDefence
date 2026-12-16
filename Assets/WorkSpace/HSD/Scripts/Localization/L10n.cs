@@ -45,6 +45,9 @@ public static class L10n
     /// <summary>값이 들어가는 코드 문구(Common). 표의 {0}, {1:N0}에 순서대로 넣는다.</summary>
     public static string GetFormatted(string key, params object[] args) => Service.GetFormatted(ELocTable.Common, key, args);
 
+    /// <summary>번역하지 않은 한국어 원문(Common). 번역이 아직 없는 에셋·차트 문구에서 낱말을 찾을 때 쓴다.</summary>
+    public static string GetSource(string key) => Service.GetSource(key);
+
     /// <summary>에셋이 가진 문구(Data). 번역이 없으면 에셋의 한국어 <paramref name="source"/>를 돌려준다.</summary>
     public static string GetData(string key, string source) => Service.GetData(key, source);
 

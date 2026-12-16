@@ -2743,6 +2743,70 @@ MonoBehaviour:
     m_Key: deck_term_hack
     m_Metadata:
       m_Items: []
+  - m_Id: 59407912257183744
+    m_Key: battle_hack_gauge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912320098304
+    m_Key: battle_wave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912324292608
+    m_Key: damage_chart_dps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912324292609
+    m_Key: mail_reward_diamond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912324292610
+    m_Key: mail_reward_gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912328486912
+    m_Key: profile_pid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912328486913
+    m_Key: result_last_boss_stamp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912328486914
+    m_Key: result_wave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912336875520
+    m_Key: totem_bag_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069824
+    m_Key: ui_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069825
+    m_Key: ui_level_of
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069826
+    m_Key: ui_max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069827
+    m_Key: ui_name_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069828
+    m_Key: ui_off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069829
+    m_Key: ui_on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069830
+    m_Key: unit_info_title
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

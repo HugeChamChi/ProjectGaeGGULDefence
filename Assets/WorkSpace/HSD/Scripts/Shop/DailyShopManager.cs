@@ -135,8 +135,7 @@ namespace GaeGGUL.Shop
                         {
                             int id = int.Parse(dailyItemIds[i].ToString());
                             var item = FindItem(id);
-                            // An id the current chart no longer sells makes the list differ; it is regenerated below.
-                            if (item != null) _dailyItems.Add(item);
+                            if (item != null) _dailyItems.Add(item); // null: the current chart no longer sells it.
                         }
                     }
 
@@ -151,7 +150,9 @@ namespace GaeGGUL.Shop
                     // Daily stock is the fixed chart list. A row saved from an older list (random draw era or a chart
                     // edit) is replaced now; purchases are kept per ShopID and recovered from the account below.
                     // Compare the full terms, not only IDs: a saved snapshot must never charge an old price or cost.
-                    bool listChanged = !_dailyItems.Select(Terms).SequenceEqual(ChartItems().Select(Terms));
+                    // A purchase of an item that is no longer sold is dropped with the old list, not saved again.
+                    bool listChanged = !_dailyItems.Select(Terms).SequenceEqual(ChartItems().Select(Terms))
+                        || _purchaseCounts.Keys.Except(_dailyItems.Select(item => item.ShopID)).Any();
                     if (listChanged)
                     {
                         var kept = new Dictionary<int, int>(_purchaseCounts);

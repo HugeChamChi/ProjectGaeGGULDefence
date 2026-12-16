@@ -62,15 +62,6 @@ public static class AppPopups
         return popup == null || rewards == null || rewards.Count == 0 ? UniTask.CompletedTask : popup.ShowAsync(title ?? L10n.Get("ui_title_reward"), rewards);
     }
 
-    /// <summary>"1,000", "+30", "100개" 같은 표시 문자열의 숫자만 읽는다. 숫자가 없으면 0.</summary>
-    public static int Amount(string text)
-    {
-        long value = 0;
-        foreach (char c in text ?? "")
-            if (c is >= '0' and <= '9' && (value = value * 10 + (c - '0')) > int.MaxValue) return int.MaxValue;
-        return (int)value;
-    }
-
     /// <summary>보상 팝업 프리팹에 지정된 스태미나 아이콘.</summary>
     public static Sprite StaminaIcon => Get(ref _reward, RewardPath)?.StaminaIcon;
 

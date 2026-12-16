@@ -79,7 +79,7 @@ namespace GaeGGUL.DeckUpgrade
             Box("ChiefInset", chiefCard, C("D9950D"), 12, 12, 208, 268);
             var host = Box("ChiefPortrait", chiefCard, Color.clear, 14, 10, 204, 215);
             host.gameObject.AddComponent<DroneSpinePreview>().Show(screen.chiefSpine, screen.chiefIdle, screen.spineMaterial, screen.spineBlendMaterials, screen.chief.Icon);
-            chiefCardLevel = Label("Level", "Lv.1", chiefCard, 7, 204, 218, 42, 30, C("FFF3E4"), TextAlignmentOptions.Center);
+            chiefCardLevel = Label("Level", "", chiefCard, 7, 204, 218, 42, 30, C("FFF3E4"), TextAlignmentOptions.Center);
             Box("SlotNamePlate", chiefCard, C("222836"), 5, 296, 222, 73);
             Label("Name", screen.chief.DisplayName, chiefCard, 0, 310, 232, 48, 32, C("FFF3E4"), TextAlignmentOptions.Center);
             Move((RectTransform)body.Find("ChiefGoldGauge"), chiefCard, 26, 249, 180, 34);
@@ -142,10 +142,10 @@ namespace GaeGGUL.DeckUpgrade
         public void Render(DeckUpgradeItemViewData chief, DeckUpgradeItemViewData selected)
         {
             page.Find("DeckCollection/DeckSummaryStrip/CollectionCount").GetComponent<TMP_Text>().text = L10n.GetFormatted("deck_owned_count", OwnedCount, unitCards.Count);
-            chiefCardLevel.text = chief.IsOwned ? "Lv." + chief.Level : L10n.Get("deck_unowned");
+            chiefCardLevel.text = chief.IsOwned ? L10n.GetFormatted("ui_level", chief.Level) : L10n.Get("deck_unowned");
             detailName.text = selected.Name;
-            detailLevel.text = selected.IsOwned ? "Lv." + selected.Level + "/" + DeckUpgradeProgress.CurrentMaxLevel : L10n.Get("deck_unowned");
-            requiredCost.text = !selected.IsOwned ? L10n.Get("deck_unowned") : !string.IsNullOrEmpty(selected.UpgradeStatus) ? selected.UpgradeStatus : selected.IsMaxLevel ? "MAX" : selected.Cost.ToString("N0");
+            detailLevel.text = selected.IsOwned ? L10n.GetFormatted("ui_level_of", selected.Level, DeckUpgradeProgress.CurrentMaxLevel) : L10n.Get("deck_unowned");
+            requiredCost.text = !selected.IsOwned ? L10n.Get("deck_unowned") : !string.IsNullOrEmpty(selected.UpgradeStatus) ? selected.UpgradeStatus : selected.IsMaxLevel ? L10n.Get("ui_max") : selected.Cost.ToString("N0");
             detailChiefFrame.gameObject.SetActive(selected.IsChief);
             detailUnitFrame.gameObject.SetActive(!selected.IsChief);
             if (!selected.IsChief)

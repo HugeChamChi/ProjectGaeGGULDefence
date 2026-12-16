@@ -3025,6 +3025,70 @@ MonoBehaviour:
     m_Localized: "\uD574\uD0B9"
     m_Metadata:
       m_Items: []
+  - m_Id: 59407912257183744
+    m_Localized: HACK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912320098304
+    m_Localized: WAVE {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912324292608
+    m_Localized: DPS {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912324292609
+    m_Localized: Dia
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912324292610
+    m_Localized: Gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912328486912
+    m_Localized: PID
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912328486913
+    m_Localized: LAST BOSS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912328486914
+    m_Localized: Wave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912336875520
+    m_Localized: Lv {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069824
+    m_Localized: Lv.{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069825
+    m_Localized: Lv.{0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069826
+    m_Localized: MAX
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069827
+    m_Localized: '{0}  Lv.{1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069828
+    m_Localized: OFF
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069829
+    m_Localized: ON
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069830
+    m_Localized: '{0} Lv.{1} / {2} ({3})'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

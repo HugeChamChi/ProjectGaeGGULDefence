@@ -442,7 +442,7 @@ public sealed class TotemBagPopup : UI_Base
             // The badge sprite includes transparent padding above and below the artwork.
             const float badgeHeight = 80f;
             Place(badge.rectTransform, 10, (RowHeight - badgeHeight) / 2, 110, badgeHeight);
-            var lv = NewText("LvText", badge.rectTransform, "Lv " + s.Level, _skin.NumberFont, 30, Color.white, TextAlignmentOptions.Center);
+            var lv = NewText("LvText", badge.rectTransform, L10n.GetFormatted("totem_bag_level", s.Level), _skin.NumberFont, 30, Color.white, TextAlignmentOptions.Center);
             Stretch(lv.rectTransform, 0, 0, 0, 2); Outline(lv, 0.3f);
             var txt = NewText("Desc", row.rectTransform, (s.DisplayDescription ?? "").Replace("\n", " "), _skin.BodyFont, 28,
                 on ? Color.white : isNext ? Ink : StepLockedText, TextAlignmentOptions.Left);

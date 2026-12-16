@@ -385,19 +385,19 @@ namespace GaeGGUL.Shop.UI
         private static async UniTask ShowRewardAsync(ShopProductViewData product, ShopCatalogSettings settings)
         {
             var rewards = new System.Collections.Generic.List<(Sprite Icon, int Amount)>();
-            // 차트 상품의 Rewards는 기본 보상을 첫 항목으로 포함한다. 비어 있을 때만 Amount를 쓰고, 첫 항목 아이콘은 상품 티어 아트를 쓴다.
-            if (product.Rewards.Count == 0 && AppPopups.Amount(product.Amount) > 0) rewards.Add((product.Icon, AppPopups.Amount(product.Amount)));
+            // 차트 상품의 Rewards는 기본 보상을 첫 항목으로 포함한다. 비어 있을 때만 Quantity를 쓰고, 첫 항목 아이콘은 상품 티어 아트를 쓴다.
+            if (product.Rewards.Count == 0 && product.Quantity > 0) rewards.Add((product.Icon, product.Quantity));
             for (int i = 0; i < product.Rewards.Count; i++)
-                if (AppPopups.Amount(product.Rewards[i].Amount) > 0)
-                    rewards.Add((i == 0 ? product.Icon : product.Rewards[i].Icon, AppPopups.Amount(product.Rewards[i].Amount)));
+                if (product.Rewards[i].Quantity > 0)
+                    rewards.Add((i == 0 ? product.Icon : product.Rewards[i].Icon, product.Rewards[i].Quantity));
             // 구매가 확정되면 바로 상단 재화 칸으로 날아가고(팝업 위에 그린다), 보상 팝업은 함께 띄운다(2026-12-09 요청).
             if (settings != null)
             {
                 var flights = new System.Collections.Generic.List<BattleRewardHandoff.Entry>();
-                if (product.Rewards.Count == 0) AddFlight(flights, settings, product.RewardCurrency, AppPopups.Amount(product.Amount));
+                if (product.Rewards.Count == 0) AddFlight(flights, settings, product.RewardCurrency, product.Quantity);
                 for (int i = 0; i < product.Rewards.Count; i++)
                     AddFlight(flights, settings, product.Rewards[i].Currency ?? (i == 0 ? product.RewardCurrency : null),
-                        AppPopups.Amount(product.Rewards[i].Amount));
+                        product.Rewards[i].Quantity);
                 LobbyRewardFlight.Play(flights);
             }
             await AppPopups.ShowRewardsAsync(rewards);

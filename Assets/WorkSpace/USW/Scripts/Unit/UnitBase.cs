@@ -48,7 +48,7 @@ public abstract class UnitBase : MonoBehaviour, IDebuffSource
     /// Tier used by tier-indexed growth tables (combat drone count, Betan Spine arms). Level units grow by current level
     /// including temporary totem levels (user decision 2026-11-14); other units keep their combat tier.
     /// </summary>
-    public Tier GrowthTier => UsesTotemLevels ? (Tier)Mathf.Clamp(CurrentLevel / LevelGrowth.LevelsPerTier, (int)Tier.Normal, (int)Tier.Legend) : currentTier;
+    public Tier GrowthTier => UsesTotemLevels ? (Tier)Mathf.Clamp(CurrentLevel / Mathf.Max(1, LevelGrowth.LevelsPerTier), (int)Tier.Normal, (int)Tier.Legend) : currentTier;
     public void SetTotemLevelBonus(int amount)
     {
         _totemLevelBonus = Mathf.Max(0, amount);
@@ -256,7 +256,7 @@ public abstract class UnitBase : MonoBehaviour, IDebuffSource
         AccountUpgradeMultiplier = 1f + (level - 1) * GaeGGUL.DeckUpgrade.DeckUpgradeProgress.CurrentMultiplierPerLevel;
         LevelBonuses = new UnitLevelBonusController(
             UsesTotemLevels ? GGD.BackendCharts.UnitTotemLevelBonusChart.For(this) : UnitBonusChart.Resolve(UnitBalanceRuntime.GetUnitKey(unitData.name), unitData.LevelBonuses),
-            UsesTotemLevels ? 1 : Mathf.Clamp(deps.UnitLevels?.GetLevel(characterId) ?? 1, 1, 15));
+            UsesTotemLevels ? 1 : Mathf.Max(1, deps.UnitLevels?.GetLevel(characterId) ?? 1));
         
         _stats = gameObject.AddComponent<UnitStatsModifier>();
         _resource = gameObject.AddComponent<UnitResourceComponent>();

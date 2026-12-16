@@ -21,8 +21,8 @@ public static class MailParser
         else
         {
             post.Reward = reward;
-            if (reward.Gold > 0) post.postReward["Gold"] = reward.Gold;
-            if (reward.Diamond > 0) post.postReward["Dia"] = reward.Diamond;
+            if (reward.Gold > 0) post.postReward[L10n.Get("mail_reward_gold")] = reward.Gold;
+            if (reward.Diamond > 0) post.postReward[L10n.Get("mail_reward_diamond")] = reward.Diamond;
             if (reward.Stamina > 0) post.postReward[L10n.Get("currency_stamina")] = reward.Stamina;
         }
         post.isCanReceive = string.IsNullOrEmpty(post.ValidationError) && !post.IsExpired;

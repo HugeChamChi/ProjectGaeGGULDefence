@@ -183,8 +183,8 @@ public class MailManager : Global.IClearable
             };
             if (entry["rewards"] is JObject rewards)
             {
-                AddReward(post, rewards, "gold", "Gold");
-                AddReward(post, rewards, "diamond", "Dia");
+                AddReward(post, rewards, "gold", L10n.Get("mail_reward_gold"));
+                AddReward(post, rewards, "diamond", L10n.Get("mail_reward_diamond"));
                 AddReward(post, rewards, "stamina", L10n.Get("currency_stamina"));
                 if (rewards["units"] is JArray units)
                     foreach (var unit in units) post.postReward[L10n.GetFormatted("mail_reward_unit", ((string)unit).Substring(5))] = 1;

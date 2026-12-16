@@ -29,6 +29,11 @@ public interface ILocalizationService
     string GetData(string key, string source);
 
     /// <summary>
+    /// 번역하지 않은 한국어 원문(Common 표)을 반환합니다.
+    /// </summary>
+    string GetSource(string key);
+
+    /// <summary>
     /// Locale을 변경합니다. (예: "ko", "en", "ja")
     /// 변경 후 OnLocaleChanged 이벤트가 발생합니다.
     /// </summary>

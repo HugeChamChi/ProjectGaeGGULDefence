@@ -122,7 +122,7 @@ namespace GaeGGUL.UI.Unit
                 int level = _unit.CurrentLevel;
                 int temporary = level - _unit.BaseLevel;
                 string levelText = temporary > 0 ? L10n.GetFormatted("unit_info_level_totem", _unit.BaseLevel, temporary) : L10n.GetFormatted("unit_info_level_base", _unit.BaseLevel);
-                _view.UpdateBasicInfo($"{data.DisplayName} Lv.{level} / {_unit.LevelBonuses.LastMilestoneLevel} ({levelText})", data.icon, Tier.Normal);
+                _view.UpdateBasicInfo(L10n.GetFormatted("unit_info_title", data.DisplayName, level, _unit.LevelBonuses.LastMilestoneLevel, levelText), data.icon, Tier.Normal);
             }
             else if (identityChanged) _view.UpdateBasicInfo(data.DisplayName, data.icon, tier);
             bool betan = _unit is Drone_Betan || data.prefabAddress == "DroneUnit_Betan";

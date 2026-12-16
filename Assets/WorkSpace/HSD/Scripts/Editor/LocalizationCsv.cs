@@ -129,9 +129,13 @@ namespace HSD.Editor
             Debug.Log($"[LocalizationCsv] {table}: 문구 {rows.Count - 1}개");
         }
 
-        // 게임이 값이나 링크로 바꾸는 표시. {0:N0}의 형식은 언어마다 달라도 된다. [해킹] 같은 표시는 에셋·차트 문구에만 있다.
-        private static HashSet<string> Markers(string table, string text) => new HashSet<string>(
-            Regex.Matches(text.Replace("{{", "").Replace("}}", ""), table == "Data" ? @"\{[^{}:]*|\[[^\]]*\]" : @"\{[^{}:]*").Select(match => match.Value));
+        // 게임이 값이나 링크로 바꾸는 표시. 짝이 맞지 않는 괄호도 세어 한국어와 달라지게 한다.
+        // 코드 문구는 {0:N0}의 형식이 언어마다 달라도 된다. 에셋·차트 문구는 {value}, [해킹]을 글자 그대로 찾아 바꾸므로 통째로 같아야 한다.
+        private static HashSet<string> Markers(string table, string text)
+        {
+            if (table != "Data") text = Regex.Replace(text.Replace("{{", "").Replace("}}", ""), @"\{([^{}:]*):[^{}]*\}", "{$1}");
+            return new HashSet<string>(Regex.Matches(text, table == "Data" ? @"\{[^{}]*\}|\[[^\]]*\]|[{}\[\]]" : @"\{[^{}]*\}|[{}]").Select(match => match.Value));
+        }
 
         // 엑셀이 한글을 바로 읽도록 BOM을 붙인다.
         private static void Write(string table, IEnumerable<string[]> rows) =>

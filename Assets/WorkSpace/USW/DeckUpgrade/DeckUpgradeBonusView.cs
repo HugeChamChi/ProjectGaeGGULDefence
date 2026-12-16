@@ -69,7 +69,7 @@ namespace GaeGGUL.DeckUpgrade
                 rows[i].SetActive(i < levels.Count);
                 if (i >= levels.Count) continue;
                 int level = levels[i];
-                levelLabels[i].text = "Lv." + level;
+                levelLabels[i].text = L10n.GetFormatted("ui_level", level);
                 var presentation=UnitBonusChart.GetPresentation(key,level);
                 string description = presentation?.Text ?? data?.LevelBonuses?.Find(bonus => bonus.Level == level)?.DisplayDescription
                     ?? string.Empty;
@@ -80,11 +80,18 @@ namespace GaeGGUL.DeckUpgrade
                     .Replace("[자폭드론]", Mark(L10n.Get("deck_term_bomb_drone"), "self_destruct_drone"))
                     .Replace("[족장스킬]", Mark(L10n.Get("deck_term_chief_skill"), "chief_skill"));
                 if (presentation?.EffectLink=="ChiefAttackSpeed")text=text.Replace("{공격속도효과}", EffectLink(AttackSpeedBuffId, L10n.Get("deck_effect_attack_speed")));
-                if (presentation?.EffectLink=="HackingProduction")text=text.Replace(L10n.Get("deck_link_hack_production"), EffectLink(ProductionId, L10n.Get("deck_link_hack_production")));
-                if (presentation?.EffectLink=="HackingConsumption")text=text.Replace(L10n.Get("deck_link_hack_consumption"), EffectLink(ConsumptionId, L10n.Get("deck_link_hack_consumption")));
+                if (presentation?.EffectLink=="HackingProduction")text=LinkWord(text, "deck_link_hack_production", ProductionId);
+                if (presentation?.EffectLink=="HackingConsumption")text=LinkWord(text, "deck_link_hack_consumption", ConsumptionId);
                 if (descriptions[i].text == text) continue;
                 descriptions[i].text = text; links[i].RefreshHitArea();
             }
+        }
+        // 설명의 번역이 아직 없으면 설명만 한국어로 나온다. 그때는 한국어 낱말에 건다.
+        private static string LinkWord(string text, string key, string id)
+        {
+            string word = L10n.Get(key);
+            if (!text.Contains(word)) word = L10n.GetSource(key);
+            return text.Replace(word, EffectLink(id, word));
         }
         private static string EffectLink(string id, string label) => "<link=\"" + id + "\"><color=#91E6A6>" + label + "</color></link>";
         // Apply to plain copy before inserting links/colors so numeric tag IDs stay intact.

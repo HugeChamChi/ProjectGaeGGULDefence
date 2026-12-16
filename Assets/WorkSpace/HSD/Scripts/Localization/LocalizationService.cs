@@ -66,6 +66,8 @@ public class LocalizationService : ILocalizationService, IDisposable
         }
     }
 
+    public string GetSource(string key) => _korean.TryGetValue(key, out string text) ? text : key;
+
     public string GetData(string key, string source) => TryTranslate(ELocTable.Data, key, out string text) ? text : source;
 
     public void ChangeLocale(string localeCode)

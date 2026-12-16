@@ -58,7 +58,7 @@ namespace GaeGGUL.DeckUpgrade
         {
             data.SkillName = L10n.Get("deck_active_skill");
             data.Description = L10n.GetFormatted("deck_chief_skill", _chief.AlphanSkill.CurrentRallyAttackCoefficient, _chief.AlphanSkill.CurrentCooldownSeconds);
-            string next = data.IsMaxLevel ? "MAX" : "+" + ((data.ChiefBonus + DeckUpgradeProgress.ChiefBonusPerLevel) * 100).ToString("0") + "%";
+            string next = data.IsMaxLevel ? L10n.Get("ui_max") : "+" + ((data.ChiefBonus + DeckUpgradeProgress.ChiefBonusPerLevel) * 100).ToString("0") + "%";
             data.CurrentStat = L10n.GetFormatted("deck_total_attack", data.ChiefBonus * 100);
             data.CurrentSpeed = L10n.GetFormatted("deck_total_stats", data.ChiefBonus * 100);
             data.StatComparison = data.CurrentStat + $" → <color=#91E6A6>{next}</color>";
@@ -74,12 +74,12 @@ namespace GaeGGUL.DeckUpgrade
             float basis = producer ? unit.foodProduction.Get(Tier.Normal) : unit.atk.Get(Tier.Normal);
             float multiplier = _service.GetMultiplier(id) * (1 + data.ChiefBonus);
             float nextMultiplier = (_service.GetMultiplier(id) + DeckUpgradeProgress.CurrentMultiplierPerLevel) * (1 + data.ChiefBonus);
-            string next = data.IsMaxLevel ? "MAX" : (basis * nextMultiplier).ToString("0.#");
+            string next = data.IsMaxLevel ? L10n.Get("ui_max") : (basis * nextMultiplier).ToString("0.#");
             data.CurrentStat = L10n.GetFormatted(producer ? "deck_stat_food" : "deck_stat_attack", basis * multiplier);
             data.StatComparison = data.CurrentStat + $"  ›  <color=#91E6A6>{next}</color>";
             float frequency = unit.attackSpeed.Get(Tier.Normal);
             float rate = frequency * multiplier;
-            string nextRate = data.IsMaxLevel ? "MAX" : (frequency * nextMultiplier).ToString("0.0");
+            string nextRate = data.IsMaxLevel ? L10n.Get("ui_max") : (frequency * nextMultiplier).ToString("0.0");
             data.CurrentSpeed = L10n.GetFormatted("deck_stat_attack_speed", rate);
             data.SpeedComparison = L10n.GetFormatted("deck_stat_attack_speed_compare", rate, nextRate);
         }

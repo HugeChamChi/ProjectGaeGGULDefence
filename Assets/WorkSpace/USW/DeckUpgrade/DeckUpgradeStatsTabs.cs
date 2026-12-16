@@ -112,7 +112,7 @@ namespace GaeGGUL.DeckUpgrade
             skillContent.gameObject.SetActive(true); bonusContent.gameObject.SetActive(true);
             attackValue.text = data.CurrentStat;
             speedValue.text = data.CurrentSpeed;
-            upgradePrice.text = !data.IsOwned ? L10n.Get("deck_unowned") : !string.IsNullOrEmpty(data.UpgradeStatus) ? data.UpgradeStatus : data.IsMaxLevel ? "MAX" : _useLobbyStyle ? data.Cost.ToString("N0")
+            upgradePrice.text = !data.IsOwned ? L10n.Get("deck_unowned") : !string.IsNullOrEmpty(data.UpgradeStatus) ? data.UpgradeStatus : data.IsMaxLevel ? L10n.Get("ui_max") : _useLobbyStyle ? data.Cost.ToString("N0")
                 : data.Gold.ToString("N0") + " / " + data.Cost.ToString("N0");
             CenterUpgradePrice();
             if (upgradeGauge != null) upgradeGauge.SetCurrency(data.Currency);

@@ -11,7 +11,9 @@ namespace GaeGGUL.Shop.UI
     public sealed class ShopRewardView
     {
         public Sprite Icon;
+        /// <summary>Text on screen. Use <see cref="Quantity"/> for anything that counts.</summary>
         public string Amount;
+        public int Quantity;
         /// <summary>Reward currency for the lobby fly-in effect (null: no effect).</summary>
         public CurrencyType? Currency;
     }
@@ -22,7 +24,9 @@ namespace GaeGGUL.Shop.UI
         public int ShopId;
         public string StoreId;
         public string Title;
+        /// <summary>Text on screen. Use <see cref="Quantity"/> for anything that counts.</summary>
         public string Amount;
+        public int Quantity;
         public string Price;
         public string CatalogQuote;
         public string CatalogDay;

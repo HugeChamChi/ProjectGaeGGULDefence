@@ -11,9 +11,10 @@ import { assemblyCSharpSources } from '../backnd-mcp/run-tests.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/^﻿/, '').replaceAll('\r\n', '\n');
 const line = (text, index) => text.slice(0, index).split('\n').length;
-const unique = matches => [...new Set([...matches].map(match => match[1]))].sort();
-const placeholders = text => unique(text.replaceAll('{{', '').replaceAll('}}', '').matchAll(/\{([^{}:]*)[^{}]*\}/g));
-const brackets = text => unique(text.matchAll(/\[([^\]]*)\]/g)); // 에셋·차트 문구에서 색이나 링크가 되는 표시
+// 게임이 값이나 링크로 바꾸는 표시. 짝이 맞지 않는 괄호도 세어 원문과 달라지게 한다.
+const tokens = (text, pattern = /\{[^{}]*\}|[{}]/g) => [...new Set(text.match(pattern))].sort();
+const placeholders = text => tokens(text.replace(/\{\{|\}\}/g, '').replace(/\{([^{}:]*):[^{}]*\}/g, '{$1}')); // {0:N0}의 형식은 언어마다 달라도 된다
+const markers = text => tokens(text, /\{[^{}]*\}|\[[^\]]*\]|[{}[\]]/g); // 에셋·차트 문구는 {value}, [해킹]을 글자 그대로 찾아 바꾼다
 
 function parseCsv(text) {
   const rows = [[]];
@@ -101,8 +102,8 @@ test('번역표: 원문이 있고 번역의 자리표시가 원문과 같다', (
       assert.ok(ko, `${name}.csv ${key}: 한국어가 비었습니다.`);
       for (const text of [en, ja]) {
         if (!text) continue;
-        assert.deepEqual(placeholders(text), placeholders(ko), `${name}.csv ${key}: 자리표시({0} 등)가 한국어와 다릅니다.`);
-        if (table === data) assert.deepEqual(brackets(text), brackets(ko), `${name}.csv ${key}: [..] 표시가 한국어와 다릅니다. 안의 글자도 그대로 둡니다.`);
+        const marks = table === data ? markers : placeholders;
+        assert.deepEqual(marks(text), marks(ko), `${name}.csv ${key}: 번역의 표시({..}, [..])가 한국어와 다릅니다. 안의 글자도 그대로 둡니다.`);
       }
     }
   }
@@ -143,14 +144,15 @@ test('코드의 L10n 호출: 키가 Common.csv에 있고 값의 개수가 맞다
   assert.deepEqual(problems, []);
 });
 
-// 화면에 나오지 않는 한글이 남아 있는 파일과 개수. 화면 문구는 여기에 넣지 말고 키로 만든다.
-const KOREAN_IN_CODE = {
+// 게임 화면에 나오지 않는 글이 남아 있는 파일과 개수. 화면 문구는 여기에 넣지 말고 키로 만든다.
+const TEXT_IN_CODE = {
   'HSD/Scripts/CoreSystem/AppInitialization.cs': 3, // 로그인 예외. 개발 빌드만 이유를 보여 준다
-  'HSD/Scripts/CoreSystem/AppLoadingScreen.cs': 3, // 상점 테스트 빌드
-  'HSD/Scripts/IAP/IAPManager.cs': 43, // 결제 진단 기록
+  'HSD/Scripts/CoreSystem/AppLoadingScreen.cs': 4, // 상점 테스트 빌드
+  'HSD/Scripts/IAP/IAPManager.cs': 45, // 결제 진단 기록, 결제 시험 씬
   'USW/DeckUpgrade/DeckSelectorConcept.cs': 8,
   'USW/DeckUpgrade/DeckUpgradeBonusView.cs': 7, // 차트 문구에 든 표시
   'USW/Scripts/Boss,Enemy/BossManager.cs': 1,
+  'USW/Scripts/Combat/Fx/Lab/HackGaugeOrbit.cs': 3, // 실험실에서 고르는 이름
   'USW/Scripts/Combat/Fx/StatBuffFxStyle.cs': 1,
   'USW/Scripts/Endless/Configuration/EndlessConfigurationValidator.cs': 24, // 설정 오류 목록
   'USW/Scripts/Events/EventDataCatalog.cs': 12, // 기획 툴에 내보내는 이름
@@ -170,18 +172,22 @@ const KOREAN_IN_CODE = {
   'USW/Tutorial/Scripts/IngameTutorialPlan.cs': 6, // 설정 오류 목록
 };
 
-test('코드에 화면 문구를 한글로 쓰지 않는다(Common.csv에 쓰고 L10n.Get으로 읽는다)', () => {
+test('코드에 화면 문구를 바로 쓰지 않는다(Common.csv에 쓰고 L10n.Get으로 읽는다)', () => {
   const hangul = /[ㄱ-ㆎ가-힣]|\\u(?:1[01]|3[1-9a-f]|[a-d][0-9a-f])[0-9a-f]{2}/i;
+  const intoLabel = /\.text\s*\+?=(?!=)|\bSetText\(/;
   const problems = [];
   for (const { file, code } of sources) {
     // 실험실·디버그 화면은 키를 쓰지 않아도 된다. 게임이 함께 쓰는 화면은 그 폴더에 있어도 L10n을 쓰므로 본다.
-    if (!hangul.test(code) || /\/\w*(Lab|Debug|Test|Preview|Demo)\w*(\/|\.cs$)/.test(file) && !code.includes('L10n.')) continue;
+    if (!hangul.test(code) && !intoLabel.test(code) || /\/\w*(Lab|Debug|Test|Preview|Demo)\w*(\/|\.cs$)/.test(file) && !code.includes('L10n.')) continue;
     const plain = erase(code, stringRanges(code)), found = [];
     for (const { start, body } of literals(code)) {
-      const head = plain.slice(statementStart(plain, start), start);
-      if (hangul.test(body) && !/\bDebug\.\w+\s*\(|\bthrow\b|\bnew \w*Exception\s*\(|(^|[(,\]])\s*\[[^\]]*$/.test(head)) found.push(`${file}:${line(code, start)} ${body}`);
+      const from = statementStart(plain, start), head = plain.slice(from, start);
+      // 글자 칸에 바로 넣는 영어 낱말(Lv., MAX). 태그와 값 자리는 빼고 본다. x, s 같은 한 글자 기호는 그대로 쓴다.
+      const english = intoLabel.test(head) && /[A-Za-z]{2}/.test(body.replace(/<[^>]*>|\{[^{}]*\}|\\./g, ''))
+        && !/\.(?!SetText\(|Format\()\w+\([^()]*$|[=!]=\s*$/.test(code.slice(from, start)); // L10n.Get("키"), ToString("형식"), 비교하는 값
+      if (english || hangul.test(body) && !/\bDebug\.\w+\s*\(|\bthrow\b|\bnew \w*Exception\s*\(|(^|[(,\]])\s*\[[^\]]*$/.test(head)) found.push(`${file}:${line(code, start)} ${body}`);
     }
-    if (found.length > (KOREAN_IN_CODE[file.replace('Assets/WorkSpace/', '')] ?? 0)) problems.push(...found);
+    if (found.length > (TEXT_IN_CODE[file.replace('Assets/WorkSpace/', '')] ?? 0)) problems.push(...found);
   }
   assert.deepEqual(problems, []);
 });

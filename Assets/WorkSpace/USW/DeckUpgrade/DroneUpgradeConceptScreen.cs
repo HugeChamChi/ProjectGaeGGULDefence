@@ -435,27 +435,27 @@ namespace GaeGGUL.DeckUpgrade
             for (int i = 0; i < units.Length; i++)
             {
                 var item = _presenter.GetItem(i);
-                levels[i].text = item.IsOwned ? "Lv." + item.Level : L10n.Get("deck_unowned");
-                if (prices[i] != null) prices[i].text = item.IsMaxLevel ? "MAX" : item.Gold + "/" + item.Cost;
+                levels[i].text = item.IsOwned ? L10n.GetFormatted("ui_level", item.Level) : L10n.Get("deck_unowned");
+                if (prices[i] != null) prices[i].text = item.IsMaxLevel ? L10n.Get("ui_max") : item.Gold + "/" + item.Cost;
                 if (moneyGauges[i] != null) moneyGauges[i].SetCurrency(item.Currency);
                 if (moneyGauges[i] != null) moneyGauges[i].SetAmount(item.Gold, item.Cost, item.CanUpgrade, item.IsOwned);
             }
             var chiefData = _presenter.GetItem(-1);
             var data = _presenter.GetItem(selected);
             if (wallet != null) wallet.text = data.Gold.ToString("N0");
-            if (chiefLevel != null) chiefLevel.text = chiefData.Name + "  Lv." + chiefData.Level;
+            if (chiefLevel != null) chiefLevel.text = L10n.GetFormatted("ui_name_level", chiefData.Name, chiefData.Level);
             if (chiefBonus != null) chiefBonus.text = L10n.GetFormatted("deck_total_unit_stats", chiefData.ChiefBonus * 100);
-            if (chiefCost != null) chiefCost.text = chiefData.IsMaxLevel ? "MAX" : chiefData.Gold + "/" + chiefData.Cost;
+            if (chiefCost != null) chiefCost.text = chiefData.IsMaxLevel ? L10n.Get("ui_max") : chiefData.Gold + "/" + chiefData.Cost;
             if (chiefGauge != null) chiefGauge.SetCurrency(chiefData.Currency);
             if (chiefGauge != null) chiefGauge.SetAmount(chiefData.Gold, chiefData.Cost, chiefData.CanUpgrade, chiefData.IsOwned);
             upgrade.interactable = data.CanUpgrade;
             UpgradeCostGauge.SetLocked(upgradeRect, !data.IsOwned);
             foreach (var image in GetComponentsInChildren<Image>(true))
                     if (image.name == "GoldIcon" || image.name == "Gold") image.sprite = data.Currency == "Gold" ? style.GoldIcon : DeckUpgradeCurrency.Icon;
-            if (cost != null) cost.text = !data.IsOwned ? L10n.Get("deck_unowned") : data.IsBusy ? (Player.PlayerData.HasSaveConflict ? L10n.Get("deck_reconnect_check") : L10n.Get("save_saving")) : data.IsMaxLevel ? "MAX" : data.Gold.ToString("N0") + " / " + data.Cost.ToString("N0");
+            if (cost != null) cost.text = !data.IsOwned ? L10n.Get("deck_unowned") : data.IsBusy ? (Player.PlayerData.HasSaveConflict ? L10n.Get("deck_reconnect_check") : L10n.Get("save_saving")) : data.IsMaxLevel ? L10n.Get("ui_max") : data.Gold.ToString("N0") + " / " + data.Cost.ToString("N0");
             if (popupGauge != null) popupGauge.SetCurrency(data.Currency);
             if (popupGauge != null) popupGauge.SetAmount(data.Gold, data.Cost, data.CanUpgrade, data.IsOwned);
-            if (title != null) title.text = data.Name + "  Lv." + data.Level;
+            if (title != null) title.text = L10n.GetFormatted("ui_name_level", data.Name, data.Level);
             skillName.text = data.SkillName;
             description.text = data.Description;
             if (stat != null) stat.text = data.StatComparison;

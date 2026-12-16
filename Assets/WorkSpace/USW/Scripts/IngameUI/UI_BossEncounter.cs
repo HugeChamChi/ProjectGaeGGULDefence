@@ -115,7 +115,7 @@ public class UI_BossEncounter : UI_Base
             }
             else
             {
-                waveText.text = $"WAVE {(currentWave - 1).ToString()}";
+                waveText.text = L10n.GetFormatted("battle_wave", currentWave - 1);
                 waveText.alpha = 1f;
                 waveText.rectTransform.localScale = Vector3.zero;
                 tasks.Add(AwaitTween(waveText.rectTransform.DOScale(1f, popDuration).SetEase(Ease.OutBack), token));
@@ -208,14 +208,14 @@ public class UI_BossEncounter : UI_Base
                 if (currentWave == 1)
                 {
                     _ = transitionSeq.AppendCallback(() => {
-                        waveText.text = "WAVE 1";
+                        waveText.text = L10n.GetFormatted("battle_wave", 1);
                         waveText.alpha = 1f;
                     })
                     .Join(waveText.rectTransform.DOScale(1f, 0.4f).SetEase(Ease.OutBack));
                 }
                 else
                 {
-                    _ = transitionSeq.AppendCallback(() => waveText.text = $"WAVE {currentWave.ToString()}")
+                    _ = transitionSeq.AppendCallback(() => waveText.text = L10n.GetFormatted("battle_wave", currentWave))
                     .Join(waveText.rectTransform.DOPunchScale(Vector3.one * 0.5f, 0.4f, 10, 1f));
                 }
             }

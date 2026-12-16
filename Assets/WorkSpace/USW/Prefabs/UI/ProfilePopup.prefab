@@ -11566,6 +11566,7 @@ GameObject:
   - component: {fileID: 5005163649134211040}
   - component: {fileID: 4360751197277520264}
   - component: {fileID: 8739025419188558134}
+  - component: {fileID: 7145800768834003960}
   m_Layer: 0
   m_Name: PidLabel
   m_TagString: Untagged
@@ -11693,6 +11694,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &7145800768834003960
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3423541742797083439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4bfdc9f941c804793ee5e287ee04eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  _key: profile_pid
 --- !u!1 &3442698419487362409
 GameObject:
   m_ObjectHideFlags: 0
