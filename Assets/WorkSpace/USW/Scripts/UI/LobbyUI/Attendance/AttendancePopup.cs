@@ -114,9 +114,9 @@ public sealed class AttendancePopup : UI_Base
         {
             slot.PlayRefused();
             _notice = !_timeReady ? null
-                : slot.Current == AttendanceDaySlot.State.Claimed ? "이미 받은 보상입니다."
-                : status.ClaimedToday ? "오늘 출석 보상은 이미 받았어요."
-                : $"{day}일차 보상은 아직 받을 수 없어요.";
+                : slot.Current == AttendanceDaySlot.State.Claimed ? L10n.Get("attendance_already_claimed")
+                : status.ClaimedToday ? L10n.Get("attendance_claimed_today")
+                : L10n.GetFormatted("attendance_not_yet", day);
             Render();
             return;
         }
@@ -125,7 +125,7 @@ public sealed class AttendancePopup : UI_Base
 
     private async UniTaskVoid ClaimAsync(int missionSlot=0)
     {
-        _claiming = true; SetStatus("보상을 받는 중…");
+        _claiming = true; SetStatus(L10n.Get("attendance_claiming"));
         try
         {
             var (result, day) = await Service.ClaimAsync(this.GetCancellationTokenOnDestroy(), missionSlot>0?_missions[missionSlot-1].MissionKey:null);
@@ -134,14 +134,14 @@ public sealed class AttendancePopup : UI_Base
             _timeReady = Service.LastServerUtc != null;
             _notice = result switch
             {
-                AttendanceService.ClaimResult.Claimed => $"{day}일차 보상 {RewardText(day)} 지급 완료!",
-                AttendanceService.ClaimResult.ClaimedSavePending => $"{day}일차 보상 {RewardText(day)} 지급, 서버 저장을 다시 시도하는 중",
-                AttendanceService.ClaimResult.AlreadyClaimed => "오늘 출석 보상은 이미 받았어요.",
-                AttendanceService.ClaimResult.TimeUnavailable => "서버 시간을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
-                AttendanceService.ClaimResult.Invalid => "출석 보상 설정을 확인할 수 없어요.",
-                AttendanceService.ClaimResult.NotComplete => "아직 미션 조건을 달성하지 않았어요.",
-                AttendanceService.ClaimResult.PeriodClosed => "보상 수령 기간이 끝났어요.",
-                _ => "계정 정보를 불러오는 중이에요. 잠시 후 다시 시도해 주세요."
+                AttendanceService.ClaimResult.Claimed => L10n.GetFormatted("attendance_claimed", day, RewardText(day)),
+                AttendanceService.ClaimResult.ClaimedSavePending => L10n.GetFormatted("attendance_claimed_saving", day, RewardText(day)),
+                AttendanceService.ClaimResult.AlreadyClaimed => L10n.Get("attendance_claimed_today"),
+                AttendanceService.ClaimResult.TimeUnavailable => L10n.Get("attendance_time_failed"),
+                AttendanceService.ClaimResult.Invalid => L10n.Get("attendance_bad_config"),
+                AttendanceService.ClaimResult.NotComplete => L10n.Get("attendance_not_complete"),
+                AttendanceService.ClaimResult.PeriodClosed => L10n.Get("attendance_closed"),
+                _ => L10n.Get("attendance_account_loading")
             };
             Render();
             if (day > 0) { _slots[day - 1].PlayClaimed(); OnClaimed?.Invoke(); }
@@ -179,16 +179,16 @@ public sealed class AttendancePopup : UI_Base
 
     private void RenderMissions()
     {
-        if (_footer != null) _footer.text = "완료한 출석 보상은 수령 즉시 지급됩니다.";
+        if (_footer != null) _footer.text = L10n.Get("attendance_footer");
         if (EconomyGateway.Enabled && !Player.PlayerData.HasServerMissions)
         {
             _renderedDay = _config?.DayKey(Service.EstimatedServerUtc);
             _missions = Array.Empty<MissionDefinition>();
             foreach (var slot in _slots) if (slot != null) slot.gameObject.SetActive(false);
-            SetStatus("서버 미션 진행을 확인하는 중입니다.");
+            SetStatus(L10n.Get("attendance_mission_loading"));
             return;
         }
-        if(!_timeReady){SetStatus("서버 시간을 확인하는 중입니다.");return;}
+        if(!_timeReady){SetStatus(L10n.Get("attendance_time_loading"));return;}
         var now=new DateTimeOffset(Service.EstimatedServerUtc,TimeSpan.Zero);
         _renderedDay=AttendanceEventRuntime.DayKey(now);
         try{_missions=AttendanceMissionData.Resolve(_eventKey,now,_slots.Length);}
@@ -202,18 +202,18 @@ public sealed class AttendancePopup : UI_Base
             if (m.Rewards.Length > 1)
                 slot.SetRewardText(string.Join("\n", m.Rewards.Select(r => $"{MissionRewardName(r.itemId)} {r.amount:N0}")));
         }
-        SetStatus(_notice??(_missions.Length==0?"연결된 출석 미션이 없습니다.":"완료한 일차를 눌러 출석 보상을 받으세요."));
+        SetStatus(_notice??(_missions.Length==0?L10n.Get("attendance_no_mission"):L10n.Get("attendance_mission_guide")));
     }
 
     private string StatusText(AttendanceRules.Status status)
     {
-        if (_config == null || (!EconomyGateway.Enabled && !_config.IsValid)) return "출석 보상 설정을 확인할 수 없어요.";
-        if (EconomyGateway.Enabled && Service.ServerRewards == null) return "서버 출석 보상을 확인하는 중입니다.";
+        if (_config == null || (!EconomyGateway.Enabled && !_config.IsValid)) return L10n.Get("attendance_bad_config");
+        if (EconomyGateway.Enabled && Service.ServerRewards == null) return L10n.Get("attendance_reward_loading");
         if (!_timeReady || Player.PlayerData?.Data == null) return _notice ?? "";
         string prefix = string.IsNullOrEmpty(_notice) ? "" : _notice + "\n";
-        if (status.CanClaim) return prefix + $"오늘의 보상({status.ClaimableDay}일차)을 눌러 받으세요.";
-        if (status.ClaimedToday) return prefix + "오늘 출석 완료  다음 출석까지 " + Countdown();
-        return prefix + "서버 날짜를 확인할 수 없어 출석을 잠시 막았어요.";
+        if (status.CanClaim) return prefix + L10n.GetFormatted("attendance_claim_guide", status.ClaimableDay);
+        if (status.ClaimedToday) return prefix + L10n.GetFormatted("attendance_done_next", Countdown());
+        return prefix + L10n.Get("attendance_date_blocked");
     }
 
     private string Countdown()
@@ -254,14 +254,14 @@ public sealed class AttendancePopup : UI_Base
         var reward = (EconomyGateway.Enabled ? Service.ServerRewards : _config.Rewards)?[day - 1];
         if (reward == null) return "";
         if (reward.Items != null && reward.Items.Length > 0) return DescribeItems(reward.Items);
-        string name = reward.Currency switch { MailRewardConfig.Currency.Gold => "골드", MailRewardConfig.Currency.Diamond => "다이아", _ => "스태미나" };
+        string name = reward.Currency switch { MailRewardConfig.Currency.Gold => L10n.Get("currency_gold"), MailRewardConfig.Currency.Diamond => L10n.Get("currency_diamond"), _ => L10n.Get("currency_stamina") };
         return $"{name} {reward.Amount:N0}";
     }
     private static string MissionRewardName(string itemId) => itemId switch
     {
-        "Gold" => "골드",
-        "Diamond" => "다이아",
-        "Stamina" => "스태미나",
+        "Gold" => L10n.Get("currency_gold"),
+        "Diamond" => L10n.Get("currency_diamond"),
+        "Stamina" => L10n.Get("currency_stamina"),
         _ => itemId
     };
 

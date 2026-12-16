@@ -22,12 +22,12 @@ public sealed class DebuffInfoPresenter
         {
             string trigger = binding.Trigger switch
             {
-                DebuffTrigger.SkillActivated => "스킬 발동 시",
-                DebuffTrigger.ProjectileHit => "투사체 적중 시",
-                DebuffTrigger.AffectedUnitBasicAttackAttempt => "효과 범위 안 유닛의 일반 공격 시도 시",
+                DebuffTrigger.SkillActivated => L10n.Get("debuff_trigger_skill"),
+                DebuffTrigger.ProjectileHit => L10n.Get("debuff_trigger_projectile"),
+                DebuffTrigger.AffectedUnitBasicAttackAttempt => L10n.Get("debuff_trigger_attack"),
                 _ => string.Empty
             };
-            if (trigger.Length > 0) body += $"\n\n이 효과의 부여 조건\n{trigger} {binding.StacksPerApply}중첩 부여";
+            if (trigger.Length > 0) body += L10n.GetFormatted("debuff_apply_condition", trigger, binding.StacksPerApply);
         }
         model = new DebuffInfoModel(data.DisplayName, body.Trim());
         return true;

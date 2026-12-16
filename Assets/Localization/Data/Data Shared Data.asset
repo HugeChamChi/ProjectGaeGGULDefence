@@ -19,10 +19,6 @@ MonoBehaviour:
     m_Key: unit_1001_name
     m_Metadata:
       m_Items: []
-  - m_Id: 6046944915456
-    m_Key: unit_1001_skill_name
-    m_Metadata:
-      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

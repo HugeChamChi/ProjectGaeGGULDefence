@@ -26,7 +26,7 @@ public class LocalNotificationGateway
 #if UNITY_ANDROID
         if (Application.isEditor) return;
         AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel
-        { Id = ChannelId, Name = "게임 알림", Importance = Importance.Default, Description = "스태미나 회복과 출석 보상 알림" });
+        { Id = ChannelId, Name = L10n.Get("notify_channel_name"), Importance = Importance.Default, Description = L10n.Get("notify_channel_description") });
 #endif
     }
     /// <summary>Cancels scheduled and displayed local notifications on OFF, logout, or replacement.</summary>

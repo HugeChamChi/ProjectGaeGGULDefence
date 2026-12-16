@@ -431,7 +431,7 @@ namespace GaeGGUL.UI.Totem
             {
                 if (group == null) continue;
                 var slot = Instantiate(legendSlotPrefab, tr_LegendParent);
-                slot.SetData(string.IsNullOrWhiteSpace(group.Label) ? "효과" : group.Label, settings.fieldSprite);
+                slot.SetData(string.IsNullOrWhiteSpace(group.Label) ? L10n.Get("totem_range_effect") : group.Label, settings.fieldSprite);
                 slot.SetColor(group.Color);
             }
         }

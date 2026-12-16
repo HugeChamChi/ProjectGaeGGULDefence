@@ -269,7 +269,7 @@ public sealed class SelectionInventoryUI : MonoBehaviour
             else if (item.Card.tier == Tier.Epic) epic++;
             else rare++;
         }
-        return $"<color=#{Hex(_rareText)}>레어 {rare}</color>  <color=#{Hex(_epicText)}>에픽 {epic}</color>  <color=#{Hex(_legendText)}>전설 {legend}</color>";
+        return L10n.GetFormatted("selection_tier_counts", Hex(_rareText), rare, Hex(_epicText), epic, Hex(_legendText), legend);
     }
 
     // ── 상세 ─────────────────────────────────────────────────────────
@@ -287,7 +287,7 @@ public sealed class SelectionInventoryUI : MonoBehaviour
         _detailFill.color = TierFill(tier);
         _detailIcon.sprite = item.Card.icon;
         _detailName.color = TierText(tier);
-        _detailName.text = $"{item.Card.chooseName}  <size=60%><color=#B8B5E6>{TierName(tier)}{(item.Instant ? " · 즉시 효과" : "")}</color></size>";
+        _detailName.text = $"{item.Card.chooseName}  <size=60%><color=#B8B5E6>{TierName(tier)}{(item.Instant ? L10n.Get("selection_instant") : "")}</color></size>";
         RefreshDescription();
         BuildChips(item);
 
@@ -315,11 +315,11 @@ public sealed class SelectionInventoryUI : MonoBehaviour
         bool chief = item.Target == SelectionFeedbackTarget.ChiefSkill;
         bool hasUnits = entry != null && entry.Units != null && entry.Units.Length > 0;
         _commonLabel.gameObject.SetActive(!chief && !hasUnits);
-        _commonLabel.text = item.Instant ? "획득 즉시 1회 적용" : "모든 유닛";
+        _commonLabel.text = item.Instant ? L10n.Get("selection_applied_once") : L10n.Get("selection_all_units");
         if (chief)
         {
             var data = SelectedChief();
-            AddChip(data != null ? $"{data.DisplayName}(족장)" : "족장", data != null ? data.Icon : null, ShowChiefCard);
+            AddChip(data != null ? L10n.GetFormatted("selection_chief_name", data.DisplayName) : L10n.Get("selection_chief"), data != null ? data.Icon : null, ShowChiefCard);
             return;
         }
         if (!hasUnits) return;
@@ -358,10 +358,10 @@ public sealed class SelectionInventoryUI : MonoBehaviour
         var data = SelectedChief();
         _chiefFace.Set(data != null ? data.Icon : null);
         var skill = data != null ? data.AlphanSkill : null;
-        string name = data != null ? data.DisplayName : "족장";
+        string name = data != null ? data.DisplayName : L10n.Get("selection_chief");
         _chiefText.text = skill != null
-            ? $"<size=140%>{name}</size>  <color=#B8B5E6>족장</color>\n기본 쿨타임 {skill.CurrentCooldownSeconds:0.#}초\n기본 피해: 참가 드론 공격력 합 ×{skill.CurrentRallyAttackCoefficient:0.##}"
-            : $"<size=140%>{name}</size>  <color=#B8B5E6>족장</color>";
+            ? L10n.GetFormatted("selection_chief_detail", name, skill.CurrentCooldownSeconds, skill.CurrentRallyAttackCoefficient)
+            : L10n.GetFormatted("selection_chief_title", name);
         _chiefCard.SetActive(true);
         _chiefCard.transform.localScale = Vector3.one * 0.85f;
         _chiefCard.transform.DOScale(1f, 0.22f).SetEase(Ease.OutBack, 2f).SetUpdate(true).SetLink(_chiefCard);
@@ -421,7 +421,7 @@ public sealed class SelectionInventoryUI : MonoBehaviour
             .SetEase(Ease.Linear).SetUpdate(true).SetLink(_window).SetTarget(_window);
     }
 
-    private string TitleText(int count) => $"획득한 선택지 <color=#{Hex(_highlight)}>{count}</color>";
+    private string TitleText(int count) => L10n.GetFormatted("selection_title", Hex(_highlight), count);
 
     private void ReleasePause()
     {
@@ -449,6 +449,6 @@ public sealed class SelectionInventoryUI : MonoBehaviour
 
     private Color TierText(Tier tier) => tier == Tier.Legend ? _legendText : tier == Tier.Epic ? _epicText : _rareText;
     private Color TierFill(Tier tier) => tier == Tier.Legend ? _legendFill : tier == Tier.Epic ? _epicFill : _rareFill;
-    private static string TierName(Tier tier) => tier switch { Tier.Epic => "에픽", Tier.Legend => "전설", _ => "레어" };
+    private static string TierName(Tier tier) => tier switch { Tier.Epic => L10n.Get("tier_epic"), Tier.Legend => L10n.Get("tier_legend"), _ => L10n.Get("tier_rare") };
     private static string Hex(Color color) => ColorUtility.ToHtmlStringRGB(color);
 }

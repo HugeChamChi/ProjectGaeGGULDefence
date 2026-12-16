@@ -113,7 +113,7 @@ namespace GaeGGUL.Shop.UI
             {
                 var listing = store.FirstOrDefault(p => p.StoreId == product.StoreId);
                 // A chart cannot invent a store ID or change the receipt's grant amount.
-                if (listing == null || listing.Amount != product.Item.Amount.ToString("N0") + "개")
+                if (listing == null || listing.Amount != L10n.GetFormatted("shop_amount", product.Item.Amount))
                     throw new InvalidOperationException("ShopCatalog and IAP catalog disagree: " + product.StoreId);
                 listing.ShopId = product.Item.ShopID;
                 listing.Icon = _settings.Pile(CurrencyType.Diamond, tier++);
@@ -196,7 +196,7 @@ namespace GaeGGUL.Shop.UI
                 switch (item.CurrencyType)
                 {
                     case CurrencyType.Free:
-                        view.Price = "무료"; view.CanBuy = true; break;
+                        view.Price = L10n.Get("shop_free"); view.CanBuy = true; break;
                     case CurrencyType.Ad:
                         // Remaining views today: 2/2, 1/2, then dimmed 0/2.
                         int limit = Math.Max(1, p.Limit), left = Math.Max(0, limit - (purchaseCount?.Invoke(item.ShopID) ?? 0));
@@ -229,8 +229,8 @@ namespace GaeGGUL.Shop.UI
                 list.Add(new ShopProductViewData
                 {
                     ShopId = item.ShopId, Title = settings.Gold.Name, Icon = settings.Pile(CurrencyType.Gold, i),
-                    Amount = item.GoldAmount > 0 ? item.GoldAmount.ToString("N0") : "수량 미정",
-                    Price = item.DiamondPrice > 0 ? item.DiamondPrice.ToString("N0") : "가격 미정",
+                    Amount = item.GoldAmount > 0 ? item.GoldAmount.ToString("N0") : L10n.Get("shop_amount_undecided"),
+                    Price = item.DiamondPrice > 0 ? item.DiamondPrice.ToString("N0") : L10n.Get("shop_price_undecided"),
                     CostCurrency = CurrencyType.Diamond, CostIcon = settings.CostIcon(CurrencyType.Diamond), CanBuy = canBuy && item.IsConfigured,
                     RewardCurrency = CurrencyType.Gold
                 });
@@ -245,12 +245,12 @@ namespace GaeGGUL.Shop.UI
             var list = new List<ShopProductViewData>();
             foreach (var definition in definitions)
             {
-                string price = iap != null ? iap.GetMissingPriceLabel(definition.id) : "준비 중"; bool available = false;
+                string price = iap != null ? iap.GetMissingPriceLabel(definition.id) : L10n.Get("shop_price_preparing"); bool available = false;
                 if (iap != null && iap.TryGetProductListing(definition.id, out var fetchedPrice, out available)) price = fetchedPrice;
                 list.Add(new ShopProductViewData
                 {
                     StoreId = definition.id, Title = settings.Diamond.Name, Icon = settings.Pile(CurrencyType.Diamond, 0),
-                    Amount = amounts[definition.id].ToString("N0") + "개", Price = price,
+                    Amount = L10n.GetFormatted("shop_amount", amounts[definition.id]), Price = price,
                     CostCurrency = CurrencyType.Cash, CanBuy = available, RewardCurrency = CurrencyType.Diamond
                 });
             }

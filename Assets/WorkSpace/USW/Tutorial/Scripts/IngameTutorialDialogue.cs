@@ -101,7 +101,7 @@ namespace GaeGGUL.Tutorial
             _instruction.ForceMeshUpdate();
             _characterCount = _instruction.textInfo.characterCount;
             _instruction.maxVisibleCharacters = 0;
-            _readyHint = awareness ? "화면을 누르면 계속해요" : "강조된 곳을 조작해 보세요";
+            _readyHint = awareness ? L10n.Get("tutorial_hint_tap") : L10n.Get("tutorial_hint_act");
             _hint.text = string.Empty;
             _shownAt = Time.unscaledTime;
             _nextCharacter = _shownAt + 0.12f;

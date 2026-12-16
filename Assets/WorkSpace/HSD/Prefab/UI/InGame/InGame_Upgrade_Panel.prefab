@@ -408,6 +408,7 @@ GameObject:
   - component: {fileID: 1538733061518229147}
   - component: {fileID: 4179260785354215855}
   - component: {fileID: 7400565116366072104}
+  - component: {fileID: 3288376183548839233}
   m_Layer: 5
   m_Name: UpgradeText
   m_TagString: Untagged
@@ -535,6 +536,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &3288376183548839233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7095573002602597145}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4bfdc9f941c804793ee5e287ee04eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  _key: battle_btn_upgrade
 --- !u!1 &8553263362622231277
 GameObject:
   m_ObjectHideFlags: 0

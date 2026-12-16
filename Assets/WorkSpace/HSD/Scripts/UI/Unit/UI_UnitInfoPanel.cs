@@ -316,7 +316,7 @@ namespace GaeGGUL.UI.Unit
             if (_upgradeFeedback && _foodStatMode != true)
             {
                 atkValue = $"{_previousAttack:0.##} → <color=#69C875>{atkValue}</color>";
-                atkSpeedValue = $"{(_previousInterval > 0f ? 1f / _previousInterval : 0f):0.##}/초 → <color=#69C875>{atkSpeedValue}</color>";
+                atkSpeedValue = L10n.GetFormatted("unit_info_attack_speed_change", _previousInterval > 0f ? 1f / _previousInterval : 0f, atkSpeedValue);
             }
             if (statSlot_Atk != null)      statSlot_Atk.Setup(atkValue);
             if (statSlot_AtkSpeed != null) statSlot_AtkSpeed.Setup(atkSpeedValue);

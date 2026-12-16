@@ -54,7 +54,7 @@ public sealed class TransitionLoadingView : MonoBehaviour
         gameObject.SetActive(true);
         _loading = true;
         progressBar.value = _target = 0f;
-        status.text = "출격 준비 중";
+        status.text = L10n.Get("loading_preparing_sortie");
     }
 
     public void Report(float progress, string message)

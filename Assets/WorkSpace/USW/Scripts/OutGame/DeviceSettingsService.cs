@@ -17,7 +17,7 @@ public sealed class DeviceSettingsService : IStartable, IDisposable
     /// <summary>Current quality preset from the actual project list.</summary>
     public string Quality => QualitySettings.names[QualitySettings.GetQualityLevel()];
     /// <summary>Selected locale or a loading indicator.</summary>
-    public string Language => LocalizationSettings.InitializationOperation.IsDone ? LocalizationSettings.SelectedLocale?.LocaleName ?? "언어 데이터 없음" : "불러오는 중";
+    public string Language => LocalizationSettings.InitializationOperation.IsDone ? LocalizationSettings.SelectedLocale?.LocaleName ?? L10n.Get("settings_language_none") : L10n.Get("settings_loading");
     /// <inheritdoc />
     public void Start()
     {
@@ -45,13 +45,13 @@ public sealed class DeviceSettingsService : IStartable, IDisposable
     /// <summary>Changes only to an installed locale; no invented translations.</summary>
     public string NextLanguage()
     {
-        if (!LocalizationSettings.InitializationOperation.IsDone) return "언어 데이터를 불러오는 중입니다.";
+        if (!LocalizationSettings.InitializationOperation.IsDone) return L10n.Get("settings_language_loading");
         var locales = LocalizationSettings.AvailableLocales.Locales;
-        if (locales.Count < 2) return "추가 언어 데이터가 아직 등록되지 않았습니다.";
+        if (locales.Count < 2) return L10n.Get("settings_language_only_one");
         int next = (locales.IndexOf(LocalizationSettings.SelectedLocale) + 1) % locales.Count;
         LocalizationSettings.SelectedLocale = locales[next];
         PlayerPrefs.SetString(LocaleKey, locales[next].Identifier.Code); PlayerPrefs.Save();
-        return "언어를 변경했습니다. 번역이 등록된 화면부터 적용됩니다.";
+        return L10n.Get("settings_language_changed");
     }
     /// <summary>Stores consent and requests Android 13+ permission only after a user action.</summary>
     public void SetPushConsent(bool consent)
@@ -87,7 +87,7 @@ public sealed class DeviceSettingsService : IStartable, IDisposable
         get
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            return NotificationPermissionGranted ? (PushConsent ? "휴대폰 알림 허용됨, 스태미나와 출석 알림 ON" : "휴대폰 알림 허용됨, 게임 알림 OFF") : "휴대폰 설정에서 이 앱 알림이 꺼져 있어요";
+            return NotificationPermissionGranted ? (PushConsent ? L10n.Get("settings_push_on") : L10n.Get("settings_push_off")) : L10n.Get("settings_push_blocked");
 #else
             return "";
 #endif

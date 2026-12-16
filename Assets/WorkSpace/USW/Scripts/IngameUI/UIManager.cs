@@ -506,7 +506,7 @@ public class UIManager : MonoBehaviour
         if (_navigationStarted) return;
         if (_gameManager.IsSavingBattleStart)
         {
-            ShowNavigationFailure("출격 상태를 저장 중입니다. 잠시 후 다시 시도해 주세요.");
+            ShowNavigationFailure(L10n.Get("sortie_saving"));
             return;
         }
         RetryAsync().Forget();
@@ -535,8 +535,8 @@ public class UIManager : MonoBehaviour
                 if (!await player.ReserveEntryAsync(config.CurrentStageEntryCost, scene == "HardIngameScene" ? "HARD" : "NORMAL"))
                 {
                     ShowNavigationFailure(player.IsReady && string.IsNullOrEmpty(player.Data.PendingEntryId) && player.Data.Stamina < config.CurrentStageEntryCost
-                        ? $"스태미나가 부족합니다. 현재: {player.Data.Stamina} / 필요: {config.CurrentStageEntryCost}"
-                        : "저장 확인 후 다시 시작할 수 있습니다. 잠시 후 다시 시도해 주세요.");
+                        ? L10n.GetFormatted("sortie_no_stamina", player.Data.Stamina, config.CurrentStageEntryCost)
+                        : L10n.Get("sortie_restart_wait_save"));
                     return;
                 }
                 token.ThrowIfCancellationRequested();
@@ -553,7 +553,7 @@ public class UIManager : MonoBehaviour
         catch (System.Exception error)
         {
             Debug.LogWarning("다시하기 실패: " + error.Message);
-            if (this != null) ShowNavigationFailure("다시 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+            if (this != null) ShowNavigationFailure(L10n.Get("sortie_restart_failed"));
         }
         finally
         {
@@ -601,7 +601,7 @@ public class UIManager : MonoBehaviour
         var token = Application.exitCancellationToken;
         for (float elapsed = 0f; elapsed < holdSeconds; elapsed += Time.unscaledDeltaTime)
         {
-            loading?.ReportLoadingProgress(Mathf.Lerp(0.6f, 0.95f, elapsed / holdSeconds), "로비 준비 중");
+            loading?.ReportLoadingProgress(Mathf.Lerp(0.6f, 0.95f, elapsed / holdSeconds), L10n.Get("loading_lobby_preparing"));
             await UniTask.Yield(PlayerLoopTiming.Update, token);
         }
     }

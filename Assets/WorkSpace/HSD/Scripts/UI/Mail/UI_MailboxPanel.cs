@@ -97,9 +97,9 @@ public class UI_MailboxPanel : UI_Base
     {
         if (!_visible || _itemTemplate == null) return;
         var posts = Player.Mail.GetCurrentPostList();
-        _statusText.text = Player.Mail.Status == "우편 불러오는 중…" ? "" : Player.Mail.Status;
+        _statusText.text = Player.Mail.Status;
         _emptyText.gameObject.SetActive(posts.Count == 0);
-        _emptyText.text = "우편함이 비어 있습니다";
+        _emptyText.text = L10n.Get("mail_box_empty");
         for (int i = 0; i < posts.Count; i++)
         {
             if (i >= _rows.Count) _rows.Add(Instantiate(_itemTemplate, _listContent));

@@ -80,7 +80,7 @@ namespace GaeGGUL.DeckUpgrade
                 scroll.horizontal = false; scroll.movementType = ScrollRect.MovementType.Clamped;
             }
             faces[2] = Box("StatsTab", dialog, 48, 562, 278, 56, new Color32(0, 148, 166, 255));
-            Label("TabLabel", "\uC2A4\uD0EF", faces[2].transform, 0, 0, 278, 56, 29);
+            Label("TabLabel", L10n.Get("deck_tab_stats"), faces[2].transform, 0, 0, 278, 56, 29);
             faces[0] = dialog.Find("SkillTab").GetComponent<Image>(); faces[1] = dialog.Find("LevelBonusTab").GetComponent<Image>();
             for (int i = 0; i < 3; i++)
             {
@@ -112,7 +112,7 @@ namespace GaeGGUL.DeckUpgrade
             skillContent.gameObject.SetActive(true); bonusContent.gameObject.SetActive(true);
             attackValue.text = data.CurrentStat;
             speedValue.text = data.CurrentSpeed;
-            upgradePrice.text = !data.IsOwned ? "미보유" : !string.IsNullOrEmpty(data.UpgradeStatus) ? data.UpgradeStatus : data.IsMaxLevel ? "MAX" : _useLobbyStyle ? data.Cost.ToString("N0")
+            upgradePrice.text = !data.IsOwned ? L10n.Get("deck_unowned") : !string.IsNullOrEmpty(data.UpgradeStatus) ? data.UpgradeStatus : data.IsMaxLevel ? "MAX" : _useLobbyStyle ? data.Cost.ToString("N0")
                 : data.Gold.ToString("N0") + " / " + data.Cost.ToString("N0");
             CenterUpgradePrice();
             if (upgradeGauge != null) upgradeGauge.SetCurrency(data.Currency);

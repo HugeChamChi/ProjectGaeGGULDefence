@@ -92,9 +92,9 @@ public class MailManager : Global.IClearable
     private async UniTask LoadTypesAsync(PostType[] types)
     {
         if (_busy) return;
-        if (!EnsureOwner()) { Publish("로그인과 재화 조회를 완료해 주세요."); return; }
+        if (!EnsureOwner()) { Publish(L10n.Get("mail_need_login")); return; }
         string owner = _owner; int generation = _generation;
-        _busy = true; Publish("우편 불러오는 중…");
+        _busy = true; Publish("");
         try
         {
             if (EconomyGateway.Enabled)
@@ -108,9 +108,9 @@ public class MailManager : Global.IClearable
                     if (status == "ready") continue;
                     if (status is "mail_disabled" or "coupon_disabled")
                     {
-                        if (types.Length == 1) feedback = "이 우편 수령을 준비 중입니다.";
+                        if (types.Length == 1) feedback = L10n.Get("mail_preparing");
                     }
-                    else feedback = "일부 우편을 확인하지 못했어요. 잠시 후 자동으로 다시 확인합니다.";
+                    else feedback = L10n.Get("mail_partial_retry");
                 }
                 Publish(feedback);
                 return;
@@ -146,11 +146,11 @@ public class MailManager : Global.IClearable
                 }
             }
             if (!Current(owner, generation)) return;
-            if (NeedsReload) Publish("일부 우편을 확인하지 못했어요. 잠시 후 자동으로 다시 확인합니다.");
+            if (NeedsReload) Publish(L10n.Get("mail_partial_retry"));
             else if (recovered && !IsDirty) Publish("");
         }
-        catch (OperationCanceledException) { if (Current(owner, generation)) Publish("연결을 기다리고 있어요. 잠시 후 자동으로 다시 확인합니다."); }
-        catch (Exception error) { if (Current(owner, generation)) { Debug.LogWarning("[Mail] " + error.GetType().Name); Publish("우편 정보를 불러오지 못했습니다."); } }
+        catch (OperationCanceledException) { if (Current(owner, generation)) Publish(L10n.Get("mail_waiting_connection")); }
+        catch (Exception error) { if (Current(owner, generation)) { Debug.LogWarning("[Mail] " + error.GetType().Name); Publish(L10n.Get("mail_load_failed")); } }
         finally { if (Current(owner, generation)) { _busy = false; OnChanged?.Invoke(); } }
     }
 
@@ -185,12 +185,12 @@ public class MailManager : Global.IClearable
             {
                 AddReward(post, rewards, "gold", "Gold");
                 AddReward(post, rewards, "diamond", "Dia");
-                AddReward(post, rewards, "stamina", "스태미나");
+                AddReward(post, rewards, "stamina", L10n.Get("currency_stamina"));
                 if (rewards["units"] is JArray units)
-                    foreach (var unit in units) post.postReward[$"유닛 해금 ({((string)unit).Substring(5)})"] = 1;
+                    foreach (var unit in units) post.postReward[L10n.GetFormatted("mail_reward_unit", ((string)unit).Substring(5))] = 1;
             }
             post.isCanReceive = post.postReward.Count > 0 && !post.IsExpired;
-            if (post.postReward.Count == 0) post.ValidationError = "보상 설정 확인이 필요합니다.";
+            if (post.postReward.Count == 0) post.ValidationError = L10n.Get("mail_reward_check");
             post.IsRead = Player.LobbyProgress.IsReady && Player.LobbyProgress.Data.ReadMail.Contains(post.Key);
             loaded.Add(post);
         }
@@ -225,7 +225,7 @@ public class MailManager : Global.IClearable
         string owner = _owner; int generation = _generation;
         _busy = true; OnChanged?.Invoke();
         try { return await ClaimCoreAsync(post, owner, generation); }
-        catch (Exception error) { if (Current(owner, generation)) { Debug.LogWarning("[Mail] " + error.GetType().Name); Publish("수령 결과를 확인하고 있어요. 확인된 보상은 자동으로 저장합니다."); } return false; }
+        catch (Exception error) { if (Current(owner, generation)) { Debug.LogWarning("[Mail] " + error.GetType().Name); Publish(L10n.Get("mail_result_checking")); } return false; }
         finally { if (Current(owner, generation)) { _busy = false; OnChanged?.Invoke(); } }
     }
     private async UniTask<bool> ClaimCoreAsync(Post post, string owner, int generation)
@@ -233,19 +233,19 @@ public class MailManager : Global.IClearable
         if (EconomyGateway.Enabled) return await ClaimProtectedMailAsync(post, owner, generation);
         if (!await RecoverCoreAsync(owner, generation) || !Current(owner, generation)) return false;
         if (_gateway.Balances.Data.CouponHistory?.Exists(receipt => receipt.Id == post.Key) == true)
-        { _posts.RemoveAll(item => item.Key == post.Key); Publish("이미 수령한 우편입니다."); return true; }
+        { _posts.RemoveAll(item => item.Key == post.Key); Publish(L10n.Get("mail_already_claimed")); return true; }
         string key = PendingPrefix + owner;
         if (ReadPending(key).Exists(item => item.Id == post.Key))
-        { Publish("이 우편의 수령 결과는 고객지원에서 확인해 주세요."); return false; }
-        if (!post.isCanReceive || post.IsExpired) { Publish(post.IsExpired ? "기간이 만료된 우편입니다." : post.ValidationError); return false; }
-        if (!await _gateway.Balances.TrySaveAsync() || !Current(owner, generation)) { if (Current(owner, generation)) Publish("기존 재화 저장을 완료한 뒤 다시 시도해 주세요."); return false; }
+        { Publish(L10n.Get("mail_result_support")); return false; }
+        if (!post.isCanReceive || post.IsExpired) { Publish(post.IsExpired ? L10n.Get("mail_expired") : post.ValidationError); return false; }
+        if (!await _gateway.Balances.TrySaveAsync() || !Current(owner, generation)) { if (Current(owner, generation)) Publish(L10n.Get("mail_save_first")); return false; }
         var data = _gateway.Balances.Data;
         if (post.Reward == null || (long)data.Gold + post.Reward.Gold > int.MaxValue || (long)data.Diamond + post.Reward.Diamond > int.MaxValue || (long)data.Stamina + post.Reward.Stamina > int.MaxValue)
-        { Publish("재화 보유 한도를 확인해 주세요."); return false; }
+        { Publish(L10n.Get("mail_balance_limit")); return false; }
         var journal = new MailClaimJournal { Id = post.Key, Title = post.title };
         var pending = ReadPending(key);
         pending.Add(journal);
-        Persist(key, pending); IsDirty = true; Publish("보상 수령 중…");
+        Persist(key, pending); IsDirty = true; Publish(L10n.Get("mail_claiming"));
         var completion = new UniTaskCompletionSource<MailResponse>();
         _gateway.Claim(post.Type, post.inDate, response =>
         {
@@ -270,7 +270,7 @@ public class MailManager : Global.IClearable
         });
         var result = await WaitAsync(completion, _lifetime.Token);
         if (!Current(owner, generation)) return false;
-        if (!result.IsSuccess()) { _failedTypes.Add(post.Type); Publish("수령을 완료하지 못했어요. 우편 상태를 다시 확인합니다."); return false; }
+        if (!result.IsSuccess()) { _failedTypes.Add(post.Type); Publish(L10n.Get("mail_claim_retry")); return false; }
         return await RecoverCoreAsync(owner, generation) && Current(owner, generation)
             && !ReadPending(key).Exists(item => item.Id == post.Key);
     }
@@ -280,10 +280,10 @@ public class MailManager : Global.IClearable
         if (!post.IsProtectedMail || (post.Type != PostType.Admin && post.Type != PostType.Coupon)) return false;
         if (!post.isCanReceive || post.IsExpired)
         {
-            Publish(post.IsExpired ? "기간이 만료된 우편입니다." : post.ValidationError);
+            Publish(post.IsExpired ? L10n.Get("mail_expired") : post.ValidationError);
             return false;
         }
-        Publish("보상 수령 중…");
+        Publish(L10n.Get("mail_claiming"));
         var result = post.Type == PostType.Admin
             ? await EconomyGateway.ClaimAdminMailAsync(_gateway.Balances, post.inDate)
             : await EconomyGateway.ClaimCouponMailAsync(_gateway.Balances, post.inDate);
@@ -293,13 +293,13 @@ public class MailManager : Global.IClearable
             _failedTypes.Add(post.Type);
         Publish(result.Status switch
         {
-            "committed" => "보상 수령 완료",
-            "mail_expired" => "기간이 만료된 우편입니다.",
-            "mail_not_found" => "우편을 찾을 수 없습니다.",
-            "invalid_reward" => "우편의 보상 설정을 확인해 주세요.",
-            "economy_limit" or "inventory_limit" => "보유량이 한도에 도달했습니다. 사용한 뒤 다시 시도해 주세요.",
-            "mail_disabled" or "coupon_disabled" => "이 우편 수령을 준비 중입니다.",
-            _ => "수령 결과를 확인하지 못했어요. 다시 시도해 주세요."
+            "committed" => L10n.Get("mail_claimed"),
+            "mail_expired" => L10n.Get("mail_expired"),
+            "mail_not_found" => L10n.Get("mail_not_found"),
+            "invalid_reward" => L10n.Get("mail_bad_reward"),
+            "economy_limit" or "inventory_limit" => L10n.Get("mail_inventory_limit"),
+            "mail_disabled" or "coupon_disabled" => L10n.Get("mail_preparing"),
+            _ => L10n.Get("mail_result_unknown")
         });
         return result.Status == "committed";
     }
@@ -323,9 +323,9 @@ public class MailManager : Global.IClearable
                 if (!await ClaimCoreAsync(post, owner, generation)) return;
                 count++;
             }
-            if (Current(owner, generation)) Publish(count > 0 ? $"우편 {count}개 수령 완료" : "수령 가능한 우편이 없습니다.");
+            if (Current(owner, generation)) Publish(count > 0 ? L10n.GetFormatted("mail_claimed_count", count) : L10n.Get("mail_nothing_to_claim"));
         }
-        catch (Exception error) { if (Current(owner, generation)) { Debug.LogWarning("[Mail] " + error.GetType().Name); Publish($"{count}개 완료, 남은 수령 결과 확인 필요"); } }
+        catch (Exception error) { if (Current(owner, generation)) { Debug.LogWarning("[Mail] " + error.GetType().Name); Publish(L10n.GetFormatted("mail_claimed_partial", count)); } }
         finally { if (Current(owner, generation)) { _busy = false; OnChanged?.Invoke(); } }
     }
     /// <summary>Retries captured reward saving without resubmitting an uncertain claim.</summary>
@@ -335,7 +335,7 @@ public class MailManager : Global.IClearable
         if (_busy || !EnsureOwner()) return;
         string owner = _owner; int generation = _generation; _busy = true; OnChanged?.Invoke();
         try { await RecoverCoreAsync(owner, generation); }
-        catch (Exception error) { if (Current(owner, generation)) { Debug.LogWarning("[Mail] " + error.GetType().Name); Publish("이전 수령 기록 확인 필요, 고객지원에 문의해 주세요."); } }
+        catch (Exception error) { if (Current(owner, generation)) { Debug.LogWarning("[Mail] " + error.GetType().Name); Publish(L10n.Get("mail_history_support")); } }
         finally { if (Current(owner, generation)) { _busy = false; OnChanged?.Invoke(); } }
     }
     private async UniTask<bool> RecoverCoreAsync(string owner, int generation)
@@ -350,7 +350,7 @@ public class MailManager : Global.IClearable
             await RecoverClaimAsync(key, journal, owner, generation);
             if (!Current(owner, generation)) return false;
         }
-        if (IsDirty) Publish("일부 우편의 수령 결과는 고객지원에서 확인해 주세요.");
+        if (IsDirty) Publish(L10n.Get("mail_partial_support"));
         return true;
     }
 
@@ -368,7 +368,7 @@ public class MailManager : Global.IClearable
         var current = ReadPending(key);
         current.RemoveAll(item => item.Id == journal.Id);
         Persist(key, current); IsDirty = current.Count > 0;
-        _posts.RemoveAll(post => post.Key == journal.Id); Publish("보상 수령 완료");
+        _posts.RemoveAll(post => post.Key == journal.Id); Publish(L10n.Get("mail_claimed"));
     }
     private static async UniTask<MailResponse> WaitAsync(UniTaskCompletionSource<MailResponse> completion, CancellationToken token)
     {

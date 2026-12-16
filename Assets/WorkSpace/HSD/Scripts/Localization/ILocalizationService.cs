@@ -1,13 +1,19 @@
 using System;
+using Cysharp.Threading.Tasks;
 
 /// <summary>
 /// 로컬라이제이션 서비스 인터페이스.
-/// Dictionary 캐시 기반 즉시 조회, Locale 변경, 변경 이벤트를 제공합니다.
+/// 즉시 조회, Locale 변경, 변경 이벤트를 제공합니다.
 /// </summary>
 public interface ILocalizationService
 {
     /// <summary>
-    /// 캐시된 Dictionary에서 key에 해당하는 번역 문자열을 즉시 반환합니다.
+    /// 고른 언어의 번역표를 받습니다. 그 전에도 한국어 조회는 됩니다.
+    /// </summary>
+    UniTask InitializeAsync();
+
+    /// <summary>
+    /// key에 해당하는 문자열을 즉시 반환합니다. 번역이 없으면 한국어, 한국어도 없으면 key를 반환합니다.
     /// </summary>
     string Get(ELocTable table, string key);
 
@@ -18,13 +24,18 @@ public interface ILocalizationService
     string GetFormatted(ELocTable table, string key, params object[] args);
 
     /// <summary>
+    /// 에셋이 가진 문구의 번역(Data 표)을 반환합니다. 번역이 없으면 에셋의 원문 source를 반환합니다.
+    /// </summary>
+    string GetData(string key, string source);
+
+    /// <summary>
     /// Locale을 변경합니다. (예: "ko", "en", "ja")
-    /// 변경 후 캐시가 갱신되며 OnLocaleChanged 이벤트가 발생합니다.
+    /// 변경 후 OnLocaleChanged 이벤트가 발생합니다.
     /// </summary>
     void ChangeLocale(string localeCode);
 
     /// <summary>
-    /// 현재 활성화된 Locale 코드를 반환합니다.
+    /// 현재 문구에 적용된 Locale 코드를 반환합니다.
     /// </summary>
     string CurrentLocale { get; }
 

@@ -74,12 +74,12 @@ public class UI_PartySelectPresenter
         _isProcessing = true;
         try
         {
-            if (_sceneChangeManager == null) { _staminaPopup?.ShowMessage("씬 이동을 준비하지 못했습니다."); return; }
+            if (_sceneChangeManager == null) { _staminaPopup?.ShowMessage(L10n.Get("sortie_scene_unavailable")); return; }
             GlobalData.SelectedParty = _selectedParty;
             if (!test && _tutorial != null && !_tutorial.IsCompleted)
             { await _sceneChangeManager.TransitionToSceneAsync("TutorialScene"); return; }
             var config = RM.Load<StaminaConfig>("Data/StaminaConfig");
-            if (config == null || config.CurrentStageEntryCost <= 0) { _staminaPopup?.ShowMessage("출격 비용 설정을 확인해 주세요."); return; }
+            if (config == null || config.CurrentStageEntryCost <= 0) { _staminaPopup?.ShowMessage(L10n.Get("sortie_cost_invalid")); return; }
             try
             {
                 if (_balance == null) throw new System.InvalidOperationException("전투 설정 서비스를 준비하지 못했습니다.");
@@ -91,7 +91,7 @@ public class UI_PartySelectPresenter
             catch (System.Exception error)
             {
                 Debug.LogWarning("전투 설정 확인 실패: " + error.Message);
-                _staminaPopup?.ShowMessage("전투 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+                _staminaPopup?.ShowMessage(L10n.Get("sortie_config_failed"));
                 return;
             }
             var player = Player.PlayerData;
@@ -99,7 +99,7 @@ public class UI_PartySelectPresenter
             {
                 if (player.IsReady && string.IsNullOrEmpty(player.Data.PendingEntryId) && player.Data.Stamina < config.CurrentStageEntryCost)
                     _staminaPopup?.Show(player.Data.Stamina, config.CurrentStageEntryCost);
-                else _staminaPopup?.ShowMessage(player.SaveStatus + "\n저장 확인 후 출격할 수 있습니다.");
+                else _staminaPopup?.ShowMessage(L10n.GetFormatted("sortie_wait_save", player.SaveStatus));
                 return;
             }
             await _sceneChangeManager.TransitionToSceneAsync(test ? "HardIngameScene" : "IngameScene");
@@ -107,7 +107,7 @@ public class UI_PartySelectPresenter
         catch (System.Exception error)
         {
             Debug.LogWarning("출격 실패: " + error.Message);
-            _staminaPopup?.ShowMessage("출격을 완료하지 못했습니다. 예약된 출격은 다시 시도할 때 사용됩니다.");
+            _staminaPopup?.ShowMessage(L10n.Get("sortie_failed"));
         }
         finally { _isProcessing = false; }
     }

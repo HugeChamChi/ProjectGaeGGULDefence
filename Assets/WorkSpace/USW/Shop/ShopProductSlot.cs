@@ -97,7 +97,7 @@ namespace GaeGGUL.Shop.UI
             if (tag != null) tag.text = product.Tag ?? "";
             if (price != null)
             {
-                price.text = product.SoldOut ? product.SoldOutText ?? "구매완료" : product.Price;
+                price.text = product.SoldOut ? product.SoldOutText ?? L10n.Get("shop_sold_out") : product.Price;
                 price.color = product.SoldOut ? soldOutPriceColor : _priceColor;
             }
             if (costIcon != null)

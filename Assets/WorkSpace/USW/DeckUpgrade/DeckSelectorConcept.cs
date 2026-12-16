@@ -30,7 +30,7 @@ namespace GaeGGUL.DeckUpgrade
         public void BuildView()
         {
             page = (RectTransform)screen.transform.Find("DroneUpgradeCanvas/SafeArea/Page");
-            page.Find("Header/Title").GetComponent<TMP_Text>().text = "\uC720\uB2DB \uAC15\uD654";
+            page.Find("Header/Title").GetComponent<TMP_Text>().text = L10n.Get("deck_title");
             BuildBanner(); BuildCollection(); ConfigureDetails();
             page.Find("DeckScroll").gameObject.SetActive(false);
             page.Find("UnitDetailsPopup").SetAsLastSibling();
@@ -57,13 +57,13 @@ namespace GaeGGUL.DeckUpgrade
             collection.anchorMin = Vector2.zero; collection.anchorMax = Vector2.one;
             collection.offsetMin = new Vector2(24, 28); collection.offsetMax = new Vector2(-24, -top);
             var summary = Box("DeckSummaryStrip", collection, C("17232B"), 0, 0, 1032, 64);
-            Label("CollectionTitle", "<b>\uC804\uCCB4 \uC720\uB2DB</b>", summary, 24, 0, 280, 64, 29, Color.white);
-            Label("CollectionCount", "<b>\uBCF4\uC720 6 / 12</b>", summary, 356, 0, 320, 64, 29, C("FFCE54"), TextAlignmentOptions.Center);
+            Label("CollectionTitle", L10n.Get("deck_all_units"), summary, 24, 0, 280, 64, 29, Color.white);
+            Label("CollectionCount", "", summary, 356, 0, 320, 64, 29, C("FFCE54"), TextAlignmentOptions.Center);
             var toggleRoot = Box("OwnedOnlyToggle", summary, Color.clear, 728, 0, 280, 64);
             toggleRoot.GetComponent<Image>().raycastTarget = true;
             var checkBox = Box("CheckBox", toggleRoot, C("455560"), 0, 12, 40, 40);
             var check = Box("Checkmark", checkBox, C("91E6A6"), 8, 8, 24, 24);
-            Label("ToggleLabel", "<b>\uBCF4\uC720\uB9CC \uBCF4\uAE30</b>", toggleRoot, 56, 0, 224, 64, 27, Color.white, TextAlignmentOptions.Right);
+            Label("ToggleLabel", L10n.Get("deck_owned_only"), toggleRoot, 56, 0, 224, 64, 27, Color.white, TextAlignmentOptions.Right);
             var toggle = toggleRoot.gameObject.AddComponent<Toggle>(); toggle.targetGraphic = checkBox.GetComponent<Image>(); toggle.graphic = check.GetComponent<Image>();
             toggle.SetIsOnWithoutNotify(false); toggle.onValueChanged.AddListener(FilterUnits);
             var panel = Box("UnitListPanel", collection, C("5B4038"), 0, 86, 1032, 100);
@@ -124,7 +124,7 @@ namespace GaeGGUL.DeckUpgrade
             }
             unownedHeader = Box("UnownedHeader", grid, C("263947"), 25, 0, 982, 64);
             unownedHeader.GetComponent<Image>().sprite = null;
-            Label("UnownedTitle", "<b>보유하지 않음</b>", unownedHeader, 24, 0, 934, 64, 30, C("FFF3E4"), TextAlignmentOptions.Center);
+            Label("UnownedTitle", L10n.Get("deck_unowned_title"), unownedHeader, 24, 0, 934, 64, 30, C("FFF3E4"), TextAlignmentOptions.Center);
             FilterUnits(false);
         }
         private static void CenterGaugeText(RectTransform text, float width, float height)
@@ -141,11 +141,11 @@ namespace GaeGGUL.DeckUpgrade
         /// <summary>Displays typed state supplied by the screen's presenter.</summary>
         public void Render(DeckUpgradeItemViewData chief, DeckUpgradeItemViewData selected)
         {
-            page.Find("DeckCollection/DeckSummaryStrip/CollectionCount").GetComponent<TMP_Text>().text = $"<b>보유 {OwnedCount} / {unitCards.Count}</b>";
-            chiefCardLevel.text = chief.IsOwned ? "Lv." + chief.Level : "미보유";
+            page.Find("DeckCollection/DeckSummaryStrip/CollectionCount").GetComponent<TMP_Text>().text = L10n.GetFormatted("deck_owned_count", OwnedCount, unitCards.Count);
+            chiefCardLevel.text = chief.IsOwned ? "Lv." + chief.Level : L10n.Get("deck_unowned");
             detailName.text = selected.Name;
-            detailLevel.text = selected.IsOwned ? "Lv." + selected.Level + "/" + DeckUpgradeProgress.CurrentMaxLevel : "미보유";
-            requiredCost.text = !selected.IsOwned ? "미보유" : !string.IsNullOrEmpty(selected.UpgradeStatus) ? selected.UpgradeStatus : selected.IsMaxLevel ? "MAX" : selected.Cost.ToString("N0");
+            detailLevel.text = selected.IsOwned ? "Lv." + selected.Level + "/" + DeckUpgradeProgress.CurrentMaxLevel : L10n.Get("deck_unowned");
+            requiredCost.text = !selected.IsOwned ? L10n.Get("deck_unowned") : !string.IsNullOrEmpty(selected.UpgradeStatus) ? selected.UpgradeStatus : selected.IsMaxLevel ? "MAX" : selected.Cost.ToString("N0");
             detailChiefFrame.gameObject.SetActive(selected.IsChief);
             detailUnitFrame.gameObject.SetActive(!selected.IsChief);
             if (!selected.IsChief)

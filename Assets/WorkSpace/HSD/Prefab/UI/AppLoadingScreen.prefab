@@ -51,10 +51,6 @@ MonoBehaviour:
   _actionLabel: {fileID: 3202531242288243306}
   _tutorialScene: TutorialScene
   _lobbyScene: LobbyScene
-  _startupMessage: "\uD29C\uD1A0\uB9AC\uC5BC \uC900\uBE44 \uC911\u2026"
-  _returningMessage: "\uB85C\uBE44 \uC900\uBE44 \uC911\u2026"
-  _failureMessage: "\uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC5B4\uC694. \uB2E4\uC2DC
-    \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694."
   _progressBar: {fileID: 379771911713347561}
   _progressFill: {fileID: 3760418556330465570}
   _progressCreepCap: 0.9

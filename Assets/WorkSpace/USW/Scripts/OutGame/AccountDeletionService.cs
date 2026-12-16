@@ -18,10 +18,10 @@ public sealed class AccountDeletionService
     /// <summary>Submits only for the account displayed on the confirmation. Cancellation never cancels server cleanup.</summary>
     public async UniTask<string> DeleteAsync(string confirmedOwner, CancellationToken token)
     {
-        if (IsDeleted) return "계정 삭제가 접수됐어요. 게임을 종료해 주세요.";
-        if (!_gateway.CanWithdraw) return "계정 삭제는 Android 기기에서 진행할 수 있어요.";
+        if (IsDeleted) return L10n.Get("account_delete_accepted");
+        if (!_gateway.CanWithdraw) return L10n.Get("account_delete_android_only");
         if (string.IsNullOrEmpty(confirmedOwner) || confirmedOwner != _gateway.Owner || !_gateway.LoggedIn)
-            return "계정이 변경됐어요. 창을 다시 열어 확인해 주세요.";
+            return L10n.Get("account_delete_changed");
         var operation = _operation;
         if (operation == null)
         {
@@ -50,12 +50,12 @@ public sealed class AccountDeletionService
         try
         {
             bool success = await operation.Task.AttachExternalCancellation(timeout.Token);
-            return success ? "계정 삭제가 접수됐어요. 데이터 삭제까지 최대 1시간 걸릴 수 있어요. 게임을 종료해 주세요."
-                : "삭제를 확인하지 못했어요. 통신 상태를 확인한 뒤 다시 시도해 주세요.";
+            return success ? L10n.Get("account_delete_done")
+                : L10n.Get("account_delete_unconfirmed");
         }
         catch (OperationCanceledException)
         {
-            return "삭제 결과를 기다리고 있어요. 결과가 확인될 때까지 이 화면에서 기다려 주세요.";
+            return L10n.Get("account_delete_waiting");
         }
     }
 }

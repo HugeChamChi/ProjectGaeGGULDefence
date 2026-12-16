@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using UnityEngine;
 using VContainer;
@@ -115,7 +116,7 @@ public class WaveManager : MonoBehaviour
         { error = "Balance settings are still loading."; return false; }
         var balance = _endlessMode != null && _endlessMode.RequiresRemoteBalance ? _balanceService?.Current : null;
         if (_endlessMode != null && _endlessMode.RequiresRemoteBalance && balance == null)
-        { error = "전투 설정을 불러오지 못했습니다. 다시 출격해 주세요."; return false; }
+        { error = L10n.Get("battle_config_failed"); return false; }
         if (!_run.TryStart(_endlessMode, out error, balance)) return false;
         _balanceSnapshot = balance;
         CancelFlow();
@@ -362,6 +363,7 @@ public class WaveManager : MonoBehaviour
             if(_penaltyFx!=null)
             {
                 _penaltyFx.gameObject.SetActive(true);
+                _penaltyFx.SetRollCandidates(_endlessMode.PenaltyPool.Entries.Where(entry => entry.Enabled).Select(entry => entry.Penalty.DisplayName).ToArray());
                 await _penaltyFx.PlayAsync(chosen,result.StackCount,token);
             }
         }

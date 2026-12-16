@@ -162,7 +162,7 @@ namespace GaeGGUL.DeckUpgrade
             artwork = Box("ArtworkSlot", artFrame, Color.clear);
             Place(artwork, 10, 10, 220, 220);
             chiefPreview = artwork.gameObject.AddComponent<DroneSpinePreview>();
-            Text("TabTitle", "드론", tab, 216, 232, 580, 64, 56, Foreground, TextAlignmentOptions.Center);
+            Text("TabTitle", L10n.Get("deck_tab_drone"), tab, 216, 232, 580, 64, 56, Foreground, TextAlignmentOptions.Center);
             var droneFx = tab.gameObject.AddComponent<DroneDeckTabEffects>();
             droneFx.Build(combatDroneSprites);
             toggleText = Text("ExpandIndicator", "−", tab, 899, 232, 72, 64, 48, Gold, TextAlignmentOptions.Center);
@@ -212,7 +212,7 @@ namespace GaeGGUL.DeckUpgrade
         private void BuildHeader(RectTransform page)
         {
             var header = Box("Header", page, Ink); Place(header, 0, 0, 1080, 112);
-            Text("Title", "유닛 강화", header, 35, 15, 600, 72, 46, C("FFF3E4"));
+            Text("Title", L10n.Get("deck_title"), header, 35, 15, 600, 72, 46, C("FFF3E4"));
             var balance = Box("Wallet", header, C("201A29"), style.RoundedFill); Place(balance, 760, 20, 286, 68);
             var coin = Box("Gold", balance, Color.white, style.GoldIcon); Place(coin, 12, 10, 48, 48); coin.GetComponent<Image>().preserveAspect = true;
             wallet = Text("Amount", "", balance, 74, 5, 190, 58, 36, Gold, TextAlignmentOptions.Right);
@@ -302,8 +302,8 @@ namespace GaeGGUL.DeckUpgrade
             Text("SpeedSymbol", "SPD", speedIcon, 0, 0, 56, 56, 20, Ink, TextAlignmentOptions.Center);
             stat = Text("Stat", "", stats, 96, 15, 738, 60, 33, Foreground);
             speedStat = Text("SpeedStat", "", stats, 96, 92, 738, 60, 33, Foreground);
-            skillTabFace = BuildAbilityTab("SkillTab", "스킬", 48, 0);
-            bonusTabFace = BuildAbilityTab("LevelBonusTab", "레벨 보너스", 486, 1);
+            skillTabFace = BuildAbilityTab("SkillTab", L10n.Get("deck_tab_skill"), 48, 0);
+            bonusTabFace = BuildAbilityTab("LevelBonusTab", L10n.Get("deck_tab_level_bonus"), 486, 1);
             var scrollRoot = Box("SpecialAbilityScroll", detail, C("003E47"), style.RoundedFill); Place(scrollRoot, 48, 624, 860, 300);
             var viewport = Box("AbilityViewport", scrollRoot, Color.clear); Place(viewport, 16, 14, 828, 272);
             viewport.gameObject.AddComponent<RectMask2D>(); viewport.GetComponent<Image>().raycastTarget = true;
@@ -322,7 +322,7 @@ namespace GaeGGUL.DeckUpgrade
                 var row = Box("LevelBonus_" + BonusLevels[i], bonusContent, C("00515B"), style.RoundedFill); Place(row, 8, 8 + i * 112, 812, 100);
                 var badge = Box("RequiredLevel", row, C("C48B36"), style.RoundedFill); Place(badge, 8, 10, 126, 80);
                 Text("LevelLabel", "Lv." + BonusLevels[i], badge, 0, 0, 126, 80, 31, Ink, TextAlignmentOptions.Center);
-                Text("BonusDescription", "공격력 10% 증가", row, 156, 20, 520, 60, 32, Foreground);
+                Text("BonusDescription", "", row, 156, 20, 520, 60, 32, Foreground);
                 var cover = Box("LockedCover", row, new Color(0, 0, 0, .48f), style.RoundedFill); Stretch(cover); bonusCovers.Add(cover.gameObject);
                 var lockRoot = Box("BonusLock", row, Color.clear); Place(lockRoot, 730, 22, 52, 56); bonusLocks.Add(lockRoot.gameObject);
                 var loop = Box("LockLoop", lockRoot, C("FFF2D4"), style.RoundedOutline); Place(loop, 11, 0, 30, 33);
@@ -336,7 +336,7 @@ namespace GaeGGUL.DeckUpgrade
             button.pivot = new Vector2(.5f, .5f); button.anchoredPosition += new Vector2(430, -75.5f);
             upgradeRestPosition = button.anchoredPosition;
             button.GetComponent<Image>().raycastTarget = true; upgrade = button.gameObject.AddComponent<Button>(); upgrade.onClick.AddListener(UpgradeSelected);
-            Text("UpgradeLabel", "강화하기", button, 20, 4, 820, 139, 44, Ink, TextAlignmentOptions.Center);
+            Text("UpgradeLabel", L10n.Get("deck_btn_upgrade"), button, 20, 4, 820, 139, 44, Ink, TextAlignmentOptions.Center);
             var goldGauge = Box("PopupGoldGauge", detail, C("49374A"), style.RoundedFill); Place(goldGauge, 175, 478, 606, 62);
             popupGauge = UpgradeCostGauge.Create(goldGauge, style.RoundedFill, style.UpgradeArrow);
             AddGoldIcon(goldGauge, 76);
@@ -436,7 +436,7 @@ namespace GaeGGUL.DeckUpgrade
             for (int i = 0; i < units.Length; i++)
             {
                 var item = _presenter.GetItem(i);
-                levels[i].text = item.IsOwned ? "Lv." + item.Level : "미보유";
+                levels[i].text = item.IsOwned ? "Lv." + item.Level : L10n.Get("deck_unowned");
                 if (prices[i] != null) prices[i].text = item.IsMaxLevel ? "MAX" : item.Gold + "/" + item.Cost;
                 if (moneyGauges[i] != null) moneyGauges[i].SetCurrency(item.Currency);
                 if (moneyGauges[i] != null) moneyGauges[i].SetAmount(item.Gold, item.Cost, item.CanUpgrade, item.IsOwned);
@@ -445,7 +445,7 @@ namespace GaeGGUL.DeckUpgrade
             var data = _presenter.GetItem(selected);
             if (wallet != null) wallet.text = data.Gold.ToString("N0");
             if (chiefLevel != null) chiefLevel.text = chiefData.Name + "  Lv." + chiefData.Level;
-            if (chiefBonus != null) chiefBonus.text = $"전체 유닛 능력치 +{chiefData.ChiefBonus * 100:0}%";
+            if (chiefBonus != null) chiefBonus.text = L10n.GetFormatted("deck_total_unit_stats", chiefData.ChiefBonus * 100);
             if (chiefCost != null) chiefCost.text = chiefData.IsMaxLevel ? "MAX" : chiefData.Gold + "/" + chiefData.Cost;
             if (chiefGauge != null) chiefGauge.SetCurrency(chiefData.Currency);
             if (chiefGauge != null) chiefGauge.SetAmount(chiefData.Gold, chiefData.Cost, chiefData.CanUpgrade, chiefData.IsOwned);
@@ -453,7 +453,7 @@ namespace GaeGGUL.DeckUpgrade
             UpgradeCostGauge.SetLocked(upgradeRect, !data.IsOwned);
             foreach (var image in GetComponentsInChildren<Image>(true))
                     if (image.name == "GoldIcon" || image.name == "Gold") image.sprite = data.Currency == "Gold" ? style.GoldIcon : DeckUpgradeCurrency.Icon;
-            if (cost != null) cost.text = !data.IsOwned ? "미보유" : data.IsBusy ? (Player.PlayerData.HasSaveConflict ? "재접속 후 저장 확인" : "저장 중…") : data.IsMaxLevel ? "MAX" : data.Gold.ToString("N0") + " / " + data.Cost.ToString("N0");
+            if (cost != null) cost.text = !data.IsOwned ? L10n.Get("deck_unowned") : data.IsBusy ? (Player.PlayerData.HasSaveConflict ? L10n.Get("deck_reconnect_check") : L10n.Get("save_saving")) : data.IsMaxLevel ? "MAX" : data.Gold.ToString("N0") + " / " + data.Cost.ToString("N0");
             if (popupGauge != null) popupGauge.SetCurrency(data.Currency);
             if (popupGauge != null) popupGauge.SetAmount(data.Gold, data.Cost, data.CanUpgrade, data.IsOwned);
             if (title != null) title.text = data.Name + "  Lv." + data.Level;

@@ -120,10 +120,10 @@ public class UnitSpawner : MonoBehaviour
         {
             string reason = _gameManager.CurrentState switch
             {
-                GameManager.GameState.Faulted => _gameManager.FailureReason ?? "전투를 시작하지 못했습니다. 다시 출격해 주세요.",
-                GameManager.GameState.LevelUp => "선택을 완료한 뒤 배치해 주세요.",
-                GameManager.GameState.Win or GameManager.GameState.Lose => "전투가 종료되었습니다.",
-                _ => gameObject.scene.name == "IngameScene" ? "전투를 준비하고 있습니다." : "게임 시작 후 배치 가능합니다."
+                GameManager.GameState.Faulted => _gameManager.FailureReason ?? L10n.Get("battle_cannot_start"),
+                GameManager.GameState.LevelUp => L10n.Get("spawn_finish_choice"),
+                GameManager.GameState.Win or GameManager.GameState.Lose => L10n.Get("battle_over"),
+                _ => gameObject.scene.name == "IngameScene" ? L10n.Get("battle_preparing") : L10n.Get("spawn_after_start")
             };
             Debug.Log(reason);
             OnSpawnRejected?.Invoke(reason);
@@ -139,7 +139,7 @@ public class UnitSpawner : MonoBehaviour
         if (!_currencyManager.Spend(effectiveCost))
         {
             Debug.Log("식량이 부족합니다.");
-            OnSpawnRejected?.Invoke("식량이 부족합니다.");
+            OnSpawnRejected?.Invoke(L10n.Get("spawn_no_food"));
             return;
         }
 
@@ -148,7 +148,7 @@ public class UnitSpawner : MonoBehaviour
         {
             Debug.Log("빈 셀이 없습니다.");
             _currencyManager.AddCurrency(effectiveCost);
-            OnSpawnRejected?.Invoke("배치할 자리가 없습니다.");
+            OnSpawnRejected?.Invoke(L10n.Get("spawn_no_cell"));
             return;
         }
 
@@ -160,7 +160,7 @@ public class UnitSpawner : MonoBehaviour
         if (cell == null || !cell.IsAvailable)
         {
             _currencyManager.AddCurrency(effectiveCost);
-            OnSpawnRejected?.Invoke("배치할 자리가 없습니다.");
+            OnSpawnRejected?.Invoke(L10n.Get("spawn_no_cell"));
             return;
         }
         if (fixedSummon)

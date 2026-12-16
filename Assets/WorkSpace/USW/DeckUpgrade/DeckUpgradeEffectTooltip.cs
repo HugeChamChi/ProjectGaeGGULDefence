@@ -27,7 +27,7 @@ namespace GaeGGUL.DeckUpgrade
             ImageBox("Face", view.bubble, 4, 4, 692, 212, faceColor, style.RoundedFill, style.RoundedCornerScale);
             var title = Label("EffectTitle", view.bubble, source, 22, 16, 656, 50, 32);
             view.titleText = title;
-            title.text = "공격속도 증가"; title.color = new Color32(255, 226, 146, 255);
+            title.text = L10n.Get("deck_effect_attack_speed"); title.color = new Color32(255, 226, 146, 255);
             var body = Label("EffectBody", view.bubble, source, 22, 84, 656, 120, 29);
             view.bodyText = body;
             view.SetEffect("ChiefAttackSpeed", 12);
@@ -41,16 +41,16 @@ namespace GaeGGUL.DeckUpgrade
             if (effect == "HackingProduction" || effect == "HackingConsumption")
             {
                 bool production = effect == "HackingProduction";
-                titleText.text = production ? "해킹 추가 생산량" : "해킹 추가 소모 한도";
+                titleText.text = production ? L10n.Get("deck_effect_hack_production") : L10n.Get("deck_effect_hack_consumption");
                 var stats = production
                     ? new[] { UnitBonusStat.HackingProducedNormal, UnitBonusStat.HackingProducedRare, UnitBonusStat.HackingProducedEpic, UnitBonusStat.HackingProducedLegend }
                     : new[] { UnitBonusStat.HackingConsumedNormal, UnitBonusStat.HackingConsumedRare, UnitBonusStat.HackingConsumedEpic, UnitBonusStat.HackingConsumedLegend };
-                Body = $"노말 +{bonuses.GetStat(stats[0]):0.##} / 레어 +{bonuses.GetStat(stats[1]):0.##}\n에픽 +{bonuses.GetStat(stats[2]):0.##} / 전설 +{bonuses.GetStat(stats[3]):0.##}";
+                Body = L10n.GetFormatted("deck_effect_tier_values", bonuses.GetStat(stats[0]), bonuses.GetStat(stats[1]), bonuses.GetStat(stats[2]), bonuses.GetStat(stats[3]));
             }
             else
             {
-                titleText.text = "공격속도 증가";
-                Body = $"{bonuses.GetStat(UnitBonusStat.ChiefSpeedDuration):0.##}초간 전체 유닛 공격속도 {bonuses.GetStat(UnitBonusStat.ChiefSpeedPercent)*100f:0.##}% 증가.";
+                titleText.text = L10n.Get("deck_effect_attack_speed");
+                Body = L10n.GetFormatted("deck_effect_chief_speed", bonuses.GetStat(UnitBonusStat.ChiefSpeedDuration), bonuses.GetStat(UnitBonusStat.ChiefSpeedPercent)*100f);
             }
             bodyText.text = DeckUpgradeBonusView.HighlightNumbers(Body);
         }

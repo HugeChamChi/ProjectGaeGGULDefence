@@ -277,7 +277,7 @@ public class TotemRewardUI : MonoBehaviour
             button.onClick.AddListener(RetryReward);
             var label = NewText("RetryLabel", _retryPanel, UiTypography.BodySize, Color.white, TextAlignmentOptions.Center);
             Stretch(label.rectTransform);
-            label.text = "토템 보상을 불러오지 못했습니다.\n화면을 눌러 다시 시도하세요.";
+            label.text = L10n.Get("totem_reward_failed");
         }
         if (_rootGroup != null) { _rootGroup.alpha = 1f; _rootGroup.blocksRaycasts = true; }
         _retryPanel.SetAsLastSibling();

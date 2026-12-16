@@ -58,6 +58,7 @@ MonoBehaviour:
   txt_Description: {fileID: 1965277881320640620}
   btn_Yes: {fileID: 8254107846019242791}
   btn_No: {fileID: 890299351439799054}
+  _yesKey: ui_btn_yes
 --- !u!1 &1140502621083489689
 GameObject:
   m_ObjectHideFlags: 0
@@ -402,6 +403,7 @@ GameObject:
   - component: {fileID: 864268576535079179}
   - component: {fileID: 9167789072630745286}
   - component: {fileID: 5883638118241854780}
+  - component: {fileID: 2278929202190083215}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -529,6 +531,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &2278929202190083215
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3546316859948761350}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4bfdc9f941c804793ee5e287ee04eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  _key: ui_btn_no
 --- !u!1 &3608945166321915860
 GameObject:
   m_ObjectHideFlags: 0

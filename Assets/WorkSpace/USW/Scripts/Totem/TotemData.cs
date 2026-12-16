@@ -61,22 +61,22 @@ public partial class TotemData : ScriptableObject, ILoadableAsset, IDebuffSource
             var stage = stages[i];
             var effects = new List<string>();
             if (previous == null || !Mathf.Approximately(stage.AttackBonus, previous.AttackBonus))
-                effects.Add($"공격력 {stage.AttackBonus * 100:0.#}% 상승");
+                effects.Add(L10n.GetFormatted("totem_growth_attack", stage.AttackBonus * 100));
             Vector2Int size = GrowthRangeSize(stage);
             if (previous != null && size != GrowthRangeSize(previous))
-                effects.Add($"범위 {size.x}×{size.y}로 확장");
+                effects.Add(L10n.GetFormatted("totem_growth_range", size.x, size.y));
             float harvestSeconds = CurrentGrowthHarvestSeconds, harvestFood = CurrentGrowthHarvestFood;
             if (i == stages.Count - 1 && harvestSeconds > 0 && harvestFood > 0)
-                effects.Add($"{FormatDuration(harvestSeconds)}마다 식량 {harvestFood:0.#} 생성");
+                effects.Add(L10n.GetFormatted("totem_growth_food", FormatDuration(harvestSeconds), harvestFood));
             if (effects.Count > 0)
-                lines.Add($"{(stage.RequiredSeconds == 0 ? "배치" : FormatDuration(stage.RequiredSeconds))}<pos=3.5em>{string.Join(", ", effects)}");
+                lines.Add($"{(stage.RequiredSeconds == 0 ? L10n.Get("totem_growth_placed") : FormatDuration(stage.RequiredSeconds))}<pos=3.5em>{string.Join(", ", effects)}");
             previous = stage;
         }
         return string.Join("\n", lines);
     }
 
     private static string FormatDuration(float seconds)
-        => seconds >= 60 && Mathf.Approximately(seconds % 60, 0) ? $"{seconds / 60:0.#}분" : $"{seconds:0.#}초";
+        => seconds >= 60 && Mathf.Approximately(seconds % 60, 0) ? L10n.GetFormatted("time_minutes", seconds / 60) : L10n.GetFormatted("time_seconds", seconds);
 
     private static Vector2Int GrowthRangeSize(TotemGrowthStage stage)
     {

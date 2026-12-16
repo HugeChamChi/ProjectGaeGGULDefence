@@ -182,8 +182,8 @@ namespace GaeGGUL.Tutorial
             {
                 if (!_entryPreparation.TrySetException(e))
                 {
-                    _game.FailPreparation("튜토리얼 진행 중 문제가 발생했습니다.");
-                    _loadingScreen?.ShowRetry("튜토리얼을 진행하지 못했어요. 다시 시도해 주세요.");
+                    _game.FailPreparation(L10n.Get("tutorial_failed_battle"));
+                    _loadingScreen?.ShowRetry(L10n.Get("tutorial_failed"));
                 }
                 Debug.LogException(e, this);
             }
@@ -202,7 +202,7 @@ namespace GaeGGUL.Tutorial
                 catch (Exception e)
                 {
                     IsComplete = false;
-                    _loadingScreen?.ShowRetry("튜토리얼을 완료하지 못했어요. 다시 시도해 주세요.");
+                    _loadingScreen?.ShowRetry(L10n.Get("tutorial_finish_failed"));
                     Debug.LogException(e, this);
                 }
             }
@@ -497,7 +497,7 @@ namespace GaeGGUL.Tutorial
                     _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.Tap, Ui((RectTransform)item.transform));
                     await Until(() => item.CurrentLevel > level, token);
                     Block();
-                    _dialogue.ShowText("좋아요! 더 강해졌어요!", _lessonIndex, _lessonCount, false);
+                    _dialogue.ShowText(L10n.Get("tutorial_stronger"), _lessonIndex, _lessonCount, false);
                     _overlay.Show(_settings, false, true, false, IngameTutorialOverlay.Gesture.Tap, Ui((RectTransform)item.transform));
                     await AcknowledgeAsync(token);
                     await _upgradePanel.CloseAsync().AttachExternalCancellation(token);
@@ -524,7 +524,7 @@ namespace GaeGGUL.Tutorial
                         await Until(() => _patterns.IsCounterablePattern(_guidedBoss), token);
                         await Delay(0.3f, token);
                         _fieldPause.HoldAttacks(this);
-                        _dialogue.ShowText("보스가 패턴을 써요! 보스와 필드의 지진 예고를 확인해 주세요.", _lessonIndex, _lessonCount, true);
+                        _dialogue.ShowText(L10n.Get("tutorial_boss_pattern"), _lessonIndex, _lessonCount, true);
                         _time.Pause(this);
                         _overlay.Show(_settings, false, true, false, IngameTutorialOverlay.Gesture.Tap,
                             () => ScreenBounds(_guidedBoss.GetComponentInChildren<Renderer>().bounds),
@@ -543,7 +543,7 @@ namespace GaeGGUL.Tutorial
                         _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.Tap, Ui((RectTransform)_chiefButton.transform));
                         await Until(() => countered, token);
                         Block();
-                        _dialogue.ShowText("좋아요! 액티브 스킬로 보스의 지진을 막았어요!", _lessonIndex, _lessonCount, false);
+                        _dialogue.ShowText(L10n.Get("tutorial_rally_blocked"), _lessonIndex, _lessonCount, false);
                         await Delay(1.5f, token);
                         // L28: 막기 말고도 큰 피해를 넣는 용도와 재사용 대기를 알려 준다. 모든 패턴을 끊는다고 말하지 않는다.
                         Func<Rect> bossArea = _guidedBoss != null && _guidedBoss.GetComponentInChildren<Renderer>() != null

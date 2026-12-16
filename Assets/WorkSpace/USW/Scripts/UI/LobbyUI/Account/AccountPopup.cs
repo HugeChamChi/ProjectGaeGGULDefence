@@ -73,7 +73,7 @@ public sealed class AccountPopup : UI_Base
 
     private async UniTaskVoid LoadAsync()
     {
-        if (_account == null) { Message("계정 정보를 불러오지 못했어요."); return; }
+        if (_account == null) { Message(L10n.Get("account_load_error")); return; }
         string result = await _account.RefreshAsync(this.GetCancellationTokenOnDestroy());
         if (this == null) return;
         Refresh();
@@ -83,9 +83,9 @@ public sealed class AccountPopup : UI_Base
     private void Refresh()
     {
         string code = _account?.MemberCode;
-        if (_memberCode != null) _memberCode.text = string.IsNullOrEmpty(code) ? "로그인이 필요해요" : code;
+        if (_memberCode != null) _memberCode.text = string.IsNullOrEmpty(code) ? L10n.Get("account_login_needed") : code;
         bool linked = _account != null && _account.IsLinked;
-        if (_googleLabel != null) _googleLabel.text = linked ? "Google 연동됨" : "Google 연동";
+        if (_googleLabel != null) _googleLabel.text = linked ? L10n.Get("account_google_linked") : L10n.Get("account_google_link");
         if (_googleStatus != null) { _googleStatus.text = ""; _googleStatus.gameObject.SetActive(false); }
         if (_googleLinkedMark != null) _googleLinkedMark.SetActive(linked);
         if (_google != null) _google.interactable = _account != null && _account.CanLink && !_busy;
@@ -110,20 +110,20 @@ public sealed class AccountPopup : UI_Base
         bool show = data != null && (data.HasSaveConflict || (data.IsDirty && !string.IsNullOrEmpty(data.SaveStatus)));
         if (_syncRow != null) _syncRow.SetActive(show);
         if (_panel != null) _panel.sizeDelta = new Vector2(_panel.sizeDelta.x, show ? PanelHeightWithSync : PanelHeight);
-        if (show && _syncStatus != null) _syncStatus.text = data.HasSaveConflict ? "다른 기기의 저장 기록과 충돌했어요" : "데이터 저장: " + data.SaveStatus;
+        if (show && _syncStatus != null) _syncStatus.text = data.HasSaveConflict ? L10n.Get("account_sync_conflict") : L10n.GetFormatted("account_sync_status", data.SaveStatus);
     }
 
     private void CopyMemberCode()
     {
         string code = _account?.MemberCode;
-        if (string.IsNullOrEmpty(code)) { Message("로그인이 필요해요."); return; }
-        GUIUtility.systemCopyBuffer = code; Message("회원 코드를 복사했어요.");
+        if (string.IsNullOrEmpty(code)) { Message(L10n.Get("account_login_needed_notice")); return; }
+        GUIUtility.systemCopyBuffer = code; Message(L10n.Get("account_code_copied"));
     }
 
     private async UniTaskVoid LinkGoogleAsync()
     {
         if (_busy || _account == null) return;
-        _busy = true; Refresh(); Message("Google 연동 중…");
+        _busy = true; Refresh(); Message(L10n.Get("account_google_linking"));
         try
         {
             string result = await _account.LinkGoogleAsync(this.GetCancellationTokenOnDestroy());
@@ -141,13 +141,13 @@ public sealed class AccountPopup : UI_Base
         if (_busy || _switch == null || _account == null) return;
         // 게스트는 로그아웃하면 다시 들어올 방법이 없어 연동된 계정만 허용한다.
         if (!_account.IsLinked)
-        { Message(_account.CanLink ? "게스트 계정은 Google 연동 후 로그아웃할 수 있어요." : "계정 정보를 확인하는 중이에요."); return; }
-        if (!_confirmLogout) { _confirmLogout = true; Message("로그아웃할까요? 한 번 더 누르면 로그인 화면으로 돌아가요."); return; }
+        { Message(_account.CanLink ? L10n.Get("account_logout_need_link") : L10n.Get("account_loading")); return; }
+        if (!_confirmLogout) { _confirmLogout = true; Message(L10n.Get("account_logout_confirm")); return; }
         _confirmLogout = false; LogoutAsync().Forget();
     }
     private async UniTaskVoid LogoutAsync()
     {
-        _busy = true; Refresh(); Message("로그아웃 중…");
+        _busy = true; Refresh(); Message(L10n.Get("account_logging_out_wait"));
         try
         {
             // 성공하면 씬이 바뀌며 이 팝업은 사라진다.
@@ -162,27 +162,27 @@ public sealed class AccountPopup : UI_Base
         if (_device == null) return;
         _device.SetPushConsent(!_device.PushConsent);
         RefreshPush();
-        Message(_device.PushConsent ? "푸시 알림 수신에 동의했어요." : "푸시 알림을 받지 않아요.");
+        Message(_device.PushConsent ? L10n.Get("account_push_agreed") : L10n.Get("account_push_declined"));
     }
 
     private async UniTaskVoid RetrySaveAsync()
     {
         if (Player.PlayerData == null) return;
-        Message("저장 중…");
+        Message(L10n.Get("save_saving"));
         bool saved = await Player.PlayerData.TrySaveAsync();
         if (this == null) return;
-        RefreshSync(); Message(saved ? "저장했어요." : Player.PlayerData.SaveStatus);
+        RefreshSync(); Message(saved ? L10n.Get("account_saved") : Player.PlayerData.SaveStatus);
     }
 
     private void UseServerRecord()
     {
         var data = Player.PlayerData;
-        if (data == null || !data.HasSaveConflict) { Message("저장 충돌이 없어요."); return; }
-        if (!_confirmServer) { _confirmServer = true; Message("이 기기에 남은 변경을 버리고 서버 기록을 사용해요. 한 번 더 누르면 적용돼요."); return; }
+        if (data == null || !data.HasSaveConflict) { Message(L10n.Get("account_no_conflict")); return; }
+        if (!_confirmServer) { _confirmServer = true; Message(L10n.Get("account_use_server_confirm")); return; }
         _confirmServer = false;
         bool applied = data.AcceptServerAfterConflict();
         RefreshSync();
-        Message(applied ? "서버 기록을 적용했어요." : "재접속하여 서버 기록을 먼저 확인해 주세요.");
+        Message(applied ? L10n.Get("account_server_applied") : L10n.Get("save_reconnect_first"));
     }
 
     // Returning from the OS notification permission dialog or browser updates the shown state.

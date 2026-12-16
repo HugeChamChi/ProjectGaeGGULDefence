@@ -77,7 +77,7 @@ namespace HSD.UI.Setting
         public void OnRestartClicked()
         {
             // View를 통해 로컬 확인 팝업 호출
-            _view.ShowConfirm("알림", $"진행중인 게임이 종료되며\n게임이 {"다시 시작".ToColor(Color.yellow)}됩니다.", () =>
+            _view.ShowConfirm(L10n.Get("ui_title_notice"), L10n.GetFormatted("settings_restart_confirm", L10n.Get("settings_restart_word").ToColor(Color.yellow)), () =>
             {
                 string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
                 if (scene == "IngameScene" || scene == "HardIngameScene")
@@ -93,7 +93,7 @@ namespace HSD.UI.Setting
         public void OnGoToLobbyClicked()
         {
             // View를 통해 로컬 확인 팝업 호출
-            _view.ShowConfirm("알림", $"진행중인 게임이 종료되며\n{"로비".ToColor(Color.yellow)}로 돌아갑니다.", () =>
+            _view.ShowConfirm(L10n.Get("ui_title_notice"), L10n.GetFormatted("settings_lobby_confirm", L10n.Get("ui_title_lobby").ToColor(Color.yellow)), () =>
             {
                 if (UnityEngine.Object.FindFirstObjectByType<UIManager>()?.IsBattleNavigationBusy == true)
                     return;

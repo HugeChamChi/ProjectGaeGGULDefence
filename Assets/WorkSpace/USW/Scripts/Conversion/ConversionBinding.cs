@@ -73,8 +73,8 @@ public sealed class ConversionBinding : IInitializable, IDisposable
     /// <summary>"신속한 처치 (icon) +2", "보스 처치 (icon) +1" or "보스 처치" with no stones.</summary>
     public static string ToastText(ConversionKillReward reward)
     {
-        if (reward.Stones <= 0) return "보스 처치";
-        return (reward.Fast ? "신속한 처치 " : "보스 처치 ") + ToastSpriteTag + " +" + reward.Stones;
+        if (reward.Stones <= 0) return L10n.Get("conversion_boss_kill");
+        return L10n.GetFormatted(reward.Fast ? "conversion_fast_kill_stones" : "conversion_boss_kill_stones", ToastSpriteTag, reward.Stones);
     }
 
     /// <summary>Unsubscribes at scene end.</summary>

@@ -112,7 +112,7 @@ public class GameManager : MonoBehaviour
         if (IsProductionBattle && (Player.PlayerData?.IsReady != true
             || string.IsNullOrEmpty(Player.PlayerData.Data.PendingEntryId)))
         {
-            FailPreparation("스태미나 출격 예약이 없습니다. 로비에서 다시 출격해 주세요.");
+            FailPreparation(L10n.Get("battle_no_reservation"));
             return;
         }
         if (!_waveManager.TryPrepareRun(out string error))
@@ -133,7 +133,7 @@ public class GameManager : MonoBehaviour
         {
             if (_battleTicket == null)
             {
-                FailPreparation("출격 시작 상태를 만들지 못했습니다. 다시 접속해 주세요.");
+                FailPreparation(L10n.Get("battle_start_failed"));
                 return;
             }
             var player = Player.PlayerData;
@@ -151,7 +151,7 @@ public class GameManager : MonoBehaviour
             _savingStart = false;
             if (!readyToStart)
             {
-                FailPreparation("출격 시작 상태를 저장하지 못했습니다. 연결 확인 후 다시 시도해 주세요.");
+                FailPreparation(L10n.Get("battle_start_save_failed"));
                 return;
             }
         }

@@ -104,7 +104,7 @@ public sealed class ResearchScreen : MonoBehaviour
         ResearchUi.Place(bar, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -Margin), new Vector2(650f, TopBarHeight));
         _status = ResearchUi.NewText(bar, "Message", string.Empty, 26f, _settings.FontRegular, TextAlignmentOptions.Center, _settings.FontMaterial);
         _status.color = _settings.Ink;
-        _retry = ResearchUi.NewButton(bar, "Retry", _settings.RoundedFill, _settings.Soft, "다시 시도",
+        _retry = ResearchUi.NewButton(bar, "Retry", _settings.RoundedFill, _settings.Soft, L10n.Get("ui_btn_retry"),
             26f, _settings.FontBold, out _, out _, _settings.FontMaterial);
         ResearchUi.Place((RectTransform)_retry.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(180f, 60f));
         _retry.onClick.AddListener(Retry);
@@ -113,7 +113,7 @@ public sealed class ResearchScreen : MonoBehaviour
         Player.PlayerData.OnUpdateUI += BalanceChanged;
         if (!_embeddedInLobby)
         {
-            _back = ResearchUi.NewButton(transform, "BackToLobby", _settings.RoundedFill, _settings.Soft, "로비로",
+            _back = ResearchUi.NewButton(transform, "BackToLobby", _settings.RoundedFill, _settings.Soft, L10n.Get("result_to_lobby"),
                 TopButtonFont, _settings.FontBold, out _, out _, _settings.FontMaterial);
             ResearchUi.Place((RectTransform)_back.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(Margin, -Margin), new Vector2(180f, TopButtonHeight));
@@ -138,7 +138,7 @@ public sealed class ResearchScreen : MonoBehaviour
         long generation = _account.Generation;
         string accountKey = _account.AccountKey;
         ReleaseViews();
-        _status.text = "강화 정보를 불러오는 중…";
+        _status.text = L10n.Get("research_loading");
         _retry.gameObject.SetActive(false);
         try
         {
@@ -164,7 +164,7 @@ public sealed class ResearchScreen : MonoBehaviour
         {
             if (request == _request && generation == _account.Generation && this != null)
             {
-                _status.text = "강화 정보를 불러오지 못했습니다.";
+                _status.text = L10n.Get("research_load_failed");
                 _retry.gameObject.SetActive(true);
                 Debug.LogWarning("[ResearchScreen] 원본 진행을 보존하고 입력을 대기합니다: " + error.Message);
             }
@@ -200,10 +200,9 @@ public sealed class ResearchScreen : MonoBehaviour
         if (_status == null || _retry == null) return;
         bool failed = false;
         if (_sessions != null) foreach (var session in _sessions) failed |= session.SaveError != null;
-        var saveStatus = Player.PlayerData.SaveStatus;
-        if (saveStatus == "저장 대기") saveStatus = string.Empty;
+        var saveStatus = Player.PlayerData.SaveStatusKey == "save_waiting" ? string.Empty : Player.PlayerData.SaveStatus;
 
-        _status.text = failed ? "저장에 실패했습니다. 다시 시도해 주세요." : saveStatus;
+        _status.text = failed ? L10n.Get("research_save_failed") : saveStatus;
         _retry.gameObject.SetActive(failed || (Player.PlayerData.IsDirty && !string.IsNullOrEmpty(saveStatus)));
     }
 
@@ -272,7 +271,7 @@ public sealed class ResearchScreen : MonoBehaviour
         topBar.rectTransform.anchorMax = Vector2.one;
         topBar.rectTransform.pivot = new Vector2(0.5f, 1f);
         topBar.rectTransform.sizeDelta = new Vector2(0f, TopBarHeight);
-        var title = ResearchUi.NewText(topBar.transform, "Title", "영구 강화", TopButtonFont, s.FontBold, TextAlignmentOptions.Center, s.FontMaterial);
+        var title = ResearchUi.NewText(topBar.transform, "Title", L10n.Get("research_title"), TopButtonFont, s.FontBold, TextAlignmentOptions.Center, s.FontMaterial);
         title.color = s.Ink;
 
         var wallet = ResearchUi.NewImage(topBar.transform, "GoldBalance", s.RoundedFill, Vector2.zero, Vector2.zero);
@@ -389,7 +388,7 @@ public sealed class ResearchScreen : MonoBehaviour
 
     private void RefreshAll()
     {
-        _goldBalance.text = Player.PlayerData.IsReady ? $"골드 {Player.PlayerData.Data.Gold:N0}" : "미리보기";
+        _goldBalance.text = Player.PlayerData.IsReady ? L10n.GetFormatted("research_gold", Player.PlayerData.Data.Gold) : L10n.Get("research_preview");
         View.Refresh();
         _info.Refresh();
     }

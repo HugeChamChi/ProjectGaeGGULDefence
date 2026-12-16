@@ -5118,6 +5118,7 @@ GameObject:
   - component: {fileID: 429261831}
   - component: {fileID: 429261833}
   - component: {fileID: 429261832}
+  - component: {fileID: 3345472601944948945}
   m_Layer: 5
   m_Name: Totem_TMP
   m_TagString: Untagged
@@ -5237,6 +5238,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &3345472601944948945
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 429261830}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4bfdc9f941c804793ee5e287ee04eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  _key: battle_btn_totem
 --- !u!222 &429261833
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -20754,6 +20768,7 @@ GameObject:
   - component: {fileID: 1908585994}
   - component: {fileID: 1908585996}
   - component: {fileID: 1908585995}
+  - component: {fileID: 4201691466107708874}
   m_Layer: 5
   m_Name: EnchantText
   m_TagString: Untagged
@@ -20873,6 +20888,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &4201691466107708874
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1908585993}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4bfdc9f941c804793ee5e287ee04eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  _key: battle_btn_upgrade
 --- !u!222 &1908585996
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -22416,6 +22444,7 @@ GameObject:
   - component: {fileID: 2059656496}
   - component: {fileID: 2059656498}
   - component: {fileID: 2059656497}
+  - component: {fileID: 3169717903340186090}
   m_Layer: 5
   m_Name: MainUI_InteractableBar_SummonButton_CostText
   m_TagString: Untagged
@@ -22535,6 +22564,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &3169717903340186090
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2059656495}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4bfdc9f941c804793ee5e287ee04eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  _key: battle_btn_summon
 --- !u!222 &2059656498
 CanvasRenderer:
   m_ObjectHideFlags: 0

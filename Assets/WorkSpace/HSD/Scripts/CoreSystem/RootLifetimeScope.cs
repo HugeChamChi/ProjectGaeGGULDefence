@@ -1,3 +1,4 @@
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using VContainer;
 using VContainer.Unity;
@@ -22,6 +23,13 @@ public class RootLifetimeScope : LifetimeScope
     protected override void Configure(IContainerBuilder builder)
     {
         DG.Tweening.DOTween.SetTweensCapacity(TweenCapacity, SequenceCapacity);
+        // 로딩 화면의 첫 문구부터 쓰므로 다른 빌드 콜백보다 먼저 등록한다.
+        builder.Register<LocalizationService>(Lifetime.Singleton).As<ILocalizationService>();
+        builder.RegisterBuildCallback(resolver =>
+        {
+            L10n.Inject(resolver.Resolve<ILocalizationService>());
+            L10n.InitializeAsync().Forget();
+        });
         if (_tutorialManagerPrefab != null)
             builder.RegisterComponentInNewPrefab(_tutorialManagerPrefab, Lifetime.Singleton).UnderTransform(transform);
         else

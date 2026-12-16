@@ -53,7 +53,7 @@ public static class DescriptionToggleView
             label.rectTransform.anchorMax = new Vector2(detailed ? 1f : 0.33f, 1f);
             label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
             if (source != null) { label.font = source.font; label.fontSharedMaterial = source.fontSharedMaterial; }
-            label.text = detailed ? "자세히" : "간단히";
+            label.text = detailed ? L10n.Get("description_detailed") : L10n.Get("description_simple");
             label.fontSize = 32f;
             label.alignment = TextAlignmentOptions.Center;
             label.raycastTarget = false;
