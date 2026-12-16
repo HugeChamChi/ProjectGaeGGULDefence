@@ -927,7 +927,7 @@ public class TotemRewardUI : MonoBehaviour
         _swipeHint = NewText("SwipeHint", _detailContent, 30f, Color.white, TextAlignmentOptions.Center);
         _swipeHint.outlineWidth = 0.25f;
         _swipeHint.outlineColor = Color.black;
-        _swipeHint.text = _settings.SwipeHint;
+        _swipeHint.text = L10n.Get("totem_reward_swipe_hint");
         PlaceAt(_swipeHint.rectTransform, new Vector2(size.x * 0.5f, size.y * 0.175f), new Vector2(size.x * 0.8f, 44f));
         for (int i = 0; i < ChoiceCount; i++)
         {
@@ -956,7 +956,7 @@ public class TotemRewardUI : MonoBehaviour
         var label = NewText("Label", confirm.rectTransform, 64f, Color.white, TextAlignmentOptions.Center);
         label.outlineWidth = 0.25f;
         label.outlineColor = Color.black;
-        label.text = _settings.ConfirmLabel;
+        label.text = L10n.Get("totem_reward_confirm");
         label.fontStyle = FontStyles.Bold;
         Stretch(label.rectTransform);
 

@@ -226,7 +226,7 @@ public static class ResearchUpgradeChecks
             panel.Show(tree.Find("1-1"));
             var main = root.transform.Find("ActionRow/MainButton0").GetComponent<Button>();
             var recommend = root.transform.Find("ActionRow/RecommendButton").GetComponent<Button>();
-            Assert(!main.interactable && main.GetComponentInChildren<TMPro.TMP_Text>().text == settings.MaxLabel,
+            Assert(!main.interactable && main.GetComponentInChildren<TMPro.TMP_Text>().text == L10n.Get("research_btn_max"),
                 "Completed selected node must show a noninteractive MAX label.");
             Assert(!main.GetComponent<Image>().enabled, "MAX must have no button background or border.");
             Assert(main.GetComponentInChildren<TMPro.TMP_Text>().fontSizeMax == 88f, "MAX must use large text.");

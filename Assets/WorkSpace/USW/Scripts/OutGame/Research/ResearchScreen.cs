@@ -339,7 +339,7 @@ public sealed class ResearchScreen : MonoBehaviour
         if (Progress == null || node == null) return;
         if (Player.PlayerData.IsReady && Progress.GetState(node) == ResearchNodeState.Available && !Progress.CanAfford(node))
         {
-            ShowToast(_settings.NotEnoughGoldMessage);
+            ShowToast(L10n.Get("research_no_gold"));
             return;
         }
         if (!Progress.CanUpgrade(node)) return;
@@ -443,7 +443,7 @@ public sealed class ResearchScreen : MonoBehaviour
     {
         var s = _settings;
         int level = Progress.GetLevel(node);
-        ShowToast(string.Format(s.ToastFormat, s.GetDisplayName(Progress.Tree, node), level,
+        ShowToast(L10n.GetFormatted("research_upgraded", s.GetDisplayName(Progress.Tree, node), level,
             s.FormatDisplayValue(Progress.Tree, node, level)));
     }
 

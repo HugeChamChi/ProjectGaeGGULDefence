@@ -24,7 +24,6 @@ MonoBehaviour:
   - ShopId: 3003
     GoldAmount: 0
     DiamondPrice: 0
-  EssenceName: "\uC815\uC218"
   EssenceIcon: {fileID: 21300000, guid: d1700b56351decc4a8e3ccc8d2e462d2, type: 3}
   GoldPiles:
   - {fileID: 21300000, guid: 5521007c6cb42024492350517f67f00e, type: 3}

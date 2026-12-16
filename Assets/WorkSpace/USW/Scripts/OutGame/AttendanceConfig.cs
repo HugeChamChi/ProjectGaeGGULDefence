@@ -8,10 +8,6 @@ public sealed class AttendanceConfig : ScriptableObject
 {
     /// <summary>Number of days in one cycle; the UI lays out six regular days and one featured final day.</summary>
     public const int CycleDays = 7;
-    /// <summary>Popup title.</summary>
-    public string Title = "7일 출석 보상";
-    /// <summary>Footer shown under the reward grid.</summary>
-    [TextArea] public string Footer = "출석 보상은 수령 즉시 지급됩니다. 7일차를 받으면 1일차부터 다시 시작합니다.";
     /// <summary>Offset from UTC used to name a server day (KST = 9).</summary>
     public int UtcOffsetHours = 9;
     /// <summary>Local hour at which a new attendance day begins; matches DailyManager's 05:00 reset.</summary>

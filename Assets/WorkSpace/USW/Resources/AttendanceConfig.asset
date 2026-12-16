@@ -12,10 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 774673220c2a0c94099183799d66b207, type: 3}
   m_Name: AttendanceConfig
   m_EditorClassIdentifier: Assembly-CSharp::AttendanceConfig
-  Title: "7\uC77C \uCD9C\uC11D \uBCF4\uC0C1"
-  Footer: "\uCD9C\uC11D \uBCF4\uC0C1\uC740 \uC218\uB839 \uC989\uC2DC \uC9C0\uAE09\uB429\uB2C8\uB2E4.
-    7\uC77C\uCC28\uB97C \uBC1B\uC73C\uBA74 1\uC77C\uCC28\uBD80\uD130 \uB2E4\uC2DC
-    \uC2DC\uC791\uD569\uB2C8\uB2E4."
   UtcOffsetHours: 9
   ResetHour: 5
   Rewards:

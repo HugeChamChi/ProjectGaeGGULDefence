@@ -53,8 +53,8 @@ public sealed class AttendancePopup : UI_Base
             int day = i + 1;
             if (_slots[i] != null && _slots[i].Button != null) _slots[i].Button.onClick.AddListener(() => OnSlotPressed(day));
         }
-        if (_title != null && _config != null) _title.text = _config.Title;
-        if (_footer != null && _config != null) _footer.text = _config.Footer;
+        if (_title != null) _title.text = L10n.Get("attendance_title");
+        if (_footer != null) _footer.text = L10n.Get("attendance_cycle_footer");
     }
 
     /// <inheritdoc />
@@ -155,7 +155,7 @@ public sealed class AttendancePopup : UI_Base
     private void Render()
     {
         if(MissionMode){RenderMissions();return;}
-        if (_footer != null && _config != null) _footer.text = _config.Footer;
+        if (_footer != null) _footer.text = L10n.Get("attendance_cycle_footer");
         var status = CurrentStatus();
         _renderedDay = _timeReady && _config != null ? _config.DayKey(Service.EstimatedServerUtc) : null;
         var rewards = EconomyGateway.Enabled ? Service.ServerRewards : _config?.Rewards;

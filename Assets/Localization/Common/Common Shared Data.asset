@@ -2427,6 +2427,150 @@ MonoBehaviour:
     m_Key: number_unit_man
     m_Metadata:
       m_Items: []
+  - m_Id: 59333330758262784
+    m_Key: attendance_cycle_footer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788736
+    m_Key: attendance_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788737
+    m_Key: boss_deer_root_sell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788738
+    m_Key: currency_essence
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788739
+    m_Key: notification_attendance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788740
+    m_Key: notification_stamina_full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788741
+    m_Key: notification_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788742
+    m_Key: research_btn_change_choice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788743
+    m_Key: research_btn_locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788744
+    m_Key: research_btn_max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788745
+    m_Key: research_btn_recommend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788746
+    m_Key: research_btn_upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788747
+    m_Key: research_gate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788748
+    m_Key: research_gate_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788749
+    m_Key: research_no_gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788750
+    m_Key: research_node_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788751
+    m_Key: research_stat_attack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788752
+    m_Key: research_stat_attack_speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788753
+    m_Key: research_stat_battle_gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788754
+    m_Key: research_stat_battle_token
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788755
+    m_Key: research_stat_boss_damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788756
+    m_Key: research_stat_crit_chance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788757
+    m_Key: research_stat_crit_damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788758
+    m_Key: research_stat_food_production
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788759
+    m_Key: research_stat_skill_cooldown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788760
+    m_Key: research_stat_skill_damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788761
+    m_Key: research_stat_start_food
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788762
+    m_Key: research_stat_totem_effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788763
+    m_Key: research_upgraded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788764
+    m_Key: totem_range_area
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788765
+    m_Key: totem_range_caption
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788766
+    m_Key: totem_range_field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788767
+    m_Key: totem_range_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788768
+    m_Key: totem_range_totem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788769
+    m_Key: totem_reward_confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788770
+    m_Key: totem_reward_swipe_hint
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
