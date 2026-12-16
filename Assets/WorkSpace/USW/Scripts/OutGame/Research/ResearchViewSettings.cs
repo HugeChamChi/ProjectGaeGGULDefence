@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// 강화 화면 모양 설정. UI3600 제작 아트를 우선 사용하며, 미연결 시 기존 도형으로 표시한다.
@@ -16,7 +17,7 @@ public class ResearchViewSettings : ScriptableObject
     {
         public ResearchStat Stat;
         [Tooltip("하단 패널에 보이는 이름의 문구 키 (Common.csv)")]
-        public string NameKey;
+        [FormerlySerializedAs("DisplayName")] public string NameKey;
         [Tooltip("true면 +2%, false면 +150")]
         public bool IsPercent = true;
     }

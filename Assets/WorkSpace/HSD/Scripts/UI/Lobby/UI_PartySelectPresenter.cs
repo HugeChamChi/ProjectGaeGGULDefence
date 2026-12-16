@@ -44,7 +44,7 @@ public class UI_PartySelectPresenter
             Player.LobbyProgress.Data.LastParty = partyData.name;
             Player.LobbyProgress.Changed();
         }
-        Debug.Log($"Party Selected: {_selectedParty.partyName}");
+        Debug.Log($"Party Selected: {_selectedParty.name}");
     }
 
     private bool _isProcessing = false;

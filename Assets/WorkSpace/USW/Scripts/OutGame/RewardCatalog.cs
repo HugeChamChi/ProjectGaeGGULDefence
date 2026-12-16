@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public enum RewardType { None=0, Currency=1, Unit=2, Chief=3, DeckUnlock=4, Bundle=5 }
 [Serializable] public sealed class RewardAmount { public int RewardId; public int Amount; }
@@ -9,7 +10,7 @@ public enum RewardType { None=0, Currency=1, Unit=2, Chief=3, DeckUnlock=4, Bund
     public int RewardId;
     public RewardType Type;
     public int TargetId;
-    public string Name;
+    [FormerlySerializedAs("Name")] public string NameKey; // Common.csv
     public Sprite Icon;
     public RewardAmount[] Contents = Array.Empty<RewardAmount>();
 }

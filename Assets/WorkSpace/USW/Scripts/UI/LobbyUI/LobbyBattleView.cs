@@ -214,7 +214,7 @@ public sealed class LobbyBattleView : MonoBehaviour
         _staminaCostText.color = data != null && data.Stamina < _staminaConfig.CurrentStageEntryCost
             ? new Color(1f, 0.38f, 0.38f) : Color.white;
         if (_partySubtitle != null)
-            _partySubtitle.text = GlobalData.SelectedParty != null ? GlobalData.SelectedParty.partyName : L10n.Get("battle_tab_party");
+            _partySubtitle.text = GlobalData.SelectedParty != null ? GlobalData.SelectedParty.DisplayName : L10n.Get("battle_tab_party");
     }
 
     private void LateUpdate()

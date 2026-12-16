@@ -276,7 +276,7 @@ public static class IngameTutorialChecks
             await UniTask.Delay(900,DelayType.Realtime,cancellationToken:token);
             Check(!card.AllowSelection && !dialogue.gameObject.activeSelf && !Get<bool>(overlay,"_hand"),"Term return stays quiet without a pointer or selection during delay");
             await UniTask.WaitUntil(()=>card.AllowSelection,cancellationToken:token);
-            Check(Time.unscaledTime-closedAt>=settings.ChoiceReturnPointDelaySeconds-0.1f && dialogue.gameObject.activeSelf && Get<TMPro.TMP_Text>(dialogue,"_instruction").text==settings.ChoiceSelectInstruction,"Term return waits then restores the Neng selection instruction and pointer");
+            Check(Time.unscaledTime-closedAt>=settings.ChoiceReturnPointDelaySeconds-0.1f && dialogue.gameObject.activeSelf && Get<TMPro.TMP_Text>(dialogue,"_instruction").text==L10n.Get("tutorial_choice_select"),"Term return waits then restores the Neng selection instruction and pointer");
             dialogue.CompleteTyping();await Snapshot("06b-choice-select-guide");
             Check(game.CurrentState==GameManager.GameState.LevelUp,"Closing the tooltip returns to the choices without selecting one");
             Check(card.GetData().chooseName == "넹?" && cards.Count(c=>c.AllowSelection) == 1,
@@ -331,10 +331,10 @@ public static class IngameTutorialChecks
             Check(grid.AllCells().All(c=>!c.Model.IsBossTelegraphPreviewed),"Successful counter clears the field warning");
             // L28: 막은 뒤 집결의 큰 피해 용도와 재사용 대기 안내 두 장.
             var chiefInstruction=Get<TMPro.TMP_Text>(dialogue,"_instruction");
-            await UniTask.WaitUntil(()=>chiefInstruction.text==settings.ChiefRallyDamageInstruction,cancellationToken:token);
+            await UniTask.WaitUntil(()=>chiefInstruction.text==L10n.Get("tutorial_rally_damage"),cancellationToken:token);
             await FocusReady(overlay);await Acknowledge();
-            string cooldownPrefix=settings.ChiefCooldownInstruction.Substring(0,settings.ChiefCooldownInstruction.IndexOf("{0}"));
-            await UniTask.WaitUntil(()=>chiefInstruction.text.StartsWith(cooldownPrefix) && chiefInstruction.text!=settings.ChiefCooldownInstruction,cancellationToken:token);
+            string cooldownPrefix=L10n.Get("tutorial_rally_cooldown").Substring(0,L10n.Get("tutorial_rally_cooldown").IndexOf("{0}"));
+            await UniTask.WaitUntil(()=>chiefInstruction.text.StartsWith(cooldownPrefix) && chiefInstruction.text!=L10n.Get("tutorial_rally_cooldown"),cancellationToken:token);
             Check(chiefInstruction.text.Contains("120초"),"Chief cooldown lesson shows the actual cooldown: "+chiefInstruction.text.Replace("\n"," "));
             await FocusReady(overlay);await Acknowledge();
             if (firstBossBalanceOnly)
@@ -460,7 +460,7 @@ public static class IngameTutorialChecks
             var targetScreen=(Vector2)Camera.main.WorldToScreenPoint(rotationTarget.transform.position);
             var end=totemScreen+(targetScreen-totemScreen).normalized*150;
             Call(input,"ProcessPointerMove",end);Call(input,"ProcessPointerUp",end);
-            await UniTask.WaitUntil(()=>Get<TMPro.TMP_Text>(dialogue,"_instruction").text==settings.TotemRotateSuccessInstruction,cancellationToken:token);
+            await UniTask.WaitUntil(()=>Get<TMPro.TMP_Text>(dialogue,"_instruction").text==L10n.Get("tutorial_totem_level_up"),cancellationToken:token);
             Check(totem.Data.GetEffectCells(totem,grid).Contains(rotationTarget) && rotationTarget.HasSpeedBuff,"Rotating toward the unit puts it in the attack speed range");
             // 하단 HUD 실제 왕복 스와이프 → 메뉴 → 선택지 보관함 → 설정 위치
             var tutorialMenu=Object.FindFirstObjectByType<IngameHudMenu>();
@@ -468,7 +468,7 @@ public static class IngameTutorialChecks
             var tutorialInventory=Object.FindFirstObjectByType<SelectionInventoryUI>();
             var tutorialSettings=Object.FindFirstObjectByType<HSD.UI.Setting.UI_SettingPanel_InGame>(FindObjectsInactive.Include);
             async UniTask Instruction(string text) { await UniTask.WaitUntil(()=>Get<TMPro.TMP_Text>(dialogue,"_instruction").text==text,cancellationToken:token); await FocusReady(overlay); await Frames(); }
-            async UniTask OpenMenu() { await Instruction(settings.MenuReopenInstruction); ClickButton(tutorialMenu.MenuButton); await UniTask.WaitUntil(()=>tutorialMenu.IsExpanded && tutorialMenu.IsSettled,cancellationToken:token); }
+            async UniTask OpenMenu() { await Instruction(L10n.Get("tutorial_menu_reopen")); ClickButton(tutorialMenu.MenuButton); await UniTask.WaitUntil(()=>tutorialMenu.IsExpanded && tutorialMenu.IsSettled,cancellationToken:token); }
             void SwipeHud(bool open)
             {
                 var area = overlay.ScreenRect(tutorialChart.HudPager.SwipeArea);
@@ -490,35 +490,35 @@ public static class IngameTutorialChecks
                 else { gesture.OnDrag(pointer); gesture.OnEndDrag(pointer); }
             }
             await Stage(IngameTutorialStage.OptionsMenu);
-            await Instruction(settings.MenuDamageInstruction);
+            await Instruction(L10n.Get("tutorial_menu_damage"));
             Check(Time.timeScale==0 && !input.AllowPointerClicks && tutorialMenu.gameObject.activeInHierarchy,"HUD lesson pauses the field with the menu visible");
             SwipeHud(true);
-            await Instruction(settings.MenuDamageExplanation);
+            await Instruction(L10n.Get("tutorial_menu_damage_info"));
             Check(tutorialChart.IsOpen && tutorialChart.VisibleRowCount>0,"HUD swipe opens the actual damage chart with tutorial damage");
             await UniTask.WaitUntil(()=>!dialogue.IsTyping,cancellationToken:token);await FocusReady(overlay);
             await Snapshot("08a-menu-damage");
             await Acknowledge();
-            await Instruction(settings.MenuDamageReturnInstruction);
+            await Instruction(L10n.Get("tutorial_menu_damage_return"));
             SwipeHud(false);
-            await Instruction(settings.MenuOpenInstruction);
+            await Instruction(L10n.Get("tutorial_menu_open"));
             Check(!tutorialChart.IsOpen && tutorialChart.HudPager.IsSettled,"Reverse HUD swipe restores buttons before the menu lesson");
             ClickButton(tutorialMenu.MenuButton);
             await UniTask.WaitUntil(()=>tutorialMenu.IsExpanded && tutorialMenu.IsSettled,cancellationToken:token);
-            await Instruction(settings.MenuSelectionInstruction);
+            await Instruction(L10n.Get("tutorial_menu_selection"));
             ClickButton(tutorialMenu.SelectionButton);
-            await Instruction(settings.MenuSelectionExplanation);
+            await Instruction(L10n.Get("tutorial_menu_selection_info"));
             var expectedOwned=new[]{settings.LevelUpChoices[0]}.Concat(settings.GrantedChoices).ToArray();
             Check(tutorialInventory.IsOpen && tutorialInventory.ItemCount==expectedOwned.Length && expectedOwned.Select(c=>c.chooseId).SequenceEqual(new[]{9107,9102,9105}),"Selection inventory shows the picked choice plus the granted 9102 and 9105");
             await Snapshot("08b-menu-selection");
             await Acknowledge();
             await UniTask.WaitUntil(()=>!tutorialInventory.IsOpen,cancellationToken:token);
             await OpenMenu();
-            await Instruction(settings.MenuSettingsExplanation);
-            Check(!tutorialSettings.AllowOpening && settings.MenuSettingsExplanation.Contains("튜토리얼 중에는 잠시 이용할 수 없어요."),"Settings lesson explains the scene-wide settings lock");
+            await Instruction(L10n.Get("tutorial_menu_settings_info"));
+            Check(!tutorialSettings.AllowOpening && L10n.Get("tutorial_menu_settings_info").Contains("튜토리얼 중에는 잠시 이용할 수 없어요."),"Settings lesson explains the scene-wide settings lock");
             await UniTask.WaitUntil(()=>!dialogue.IsTyping,cancellationToken:token);await FocusReady(overlay);
             await Snapshot("08c-menu-settings");
             await Acknowledge();
-            await UniTask.WaitUntil(()=>Get<TMPro.TMP_Text>(dialogue,"_instruction").text==settings.CombatPracticeInstruction,cancellationToken:token);
+            await UniTask.WaitUntil(()=>Get<TMPro.TMP_Text>(dialogue,"_instruction").text==L10n.Get("tutorial_fight_boss"),cancellationToken:token);
             Check(!tutorialMenu.IsExpanded && !tutorialChart.IsOpen && !tutorialInventory.IsOpen,"Menu lesson closes every window before the final battle");
             Check(!input.AllowPointerClicks && Time.timeScale==0,"Final combat explanation blocks gameplay input");
             {

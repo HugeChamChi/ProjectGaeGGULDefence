@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Gold
   m_EditorClassIdentifier: 
   id: 1
-  itemName: "\uACE8\uB4DC"
+  nameKey: currency_gold
   icon: {fileID: 21300000, guid: e632fe14d16684fce83682ae9dd1d48c, type: 3}
   rarity: 4
   description: 

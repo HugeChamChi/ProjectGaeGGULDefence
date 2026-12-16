@@ -270,7 +270,7 @@ public sealed class AttendancePopup : UI_Base
         var text = new System.Text.StringBuilder();
         foreach (var item in items) {
             if (text.Length > 0) text.Append("\n");
-            text.Append(_config.RewardCatalog.Find(item.RewardId).Name).Append(" x").Append(item.Amount);
+            text.Append(L10n.Get(_config.RewardCatalog.Find(item.RewardId).NameKey)).Append(" x").Append(item.Amount);
         }
         return text.ToString();
     }

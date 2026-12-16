@@ -2571,6 +2571,158 @@ MonoBehaviour:
     m_Key: totem_reward_swipe_hint
     m_Metadata:
       m_Items: []
+  - m_Id: 59336355669336064
+    m_Key: chief_alphan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667712
+    m_Key: chief_frog_warrior
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667713
+    m_Key: item_diamond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667714
+    m_Key: party_drone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667715
+    m_Key: party_farmer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667716
+    m_Key: profile_frame_0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667717
+    m_Key: profile_frame_1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667718
+    m_Key: profile_frame_2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667719
+    m_Key: profile_frame_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667720
+    m_Key: profile_icon_0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667721
+    m_Key: profile_icon_1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667722
+    m_Key: profile_icon_2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667723
+    m_Key: profile_icon_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667724
+    m_Key: status_armor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667725
+    m_Key: status_attack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667726
+    m_Key: status_attack_block
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667727
+    m_Key: status_attack_speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667728
+    m_Key: status_burn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667729
+    m_Key: status_crit_chance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667730
+    m_Key: status_crit_damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667731
+    m_Key: status_damage_taken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667732
+    m_Key: status_food
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667733
+    m_Key: status_skill_charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667734
+    m_Key: tutorial_choice_select
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667735
+    m_Key: tutorial_choice_term
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667736
+    m_Key: tutorial_fight_boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667737
+    m_Key: tutorial_menu_damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667738
+    m_Key: tutorial_menu_damage_info
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667739
+    m_Key: tutorial_menu_damage_return
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667740
+    m_Key: tutorial_menu_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667741
+    m_Key: tutorial_menu_reopen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667742
+    m_Key: tutorial_menu_selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667743
+    m_Key: tutorial_menu_selection_info
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667744
+    m_Key: tutorial_menu_settings_info
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667745
+    m_Key: tutorial_rally_cooldown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667746
+    m_Key: tutorial_rally_damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667747
+    m_Key: tutorial_totem_level_effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667748
+    m_Key: tutorial_totem_level_up
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
