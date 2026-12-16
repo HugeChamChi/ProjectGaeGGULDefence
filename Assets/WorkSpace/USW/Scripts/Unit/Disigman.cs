@@ -11,7 +11,7 @@ public sealed class Disigman : UnitBase
     private bool _repeatQueued;
     private BossBase _recoveryShotTarget;
     public bool RecoveryShotReady => _recoveryShotTarget != null && !_recoveryShotTarget.IsDead;
-    private void ClearLockedRecoveryShot() { if (CurrentLevel < 6) ClearRecoveryShot(); }
+    private void ClearLockedRecoveryShot() { if (LevelStat(UnitBonusStat.RecoveryNextBasicPercent) <= 0f) ClearRecoveryShot(); }
     private void ClearRecoveryShot()
     {
         if (_recoveryShotTarget != null) _recoveryShotTarget.OnDeath -= ClearRecoveryShot;

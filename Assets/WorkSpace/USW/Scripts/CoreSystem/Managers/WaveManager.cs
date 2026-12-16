@@ -10,7 +10,6 @@ using Cysharp.Threading.Tasks;
 public class WaveManager : MonoBehaviour
 {
     private enum EncounterPhase { Idle, Spawning, Fighting, RewardDelay, AwaitingReward, PresentingPenalty }
-    private const int RewardDelayMilliseconds = 1000;
 
     [Inject] private IObjectResolver _resolver;
     private TutorialWaveFlow _tutorialFlow;
@@ -285,7 +284,7 @@ public class WaveManager : MonoBehaviour
         catch (OperationCanceledException) { return; }
         // Match the authored delay without float accumulation adding a whole frame.
         // Timed skills can charge in this gap, so the extra frame changes later hit order.
-        double rewardRemaining = RewardDelayMilliseconds / 1000d;
+        double rewardRemaining = gameConfig.RewardDelaySeconds;
         while (rewardRemaining > 0d)
         {
             if (await UniTask.Yield(PlayerLoopTiming.Update, token).SuppressCancellationThrow()) return;

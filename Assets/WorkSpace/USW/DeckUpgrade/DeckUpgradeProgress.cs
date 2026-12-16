@@ -8,14 +8,15 @@ namespace GaeGGUL.DeckUpgrade
     public sealed class DeckUpgradeProgress
     {
         public const string SaveKey = "DeckUpgradePreview.v1";
-        public const int MaxLevel = 20;
         public const string ChiefId = "AlphanChief";
-        /// <summary>Existing preview-only growth per character level.</summary>
-        public const float MultiplierPerLevel = .1f;
         /// <summary>Existing preview-only global bonus per chief level.</summary>
-        public const float ChiefBonusPerLevel = .02f;
-        // MaxLevel and MultiplierPerLevel above are the bundled values. Gameplay and UI read the two members below,
-        // which return the DEV_/LIVE_OutgameBalance chart values once the chart is installed (TODO G12).
+        private static PlayerEconomyConfig _bundled;
+        private static PlayerEconomyConfig Bundled => _bundled != null ? _bundled : _bundled = UnityEngine.Resources.Load<PlayerEconomyConfig>("PlayerEconomyConfig");
+        // Bundled values. Gameplay and UI read the two Current members, which return the DEV_/LIVE_OutgameBalance
+        // chart values once the chart is installed (TODO G12).
+        public static int MaxLevel => Bundled.CharacterMaxLevel;
+        public static float MultiplierPerLevel => Bundled.CharacterMultiplierPerLevel;
+        public static float ChiefBonusPerLevel => Bundled.ChiefBonusPerLevel;
         public static int CurrentMaxLevel => GGD.BackendCharts.OutgameBalance.Integer(GGD.BackendCharts.OutgameBalance.DeckUpgradeMaxLevel, MaxLevel);
         public static float CurrentMultiplierPerLevel => GGD.BackendCharts.OutgameBalance.Number(GGD.BackendCharts.OutgameBalance.DeckUpgradeMultiplierPerLevel, MultiplierPerLevel);
         public int money = 12000;

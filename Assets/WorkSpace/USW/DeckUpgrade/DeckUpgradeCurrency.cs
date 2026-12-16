@@ -10,7 +10,7 @@ namespace GaeGGUL.DeckUpgrade
         {
             "Gold" => data.Gold,
             "Diamond" => data.Diamond,
-            Token => data.RewardInventory.Count(RewardType.Currency, 4),
+            Token => data.RewardInventory.Count(RewardType.Currency, (int)RewardCurrency.Essence),
             _ => throw new ArgumentException("Unsupported upgrade currency: " + item)
         };
         public static void Spend(PlayerData data, string item, int amount)
@@ -20,10 +20,10 @@ namespace GaeGGUL.DeckUpgrade
             {
                 case "Gold": data.Gold -= amount; break;
                 case "Diamond": data.Diamond -= amount; break;
-                case Token: data.RewardInventory.Owned.Find(x => x.Type == RewardType.Currency && x.TargetId == 4).Count -= amount; break;
+                case Token: data.RewardInventory.Owned.Find(x => x.Type == RewardType.Currency && x.TargetId == (int)RewardCurrency.Essence).Count -= amount; break;
             }
         }
         // Temporary token artwork reuses the existing diamond icon.
-        public static Sprite Icon => Resources.Load<RewardCatalog>("RewardCatalog")?.Find(10004).Icon;
+        public static Sprite Icon => Resources.Load<RewardCatalog>("RewardCatalog")?.Find(RewardCurrency.Essence).Icon;
     }
 }

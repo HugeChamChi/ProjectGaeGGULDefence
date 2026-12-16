@@ -1,4 +1,5 @@
-﻿using TMPro;
+﻿using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using System.Text.RegularExpressions;
 
@@ -7,8 +8,13 @@ namespace GaeGGUL.DeckUpgrade
     // Presentation only. Combat bonuses are not applied by this preview UI.
     public sealed class DeckUpgradeBonusView : MonoBehaviour
     {
-        private readonly TMP_Text[] descriptions = new TMP_Text[5];
-        private readonly TermLinkTapTarget[] links = new TermLinkTapTarget[5];
+        /// <summary>Rows the screen has room for. Levels and texts come from the bonus chart.</summary>
+        public const int RowCount = 5;
+        private readonly GameObject[] rows = new GameObject[RowCount];
+        private readonly TMP_Text[] levelLabels = new TMP_Text[RowCount];
+        private readonly TMP_Text[] descriptions = new TMP_Text[RowCount];
+        private readonly TermLinkTapTarget[] links = new TermLinkTapTarget[RowCount];
+        private List<int> levels = new();
         private DeckUpgradeGlossarySettings glossarySettings;
         private ResearchViewSettings viewStyle;
         private RectTransform popupParent;
@@ -18,6 +24,8 @@ namespace GaeGGUL.DeckUpgrade
         private const string AttackSpeedBuffId = "upgrade:chief_attack_speed";
         private const string ProductionId = "upgrade:hacking_production";
         private const string ConsumptionId = "upgrade:hacking_consumption";
+        /// <summary>Required level of each shown row.</summary>
+        public IReadOnlyList<int> Levels => levels;
         public TermPopup Popup => popup;
         public DeckUpgradeEffectTooltip EffectTooltip => effectTooltip;
 
@@ -28,7 +36,9 @@ namespace GaeGGUL.DeckUpgrade
             popupParent = (RectTransform)dialog.GetComponentInParent<Canvas>().transform;
             for (int i = 0; i < descriptions.Length; i++)
             {
-                var row = transform.Find("LevelBonus_" + ((i + 1) * 3));
+                var row = transform.Find("LevelBonus_" + i);
+                rows[i] = row.gameObject;
+                levelLabels[i] = row.Find("RequiredLevel/LevelLabel").GetComponent<TMP_Text>();
                 var text = row.Find("BonusDescription").GetComponent<TMP_Text>();
                 descriptions[i] = text;
                 text.fontStyle = FontStyles.Bold;
@@ -47,10 +57,21 @@ namespace GaeGGUL.DeckUpgrade
         {
             if (currentUnit != unitName) { popup?.HideImmediately(); effectTooltip?.Hide(); }
             currentUnit = unitName;
-            for (int i = 0; i < descriptions.Length; i++)
+            string key = data != null ? UnitBalanceRuntime.GetUnitKey(data.name) : "AlphanChief";
+            levels = UnitBonusChart.Levels(key, data != null ? data.LevelBonuses : new List<UnitLevelBonusDefinition>());
+            if (levels.Count > RowCount)
             {
-                var presentation=UnitBonusChart.GetPresentation(data!=null?UnitBalanceRuntime.GetUnitKey(data.name):"AlphanChief",(i+1)*3);
-                string description = presentation?.Text ?? data?.LevelBonuses?.Find(bonus => bonus.Level == (i + 1) * 3)?.DisplayDescription
+                Debug.LogWarning($"[DeckUpgrade] {key}: 레벨 보너스 {levels.Count}개 중 화면 줄 수만큼 {RowCount}개만 보여 줍니다.");
+                levels.RemoveRange(RowCount, levels.Count - RowCount);
+            }
+            for (int i = 0; i < RowCount; i++)
+            {
+                rows[i].SetActive(i < levels.Count);
+                if (i >= levels.Count) continue;
+                int level = levels[i];
+                levelLabels[i].text = "Lv." + level;
+                var presentation=UnitBonusChart.GetPresentation(key,level);
+                string description = presentation?.Text ?? data?.LevelBonuses?.Find(bonus => bonus.Level == level)?.DisplayDescription
                     ?? string.Empty;
                 description=Regex.Replace(description.Replace("%p","%").Replace("액티브 스킬", "족장스킬"), @"\s*\([^)]*\)", "");
                 // [..]와 {..}는 차트 문구의 표시다. 번역문에도 그대로 있어야 한다.
@@ -82,8 +103,7 @@ namespace GaeGGUL.DeckUpgrade
             {
                 if (effectTooltip == null) effectTooltip = DeckUpgradeEffectTooltip.Create(popupParent, descriptions[0], viewStyle);
                 string effect = id == ProductionId ? "HackingProduction" : id == ConsumptionId ? "HackingConsumption" : "ChiefAttackSpeed";
-                int level = (System.Array.IndexOf(links, target) + 1) * 3;
-                effectTooltip.Show(target, id, effect, level); return;
+                effectTooltip.Show(target, id, effect, levels[System.Array.IndexOf(links, target)]); return;
             }
             if (id.StartsWith(TermLinker.LinkPrefix)) id = id.Substring(TermLinker.LinkPrefix.Length);
             ShowEntry(id);

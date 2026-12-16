@@ -38,7 +38,6 @@ namespace GaeGGUL.DeckUpgrade
 
         private static readonly Color Gold = C("FFCE54"), Coral = C("F78A62"), Ink = C("17232B");
         private static readonly Color CardColor = C("97733D");
-        private static readonly int[] BonusLevels = { 3, 6, 9, 12, 15 };
         private readonly List<GameObject> bonusCovers = new List<GameObject>();
         private readonly List<GameObject> bonusLocks = new List<GameObject>();
         private RectTransform abilityContent, bonusContent;
@@ -317,11 +316,11 @@ namespace GaeGGUL.DeckUpgrade
             abilityScroll = scroll;
             scroll.horizontal = false; scroll.vertical = true; scroll.movementType = ScrollRect.MovementType.Clamped;
             bonusContent = Box("LevelBonusContent", viewport, Color.clear); Place(bonusContent, 0, 0, 828, 570);
-            for (int i = 0; i < BonusLevels.Length; i++)
+            for (int i = 0; i < DeckUpgradeBonusView.RowCount; i++)
             {
-                var row = Box("LevelBonus_" + BonusLevels[i], bonusContent, C("00515B"), style.RoundedFill); Place(row, 8, 8 + i * 112, 812, 100);
+                var row = Box("LevelBonus_" + i, bonusContent, C("00515B"), style.RoundedFill); Place(row, 8, 8 + i * 112, 812, 100);
                 var badge = Box("RequiredLevel", row, C("C48B36"), style.RoundedFill); Place(badge, 8, 10, 126, 80);
-                Text("LevelLabel", "Lv." + BonusLevels[i], badge, 0, 0, 126, 80, 31, Ink, TextAlignmentOptions.Center);
+                Text("LevelLabel", "", badge, 0, 0, 126, 80, 31, Ink, TextAlignmentOptions.Center);
                 Text("BonusDescription", "", row, 156, 20, 520, 60, 32, Foreground);
                 var cover = Box("LockedCover", row, new Color(0, 0, 0, .48f), style.RoundedFill); Stretch(cover); bonusCovers.Add(cover.gameObject);
                 var lockRoot = Box("BonusLock", row, Color.clear); Place(lockRoot, 730, 22, 52, 56); bonusLocks.Add(lockRoot.gameObject);
@@ -497,11 +496,12 @@ namespace GaeGGUL.DeckUpgrade
             skillTabFace.color = index == 0 ? C("0094A6") : C("003B44");
             bonusTabFace.color = index == 1 ? C("0094A6") : C("003B44");
             int level = _presenter.GetItem(selected).Level;
-            bonusContent.GetComponent<DeckUpgradeBonusView>().Refresh(selected < 0 ? chief.DisplayName : units[selected].DisplayName,
+            var bonuses = bonusContent.GetComponent<DeckUpgradeBonusView>();
+            bonuses.Refresh(selected < 0 ? chief.DisplayName : units[selected].DisplayName,
                 selected < 0 ? null : UnitBalanceRuntime.Resolve(units[selected]));
-            for (int i = 0; i < BonusLevels.Length; i++)
+            for (int i = 0; i < bonuses.Levels.Count; i++)
             {
-                bool locked = level < BonusLevels[i];
+                bool locked = level < bonuses.Levels[i];
                 bonusCovers[i].SetActive(locked); bonusLocks[i].SetActive(locked);
             }
         }

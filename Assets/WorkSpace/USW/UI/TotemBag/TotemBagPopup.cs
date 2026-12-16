@@ -314,7 +314,7 @@ public sealed class TotemBagPopup : UI_Base
             v.Level.color = Lime;
             if (unit != null)
             {
-                bool maxLevel = unit.CurrentLevel >= _skin.DisplayMaxLevel;
+                bool maxLevel = IsMaxLevel(unit);
                 v.Background.color = UnitBackground;
                 v.Border.color = maxLevel ? Gold : UnitBorder;
                 v.Level.text = unit.CurrentLevel.ToString();
@@ -340,7 +340,9 @@ public sealed class TotemBagPopup : UI_Base
         }
     }
 
-    private Color UnitLevelColor(UnitBase unit) => unit.CurrentLevel >= _skin.DisplayMaxLevel
+    private static int MaxLevel(UnitBase unit) => unit.LevelBonuses?.LastMilestoneLevel ?? 0;
+    private static bool IsMaxLevel(UnitBase unit) => MaxLevel(unit) > 0 && unit.CurrentLevel >= MaxLevel(unit);
+    private Color UnitLevelColor(UnitBase unit) => IsMaxLevel(unit)
         ? Gold : unit.CurrentLevel > unit.BaseLevel ? Lime
         : unit.CurrentLevel < unit.BaseLevel ? LevelPenalty : Color.white;
 
@@ -405,7 +407,7 @@ public sealed class TotemBagPopup : UI_Base
         Place(background.rectTransform, InfoPad, y, icon, icon);
         NewCellIcon("UnitIcon", background.rectTransform, 8).sprite = Portrait(unit.unitData);
         var border = NewImage("UnitBorder", background.rectTransform, _cellBorder,
-            unit.CurrentLevel >= _skin.DisplayMaxLevel ? Gold : UnitBorder);
+            IsMaxLevel(unit) ? Gold : UnitBorder);
         Stretch(border.rectTransform, 0, 0, 0, 0);
         border.raycastTarget = false;
 
@@ -417,7 +419,7 @@ public sealed class TotemBagPopup : UI_Base
         float descH = Mathf.Max(40, desc.GetPreferredValues(desc.text, textW, 0).y);
         Place(desc.rectTransform, textX, y + 64, textW, descH);
 
-        var level = NewText("Level", card, unit.CurrentLevel + "<size=45%>/" + _skin.DisplayMaxLevel + "</size>", _skin.NumberFont, 92,
+        var level = NewText("Level", card, unit.CurrentLevel + (MaxLevel(unit) > 0 ? "<size=45%>/" + MaxLevel(unit) + "</size>" : ""), _skin.NumberFont, 92,
             UnitLevelColor(unit), TextAlignmentOptions.TopRight);
         Place(level.rectTransform, InfoPad + inner - levelW, y - 8, levelW, 110); Outline(level, 0.3f);
 

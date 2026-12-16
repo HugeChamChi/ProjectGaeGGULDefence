@@ -55,7 +55,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         return count;
     }
     internal int DisplayedEssence =>
-        _data?.RewardInventory?.Owned.Find(item => item.Type == RewardType.Currency && item.TargetId == EssenceCurrencyId)?.Count ?? 0;
+        _data?.RewardInventory?.Owned.Find(item => item.Type == RewardType.Currency && item.TargetId == (int)RewardCurrency.Essence)?.Count ?? 0;
     private BackendGameData _backendData;
     private CancellationTokenSource _sessionCts;
     private UniTaskCompletionSource<bool> _save;
@@ -282,7 +282,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
             if (_economySnapshot.HasValue)
                 foreach (var item in _economySnapshot.Value.Items)
                     data.RewardInventory.Owned.Add(new RewardOwnedEntry { Type = item.Type, TargetId = item.TargetId, Count = item.Count });
-            int inventoryEssence = data.RewardInventory.Owned.Find(item => item.Type == RewardType.Currency && item.TargetId == EssenceCurrencyId)?.Count ?? 0;
+            int inventoryEssence = data.RewardInventory.Owned.Find(item => item.Type == RewardType.Currency && item.TargetId == (int)RewardCurrency.Essence)?.Count ?? 0;
             if (essence != 0) AddEssence(data, (int)Math.Clamp(essence, int.MinValue - (long)inventoryEssence, int.MaxValue - (long)inventoryEssence));
             data.Gold = (int)Math.Clamp(gold, int.MinValue, int.MaxValue);
             if (_economyAccountProgress is { } account)
@@ -909,12 +909,11 @@ public class PlayerDataController : IDisposable, Global.IClearable
         return false;
     }
 
-    /// <summary>정수 is the character upgrade token (RewardInventory currency 4, DeckUpgradeCurrency.Token).</summary>
-    private const int EssenceCurrencyId = 4;
+    /// <summary>정수 is the character upgrade token (DeckUpgradeCurrency.Token).</summary>
     private static void AddEssence(PlayerData next, int amount)
     {
-        var owned = next.RewardInventory.Owned.Find(x => x.Type == RewardType.Currency && x.TargetId == EssenceCurrencyId);
-        if (owned == null) { owned = new RewardOwnedEntry { Type = RewardType.Currency, TargetId = EssenceCurrencyId }; next.RewardInventory.Owned.Add(owned); }
+        var owned = next.RewardInventory.Owned.Find(x => x.Type == RewardType.Currency && x.TargetId == (int)RewardCurrency.Essence);
+        if (owned == null) { owned = new RewardOwnedEntry { Type = RewardType.Currency, TargetId = (int)RewardCurrency.Essence }; next.RewardInventory.Owned.Add(owned); }
         owned.Count = checked(owned.Count + amount);
     }
 

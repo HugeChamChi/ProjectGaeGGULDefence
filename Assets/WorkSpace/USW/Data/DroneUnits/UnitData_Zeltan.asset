@@ -67,6 +67,12 @@ MonoBehaviour:
   Hacking: {fileID: 0}
   Disigman: {fileID: 0}
   SelfDestructAttackCoefficient: 0
+  LevelGrowth:
+    Attack: 0
+    AttackSpeed: 0
+    Food: 0.01
+    FoodSpeed: 0.01
+    LevelsPerTier: 3
   SkillGaugeMode: 0
   foodProduction:
     normal: 4

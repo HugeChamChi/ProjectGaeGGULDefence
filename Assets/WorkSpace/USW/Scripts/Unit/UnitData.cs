@@ -60,6 +60,8 @@ public class UnitData : ScriptableObject, ILoadableAsset, ILocalizedContent
     public PerTierFloat SelfDestructCoefficients = new PerTierFloat();
     [Min(0f)] public float CombatDroneAttackCoefficient = 1f;
     public System.Collections.Generic.List<UnitLevelBonusDefinition> LevelBonuses = new();
+    [Tooltip("인게임 레벨을 쓰는 유닛만 적는다.")]
+    public UnitLevelGrowth LevelGrowth = new();
     public float GetSelfDestructCoefficient(Tier tier)
     {
         float value = SelfDestructCoefficients.Get(tier);

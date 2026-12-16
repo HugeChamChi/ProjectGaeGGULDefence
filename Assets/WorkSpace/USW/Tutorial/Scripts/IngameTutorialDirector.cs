@@ -522,7 +522,7 @@ namespace GaeGGUL.Tutorial
                     {
                         _patterns.RegisterBoss(_guidedBoss, new[] { _settings.CounterPattern });
                         await Until(() => _patterns.IsCounterablePattern(_guidedBoss), token);
-                        await Delay(0.3f, token);
+                        await Delay(_settings.PatternNoticeDelaySeconds, token);
                         _fieldPause.HoldAttacks(this);
                         _dialogue.ShowText(L10n.Get("tutorial_boss_pattern"), _lessonIndex, _lessonCount, true);
                         _time.Pause(this);
@@ -544,7 +544,7 @@ namespace GaeGGUL.Tutorial
                         await Until(() => countered, token);
                         Block();
                         _dialogue.ShowText(L10n.Get("tutorial_rally_blocked"), _lessonIndex, _lessonCount, false);
-                        await Delay(1.5f, token);
+                        await Delay(_settings.NoticeSeconds, token);
                         // L28: 막기 말고도 큰 피해를 넣는 용도와 재사용 대기를 알려 준다. 모든 패턴을 끊는다고 말하지 않는다.
                         Func<Rect> bossArea = _guidedBoss != null && _guidedBoss.GetComponentInChildren<Renderer>() != null
                             ? () => ScreenBounds(_guidedBoss.GetComponentInChildren<Renderer>().bounds)
@@ -857,9 +857,9 @@ namespace GaeGGUL.Tutorial
             {
                 LockWorldInput(); Block();
                 _dialogue.ShowText(L10n.Get("tutorial_totem_level_up"), _lessonIndex, _lessonCount, false);
-                await Delay(1.5f, token);
+                await Delay(_settings.NoticeSeconds, token);
                 _dialogue.ShowText(L10n.Get("tutorial_totem_level_effect"), _lessonIndex, _lessonCount, false);
-                await Delay(1.5f, token);
+                await Delay(_settings.NoticeSeconds, token);
             }
             _rotationTargetCell = null;
         }

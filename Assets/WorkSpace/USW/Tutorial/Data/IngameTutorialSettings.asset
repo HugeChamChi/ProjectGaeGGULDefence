@@ -49,6 +49,8 @@ MonoBehaviour:
   HandPressedTip: {x: 0.18, y: 0.76}
   HandTapPressedFraction: 0.5
   ChoiceReturnPointDelaySeconds: 1.5
+  NoticeSeconds: 1.5
+  PatternNoticeDelaySeconds: 0.3
   HoldCueRadius: 44
   HoldCueThickness: 8
   HoldCueOffset: {x: -84, y: 64}

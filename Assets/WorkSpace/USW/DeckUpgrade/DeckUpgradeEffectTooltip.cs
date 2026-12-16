@@ -30,7 +30,6 @@ namespace GaeGGUL.DeckUpgrade
             title.text = L10n.Get("deck_effect_attack_speed"); title.color = new Color32(255, 226, 146, 255);
             var body = Label("EffectBody", view.bubble, source, 22, 84, 656, 120, 29);
             view.bodyText = body;
-            view.SetEffect("ChiefAttackSpeed", 12);
             view.group = view.bubble.gameObject.AddComponent<CanvasGroup>();
             view.Hide(); return view;
         }
@@ -54,7 +53,7 @@ namespace GaeGGUL.DeckUpgrade
             }
             bodyText.text = DeckUpgradeBonusView.HighlightNumbers(Body);
         }
-        public void Show(TermLinkTapTarget source, string id, string effect = "ChiefAttackSpeed", int level = 12)
+        public void Show(TermLinkTapTarget source, string id, string effect, int level)
         {
             if (!source.TryGetLinkWorldBounds(id, out var min, out var max)) return;
             SetEffect(effect, level);

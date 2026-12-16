@@ -23,7 +23,7 @@ namespace GaeGGUL.Shop
 
         public static string GetPeriodKey(DateTime utc, bool weekly)
         {
-            DateTime date = utc.AddHours(9 - 5).Date;
+            DateTime date = utc.AddHours(9 - DailyManager.ResetHourKst).Date;
             if (weekly) date = date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
             return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
@@ -134,9 +134,7 @@ namespace GaeGGUL.Shop
                         for (int i = 0; i < dailyItemIds.Count; i++)
                         {
                             int id = int.Parse(dailyItemIds[i].ToString());
-                            var item = id == 1001
-                                ? new ShopItemData(1001, ItemType.Currency, (int)CurrencyType.Diamond, 10, CurrencyType.Free, 0)
-                                : FindItem(id);
+                            var item = FindItem(id);
                             // An id the current chart no longer sells makes the list differ; it is regenerated below.
                             if (item != null) _dailyItems.Add(item);
                         }

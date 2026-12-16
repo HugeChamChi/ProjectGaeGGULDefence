@@ -37,19 +37,18 @@ public abstract class UnitBase : MonoBehaviour, IDebuffSource
         RefreshUnitLevel();
     }
     public bool UsesTotemLevels => this is Disigman || this is Drone_Betan || this is Drone_Deltan || this is Drone_Gamman || this is Drone_Zeltan;
-    public float LevelGrowthMultiplier => 1f + (CurrentLevel - 1) * (this is Drone_Deltan || this is Drone_Zeltan ? .01f : .02f);
-    public float LevelAttackGrowth => UsesTotemLevels && !(this is Drone_Deltan) && !(this is Drone_Zeltan) ? LevelGrowthMultiplier : 1f;
-    public float LevelSpeedGrowth => this is Drone_Deltan ? LevelGrowthMultiplier : 1f;
-    public float LevelFoodGrowth => this is Drone_Zeltan ? 1f + (CurrentLevel - 1) * .01f : 1f;
-    public float LevelFoodSpeedBonus => LevelStat(UnitBonusStat.FoodSpeedPercent) + (this is Drone_Zeltan ? (CurrentLevel - 1) * .01f : 0f);
+    private static readonly UnitLevelGrowth NoLevelGrowth = new();
+    private UnitLevelGrowth LevelGrowth => unitData != null ? unitData.LevelGrowth : NoLevelGrowth;
+    public float LevelAttackGrowth => 1f + (CurrentLevel - 1) * LevelGrowth.Attack;
+    public float LevelSpeedGrowth => 1f + (CurrentLevel - 1) * LevelGrowth.AttackSpeed;
+    public float LevelFoodGrowth => 1f + (CurrentLevel - 1) * LevelGrowth.Food;
+    public float LevelFoodSpeedBonus => LevelStat(UnitBonusStat.FoodSpeedPercent) + (CurrentLevel - 1) * LevelGrowth.FoodSpeed;
     public event Action OnLevelChanged;
-    /// <summary>Levels per growth step for tier-indexed tables (Betan arms and combat drones): Lv1 0, Lv3 1, Lv6 2, Lv9+ 3.</summary>
-    public const int LevelsPerGrowthStep = 3;
     /// <summary>
     /// Tier used by tier-indexed growth tables (combat drone count, Betan Spine arms). Level units grow by current level
     /// including temporary totem levels (user decision 2026-11-14); other units keep their combat tier.
     /// </summary>
-    public Tier GrowthTier => UsesTotemLevels ? (Tier)Mathf.Clamp(CurrentLevel / LevelsPerGrowthStep, (int)Tier.Normal, (int)Tier.Legend) : currentTier;
+    public Tier GrowthTier => UsesTotemLevels ? (Tier)Mathf.Clamp(CurrentLevel / LevelGrowth.LevelsPerTier, (int)Tier.Normal, (int)Tier.Legend) : currentTier;
     public void SetTotemLevelBonus(int amount)
     {
         _totemLevelBonus = Mathf.Max(0, amount);

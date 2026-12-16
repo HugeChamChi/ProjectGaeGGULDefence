@@ -74,8 +74,9 @@ namespace GaeGGUL.DeckUpgrade
                     _progress.money = checked(_progress.money + 10);
                     _store.Save(_progress); return true;
                 }
-                return await Player.PlayerData.GrantRewardAsync(UnityEngine.Resources.Load<RewardCatalog>("RewardCatalog"),
-                    "test-upgrade-token:" + Guid.NewGuid().ToString("N"), new[] { new RewardAmount { RewardId = 10004, Amount = 10 } });
+                var catalog = UnityEngine.Resources.Load<RewardCatalog>("RewardCatalog");
+                return await Player.PlayerData.GrantRewardAsync(catalog,
+                    "test-upgrade-token:" + Guid.NewGuid().ToString("N"), new[] { new RewardAmount { RewardId = catalog.Find(RewardCurrency.Essence).RewardId, Amount = 10 } });
             }
             catch (Exception error) { UnityEngine.Debug.LogWarning("[TestUpgradeToken] " + error.Message); return false; }
             finally { IsBusy = false; OnChanged?.Invoke(); }

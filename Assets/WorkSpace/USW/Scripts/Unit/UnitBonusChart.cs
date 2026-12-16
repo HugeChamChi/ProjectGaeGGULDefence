@@ -40,6 +40,13 @@ public static class UnitBonusChart
         if(definitions==null)return fallback;
         return definitions.TryGetValue(key,out var value)?value:fallback;
     }
+    /// <summary>Levels that carry a bonus, ascending. Same source rule as <see cref="Resolve"/>.</summary>
+    public static List<int> Levels(string key,List<UnitLevelBonusDefinition> fallback)
+    {
+        var levels=new List<int>();
+        foreach(var bonus in Resolve(key,fallback))levels.Add(bonus.Level);
+        levels.Sort();return levels;
+    }
     public static void Clear(){definitions=null;presentations.Clear();source=null;}
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void Reset()=>Clear();

@@ -47,6 +47,10 @@ namespace GaeGGUL.Tutorial
         [Range(0f, 1f)] public float HandTapPressedFraction = 0.5f;
         /// <summary>Quiet pause after closing a term before the choice pointer returns.</summary>
         [Range(1f, 2f)] public float ChoiceReturnPointDelaySeconds = 1.5f;
+        /// <summary>How long a notice without a confirm tap stays before the next step.</summary>
+        [Min(0)] public float NoticeSeconds = 1.5f;
+        /// <summary>Gap between the boss pattern appearing and its explanation.</summary>
+        [Min(0)] public float PatternNoticeDelaySeconds = 0.3f;
         /// <summary>Radius and stroke of the filling hold cue in reference canvas pixels.</summary>
         public float HoldCueRadius = 44f;
         /// <summary>Stroke width of the hold cue.</summary>

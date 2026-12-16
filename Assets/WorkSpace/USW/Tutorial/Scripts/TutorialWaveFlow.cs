@@ -9,7 +9,6 @@ using Cysharp.Threading.Tasks;
 public sealed class TutorialWaveFlow : IDisposable
 {
     private enum EncounterPhase { Idle, Spawning, Fighting, RewardDelay, AwaitingReward }
-    private const int RewardDelayMilliseconds = 1000;
     private readonly EndlessRunService _run;
     private readonly FieldPauseVisuals _fieldPause;
     private readonly BossManager _bossManager;
@@ -230,7 +229,7 @@ public sealed class TutorialWaveFlow : IDisposable
                 await UniTask.Yield(PlayerLoopTiming.Update, token);
         }
         catch (OperationCanceledException) { return; }
-        if (await UniTask.Delay(RewardDelayMilliseconds, cancellationToken: token).SuppressCancellationThrow()) return;
+        if (await UniTask.Delay(TimeSpan.FromSeconds(gameConfig.RewardDelaySeconds), cancellationToken: token).SuppressCancellationThrow()) return;
         if (!OwnsEncounter(runId, round, bossIndex, EncounterPhase.RewardDelay)) return;
         while (_gameManager.CurrentState == GameManager.GameState.LevelUp || _fieldPause.AttacksHeld)
             if (await UniTask.Yield(PlayerLoopTiming.Update, token).SuppressCancellationThrow()) return;

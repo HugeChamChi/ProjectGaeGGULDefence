@@ -153,7 +153,7 @@ namespace GaeGGUL.Shop.UI
         /// <summary>Daily stock resets at 05:00 KST (DailyShopManager.GetPeriodKey).</summary>
         public static TimeSpan TimeUntilDailyReset(DateTime utc)
         {
-            var local = utc.AddHours(9 - 5);
+            var local = utc.AddHours(9 - DailyManager.ResetHourKst);
             return local.Date.AddDays(1) - local;
         }
 
