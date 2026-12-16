@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GaeGGUL.Tutorial
 {
     /// <summary>A reusable recipe or a configurable UI guide, authored independently of scene objects.</summary>
     [CreateAssetMenu(menuName = "USW/Tutorial/Lesson", fileName = "TutorialLesson")]
-    public sealed class IngameTutorialLesson : ScriptableObject
+    public sealed class IngameTutorialLesson : ScriptableObject, ILocalizedContent
     {
         /// <summary>Supported building blocks.</summary>
         public enum LessonKind { GameplayRecipe, Awareness, ForceButton, WaitForSignal }
@@ -16,6 +17,10 @@ namespace GaeGGUL.Tutorial
         [Tooltip("기존 전투 조작 블록. 대사와 지연 시간도 여기서 편집합니다.")]
         public IngameTutorialStep Gameplay = new IngameTutorialStep();
         [TextArea(2, 5)] public string Instruction;
+        /// <summary>전투 블록이 아닌 단계가 화면에 보이는 안내. Instruction은 한국어 원문이다.</summary>
+        public string DisplayInstruction => L10n.GetData(InstructionText);
+        private (string, string) InstructionText => ($"tutorial_{name}".ToLowerInvariant(), Instruction);
+        public IEnumerable<(string Key, string Source)> LocalizedTexts => new[] { Kind == LessonKind.GameplayRecipe ? Gameplay.InstructionText : InstructionText };
         public StartCondition StartWhen;
         [Tooltip("Scene의 TutorialTargetBinding.Key와 일치하는 이름. SO에 씬 오브젝트를 직접 넣지 않습니다.")]
         public string TargetKey;

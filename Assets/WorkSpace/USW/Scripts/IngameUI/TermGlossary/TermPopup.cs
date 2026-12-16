@@ -183,8 +183,8 @@ public sealed class TermPopup : MonoBehaviour
         return popup;
     }
 
-    /// <summary>용어를 보여 준다. 영상이 있으면 시트 바로 위에 필름도 띄운다. siblings = 같은 카드의 다른 용어.</summary>
-    public void Show(TermEntry entry, IReadOnlyList<TermEntry> siblings)
+    /// <summary>용어를 보여 준다. 영상이 있으면 시트 바로 위에 필름도 띄운다. siblings = 같은 카드의 다른 용어. title을 주면 사전의 제목 대신 쓴다.</summary>
+    public void Show(TermEntry entry, IReadOnlyList<TermEntry> siblings, string title = null)
     {
         if (entry == null) return;
         bool opening = !_shield.activeSelf;
@@ -208,8 +208,8 @@ public sealed class TermPopup : MonoBehaviour
         }
         _shield.SetActive(true);
         _kindBg.color = entry.KindColor;
-        _kind.text = entry.Kind;
-        _title.text = entry.DisplayName;
+        _kind.text = entry.KindLabel;
+        _title.text = title ?? entry.Title;
         _entry = entry;
         UpdateBody(_descriptionMode?.Current ?? DescriptionMode.Brief);
         string facts = entry.BuildFacts();
@@ -382,7 +382,7 @@ public sealed class TermPopup : MonoBehaviour
                 layout.childControlWidth = layout.childControlHeight = true;
                 layout.childForceExpandWidth = layout.childForceExpandHeight = false;
                 var label = Text(chip, "Label", 30f, FactColor);
-                label.text = other.DisplayName;
+                label.text = other.Title;
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 string id = other.Id;
                 chip.gameObject.AddComponent<Button>().onClick.AddListener(() => SiblingTapped?.Invoke(id));

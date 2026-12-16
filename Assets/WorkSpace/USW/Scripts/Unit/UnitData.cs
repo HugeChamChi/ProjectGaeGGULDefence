@@ -1,8 +1,9 @@
+using System.Collections.Generic;
 using UnityEngine;
 using VContainer;
 
 [CreateAssetMenu(fileName = "UnitData", menuName = "Game/UnitData")]
-public class UnitData : ScriptableObject, ILoadableAsset
+public class UnitData : ScriptableObject, ILoadableAsset, ILocalizedContent
 {
 
     /// <summary>등급별 디버프 FK/발동 설정.</summary>
@@ -36,8 +37,20 @@ public class UnitData : ScriptableObject, ILoadableAsset
     [SerializeField, Tooltip("정보창의 스킬 이름. 비워두면 SkillData의 이름을 사용합니다.")]
     private string _skillDisplayName;
     /// <summary>Authored display name, including skills implemented by lifecycle hooks.</summary>
-    public string SkillDisplayName => !string.IsNullOrWhiteSpace(_skillDisplayName)
-        ? _skillDisplayName : skillData?.skillName ?? string.Empty;
+    public string SkillDisplayName => L10n.GetData(SkillNameText);
+    /// <summary>Detailed skill explanation, or null when the skill has no SkillData.</summary>
+    public string SkillDescription => L10n.GetData(SkillDescriptionText);
+    /// <summary>화면에 보이는 이름. unitName은 한국어 원문이고 같은 유닛인지 비교할 때도 쓴다. 설명은 GetFormattedDescription을 쓴다.</summary>
+    public string DisplayName => L10n.GetData(NameText);
+    private string TextKey(string part) => $"unit_{characterId.Get(Tier.Normal)}_{part}";
+    private (string, string) NameText => (TextKey("name"), unitName);
+    private (string, string) DescriptionText => (TextKey("desc"), description);
+    private (string, string) SkillNameText => (TextKey("skill"),
+        !string.IsNullOrWhiteSpace(_skillDisplayName) ? _skillDisplayName : skillData?.skillName ?? string.Empty);
+    private (string, string) SkillDescriptionText => (TextKey("skill_desc"), skillData?.description);
+    /// <summary>ID가 없는 시험용 유닛(UD_TestUnit)의 문구는 내놓지 않는다.</summary>
+    public IEnumerable<(string Key, string Source)> LocalizedTexts => characterId.Get(Tier.Normal) == 0
+        ? System.Array.Empty<(string, string)>() : new[] { NameText, DescriptionText, SkillNameText, SkillDescriptionText };
     /// <summary>델탕·감망 전용 충전/생산/소비 설정. 다른 유닛은 비워 둔다.</summary>
     public DroneHackingData Hacking;
     /// <summary>Disigman's own attack-count charge and immediate time recovery.</summary>
@@ -77,6 +90,7 @@ public class UnitData : ScriptableObject, ILoadableAsset
     /// 자리표시자가 없으면(또는 잘못 쓰였으면) description을 그대로 반환한다.</summary>
     public string GetFormattedDescription(Tier tier)
     {
+        string description = L10n.GetData(DescriptionText);
         if (string.IsNullOrEmpty(description)) return description;
         try
         {

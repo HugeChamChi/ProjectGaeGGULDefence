@@ -38,6 +38,8 @@ public sealed class DebuffInfoPresenter
     {
         if (string.IsNullOrEmpty(text) || !binding.IsConfigured || !TryBuild(binding.DebuffId, binding, out _)) return text;
         var data = _settings.FindPresentation(binding.DebuffId);
+        string name = data.DisplayName;
+        var aliases = data.TermAliases;
         var output = new StringBuilder(text.Length + 64);
         bool insideLink = false;
         for (int i = 0; i < text.Length;)
@@ -54,8 +56,8 @@ public sealed class DebuffInfoPresenter
             string match = null;
             if (!insideLink)
             {
-                Match(data.DisplayName);
-                foreach (string alias in data.TermAliases) Match(alias);
+                Match(name);
+                foreach (string alias in aliases) Match(alias);
             }
             if (match == null) { output.Append(text[i++]); continue; }
             output.Append("<link=\"debuff:").Append(binding.DebuffId).Append("\"><u>").Append(match).Append("</u></link>");

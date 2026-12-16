@@ -356,7 +356,7 @@ public class TotemRewardUI : MonoBehaviour
             band.Icon.sprite = data.icon;
             band.Icon.enabled = data.icon != null;
             band.RotateBadge?.SetData(data);
-            band.Name.text = data.totemName;
+            band.Name.text = data.DisplayName;
             band.Description.text = data.GetDisplayDescription(detailed: false);
             band.DescriptionPanel.SetActive(!string.IsNullOrWhiteSpace(band.Description.text));
             LayoutRebuilder.ForceRebuildLayoutImmediate(band.TextBlock);
@@ -407,7 +407,7 @@ public class TotemRewardUI : MonoBehaviour
         var data = _choices[slot];
         _detailIcon.sprite = data.icon;
         _detailIcon.enabled = data.icon != null;
-        _detailName.text = data.totemName;
+        _detailName.text = data.DisplayName;
         _showDetailedDescription = false;
         RefreshDetailDescription();
         _detailDescription.transform.parent.gameObject.SetActive(!string.IsNullOrWhiteSpace(_detailDescription.text));

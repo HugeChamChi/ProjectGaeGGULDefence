@@ -14,7 +14,7 @@ public enum TotemType
 }
 
 [CreateAssetMenu(fileName = "TotemData", menuName = "Game/TotemData")]
-public partial class TotemData : ScriptableObject, ILoadableAsset, IDebuffSource
+public partial class TotemData : ScriptableObject, ILoadableAsset, IDebuffSource, ILocalizedContent
 {
     [Header("레벨 토템")]
     [Range(0, 3)] public int LevelIncrease;
@@ -32,9 +32,10 @@ public partial class TotemData : ScriptableObject, ILoadableAsset, IDebuffSource
 
     private string BuildDisplayDescription(bool detailed)
     {
+        string description = L10n.GetData(DescriptionText);
         if (detailed && !string.IsNullOrWhiteSpace(DetailedDescription))
         {
-            string text = DetailedDescription.Replace("{GrowthStages}", BuildGrowthStageDescription());
+            string text = L10n.GetData(DetailText).Replace("{GrowthStages}", BuildGrowthStageDescription());
             return GrowthStages != null && GrowthStages.Count > 0
                 ? text : ApplyInlineGroupColors(text, EffectGroups);
         }
@@ -170,6 +171,15 @@ public partial class TotemData : ScriptableObject, ILoadableAsset, IDebuffSource
     [TextArea] public string description;
     /// <summary>자세히 문구. 성장 단계 표는 {GrowthStages} 토큰으로 SO 단계에서 생성한다.</summary>
     [TextArea(3, 12)] public string DetailedDescription;
+    /// <summary>화면에 보이는 이름. totemName은 한국어 원문이다. 설명은 GetDisplayDescription을 쓴다.</summary>
+    public string DisplayName => L10n.GetData(NameText);
+    private (string, string) NameText => ($"totem_{totemId}_name", totemName);
+    // 레벨 토템의 설명은 올려 주는 레벨이 같으면 같다.
+    private (string, string) DescriptionText => ($"totem_level{LevelIncrease}_desc", description);
+    private (string, string) DetailText => ($"totem_level{LevelIncrease}_detail", DetailedDescription);
+    /// <summary>놓을 수 있는 토템은 레벨 토템뿐이라(TotemSpawner) 이전 토템의 문구는 내놓지 않는다.</summary>
+    public IEnumerable<(string Key, string Source)> LocalizedTexts => IsLevelTotem
+        ? new[] { NameText, DescriptionText, DetailText } : System.Array.Empty<(string, string)>();
 
     public bool IsLoaded => icon != null || prefab != null;
 

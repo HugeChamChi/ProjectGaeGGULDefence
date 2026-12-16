@@ -27,7 +27,7 @@ namespace GaeGGUL.DeckUpgrade
             string id = GetId(index);
             var data = new DeckUpgradeItemViewData
             {
-                Index = index, Name = index < 0 ? _chief.DisplayName : _units[index].unitName,
+                Index = index, Name = index < 0 ? _chief.DisplayName : _units[index].DisplayName,
                 Level = _service.GetLevel(id), Gold = _service.GetBalance(id), Currency = _service.GetCurrency(id), Cost = _service.GetCost(id),
                 IsOwned = _service.IsOwned(id), IsBusy = _service.IsBusy || (_service.UsesAccountData && !Player.PlayerData.IsReady),
                 UpgradeStatus = _service.UsesAccountData && Player.PlayerData.HasSaveConflict ? L10n.Get("deck_reconnect_needed") : _service.IsBusy ? L10n.Get("save_saving") : "",
@@ -67,7 +67,7 @@ namespace GaeGGUL.DeckUpgrade
 
         private void PopulateUnit(DeckUpgradeItemViewData data, UnitData unit, string id)
         {
-            data.Name = unit.unitName;
+            data.Name = unit.DisplayName;
             data.SkillName = string.IsNullOrWhiteSpace(unit.SkillDisplayName) ? L10n.Get("deck_unit_special") : unit.SkillDisplayName;
             data.Description = unit.GetFormattedDescription(Tier.Normal);
             bool producer = unit.foodProduction.Get(Tier.Normal) > 0;

@@ -70,7 +70,7 @@ namespace GaeGGUL.UI.Unit
         private string GetAuthoredDescription(UnitData data, Tier tier)
         {
             string brief = data.GetFormattedDescription(tier);
-            string detailed = data.skillData?.description;
+            string detailed = data.SkillDescription;
             return _detailed ? detailed ?? brief : !string.IsNullOrWhiteSpace(brief) ? brief : detailed ?? string.Empty;
         }
         private static float Frequency(float interval) => interval > 0f && !float.IsInfinity(interval) ? 1f / interval : 0f;
@@ -93,7 +93,7 @@ namespace GaeGGUL.UI.Unit
                 if (!first) progression.Append('\n');
                 first = false;
                 string color = level >= milestone.Level ? "#F2F2F2" : "#85858D";
-                progression.Append($"<color={color}><b>{milestone.Level}</b><pos=44>{milestone.Description}</color>");
+                progression.Append($"<color={color}><b>{milestone.Level}</b><pos=44>{milestone.DisplayDescription}</color>");
             }
             progression.Append("</line-height>");
             _view.UpdateLevelProgress(progression.ToString());
@@ -122,9 +122,9 @@ namespace GaeGGUL.UI.Unit
                 int level = _unit.CurrentLevel;
                 int temporary = level - _unit.BaseLevel;
                 string levelText = temporary > 0 ? L10n.GetFormatted("unit_info_level_totem", _unit.BaseLevel, temporary) : L10n.GetFormatted("unit_info_level_base", _unit.BaseLevel);
-                _view.UpdateBasicInfo($"{data.unitName} Lv.{level} / 15 ({levelText})", data.icon, Tier.Normal);
+                _view.UpdateBasicInfo($"{data.DisplayName} Lv.{level} / 15 ({levelText})", data.icon, Tier.Normal);
             }
-            else if (identityChanged) _view.UpdateBasicInfo(data.unitName, data.icon, tier);
+            else if (identityChanged) _view.UpdateBasicInfo(data.DisplayName, data.icon, tier);
             bool betan = _unit is Drone_Betan || data.prefabAddress == "DroneUnit_Betan";
             if (betan)
             {

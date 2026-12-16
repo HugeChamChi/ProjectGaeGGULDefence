@@ -87,7 +87,7 @@ namespace GaeGGUL.Tutorial
             bool awareness = step.Stage == IngameTutorialStage.TimeLimit || step.Stage == IngameTutorialStage.ExperienceGauge ||
                 step.Stage == IngameTutorialStage.LevelUp || step.Stage == IngameTutorialStage.ChiefSkill ||
                 step.Stage == IngameTutorialStage.TotemChoice;
-            ShowText(step.Instruction, index > 0 ? index : (int)step.Stage, total, awareness);
+            ShowText(step.DisplayInstruction, index > 0 ? index : (int)step.Stage, total, awareness);
         }
 
         public void ShowText(string instruction, int index, int total, bool awareness)

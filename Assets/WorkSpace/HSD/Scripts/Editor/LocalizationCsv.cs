@@ -1,9 +1,14 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
+using GGD.BackendCharts;
 using TMPro;
 using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEditor.AddressableAssets.Settings;
 using UnityEditor.Localization;
 using UnityEngine;
 using UnityEngine.Localization.Tables;
@@ -16,12 +21,15 @@ namespace HSD.Editor
     public static class LocalizationCsv
     {
         private static readonly string[] Tables = { "Common", "Data" };
+        // 서버 차트에만 있는 문구. 에디터가 원문을 알 수 없어 Data.csv에 직접 쓴다.
+        private static readonly string[] ChartPrefixes = { "unit_bonus_", "shop_" };
 
         private static string PathOf(string table) => $"Assets/WorkSpace/HSD/Localization/{table}.csv";
 
         [MenuItem("Tools/Localization/Import CSV")]
         public static void ImportAll()
         {
+            CollectContent();
             foreach (string table in Tables) Import(table);
             AssetDatabase.SaveAssets();
         }
@@ -50,6 +58,47 @@ namespace HSD.Editor
             text.text = Parse(File.ReadAllText(PathOf("Common"))).First(row => row[0] == key)[1];
         }
 
+        /// <summary>에셋이 가진 한국어를 Data.csv의 원문 열에 모은다. 번역은 그대로 두고, 에셋에서 없어진 문구는 뺀다.</summary>
+        private static void CollectContent()
+        {
+            var sources = new Dictionary<string, string>();
+            var bonuses = UnitTotemLevelBonusChart.Bundled().Values.SelectMany(milestones => milestones);
+            foreach (var (key, source) in ShippedContent().Concat(bonuses).SelectMany(content => content.LocalizedTexts))
+            {
+                if (string.IsNullOrWhiteSpace(source)) continue;
+                string text = source.Replace("\r\n", "\n");
+                if (!sources.TryAdd(key, text) && sources[key] != text)
+                    Debug.LogError($"[LocalizationCsv] {key}: 같은 키의 한국어가 에셋마다 다릅니다. '{sources[key]}' / '{text}'");
+            }
+            var rows = Parse(File.ReadAllText(PathOf("Data")));
+            var byKey = rows.Skip(1).Where(row => sources.ContainsKey(row[0]) || ChartPrefixes.Any(row[0].StartsWith)).ToDictionary(row => row[0]);
+            foreach (var pair in sources)
+            {
+                if (!byKey.TryGetValue(pair.Key, out var row))
+                {
+                    row = Enumerable.Repeat("", rows[0].Length).ToArray();
+                    byKey[row[0] = pair.Key] = row;
+                }
+                else if (row[1] != pair.Value && row.Skip(2).Any(text => text.Length > 0))
+                    Debug.LogWarning($"[LocalizationCsv] {pair.Key}: 한국어가 바뀌었습니다. 번역도 맞는지 확인하세요. '{row[1]}' → '{pair.Value}'");
+                row[1] = pair.Value;
+            }
+            Write("Data", rows.Take(1).Concat(byKey.Values.OrderBy(row => row[0], StringComparer.Ordinal)));
+        }
+
+        // 빌드에 들어가는 에셋만 본다. 실험실 에셋은 같은 ID에 다른 글을 쓴다.
+        private static IEnumerable<ILocalizedContent> ShippedContent()
+        {
+            var addressables = new List<AddressableAssetEntry>();
+            AddressableAssetSettingsDefaultObject.Settings.GetAllAssets(addressables, false);
+            var roots = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path)
+                .Concat(AssetDatabase.GetAllAssetPaths().Where(path => path.StartsWith("Assets/") && path.Contains("/Resources/")))
+                .Concat(addressables.Select(entry => entry.AssetPath));
+            return AssetDatabase.GetDependencies(roots.ToArray(), true)
+                .Where(path => typeof(ILocalizedContent).IsAssignableFrom(AssetDatabase.GetMainAssetTypeAtPath(path)))
+                .Select(AssetDatabase.LoadMainAssetAtPath).Cast<ILocalizedContent>();
+        }
+
         private static void Import(string table)
         {
             var collection = LocalizationEditorSettings.GetStringTableCollection(table);
@@ -61,8 +110,15 @@ namespace HSD.Editor
                 foreach (var row in rows.Skip(1))
                 {
                     long id = (shared.GetEntry(row[0]) ?? shared.AddKey(row[0])).Id;
-                    if (row[column].Length == 0) target.RemoveEntry(id); // 빈 번역은 한국어로 나온다
-                    else target.AddEntry(id, row[column]);
+                    string text = row[column];
+                    if (text.Length > 0 && !Markers(table, text).SetEquals(Markers(table, row[1])))
+                    {
+                        // 게임이 읽다가 멈출 수 있어 넣지 않는다. 한국어로 나온다.
+                        Debug.LogError($"[LocalizationCsv] {table} {row[0]} {rows[0][column]}: 번역의 표시({{..}}, [..])가 한국어와 다릅니다. '{text}'");
+                        text = "";
+                    }
+                    if (text.Length == 0) target.RemoveEntry(id); // 빈 번역은 한국어로 나온다
+                    else target.AddEntry(id, text);
                 }
                 EditorUtility.SetDirty(target);
             }
@@ -72,6 +128,10 @@ namespace HSD.Editor
             EditorUtility.SetDirty(collection);
             Debug.Log($"[LocalizationCsv] {table}: 문구 {rows.Count - 1}개");
         }
+
+        // 게임이 값이나 링크로 바꾸는 표시. {0:N0}의 형식은 언어마다 달라도 된다. [해킹] 같은 표시는 에셋·차트 문구에만 있다.
+        private static HashSet<string> Markers(string table, string text) => new HashSet<string>(
+            Regex.Matches(text.Replace("{{", "").Replace("}}", ""), table == "Data" ? @"\{[^{}:]*|\[[^\]]*\]" : @"\{[^{}:]*").Select(match => match.Value));
 
         // 엑셀이 한글을 바로 읽도록 BOM을 붙인다.
         private static void Write(string table, IEnumerable<string[]> rows) =>

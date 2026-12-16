@@ -196,10 +196,10 @@ public class LevelUpCardUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandl
             iconImage.sprite = data?.icon;
 
         if (descriptionText != null)
-            descriptionText.text = resolvedDescription ?? data?.description ?? string.Empty;
+            descriptionText.text = resolvedDescription ?? data?.DisplayDescription ?? string.Empty;
 
         if (nameText != null)
-            nameText.text = data.chooseName;
+            nameText.text = data.DisplayName;
 
         ApplyTierSprites(data != null ? data.CurrentTier : Tier.Rare);
     }

@@ -244,7 +244,7 @@ namespace GaeGGUL.DeckUpgrade
             var price = Text("Cost", "", strip, 26, -2, 128, 37, 23, Color.white, TextAlignmentOptions.Center);
             price.enableAutoSizing = true; price.fontSizeMin = 15; price.fontSizeMax = 23;
             OutlineText(price, 1); prices.Add(price);
-            var name = Text("Name", units[index].unitName, card, 0, 310, 232, 48, 32, Foreground, TextAlignmentOptions.Center);
+            var name = Text("Name", units[index].DisplayName, card, 0, 310, 232, 48, 32, Foreground, TextAlignmentOptions.Center);
             OutlineText(name, 1);
         }
 
@@ -497,7 +497,7 @@ namespace GaeGGUL.DeckUpgrade
             skillTabFace.color = index == 0 ? C("0094A6") : C("003B44");
             bonusTabFace.color = index == 1 ? C("0094A6") : C("003B44");
             int level = _presenter.GetItem(selected).Level;
-            bonusContent.GetComponent<DeckUpgradeBonusView>().Refresh(selected < 0 ? "알팡" : units[selected].unitName,
+            bonusContent.GetComponent<DeckUpgradeBonusView>().Refresh(selected < 0 ? chief.DisplayName : units[selected].DisplayName,
                 selected < 0 ? null : UnitBalanceRuntime.Resolve(units[selected]));
             for (int i = 0; i < BonusLevels.Length; i++)
             {

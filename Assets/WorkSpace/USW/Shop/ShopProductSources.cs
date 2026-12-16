@@ -184,9 +184,9 @@ namespace GaeGGUL.Shop.UI
                 bool daily = p.Section == ShopCategory.Daily;
                 var view = new ShopProductViewData
                 {
-                    ShopId = item.ShopID, StoreId = p.StoreId, Title = string.IsNullOrEmpty(p.Name) ? settings.CurrencyName(reward) : p.Name,
+                    ShopId = item.ShopID, StoreId = p.StoreId, Title = string.IsNullOrEmpty(p.Name) ? settings.CurrencyName(reward) : L10n.GetData($"shop_{item.ShopID}_name", p.Name),
                     Amount = item.Amount.ToString("N0"), CostCurrency = item.CurrencyType, CostIcon = settings.CostIcon(item.CurrencyType),
-                    Icon = settings.Pile(reward, daily ? 0 : i), Tag = p.Tag, SoldOut = purchased.Contains(item.ShopID), RewardCurrency = reward
+                    Icon = settings.Pile(reward, daily ? 0 : i), Tag = L10n.GetData($"shop_{item.ShopID}_tag", p.Tag), SoldOut = purchased.Contains(item.ShopID), RewardCurrency = reward
                 };
                 if (daily || p.Section == ShopCategory.Gold || p.Section == ShopCategory.Essence)
                     view.CatalogQuote = EconomyGateway.Quote(item.ShopID, p.Section.ToString(), item.CurrencyType,

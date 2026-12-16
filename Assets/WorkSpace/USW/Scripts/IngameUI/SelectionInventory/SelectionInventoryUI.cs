@@ -287,7 +287,7 @@ public sealed class SelectionInventoryUI : MonoBehaviour
         _detailFill.color = TierFill(tier);
         _detailIcon.sprite = item.Card.icon;
         _detailName.color = TierText(tier);
-        _detailName.text = $"{item.Card.chooseName}  <size=60%><color=#B8B5E6>{TierName(tier)}{(item.Instant ? L10n.Get("selection_instant") : "")}</color></size>";
+        _detailName.text = $"{item.Card.DisplayName}  <size=60%><color=#B8B5E6>{TierName(tier)}{(item.Instant ? L10n.Get("selection_instant") : "")}</color></size>";
         RefreshDescription();
         BuildChips(item);
 
@@ -327,7 +327,7 @@ public sealed class SelectionInventoryUI : MonoBehaviour
         {
             if (unit == null) continue;
             var target = unit;
-            AddChip(unit.unitName, unit.icon, () => OpenUnitInfo(target));
+            AddChip(unit.DisplayName, unit.icon, () => OpenUnitInfo(target));
         }
     }
 

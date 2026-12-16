@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -6,12 +7,13 @@ using UnityEngine;
 /// 처음 생성은 Tools/USW/UI/Create Term Glossary, 이후 수정은 이 에셋에서 직접 한다.
 /// </summary>
 [CreateAssetMenu(fileName = "TermGlossary", menuName = "Game/UI/Term Glossary")]
-public sealed class TermGlossary : ScriptableObject
+public sealed class TermGlossary : ScriptableObject, ILocalizedContent
 {
     [SerializeField] private List<TermEntry> _entries = new List<TermEntry>();
 
     /// <summary>모든 용어.</summary>
     public IReadOnlyList<TermEntry> Entries => _entries;
+    public IEnumerable<(string Key, string Source)> LocalizedTexts => _entries.SelectMany(entry => entry.LocalizedTexts);
 
     /// <summary>링크 ID로 찾는다.</summary>
     public bool TryFind(string id, out TermEntry entry)

@@ -346,7 +346,7 @@ namespace GaeGGUL.Tutorial
             bool awareness = lesson.Kind == IngameTutorialLesson.LessonKind.Awareness;
             bool button = lesson.Kind == IngameTutorialLesson.LessonKind.ForceButton;
             if (lesson.PauseGameplay) _time.Pause(_customPauseOwner);
-            _dialogue.ShowText(lesson.Instruction, _lessonIndex, _lessonCount, awareness);
+            _dialogue.ShowText(lesson.DisplayInstruction, _lessonIndex, _lessonCount, awareness);
             var areas = target == null ? Array.Empty<Func<Rect>>() : new[] { Ui(target.Highlight) };
             _overlay.Show(_settings, button, lesson.Dim, lesson.ShowHand && button, IngameTutorialOverlay.Gesture.Tap, areas);
             try
@@ -980,7 +980,7 @@ namespace GaeGGUL.Tutorial
             Block();
             await Until(() => _rewardUI.IsReadyForSelection, token);
             _time.Pause(this);
-            _dialogue.ShowText(_currentRecipe.Instruction, _lessonIndex, _lessonCount, false);
+            _dialogue.ShowText(_currentRecipe.DisplayInstruction, _lessonIndex, _lessonCount, false);
             _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.Tap, RequiredTotemBounds);
             await Until(() => _rewardUI.IsReadyForConfirmation, token);
             Block();

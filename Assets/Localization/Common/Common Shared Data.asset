@@ -2723,6 +2723,26 @@ MonoBehaviour:
     m_Key: tutorial_totem_level_up
     m_Metadata:
       m_Items: []
+  - m_Id: 59340077237526528
+    m_Key: deck_link_hack_consumption
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59340077292052480
+    m_Key: deck_link_hack_production
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59340077292052481
+    m_Key: deck_term_bomb_drone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59340077292052482
+    m_Key: deck_term_chief_skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59340077292052483
+    m_Key: deck_term_hack
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

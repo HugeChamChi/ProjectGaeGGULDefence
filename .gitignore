@@ -173,6 +173,7 @@ Assets/WorkSpace/HSD/GEMINI.md.meta
 !/tools/
 /tools/*
 !/tools/backnd-mcp/
+!/tools/localization/
 !/tools/backnd-mcp/GgdGooglePurchase/BackendFunction.csproj
 
 # Local credentials, signing material, and authenticated tool sessions

@@ -3,8 +3,8 @@ using Cysharp.Threading.Tasks;
 
 /// <summary>
 /// 화면 문구를 키로 읽는 창구. 문구 원본은 Assets/WorkSpace/HSD/Localization의 CSV이고 String Table(Common, Data)로 들어간다.
-/// <para>코드와 프리팹 문구: L10n.Get("mail_empty"), L10n.GetFormatted("shop_left_hours", hours, minutes)</para>
-/// <para>에셋 문구: L10n.GetData("unit_1001_name", unitName). 에셋의 한국어가 원문이고 표에는 번역만 쓴다.</para>
+/// <para>코드와 프리팹 문구: L10n.Get("mail_box_empty"), L10n.GetFormatted("time_hours_minutes", hours, minutes)</para>
+/// <para>에셋·차트 문구: L10n.GetData("unit_1000_name", unitName). 에셋의 한국어가 원문이고 표에는 번역만 쓴다(ILocalizedContent).</para>
 /// <para>번역이 비어 있으면 한국어를 돌려준다. 필드·정적 초기화식에서는 부르지 않는다(Unity가 Resources 읽기를 막는다).</para>
 /// </summary>
 public static class L10n
@@ -47,6 +47,16 @@ public static class L10n
 
     /// <summary>에셋이 가진 문구(Data). 번역이 없으면 에셋의 한국어 <paramref name="source"/>를 돌려준다.</summary>
     public static string GetData(string key, string source) => Service.GetData(key, source);
+
+    /// <summary><see cref="ILocalizedContent"/>가 내놓는 키와 원문으로 읽는다.</summary>
+    public static string GetData((string Key, string Source) text) => GetData(text.Key, text.Source);
+
+    /// <summary>설명에서 용어를 찾는 표기들. 번역의 표기(표에 |로 이어 쓴다)를 원문 표기에 더한다. 번역이 덜 된 설명에서도 찾는다.</summary>
+    public static string[] GetAliases((string Key, string Source) text)
+    {
+        string translated = GetData(text);
+        return (translated == text.Source ? text.Source : text.Source + "|" + translated).Split('|');
+    }
 
     public static string Get(ELocTable table, string key) => Service.Get(table, key);
 

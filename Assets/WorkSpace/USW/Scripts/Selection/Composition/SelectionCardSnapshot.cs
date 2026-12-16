@@ -40,8 +40,8 @@ public sealed class SelectionCardSnapshot
         }
         CardId = card.chooseId;
         Icon = card.icon;
-        Name = card.chooseName;
-        DescriptionTemplate = card.description;
+        Name = card.DisplayName;
+        DescriptionTemplate = card.DisplayDescription;
         ExclusiveGroups = _definition.ExclusiveGroups.AsReadOnly();
     }
     /// <summary>명령 타입 존재만 조회한다. 가변 설정이나 실행 권한은 반환하지 않는다.</summary>

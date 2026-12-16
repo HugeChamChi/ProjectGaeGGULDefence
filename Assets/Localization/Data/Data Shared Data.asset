@@ -15,8 +15,1484 @@ MonoBehaviour:
   m_TableCollectionName: Data
   m_TableCollectionNameGuidString: 227459da9b5d26643ad9839bb42b5dfa
   m_Entries:
-  - m_Id: 6046911361024
-    m_Key: unit_1001_name
+  - m_Id: 59339871112650752
+    m_Key: card_9101_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399488
+    m_Key: card_9101_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399489
+    m_Key: card_9101_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399490
+    m_Key: card_9102_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399491
+    m_Key: card_9102_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399492
+    m_Key: card_9102_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399493
+    m_Key: card_9103_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399494
+    m_Key: card_9103_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399495
+    m_Key: card_9103_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399496
+    m_Key: card_9104_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399497
+    m_Key: card_9104_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399498
+    m_Key: card_9104_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399499
+    m_Key: card_9105_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399500
+    m_Key: card_9105_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399501
+    m_Key: card_9105_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399502
+    m_Key: card_9106_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399503
+    m_Key: card_9106_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399504
+    m_Key: card_9106_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399505
+    m_Key: card_9107_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399506
+    m_Key: card_9107_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399507
+    m_Key: card_9107_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399508
+    m_Key: card_9108_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399509
+    m_Key: card_9108_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399510
+    m_Key: card_9108_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399511
+    m_Key: card_9109_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399512
+    m_Key: card_9109_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399513
+    m_Key: card_9109_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399514
+    m_Key: card_9110_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399515
+    m_Key: card_9110_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399516
+    m_Key: card_9110_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399517
+    m_Key: card_9111_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399518
+    m_Key: card_9111_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399519
+    m_Key: card_9111_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399520
+    m_Key: card_9112_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399521
+    m_Key: card_9112_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399522
+    m_Key: card_9112_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399523
+    m_Key: card_9113_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399524
+    m_Key: card_9113_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399525
+    m_Key: card_9113_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399526
+    m_Key: card_9114_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399527
+    m_Key: card_9114_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399528
+    m_Key: card_9114_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399529
+    m_Key: card_9115_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399530
+    m_Key: card_9115_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399531
+    m_Key: card_9115_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399532
+    m_Key: card_9116_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399533
+    m_Key: card_9116_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399534
+    m_Key: card_9116_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399535
+    m_Key: card_9117_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399536
+    m_Key: card_9117_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399537
+    m_Key: card_9117_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399538
+    m_Key: card_9118_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399539
+    m_Key: card_9118_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399540
+    m_Key: card_9118_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399541
+    m_Key: card_9119_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399542
+    m_Key: card_9119_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399543
+    m_Key: card_9119_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399544
+    m_Key: card_9120_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399545
+    m_Key: card_9120_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399546
+    m_Key: card_9120_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399547
+    m_Key: card_9121_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399548
+    m_Key: card_9121_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399549
+    m_Key: card_9121_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399550
+    m_Key: card_9122_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399551
+    m_Key: card_9122_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399552
+    m_Key: card_9122_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399553
+    m_Key: card_9123_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593792
+    m_Key: card_9123_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593793
+    m_Key: card_9123_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593794
+    m_Key: card_9124_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593795
+    m_Key: card_9124_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593796
+    m_Key: card_9124_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593797
+    m_Key: card_9125_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593798
+    m_Key: card_9125_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593799
+    m_Key: card_9125_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593800
+    m_Key: card_9126_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593801
+    m_Key: card_9126_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593802
+    m_Key: card_9126_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593803
+    m_Key: card_9127_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593804
+    m_Key: card_9127_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593805
+    m_Key: card_9127_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593806
+    m_Key: card_9128_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593807
+    m_Key: card_9128_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593808
+    m_Key: card_9128_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593809
+    m_Key: card_9129_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593810
+    m_Key: card_9129_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593811
+    m_Key: card_9129_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593812
+    m_Key: card_9130_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593813
+    m_Key: card_9130_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593814
+    m_Key: card_9130_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593815
+    m_Key: card_9131_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593816
+    m_Key: card_9131_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593817
+    m_Key: card_9131_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593818
+    m_Key: card_9132_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593819
+    m_Key: card_9132_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593820
+    m_Key: card_9132_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593821
+    m_Key: card_9133_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593822
+    m_Key: card_9133_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593823
+    m_Key: card_9133_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593824
+    m_Key: card_9134_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593825
+    m_Key: card_9134_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593826
+    m_Key: card_9134_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593827
+    m_Key: card_9135_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593828
+    m_Key: card_9135_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593829
+    m_Key: card_9135_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593830
+    m_Key: card_9136_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593831
+    m_Key: card_9136_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593832
+    m_Key: card_9136_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593833
+    m_Key: card_9137_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593834
+    m_Key: card_9137_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593835
+    m_Key: card_9137_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593836
+    m_Key: card_9138_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593837
+    m_Key: card_9138_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593838
+    m_Key: card_9138_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593839
+    m_Key: card_9139_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593840
+    m_Key: card_9139_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593841
+    m_Key: card_9139_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593842
+    m_Key: card_9140_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593843
+    m_Key: card_9140_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593844
+    m_Key: card_9140_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593845
+    m_Key: card_9141_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593846
+    m_Key: card_9141_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593847
+    m_Key: card_9141_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593848
+    m_Key: card_9142_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593849
+    m_Key: card_9142_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593850
+    m_Key: card_9142_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593851
+    m_Key: card_9143_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593852
+    m_Key: card_9143_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593853
+    m_Key: card_9143_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593854
+    m_Key: card_9144_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593855
+    m_Key: card_9144_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593856
+    m_Key: card_9144_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593857
+    m_Key: card_9145_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593858
+    m_Key: card_9145_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593859
+    m_Key: card_9145_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593860
+    m_Key: card_9146_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593861
+    m_Key: card_9146_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593862
+    m_Key: card_9146_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593863
+    m_Key: card_9147_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593864
+    m_Key: card_9147_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593865
+    m_Key: card_9147_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593866
+    m_Key: debuff_1001_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788096
+    m_Key: debuff_1001_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788097
+    m_Key: debuff_1001_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788098
+    m_Key: debuff_1001_rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788099
+    m_Key: debuff_1001_short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788100
+    m_Key: debuff_1002_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788101
+    m_Key: debuff_1002_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788102
+    m_Key: debuff_1002_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788103
+    m_Key: debuff_1002_rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788104
+    m_Key: debuff_1002_short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788105
+    m_Key: debuff_1003_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788106
+    m_Key: debuff_1003_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788107
+    m_Key: debuff_1003_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788108
+    m_Key: debuff_1003_rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788109
+    m_Key: debuff_1003_short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788110
+    m_Key: penalty_choice_reduction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788111
+    m_Key: penalty_exp_reduction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788112
+    m_Key: penalty_p_atk_down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788113
+    m_Key: penalty_p_atk_speed_down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788114
+    m_Key: penalty_p_boss_def_up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788115
+    m_Key: penalty_p_boss_hp_up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788116
+    m_Key: penalty_permanent_cell_seal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788117
+    m_Key: shop_1001_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788118
+    m_Key: shop_1002_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788119
+    m_Key: shop_1003_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788120
+    m_Key: shop_1004_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788121
+    m_Key: shop_1005_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788122
+    m_Key: shop_1006_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788123
+    m_Key: shop_1007_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788124
+    m_Key: shop_1008_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788125
+    m_Key: shop_1009_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788126
+    m_Key: shop_2001_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788127
+    m_Key: shop_2002_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788128
+    m_Key: shop_2003_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788129
+    m_Key: shop_2004_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788130
+    m_Key: shop_2005_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788131
+    m_Key: shop_2006_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788132
+    m_Key: shop_2007_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788133
+    m_Key: shop_2008_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788134
+    m_Key: shop_2009_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788135
+    m_Key: shop_3001_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788136
+    m_Key: shop_3002_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788137
+    m_Key: shop_3003_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788138
+    m_Key: shop_4001_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788139
+    m_Key: shop_4002_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788140
+    m_Key: shop_4003_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788141
+    m_Key: shop_4004_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788142
+    m_Key: term_chief_skill_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788143
+    m_Key: term_chief_skill_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788144
+    m_Key: term_chief_skill_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788145
+    m_Key: term_chief_skill_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788146
+    m_Key: term_chief_skill_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788147
+    m_Key: term_combat_drone_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788148
+    m_Key: term_combat_drone_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788149
+    m_Key: term_combat_drone_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788150
+    m_Key: term_combat_drone_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788151
+    m_Key: term_combat_drone_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788152
+    m_Key: term_detonation_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788153
+    m_Key: term_detonation_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788154
+    m_Key: term_detonation_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788155
+    m_Key: term_detonation_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788156
+    m_Key: term_detonation_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788157
+    m_Key: term_food_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788158
+    m_Key: term_food_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788159
+    m_Key: term_food_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788160
+    m_Key: term_food_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788161
+    m_Key: term_food_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788162
+    m_Key: term_hack_stack_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788163
+    m_Key: term_hack_stack_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788164
+    m_Key: term_hack_stack_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788165
+    m_Key: term_hack_stack_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788166
+    m_Key: term_hack_stack_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788167
+    m_Key: term_mana_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788168
+    m_Key: term_mana_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788169
+    m_Key: term_mana_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788170
+    m_Key: term_mana_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788171
+    m_Key: term_mana_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788172
+    m_Key: term_merge_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788173
+    m_Key: term_merge_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788174
+    m_Key: term_merge_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788175
+    m_Key: term_merge_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788176
+    m_Key: term_merge_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788177
+    m_Key: term_overheat_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788178
+    m_Key: term_overheat_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788179
+    m_Key: term_overheat_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788180
+    m_Key: term_overheat_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788181
+    m_Key: term_overheat_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788182
+    m_Key: term_self_destruct_drone_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788183
+    m_Key: term_self_destruct_drone_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788184
+    m_Key: term_self_destruct_drone_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788185
+    m_Key: term_self_destruct_drone_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788186
+    m_Key: term_self_destruct_drone_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788187
+    m_Key: term_skill_charge_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788188
+    m_Key: term_skill_charge_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788189
+    m_Key: term_skill_charge_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788190
+    m_Key: term_skill_charge_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788191
+    m_Key: term_skill_charge_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788192
+    m_Key: term_time_manipulation_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788193
+    m_Key: term_time_manipulation_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788194
+    m_Key: term_time_manipulation_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788195
+    m_Key: term_time_manipulation_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788196
+    m_Key: term_time_manipulation_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788197
+    m_Key: term_upgrade_aliases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788198
+    m_Key: term_upgrade_brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788199
+    m_Key: term_upgrade_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788200
+    m_Key: term_upgrade_kind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788201
+    m_Key: term_upgrade_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788202
+    m_Key: totem_2001_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788203
+    m_Key: totem_2002_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788204
+    m_Key: totem_2003_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788205
+    m_Key: totem_2004_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788206
+    m_Key: totem_2005_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788207
+    m_Key: totem_2006_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788208
+    m_Key: totem_2007_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788209
+    m_Key: totem_2008_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788210
+    m_Key: totem_2009_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788211
+    m_Key: totem_2010_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788212
+    m_Key: totem_2011_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788213
+    m_Key: totem_2012_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788214
+    m_Key: totem_2013_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788215
+    m_Key: totem_2014_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788216
+    m_Key: totem_2015_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788217
+    m_Key: totem_2016_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788218
+    m_Key: totem_2017_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788219
+    m_Key: totem_2018_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788220
+    m_Key: totem_2019_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788221
+    m_Key: totem_2020_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788222
+    m_Key: totem_2021_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788223
+    m_Key: totem_2022_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788224
+    m_Key: totem_2023_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788225
+    m_Key: totem_2024_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788226
+    m_Key: totem_level2_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788227
+    m_Key: totem_level2_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788228
+    m_Key: totem_level3_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788229
+    m_Key: totem_level3_detail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788230
+    m_Key: totemlevel_betan_12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788231
+    m_Key: totemlevel_betan_15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788232
+    m_Key: totemlevel_betan_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788233
+    m_Key: totemlevel_betan_6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788234
+    m_Key: totemlevel_betan_9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788235
+    m_Key: totemlevel_deltan_12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788236
+    m_Key: totemlevel_deltan_15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788237
+    m_Key: totemlevel_deltan_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788238
+    m_Key: totemlevel_deltan_6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788239
+    m_Key: totemlevel_deltan_9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788240
+    m_Key: totemlevel_disigman_12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788241
+    m_Key: totemlevel_disigman_15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788242
+    m_Key: totemlevel_disigman_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788243
+    m_Key: totemlevel_disigman_6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788244
+    m_Key: totemlevel_disigman_9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788245
+    m_Key: totemlevel_gamman_12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788246
+    m_Key: totemlevel_gamman_15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788247
+    m_Key: totemlevel_gamman_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788248
+    m_Key: totemlevel_gamman_6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788249
+    m_Key: totemlevel_gamman_9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788250
+    m_Key: totemlevel_zeltan_12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788251
+    m_Key: totemlevel_zeltan_15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788252
+    m_Key: totemlevel_zeltan_3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788253
+    m_Key: totemlevel_zeltan_6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788254
+    m_Key: totemlevel_zeltan_9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788255
+    m_Key: tutorial_step_bossentrance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788256
+    m_Key: tutorial_step_conversion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788257
+    m_Key: tutorial_step_deercurse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788258
+    m_Key: tutorial_step_earthquaketelegraph
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788259
+    m_Key: tutorial_step_experiencegauge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788260
+    m_Key: tutorial_step_finalbattle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788261
+    m_Key: tutorial_step_firstsummon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788262
+    m_Key: tutorial_step_levelup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788263
+    m_Key: tutorial_step_merge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788264
+    m_Key: tutorial_step_movetotem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788265
+    m_Key: tutorial_step_observecombat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982400
+    m_Key: tutorial_step_openinventory
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982401
+    m_Key: tutorial_step_openupgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982402
+    m_Key: tutorial_step_placetotem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982403
+    m_Key: tutorial_step_rotatetotem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982404
+    m_Key: tutorial_step_secondwave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982405
+    m_Key: tutorial_step_timelimit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982406
+    m_Key: tutorial_step_totemchoice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982407
+    m_Key: tutorial_step_upgradeslots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982408
+    m_Key: unit_1000_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982409
+    m_Key: unit_1000_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982410
+    m_Key: unit_1000_skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982411
+    m_Key: unit_1000_skill_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982412
+    m_Key: unit_1004_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982413
+    m_Key: unit_1004_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982414
+    m_Key: unit_1004_skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982415
+    m_Key: unit_1008_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982416
+    m_Key: unit_1008_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982417
+    m_Key: unit_1008_skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982418
+    m_Key: unit_1008_skill_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982419
+    m_Key: unit_1012_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982420
+    m_Key: unit_1012_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982421
+    m_Key: unit_1012_skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982422
+    m_Key: unit_1100_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982423
+    m_Key: unit_1100_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982424
+    m_Key: unit_1100_skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982425
+    m_Key: unit_1100_skill_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982426
+    m_Key: unit_991004_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982427
+    m_Key: unit_991004_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982428
+    m_Key: unit_bonus_alphan_lv12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982429
+    m_Key: unit_bonus_alphan_lv15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982430
+    m_Key: unit_bonus_alphan_lv3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982431
+    m_Key: unit_bonus_alphan_lv6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982432
+    m_Key: unit_bonus_alphan_lv9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982433
+    m_Key: unit_bonus_betan_lv12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982434
+    m_Key: unit_bonus_betan_lv15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982435
+    m_Key: unit_bonus_betan_lv3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982436
+    m_Key: unit_bonus_betan_lv6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982437
+    m_Key: unit_bonus_betan_lv9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982438
+    m_Key: unit_bonus_deltan_lv12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982439
+    m_Key: unit_bonus_deltan_lv15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982440
+    m_Key: unit_bonus_deltan_lv3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982441
+    m_Key: unit_bonus_deltan_lv6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982442
+    m_Key: unit_bonus_deltan_lv9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982443
+    m_Key: unit_bonus_disigman_lv12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982444
+    m_Key: unit_bonus_disigman_lv15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982445
+    m_Key: unit_bonus_disigman_lv3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982446
+    m_Key: unit_bonus_disigman_lv6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982447
+    m_Key: unit_bonus_disigman_lv9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982448
+    m_Key: unit_bonus_gamman_lv12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982449
+    m_Key: unit_bonus_gamman_lv15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982450
+    m_Key: unit_bonus_gamman_lv3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982451
+    m_Key: unit_bonus_gamman_lv6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982452
+    m_Key: unit_bonus_gamman_lv9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982453
+    m_Key: unit_bonus_zeltan_lv12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982454
+    m_Key: unit_bonus_zeltan_lv15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982455
+    m_Key: unit_bonus_zeltan_lv3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982456
+    m_Key: unit_bonus_zeltan_lv6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982457
+    m_Key: unit_bonus_zeltan_lv9
     m_Metadata:
       m_Items: []
   m_Metadata:

@@ -410,7 +410,7 @@ public sealed class TotemBagPopup : UI_Base
         border.raycastTarget = false;
 
         float textX = InfoPad + icon + 22, textW = inner - icon - 22 - levelW;
-        var name = NewText("Name", card, unit.unitData.unitName, Heading, 50, Color.white, TextAlignmentOptions.TopLeft);
+        var name = NewText("Name", card, unit.unitData.DisplayName, Heading, 50, Color.white, TextAlignmentOptions.TopLeft);
         Place(name.rectTransform, textX, y - 2, textW, 64);
         var desc = NewText("Desc", card, unit.unitData.GetFormattedDescription(unit.currentTier), _skin.BodyFont, 28, InkSoft, TextAlignmentOptions.TopLeft);
         desc.enableWordWrapping = true;
@@ -442,7 +442,7 @@ public sealed class TotemBagPopup : UI_Base
             Place(badge.rectTransform, 10, (RowHeight - badgeHeight) / 2, 110, badgeHeight);
             var lv = NewText("LvText", badge.rectTransform, "Lv " + s.Level, _skin.NumberFont, 30, Color.white, TextAlignmentOptions.Center);
             Stretch(lv.rectTransform, 0, 0, 0, 2); Outline(lv, 0.3f);
-            var txt = NewText("Desc", row.rectTransform, (s.Description ?? "").Replace("\n", " "), _skin.BodyFont, 28,
+            var txt = NewText("Desc", row.rectTransform, (s.DisplayDescription ?? "").Replace("\n", " "), _skin.BodyFont, 28,
                 on ? Color.white : isNext ? Ink : StepLockedText, TextAlignmentOptions.Left);
             txt.enableWordWrapping = false; txt.overflowMode = TextOverflowModes.Ellipsis;
             Place(txt.rectTransform, 136, 0, inner - 150, RowHeight);
@@ -483,7 +483,7 @@ public sealed class TotemBagPopup : UI_Base
             }
         }
         float textX = InfoPad + gridW + 30, textW = inner - gridW - 30;
-        var name = NewText("Name", card, data.totemName, Heading, 56, Ink, TextAlignmentOptions.TopLeft);
+        var name = NewText("Name", card, data.DisplayName, Heading, 56, Ink, TextAlignmentOptions.TopLeft);
         Place(name.rectTransform, textX, y + 14, textW, 72);
         string effect = data.IsLevelTotem
             ? L10n.GetFormatted("totem_bag_unit_level", data.LevelIncrease)
