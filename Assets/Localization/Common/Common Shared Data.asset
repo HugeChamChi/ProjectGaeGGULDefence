@@ -2359,6 +2359,74 @@ MonoBehaviour:
     m_Key: ui_touch_to_close
     m_Metadata:
       m_Items: []
+  - m_Id: 59284125251526656
+    m_Key: boss_clear_time_bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246912
+    m_Key: boss_clear_time_left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246913
+    m_Key: boss_clear_time_value
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246914
+    m_Key: boss_clear_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246915
+    m_Key: damage_chart_caption
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246916
+    m_Key: damage_chart_dps_final
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246917
+    m_Key: damage_chart_dps_recent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246918
+    m_Key: damage_chart_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246919
+    m_Key: damage_chart_hint_close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246920
+    m_Key: damage_chart_hint_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246921
+    m_Key: damage_chart_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246922
+    m_Key: damage_chart_title_final
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246923
+    m_Key: damage_chart_title_total
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246924
+    m_Key: damage_chart_total
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246925
+    m_Key: damage_chart_unit_count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246926
+    m_Key: number_unit_eok
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246927
+    m_Key: number_unit_man
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

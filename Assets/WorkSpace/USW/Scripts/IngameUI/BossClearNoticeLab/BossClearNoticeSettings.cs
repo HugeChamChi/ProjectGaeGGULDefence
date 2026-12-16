@@ -9,11 +9,6 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "BossClearNoticeSettings", menuName = "USW/UI/Boss Clear Notice Settings")]
 public class BossClearNoticeSettings : ScriptableObject
 {
-    [Header("문구")]
-    public string Title = "보스 처치!";
-    [Tooltip("둘째 줄. {0} = 보너스 초 (타이머 실험실의 보너스 버튼 값)")]
-    public string SubFormat = "남은 시간 +{0}초";
-
     [Header("박자 (초)")]
     [Tooltip("보스 처치 순간부터 공지가 뜨기 시작할 때까지")]
     public float DelayAfterKill = 0.12f;
@@ -44,10 +39,6 @@ public class BossClearNoticeSettings : ScriptableObject
     public Color BannerOutline = new Color(0.3f, 0.15f, 0.05f);
     [Tooltip("둘째 줄 노란 줄")]
     public Color BannerStrip = new Color(1f, 0.86f, 0.12f);
-    [Tooltip("둘째 줄 앞 글자")]
-    public string BannerSubLabel = "남은 시간";
-    [Tooltip("둘째 줄 값 (조금 크게). {0} = 보너스 초")]
-    public string BannerSubValue = "+{0}초";
 
     [Header("D 크로스 스트라이크")]
     [Tooltip("글자가 박히는 순간 타이머 실험실과 같은 히트스톱·플래시·줌을 준다 (0 = 끔)")]

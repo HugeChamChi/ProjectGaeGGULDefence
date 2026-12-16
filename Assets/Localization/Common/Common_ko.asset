@@ -2615,6 +2615,76 @@ MonoBehaviour:
     m_Localized: "\uD654\uBA74\uC744 \uD130\uCE58\uD558\uBA74 \uB2EB\uD799\uB2C8\uB2E4"
     m_Metadata:
       m_Items: []
+  - m_Id: 59284125251526656
+    m_Localized: "\uB0A8\uC740 \uC2DC\uAC04 +{0}\uCD08"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246912
+    m_Localized: "\uB0A8\uC740 \uC2DC\uAC04"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246913
+    m_Localized: "+{0}\uCD08"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246914
+    m_Localized: "\uBCF4\uC2A4 \uCC98\uCE58!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246915
+    m_Localized: "\uC804\uCCB4 \uB204\uC801 \uD53C\uD574"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246916
+    m_Localized: "\uC885\uB8CC \uC9C1\uC804 {0}\uCD08 DPS"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246917
+    m_Localized: "\uCD5C\uADFC {0}\uCD08 DPS"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246918
+    m_Localized: "\uC544\uC9C1 \uD53C\uD574 \uAE30\uB85D\uC774 \uC5C6\uC5B4\uC694"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246919
+    m_Localized: "\u2039 \uC88C\uC6B0\uB85C \uBC00\uC5B4\uC11C \uBC84\uD2BC\uC73C\uB85C
+      \uB3CC\uC544\uAC00\uAE30 \u203A"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246920
+    m_Localized: "\u2039 \uC88C\uC6B0\uB85C \uBC00\uC5B4\uC11C \uB51C \uADF8\uB798\uD504
+      \uBCF4\uAE30 \u203A"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246921
+    m_Localized: "\uB51C \uADF8\uB798\uD504"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246922
+    m_Localized: "\uCD5C\uC885 \uB51C \uAE30\uC5EC\uB3C4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246923
+    m_Localized: "\uB51C \uAE30\uC5EC\uB3C4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246924
+    m_Localized: "\uB204\uC801 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246925
+    m_Localized: "{0}\uAC1C\uCCB4 \uD569\uC0B0"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246926
+    m_Localized: "\uC5B5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246927
+    m_Localized: "\uB9CC"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

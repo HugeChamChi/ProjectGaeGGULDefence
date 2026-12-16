@@ -63,7 +63,3 @@ MonoBehaviour:
   HudPageMinAlpha: 0.25
   HudSettlePopScale: 1.035
   HudSettlePopSeconds: 0.25
-  HudOpenHint: "\u2039 \uC88C\uC6B0\uB85C \uBC00\uC5B4\uC11C \uB51C \uADF8\uB798\uD504
-    \uBCF4\uAE30 \u203A"
-  HudCloseHint: "\u2039 \uC88C\uC6B0\uB85C \uBC00\uC5B4\uC11C \uBC84\uD2BC\uC73C\uB85C
-    \uB3CC\uC544\uAC00\uAE30 \u203A"
