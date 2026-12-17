@@ -384,6 +384,8 @@ public sealed class LobbyBattleView : MonoBehaviour
         var token = source.Token;
         try
         {
+            // 로그인과 계정 데이터보다 먼저 켜지면(편집기에서 로비 씬을 바로 실행) 실패로 띄우지 않고 기다렸다 받는다.
+            await UniTask.WaitUntil(() => BackEnd.Backend.IsLogin && _playerData?.IsReady == true, cancellationToken: token);
             RoundReachRewards.Definition[] rewards;
             using (source.CancelAfterSlim(System.TimeSpan.FromSeconds(30), DelayType.Realtime)) // 차트만. 서버 조회는 호출이 따로 제한한다.
                 rewards = await RoundReachRewards.LoadAsync(token);
