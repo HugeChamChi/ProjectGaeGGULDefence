@@ -4,7 +4,7 @@ import { campaignPayload, campaignDifferences, parseArgs } from '../coupon-campa
 
 const rows = [{ itemID: 'Gold', itemName: '골드' }, { itemID: 'Diamond', itemName: '다이아' }, { itemID: 'Stamina', itemName: '스태미나' }];
 const now = new Date('2026-12-15T10:20:30.500Z');
-const base = { env: 'DEV', title: 'ECONOMY_TEST_01', code: 'DEVECONOMY01', count: '100', end: '2027-01-31', gold: '100', stamina: '5' };
+const base = { env: 'DEV', title: 'ECONOMY_TEST_01', code: 'SAMPLECODE01', count: '100', end: '2027-01-31', gold: '100', stamina: '5' };
 const build = change => campaignPayload({ ...base, ...change }, 7, rows, now);
 
 test('campaign body uses the environment name and the chart rows the function accepts', () => {

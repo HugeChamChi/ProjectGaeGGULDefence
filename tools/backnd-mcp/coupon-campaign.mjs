@@ -1,6 +1,6 @@
 // 뒤끝 콘솔 공용 쿠폰 캠페인 생성·조회 명령어. 공개 API가 없어 콘솔이 쓰는 API를 페이지 안에서 호출한다.
 //   node tools/backnd-mcp/coupon-campaign.mjs list
-//   node tools/backnd-mcp/coupon-campaign.mjs create --env DEV --title ECONOMY_TEST_01 --code DEVECONOMY01 --count 100 --end 2027-01-31 --gold 100 --diamond 10 --stamina 5
+//   node tools/backnd-mcp/coupon-campaign.mjs create --env DEV --title ECONOMY_TEST_01 --code <코드> --count 100 --end 2027-01-31 --gold 100 --diamond 10 --stamina 5
 //   LIVE는 --confirm-live를 함께 지정한다.
 // 펑션은 이름이 런타임 설정 couponCampaigns에 있는 캠페인만 지급한다. 결과는 stdout 마지막 줄의 JSON 한 줄.
 import fs from 'node:fs';

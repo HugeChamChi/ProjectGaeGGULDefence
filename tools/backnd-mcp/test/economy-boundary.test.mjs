@@ -20,6 +20,24 @@ test('protected balance, operation and grant writes use the common transaction',
   assert.match(core, /return await CommitAsync\(transaction\.From<EconomyOperation>\(\)\.Insert\(operation\)\);/);
 });
 
+test('refund check and remove-ads restore are wired in the function entry', () => {
+  const code = read('Function.cs');
+  // 환불 확인은 서버가 하루 1회 연다: 다이아 차감 행동 앞과 스냅샷. 앱의 refundCheck 값은 쓰지 않는다.
+  assert.match(code, /if \(IapRefund\.GuardsSpend\(operation\)\) await DailyRefundCheckAsync\(/);
+  assert.match(code, /\(string\)snapshot\["status"\] == "ready" && await DailyRefundCheckAsync\(/);
+  assert.doesNotMatch(code, /request\["refundCheck"\]/);
+  // 확인 실패는 본 행동을 막지 않는다.
+  assert.match(code, /Task<bool> DailyRefundCheckAsync\([\s\S]*?catch \(Exception\) \{ LogPurchaseError\(null, "refund_gate_failed"\); return false; \}/);
+  // 복구 순서: 환불 거절 → 결제 근거 → 지갑 → 이미 열림 → 자리 → 커밋. 구매 계정은 서명된 계정 해시나 결제 행 소유자로만 판단한다.
+  const restore = code.match(/RestoreRemoveAdsAsync\(Client db[\s\S]*?\n    \}/)?.[0];
+  assert.ok(restore);
+  const at = ['Status("refunded")', 'RemoveAdsRestore.IsPaid(', 'ReadStateAsync(owner)', 'state.RemoveAds', 'RemoveAdsRestore.ClaimSlotAsync(', 'economy.CommitAsync(']
+    .map(text => restore.indexOf(text));
+  assert.ok(at.every(index => index >= 0), String(at));
+  assert.deepEqual([...at].sort((a, b) => a - b), at);
+  assert.match(restore, /bool buyer = receipt\.AccountHash == GoogleReceipt\.Hash\(owner\) \|\| purchase\?\.Owner == owner;/);
+});
+
 test('protected Unity save is an explicit non-economy allowlist', () => {
   const code = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/BackendGameData.cs');
   const body = code.match(/PlayerDataToParam\(PlayerData data\)\s*\{\s*if \(EconomyGateway\.Enabled\)\s*\{([\s\S]*?)return settings;/)?.[1];

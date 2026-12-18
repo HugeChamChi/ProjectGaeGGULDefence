@@ -25,11 +25,16 @@ public class BackendManager : MonoBehaviour
 
         Backend.Initialize();
 
-        var bro = Backend.BMember.CustomLogin("testuser", "testpass");
-        if (!bro.IsSuccess())
+        // 계정은 LoginSceneManager.EditorLogin과 같은 환경 변수로 받는다. 공개 저장소에 아이디·비밀번호를 두지 않는다.
+        string id = System.Environment.GetEnvironmentVariable("GGD_EDITOR_LOGIN_ID");
+        string password = System.Environment.GetEnvironmentVariable("GGD_EDITOR_LOGIN_PASSWORD");
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrEmpty(password))
         {
-            bro = Backend.BMember.CustomSignUp("testuser", "testpass");
+            Debug.LogError("[BackendManager] 에디터 테스트 계정은 GGD_EDITOR_LOGIN_ID와 GGD_EDITOR_LOGIN_PASSWORD로 설정해 주세요.");
+            return;
         }
+
+        var bro = Backend.BMember.CustomLogin(id, password);
 
         if (!bro.IsSuccess())
         {
@@ -37,7 +42,7 @@ public class BackendManager : MonoBehaviour
             return;
         }
 
-        Debug.Log("[BackendManager] 에디터 자동 로그인 성공 (testuser)");
+        Debug.Log("[BackendManager] 에디터 자동 로그인 성공");
 
         // 로그인만으로는 Player.PlayerData가 비어있어 스태미나 등 UI가 갱신되지 않는다.
         // 타이틀 씬의 TitlePresenter가 하는 것과 동일하게 데이터 주입 + 초기화까지 진행한다.

@@ -33,6 +33,8 @@ internal static class EconomyLog
             ["balance"] = new JObject { ["gold"] = after.Gold, ["diamond"] = after.Diamond, ["essence"] = after.Essence, ["stamina"] = after.Stamina }
         };
         if (plan.Purchase?.ProductId is { Length: > 0 } product) log["product"] = product;
+        // 전투 정산은 앱 보고 진행량에 기대므로 정산 결과(진행량·보고값·경과 초)를 함께 남겨 부정 조사에 쓴다.
+        if (operation.Action == BattleRun.Settle) log["result"] = JObject.Parse(string.IsNullOrEmpty(operation.Result) ? "{}" : operation.Result);
         return log;
     }
 

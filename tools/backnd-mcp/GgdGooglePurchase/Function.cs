@@ -32,6 +32,7 @@ public class BFunc
         {
             Backend.Initialize(ref stream);
             devStore = null;
+            logEnvironment = null;
             economyLogs.Clear();
             JObject result;
             try { result = RunAsync().GetAwaiter().GetResult(); }
@@ -71,6 +72,8 @@ public class BFunc
     }
 
     private static readonly List<JObject> economyLogs = new();
+    // DEV·LIVE 펑션이 한 뒤끝 프로젝트의 게임 로그를 함께 쓰므로 거래 로그에 환경을 적는다(LIVE 조사에 DEV 호출이 섞이지 않게).
+    private static string logEnvironment;
 
     // 응답 전에 끝낸다. 뒤에 남기면 다음 호출의 다른 유저 인증으로 기록될 수 있다.
     private static void WriteEconomyLogs()
@@ -83,6 +86,7 @@ public class BFunc
             log.Add("actions", actions);
             log.Add("count", count);
             log.Add("transactions", transactions);
+            if (logEnvironment != null) log.Add("environment", logEnvironment);
             Backend.GameLog.InsertLogV2(EconomyLog.LogType, log, EconomyLog.RetentionDays);
         }
         catch (Exception) { } // 원장이 근거다. 로그가 빠져도 지급 결과는 그대로 둔다.
@@ -111,6 +115,7 @@ public class BFunc
         var db = new Client(database.ToString());
         var store = new BackndEconomyStore(db);
         if (environment == "DEV") devStore = store;
+        logEnvironment = environment;
         var economy = new EconomyService(store, economyLogs.Add);
         string operation = (string)request["operation"];
         if (operation == "qa_cas_probe")
@@ -121,6 +126,8 @@ public class BFunc
             or RoundReward.Claim or RoundReward.StatusAction or MissionClaim.Action or MissionClaim.StatusAction)
         {
             if ((int?)request["economyVersion"] != 1) return Status("client_update_required");
+            // 스냅샷을 부르지 않는 클라이언트도 환불 뒤 다이아를 계속 쓰지 못하게, 다이아를 차감할 수 있는 행동 앞에서 하루 1회 확인한다.
+            if (IapRefund.GuardsSpend(operation)) await DailyRefundCheckAsync(db, economy, owner, environment, requestTime);
             if (operation is AdminMail.ListAction or AdminMail.Action or CouponClaim.ListAction or CouponClaim.Action
                 && !string.Equals(DbTables.Prefix, environment + "_", StringComparison.OrdinalIgnoreCase))
                 return Status("not_configured");
@@ -164,17 +171,10 @@ public class BFunc
             if (operation != "economy_snapshot") return await ShopExchange.BuyAsync(economy, owner, request, operation == "buy_daily", environment);
             // 기존 유저가 모두 테스트 계정이라 LIVE도 첫 스냅샷에서 빈 지갑을 연다(2026-12-04 결정).
             var snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: true);
-            // 환불 회수 확인: 앱이 세션 첫 스냅샷에 붙이는 refundCheck, 또는 그날 첫 방문(앱이 플래그를 빼도 하루 1회는 확인).
+            // 환불 회수 확인: 서버가 계정·날짜마다 1회 연다(2026-12-17). 앱의 refundCheck 값은 쓰지 않는다(건너뛰기·연타 방지).
             // 호출 수를 늘리지 않게 스냅샷에 얹는다(요금 규칙 R2). 확인했으면 회수 여부와 관계없이 스냅샷을 다시 읽는다.
-            if ((string)snapshot["status"] == "ready"
-                && ((int?)request["refundCheck"] == 1
-                    // 방문일은 출석 보상이 설정돼 있을 때만 갱신되므로 그때만 하루 1회 기준으로 쓴다.
-                    || Attendance.ParseRewards(runtime["attendanceRewards"]) != null
-                        && Attendance.Day(requestTime) != (string)snapshot["snapshot"]?["attendanceVisitDay"]))
-            {
-                await SyncRefundsAsync(db, economy, owner, environment, (bool?)snapshot["snapshot"]?["removeAds"] == true);
+            if ((string)snapshot["status"] == "ready" && await DailyRefundCheckAsync(db, economy, owner, environment, requestTime))
                 snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: false);
-            }
             // 서버 경제 이전 패키지 구매를 계정당 한 번 서버 한도로 옮긴다. 옮긴 뒤에는 추가 조회가 없다.
             snapshot = await LegacyPackages.ImportAsync(economy, owner, snapshot, requestTime, ReadPurchaseHistory,
                 async receiptId => await FindPurchase(db, receiptId) != null);
@@ -195,13 +195,15 @@ public class BFunc
         string publicKey = (string)runtime["googlePlayPublicKey"];
         if (string.IsNullOrWhiteSpace(publicKey)) return Status("not_configured");
         using var rsa = GoogleReceipt.ImportPublicKey(publicKey);
-        if (operation == RestoreRemoveAdsAction) return await RestoreRemoveAdsAsync(db, economy, owner, environment, rsa, (string)request["receipt"]);
+        if (operation == RestoreRemoveAdsAction)
+            return TryReadCutover(runtime, out var restoreCutover)
+                ? await RestoreRemoveAdsAsync(db, economy, owner, environment, rsa, (string)request["receipt"], restoreCutover)
+                : Status("not_configured");
         // qa_*는 DEV 검사용으로 주문을 확정하지 않는다. 일반 grant는 지급 후 클라이언트가 Play 주문을 확정한다.
         bool qa = operation is "qa_status" or "qa_grant";
         if (!qa && operation is not ("status" or "grant")) return Status("invalid_request");
         if (qa && environment != "DEV") return Status("live_disabled");
-        if (!DateTimeOffset.TryParseExact((string)runtime["qaPurchasesFromUtc"], "yyyy-MM-dd'T'HH:mm:ss.fff'Z'",
-            CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var qaCutover)) return Status("not_configured");
+        if (!TryReadCutover(runtime, out var qaCutover)) return Status("not_configured");
         // build: 배포 도구가 업로드한 소스가 실제로 반영됐는지 비교하는 식별값(functions.mjs sourceBuildId).
         if (operation == "status") return new JObject { ["status"] = "ready", ["receiptVersion"] = ReceiptVersion, ["build"] = BuildId };
         if (operation == "qa_status")
@@ -325,21 +327,32 @@ public class BFunc
         return FormatGrant(committed, receiptId, productId, qa);
     }
 
+    // 서버 지급 시작 시각. 이보다 앞선 결제는 서버 지급 기록이 없다.
+    private static bool TryReadCutover(JObject runtime, out DateTimeOffset cutover) =>
+        DateTimeOffset.TryParseExact((string)runtime["qaPurchasesFromUtc"], "yyyy-MM-dd'T'HH:mm:ss.fff'Z'",
+            CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out cutover);
+
     internal const string RestoreRemoveAdsAction = "restore_remove_ads";
-    private const string RestoreRemoveAdsOperation = "remove_ads_restore";
+    private const string RestoreRemoveAdsOperation = RemoveAdsRestore.Operation;
 
     // 광고 제거는 Play 계정 보유 상품이라 같은 Play 계정 영수증이면 지금 게임 계정에도 연다(구매 복구). 계정·영수증마다 1회, 환불된 영수증은 거절.
-    private static async Task<JObject> RestoreRemoveAdsAsync(Client db, EconomyService economy, string owner, string environment, RSA rsa, string rawReceipt)
+    // 구매 계정이 아니면 영수증당 RemoveAdsRestore.AccountLimit 계정까지만 연다(유포된 영수증 차단, 2026-12-17).
+    private static async Task<JObject> RestoreRemoveAdsAsync(Client db, EconomyService economy, string owner, string environment, RSA rsa, string rawReceipt,
+        DateTimeOffset cutover)
     {
         var receipt = GoogleReceipt.Read(rawReceipt, owner, rsa, out string reject, requireOwner: false);
         if (receipt == null || receipt.ProductId != "remove_ads")
             return Status(environment == "DEV" ? "invalid_purchase:" + (reject ?? "product_id") : "invalid_purchase");
         var purchase = await FindPurchase(db, receipt.Id);
         if (purchase != null && purchase.PurchaseState is "revoked" or "voided") return Status("refunded");
+        if (!RemoveAdsRestore.IsPaid(purchase, receipt, cutover)) return Status("review_required");
         var state = await economy.ReadStateAsync(owner);
         if (state == null) return Status("account_not_ready");
         if (state.RemoveAds) return new JObject { ["status"] = "restored", ["snapshot"] = state.Snapshot() };
-        var plan = new EconomyPlan(EconomyService.HashParts(RestoreRemoveAdsOperation, owner, receipt.Id), RestoreRemoveAdsOperation,
+        bool buyer = receipt.AccountHash == GoogleReceipt.Hash(owner) || purchase?.Owner == owner;
+        string slot = await RemoveAdsRestore.ClaimSlotAsync(economy, owner, receipt.Id, buyer);
+        if (slot != null) return Status(slot);
+        var plan = new EconomyPlan(RemoveAdsRestore.RestoreKey(owner, receipt.Id), RestoreRemoveAdsOperation,
             EconomyService.HashParts(environment, receipt.Id), UnlockRemoveAds: true, RetryableRejection: true,
             Result: new JObject { ["receiptId"] = receipt.Id }.ToString(Formatting.None));
         var result = await economy.CommitAsync(owner, plan);
@@ -382,7 +395,20 @@ public class BFunc
         return matches.Length == 1 && (string)matches[0]["ProductId"] == productId ? "granted" : "account_data_conflict";
     }
 
-    // 환불 확인 실패는 스냅샷을 막지 않는다. 다음 로그인 때 다시 확인한다.
+    // 하루 1회 환불 확인. 문을 연 호출만 확인하고 true. 문·확인의 실패는 본 행동을 막지 않는다(그날은 건너뛰고 다음 날 다시 확인).
+    private static async Task<bool> DailyRefundCheckAsync(Client db, EconomyService economy, string owner, string environment, DateTimeOffset now)
+    {
+        try
+        {
+            var state = await IapRefund.OpenDailyCheckAsync(economy, owner, now);
+            if (state == null) return false;
+            await SyncRefundsAsync(db, economy, owner, environment, state.RemoveAds);
+            return true;
+        }
+        catch (Exception) { LogPurchaseError(null, "refund_gate_failed"); return false; }
+    }
+
+    // 환불 확인 실패는 스냅샷을 막지 않는다. 다음 확인 때 다시 확인한다.
     private static async Task<int> SyncRefundsAsync(Client db, EconomyService economy, string owner, string environment, bool removeAds)
     {
         try

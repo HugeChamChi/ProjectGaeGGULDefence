@@ -11,6 +11,8 @@ internal sealed record GoogleReceipt(string Id, string OrderHash, string Product
 {
     internal const string PackageName = "com.GaeGGUL";
     internal string PurchaseToken { get; private init; }
+    /// <summary>결제 때 앱이 넣은 게임 계정 해시(obfuscatedExternalAccountId 또는 obfuscatedAccountId). 없으면 null.</summary>
+    internal string AccountHash { get; private init; }
     private static readonly JsonLoadSettings RejectDuplicates = new() { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error };
 
     internal static RSA ImportPublicKey(string key)
@@ -77,7 +79,7 @@ internal sealed record GoogleReceipt(string Id, string OrderHash, string Product
             if (purchaseTime <= 0 || purchaseTime > DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeMilliseconds()) return null;
             reason = null;
             return new GoogleReceipt("GooglePlay:" + Hash(token), Hash(order), product, (bool)purchase["acknowledged"], purchaseTime)
-                { PurchaseToken = token };
+                { PurchaseToken = token, AccountHash = external ?? obfuscated };
         }
         catch (Exception error) when (error is JsonException or FormatException or CryptographicException or OverflowException)
         {

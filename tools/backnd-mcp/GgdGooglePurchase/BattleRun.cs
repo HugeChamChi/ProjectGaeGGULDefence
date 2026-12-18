@@ -119,6 +119,11 @@ internal static class BattleRun
         int normalRound = roundCap == null ? 0 : (int)Math.Min(round.Value, decimal.Floor(roundCap.Value));
         var result = new JObject { ["gold"] = gold, ["essence"] = essence, ["progress"] = progress };
         if (normalRound > 0) result["round"] = normalRound;
+        // 탐지 근거(2026-12-17). 진행량은 앱 보고값이라 서버가 판정할 수 없다. 운영자가 의심 계정을 찾도록 상한을 넘은 보고값과
+        // 출격 확정(서버 시각)부터 정산까지의 초를 남긴다. 입력 해시에는 넣지 않아 재생·광고 보너스는 그대로다.
+        if (reported.Value > cap.Value) result["reported"] = reported.Value;
+        if (now != null && DateTimeOffset.TryParse(entry.CommittedAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var enteredAt))
+            result["elapsedSeconds"] = Math.Max(0L, (long)(now.Value - enteredAt).TotalSeconds);
         // 미션 진행은 최초 커밋에만 붙는다(재생은 위에서 끝난다). 미션 차트를 못 읽으면 진행 없이 정산한다.
         var missions = now == null ? null : MissionClaim.ForBattle(runtime, environment, readChart, entry.CommittedAt, now.Value, normalRound,
             ReadMode(entry) == mode ? mode : null);
