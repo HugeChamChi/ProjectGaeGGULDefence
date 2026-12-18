@@ -403,6 +403,9 @@ public class BFunc
             var state = await IapRefund.OpenDailyCheckAsync(economy, owner, now);
             if (state == null) return false;
             await SyncRefundsAsync(db, economy, owner, environment, state.RemoveAds);
+            int cleaned = await economy.DeleteExpiredOperationsAsync(owner, now);
+            // Lambda 로그만 남긴다. 원격 게임 로그는 동기 호출이라 정리 상한을 다시 늘린다.
+            if (cleaned < 0) Console.WriteLine("Economy cleanup: " + (cleaned == -2 ? "timeout" : "failed"));
             return true;
         }
         catch (Exception) { LogPurchaseError(null, "refund_gate_failed"); return false; }

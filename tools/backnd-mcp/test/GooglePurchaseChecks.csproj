@@ -19,6 +19,7 @@
     <Compile Include="RemoveAdsRestoreChecks.cs" />
     <Compile Include="PackageMigrationChecks.cs" />
     <Compile Include="EconomyLogChecks.cs" />
+    <Compile Include="OperationRetentionChecks.cs" />
     <Compile Include="QueueRetryChecks.cs" />
     <Compile Include="UpgradeProjectionChecks.cs" />
     <Compile Include="../../../Assets/WorkSpace/HSD/Scripts/CoreSystem/EconomyRetryGate.cs" />

@@ -44,7 +44,8 @@ internal static class IapRefund
         if (await economy.ReadOperationAsync(key) != null) return null;
         var state = await economy.ReadStateAsync(owner);
         if (state == null) return null;
-        return await economy.TryInsertMarkerAsync(owner, key, CheckAction, EconomyService.HashParts(day), "checked") ? state : null;
+        return await economy.TryInsertMarkerAsync(owner, key, CheckAction, EconomyService.HashParts(day), "checked",
+            EconomyService.DayMarkerExpiry(day)) ? state : null;
     }
 
     /// <summary>다이아를 차감할 수 있는 행동. 스냅샷을 부르지 않는 클라이언트도 환불 뒤 다이아를 계속 쓰지 못하게 이 앞에서 확인한다.</summary>

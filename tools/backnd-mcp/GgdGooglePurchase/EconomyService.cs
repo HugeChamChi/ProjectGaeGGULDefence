@@ -77,6 +77,8 @@ public class EconomyOperation : BaseModel
     [Column("result")] public string Result { get; set; }
     [Column("committedat")] public string CommittedAt { get; set; }
     [Column("revision")] public long Revision { get; set; }
+    // 지워도 되는 UTC Unix 초. 0은 영구(재전송 방지·수령 근거).
+    [Column("expiresat")] public long ExpiresAt { get; set; }
 }
 
 // Only authenticated action handlers construct this plan. Client requests carry action inputs.
@@ -96,7 +98,7 @@ internal sealed record EconomyPlan(string Key, string Action, string InputHash, 
     StaminaEntry Entry = null, string Result = null, CharacterLevelUp CharacterLevel = null,
     IReadOnlyCollection<string> Ownership = null, BattleProgress Battle = null, RoundRewardClaim RoundReward = null,
     MissionChange Missions = null, IReadOnlyDictionary<string, int> LegacyPackages = null,
-    bool RetryableRejection = false, bool RevokeRemoveAds = false);
+    bool RetryableRejection = false, bool RevokeRemoveAds = false, long ExpiresAt = 0);
 
 internal interface IEconomyStore
 {
@@ -104,6 +106,7 @@ internal interface IEconomyStore
     Task<EconomyOperation> ReadOperation(string key);
     Task<bool> TryCommit(EconomyState current, EconomyState next, EconomyOperation operation, IapPurchase purchase, bool refund);
     Task<bool> TryInsertOperation(EconomyOperation operation);
+    Task<int> DeleteExpiredOperations(string owner, long cutoffUnix);
 }
 
 internal sealed class BackndEconomyStore(Client db) : IEconomyStore
@@ -119,6 +122,9 @@ internal sealed class BackndEconomyStore(Client db) : IEconomyStore
 
     public Task<bool> TryInsertOperation(EconomyOperation operation) =>
         CommitAsync(db.Transaction().From<EconomyOperation>().Insert(operation));
+
+    public async Task<int> DeleteExpiredOperations(string owner, long cutoffUnix) =>
+        (await db.From<EconomyOperation>().Where(EconomyService.ExpiredOperation(owner, cutoffUnix)).Delete()).AffectedRows;
 
     private async Task<bool> CommitAsync(TransactionBuilder transaction)
     {
@@ -228,6 +234,29 @@ internal sealed class EconomyService(IEconomyStore store, Action<JObject> log = 
 
     internal static string RequestKey(string owner, Guid requestId) => HashParts("request", owner, requestId.ToString("N"));
 
+    /// <summary>KST 05시 날짜(Attendance.Day)의 표시 행을 지워도 되는 시각: 그날이 끝나고 7일 뒤(UTC Unix 초).</summary>
+    internal static long DayMarkerExpiry(string day) =>
+        new DateTimeOffset(DateTime.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture).AddDays(1).AddHours(-4), TimeSpan.Zero)
+            .AddDays(7).ToUnixTimeSeconds();
+
+    /// <summary>지울 원장 행: 이 계정의, 만료 시각이 있고 지난 행. 실제 저장소와 검사용 저장소가 같은 식을 쓴다.</summary>
+    internal static System.Linq.Expressions.Expression<Func<EconomyOperation, bool>> ExpiredOperation(string owner, long cutoffUnix) =>
+        x => x.Owner == owner && x.ExpiresAt > 0 && x.ExpiresAt <= cutoffUnix;
+
+    /// <summary>
+    /// 만료된 표시 행을 지운다. 경제 요청 경로에 있으므로 실패는 -1, 상한을 넘기면 기다리지 않고 -2(다음 날 다시 지운다).
+    /// </summary>
+    internal async Task<int> DeleteExpiredOperationsAsync(string owner, DateTimeOffset now, int limitMs = 3000)
+    {
+        try
+        {
+            var delete = store.DeleteExpiredOperations(owner, now.ToUnixTimeSeconds());
+            if (await Task.WhenAny(delete, Task.Delay(limitMs)) != delete) return -2;
+            return await delete;
+        }
+        catch (Exception) { return -1; }
+    }
+
     internal Task<EconomyOperation> ReadOperationAsync(string key) => store.ReadOperation(key);
     internal Task<EconomyState> ReadStateAsync(string owner) => store.ReadState(owner);
 
@@ -297,7 +326,8 @@ internal sealed class EconomyService(IEconomyStore store, Action<JObject> log = 
                 Revision = next.Revision,
                 Outcome = "committed",
                 Result = plan.Battle?.Result(plan.Result) ?? plan.Result ?? "{}",
-                CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
+                CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
+                ExpiresAt = plan.ExpiresAt
             };
             var entry = DescribeLog(current, next, plan, operation);
             sent.Add((operation.CommittedAt, entry));
@@ -358,12 +388,12 @@ internal sealed class EconomyService(IEconomyStore store, Action<JObject> log = 
     /// 재화를 바꾸지 않는 표시 행(하루 1회 확인 문, 복구 자리)을 키가 없을 때만 넣는다. 이 호출이 넣었으면 true.
     /// 키가 이미 있거나 DB 결과를 알 수 없으면 false이므로, 호출자는 행을 다시 읽어 판단한다. 원장 열은 NOT NULL이라 빈 값을 쓰지 않는다.
     /// </summary>
-    internal async Task<bool> TryInsertMarkerAsync(string owner, string key, string action, string fingerprint, string outcome)
+    internal async Task<bool> TryInsertMarkerAsync(string owner, string key, string action, string fingerprint, string outcome, long expiresAt = 0)
     {
         var marker = new EconomyOperation
         {
             Key = key, Owner = owner, Action = action, InputHash = fingerprint, Outcome = outcome, Result = "{}",
-            CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
+            CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture), ExpiresAt = expiresAt
         };
         try { return await store.TryInsertOperation(marker); }
         catch (DatabaseException) { return false; }

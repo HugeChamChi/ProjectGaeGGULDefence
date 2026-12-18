@@ -351,5 +351,18 @@ internal static class EconomyChecks
             await Task.Yield();
             lock (gate) return Operations.TryAdd(operation.Key, operation);
         }
+
+        // 실제 저장소와 같은 조건식으로 지운다.
+        public async Task<int> DeleteExpiredOperations(string owner, long cutoffUnix)
+        {
+            await Task.Yield();
+            var expired = EconomyService.ExpiredOperation(owner, cutoffUnix).Compile();
+            lock (gate)
+            {
+                var keys = Operations.Values.Where(expired).Select(o => o.Key).ToList();
+                foreach (var key in keys) Operations.Remove(key);
+                return keys.Count;
+            }
+        }
     }
 }

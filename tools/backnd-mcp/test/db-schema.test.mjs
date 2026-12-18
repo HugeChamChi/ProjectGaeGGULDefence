@@ -4,7 +4,8 @@ import { readSchema, parseSchemaMd, createPayload, compareTable, TABLE_PREFIX } 
 
 test('DB-SCHEMA.md 보호 테이블과 컬럼 수', () => {
   const schema = readSchema();
-  assert.deepEqual(schema.map(t => [t.name, t.columns.length]), [['economystate', 20], ['iap_purchase', 12], ['economyoperation', 8], ['adminmail', 7]]);
+  assert.deepEqual(schema.map(t => [t.name, t.columns.length]), [['economystate', 20], ['iap_purchase', 12], ['economyoperation', 9], ['adminmail', 7]]);
+  assert.deepEqual(schema[2].columns.find(c => c.name === 'expiresat'), { name: 'expiresat', type: 'int64', nullable: false, primary: false, defaultValue: '0' });
   const items = schema[0].columns.find(c => c.name === 'items');
   assert.deepEqual(items, { name: 'items', type: 'json', nullable: false, primary: false, defaultValue: '' });
   assert.deepEqual(schema[0].columns.find(c => c.name === 'owner'), { name: 'owner', type: 'string', nullable: false, primary: true, defaultValue: '' });

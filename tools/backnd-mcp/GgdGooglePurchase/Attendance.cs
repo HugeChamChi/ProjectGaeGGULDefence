@@ -25,7 +25,7 @@ internal static class Attendance
         if (day != (string)snapshot["snapshot"]["attendanceVisitDay"])
         {
             var result = await economy.CommitAsync(owner, new EconomyPlan(EconomyService.HashParts(Visit, owner, day),
-                Visit, EconomyService.HashParts(day), Attendance: new AttendanceChange(day)));
+                Visit, EconomyService.HashParts(day), Attendance: new AttendanceChange(day), ExpiresAt: EconomyService.DayMarkerExpiry(day)));
             if ((string)result["status"] == "committed") snapshot["snapshot"] = result["snapshot"];
         }
         snapshot["attendanceRewards"] = new JArray(Array.ConvertAll(rewards, reward => (JToken)new JObject

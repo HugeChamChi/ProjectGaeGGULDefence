@@ -249,5 +249,6 @@ internal static class RefundChecks
         public Task<bool> TryCommit(EconomyState current, EconomyState next, EconomyOperation operation, IapPurchase purchase, bool refund) =>
             inner.TryCommit(current, next, operation, purchase, refund);
         public Task<bool> TryInsertOperation(EconomyOperation operation) => Task.FromResult(false);
+        public Task<int> DeleteExpiredOperations(string owner, long cutoffUnix) => inner.DeleteExpiredOperations(owner, cutoffUnix);
     }
 }

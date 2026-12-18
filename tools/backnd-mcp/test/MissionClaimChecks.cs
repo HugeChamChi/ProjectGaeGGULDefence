@@ -80,6 +80,9 @@ internal static class MissionClaimChecks
         Check(await Progress("att3", Kst("2026-12-08T04:59:59")) == 1, "Same server day before 05:00 counts once");
         await Visit(Kst("2026-12-08T05:00:00"));
         Check(await Progress("att3", Kst("2026-12-08T05:30:00")) == 2, "Next day after 05:00 counts");
+        Check(store.Operations.Values.Where(o => o.Action == "mission_visit").Select(o => o.ExpiresAt).Distinct().OrderBy(x => x)
+            .SequenceEqual(new[] { EconomyService.DayMarkerExpiry("2026-12-07"), EconomyService.DayMarkerExpiry("2026-12-08") }),
+            "Mission visits expire with the server day they credited");
 
         // An event that starts mid-day: the first visit while it is active counts that day.
         Check(await Progress("att_ev2", Kst("2026-12-08T11:00:00")) == -1, "Not yet started: not listed");
