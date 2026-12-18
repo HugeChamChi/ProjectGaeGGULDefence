@@ -23,6 +23,7 @@ var units = new (string Name, string Summary, Func<Task> Run)[]
     ("remove-ads-restore", "광고 제거 구매 복구의 영수증당 계정 수 제한", RemoveAdsRestoreChecks.RunAsync),
     ("package-migration", "전환 전 패키지 구매 기록을 서버 한도로 이관", PackageMigrationChecks.RunAsync),
     ("economy-log", "확정된 지급·차감의 게임 로그 내용과 1회 기록", EconomyLogChecks.RunAsync),
+    ("operation-retention", "원장 보존: 날짜 표시 행만 만료, 하루 1회 정리", OperationRetentionChecks.RunAsync),
     ("queue-retry", "클라이언트 대기열 재시도 상한(EconomyRetryGate)", QueueRetryChecks.RunAsync),
     ("upgrade-projection", "강화 대기열 화면 표시(UpgradeProjection)", UpgradeProjectionChecks.RunAsync),
 };

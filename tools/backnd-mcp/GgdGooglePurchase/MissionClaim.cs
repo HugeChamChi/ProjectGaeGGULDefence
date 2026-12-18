@@ -121,7 +121,8 @@ internal static class MissionClaim
         try
         {
             var result = await economy.CommitAsync(owner, new EconomyPlan(EconomyService.HashParts(Visit, owner, day, targets), Visit,
-                EconomyService.HashParts(day, targets), Missions: new MissionChange(credits, target => catalog.Keep(target, now))));
+                EconomyService.HashParts(day, targets), Missions: new MissionChange(credits, target => catalog.Keep(target, now)),
+                ExpiresAt: EconomyService.DayMarkerExpiry(day)));
             if ((string)result["status"] == "committed") snapshot["snapshot"] = result["snapshot"];
         }
         catch (DatabaseException) { }

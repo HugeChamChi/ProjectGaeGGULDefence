@@ -28,6 +28,9 @@ test('refund check and remove-ads restore are wired in the function entry', () =
   assert.doesNotMatch(code, /request\["refundCheck"\]/);
   // 확인 실패는 본 행동을 막지 않는다.
   assert.match(code, /Task<bool> DailyRefundCheckAsync\([\s\S]*?catch \(Exception\) \{ LogPurchaseError\(null, "refund_gate_failed"\); return false; \}/);
+  // 지난 날짜 표시 행 정리는 그날 문을 연 호출만, 환불 확인 뒤에 한다(정리 실패는 서비스 안에서 삼킨다).
+  // 실패 기록은 원격 게임 로그를 쓰지 않는다(InsertLogV2는 동기 호출이라 3초 상한을 다시 늘린다).
+  assert.match(code, /if \(state == null\) return false;\s*await SyncRefundsAsync\([^;]*;\s*int cleaned = await economy\.DeleteExpiredOperationsAsync\(owner, now\);\s*(?:\/\/[^\n]*\s*)?if \(cleaned < 0\) Console\.WriteLine\("Economy cleanup: " \+ \(cleaned == -2 \? "timeout" : "failed"\)\);\s*return true;/);
   // 복구 순서: 환불 거절 → 결제 근거 → 지갑 → 이미 열림 → 자리 → 커밋. 구매 계정은 서명된 계정 해시나 결제 행 소유자로만 판단한다.
   const restore = code.match(/RestoreRemoveAdsAsync\(Client db[\s\S]*?\n    \}/)?.[0];
   assert.ok(restore);

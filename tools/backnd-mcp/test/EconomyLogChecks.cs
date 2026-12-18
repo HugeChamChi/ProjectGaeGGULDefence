@@ -95,6 +95,7 @@ internal static class EconomyLogChecks
         public Task<EconomyState> ReadState(string owner) => store.ReadState(owner);
         public Task<EconomyOperation> ReadOperation(string key) => ++reads == 2 ? Task.FromResult<EconomyOperation>(null) : store.ReadOperation(key);
         public Task<bool> TryInsertOperation(EconomyOperation operation) => store.TryInsertOperation(operation);
+        public Task<int> DeleteExpiredOperations(string owner, long cutoffUnix) => store.DeleteExpiredOperations(owner, cutoffUnix);
         public async Task<bool> TryCommit(EconomyState current, EconomyState next, EconomyOperation operation, IapPurchase purchase, bool refund) =>
             await store.TryCommit(current, next, operation, purchase, refund) && ++commits > 1;
     }

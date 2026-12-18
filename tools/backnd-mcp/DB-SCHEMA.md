@@ -67,7 +67,7 @@
 | 11 | `granted_at` | string | ✅ | — | 지급 시각 |
 | 12 | `revoked_at` | string | ✅ | — | 환불 회수 시각 |
 
-## 3. `economyoperation` — 중복 방지 작업 원장 (8개 컬럼)
+## 3. `economyoperation` — 중복 방지 작업 원장 (9개 컬럼)
 
 | # | 컬럼 | 타입 | Nullable | 기본값 | 설명 |
 | --- | --- | --- | --- | --- | --- |
@@ -79,6 +79,7 @@
 | 6 | `result` | string | ❌ | `{}` | 당시 결과 JSON. 우편·쿠폰은 지급한 재화와 유닛 첨부를 기록 |
 | 7 | `committedat` | string | ❌ | — | 기록 시각 (UTC ISO-8601) |
 | 8 | `revision` | int64 | ❌ | `0` | 커밋 직후 지갑 버전 |
+| 9 | `expiresat` | int64 | ❌ | `0` | 지워도 되는 UTC Unix 초. `0`은 영구. 지금은 날짜 표시 행(`refund_check`·`attendance_visit`·`mission_visit`)만 그날 종료 7일 뒤 값을 갖는다 |
 
 ## 4. `adminmail` — 지정 계정 관리자 우편 원본 (7개 컬럼)
 
