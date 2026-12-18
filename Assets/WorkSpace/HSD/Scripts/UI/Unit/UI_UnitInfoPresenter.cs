@@ -70,7 +70,7 @@ namespace GaeGGUL.UI.Unit
         private string GetAuthoredDescription(UnitData data, Tier tier)
         {
             string brief = data.GetFormattedDescription(tier);
-            string detailed = data.skillData?.description;
+            string detailed = data.SkillDescription;
             return _detailed ? detailed ?? brief : !string.IsNullOrWhiteSpace(brief) ? brief : detailed ?? string.Empty;
         }
         private static float Frequency(float interval) => interval > 0f && !float.IsInfinity(interval) ? 1f / interval : 0f;
@@ -93,7 +93,7 @@ namespace GaeGGUL.UI.Unit
                 if (!first) progression.Append('\n');
                 first = false;
                 string color = level >= milestone.Level ? "#F2F2F2" : "#85858D";
-                progression.Append($"<color={color}><b>{milestone.Level}</b><pos=44>{milestone.Description}</color>");
+                progression.Append($"<color={color}><b>{milestone.Level}</b><pos=44>{milestone.DisplayDescription}</color>");
             }
             progression.Append("</line-height>");
             _view.UpdateLevelProgress(progression.ToString());
@@ -121,10 +121,10 @@ namespace GaeGGUL.UI.Unit
             {
                 int level = _unit.CurrentLevel;
                 int temporary = level - _unit.BaseLevel;
-                string levelText = temporary > 0 ? $"기본 {_unit.BaseLevel} + 토템 {temporary}" : $"기본 {_unit.BaseLevel}";
-                _view.UpdateBasicInfo($"{data.unitName} Lv.{level} / 15 ({levelText})", data.icon, Tier.Normal);
+                string levelText = temporary > 0 ? L10n.GetFormatted("unit_info_level_totem", _unit.BaseLevel, temporary) : L10n.GetFormatted("unit_info_level_base", _unit.BaseLevel);
+                _view.UpdateBasicInfo(L10n.GetFormatted("unit_info_title", data.DisplayName, level, _unit.LevelBonuses.LastMilestoneLevel, levelText), data.icon, Tier.Normal);
             }
-            else if (identityChanged) _view.UpdateBasicInfo(data.unitName, data.icon, tier);
+            else if (identityChanged) _view.UpdateBasicInfo(data.DisplayName, data.icon, tier);
             bool betan = _unit is Drone_Betan || data.prefabAddress == "DroneUnit_Betan";
             if (betan)
             {
@@ -132,11 +132,11 @@ namespace GaeGGUL.UI.Unit
                 bool conversion = effects?.HasBombHacking == true;
                 UpdateSkillInfo(data.SkillDisplayName,
                     conversion ? (_detailed
-                        ? $"자폭 드론이 폭발 피해 대신 보스 적중 시 해킹 스택 {effects.HackingStacksPerBomb}개를 추가합니다. 기본 스킬과 추가 자폭 모두 전환되며 수리 키트가 발동합니다."
-                        : $"자폭 드론이 보스에게 해킹 스택 {effects.HackingStacksPerBomb}개를 추가합니다.")
+                        ? L10n.GetFormatted("unit_info_betan_hack_detail", effects.HackingStacksPerBomb)
+                        : L10n.GetFormatted("unit_info_betan_hack", effects.HackingStacksPerBomb))
                     : GetAuthoredDescription(data, tier)
-                        + (_unit is Drone_Betan liveBetan ? $" (자폭 공격력 ×{liveBetan.unitData.GetSelfDestructCoefficient(liveBetan.GrowthTier):0.##})" : string.Empty),
-                    cooldown > 0f ? $"{cooldown:F1}초" : string.Empty);
+                        + (_unit is Drone_Betan liveBetan ? L10n.GetFormatted("unit_info_self_destruct_attack", liveBetan.unitData.GetSelfDestructCoefficient(liveBetan.GrowthTier)) : string.Empty),
+                    cooldown > 0f ? L10n.GetFormatted("time_seconds_f1", cooldown) : string.Empty);
             }
             else if (_unit is Drone_Zeltan || data.prefabAddress == "DroneUnit_Zeltan")
             {
@@ -144,10 +144,9 @@ namespace GaeGGUL.UI.Unit
                 float own = data.foodProduction.Get(tier);
                 float perDrone = data.fleetFoodPerDrone.Get(tier);
                 string description = !_detailed ? data.GetFormattedDescription(tier)
-                    : $"매초 {FormatAddition(own, zeltan != null ? zeltan.GetBaseFoodPerSecond() : own)}의 식량을 생산하고, "
-                        + $"전장에 있는 전투 드론 1기당 매초 {FormatAddition(perDrone, zeltan != null ? zeltan.FoodPerDronePerSecond : perDrone)}의 식량을 추가로 생산합니다. "
-                        + "여러 젤탕의 효과는 중첩됩니다.";
-                UpdateSkillInfo(data.SkillDisplayName, description, "패시브");
+                    : L10n.GetFormatted("unit_info_zeltan_detail", FormatAddition(own, zeltan != null ? zeltan.GetBaseFoodPerSecond() : own),
+                        FormatAddition(perDrone, zeltan != null ? zeltan.FoodPerDronePerSecond : perDrone));
+                UpdateSkillInfo(data.SkillDisplayName, description, L10n.Get("unit_info_passive"));
             }
             else if (data.Disigman != null)
             {
@@ -158,9 +157,9 @@ namespace GaeGGUL.UI.Unit
                 var damage = data.skillData?.hitEffects?.Find(effect => effect is AtkCoefficientDamage) as AtkCoefficientDamage;
                 float coefficient = damage?.coefficient?.Get(tier) ?? 0f;
                 UpdateSkillInfo(data.SkillDisplayName,
-                    _detailed ? $"본체 일반공격 {attacks}회마다 공격력 ×{coefficient:0.##}의 한 발을 발사하고 즉시 남은 시간을 {seconds:0.##}초 회복합니다. 드론을 생성하지 않습니다."
-                    : $"일반공격 {attacks}회마다 강력한 한 발을 쏘고 시간을 {seconds:0.##}초 회복합니다.",
-                    $"공격 {attacks}회 충전");
+                    _detailed ? L10n.GetFormatted("unit_info_disigman_detail", attacks, coefficient, seconds)
+                    : L10n.GetFormatted("unit_info_disigman", attacks, seconds),
+                    L10n.GetFormatted("unit_info_charge_attacks", attacks));
             }
             else if (data.Hacking != null)
             {
@@ -171,38 +170,38 @@ namespace GaeGGUL.UI.Unit
                 int production = _unit is Drone_Deltan liveDelta ? liveDelta.NextProduction : hacking.GetStacksProduced(hackTier);
                 float perStack = hacking.GetCoefficientPerStack(hackTier) * (_unit is Drone_Gamman gamma ? gamma.StackDamageMultiplier : 1f);
                 string description = !_detailed
-                    ? (producer ? $"드론이 {attacks}회 공격하면 해킹 스택 {production}개를 만듭니다."
-                        : $"해킹 스택을 최대 {(_unit is Drone_Gamman consumer ? consumer.MaximumStacksConsumed : hacking.GetMaxStacksConsumed(hackTier))}개 소모해 강력한 공격을 합니다.")
+                    ? (producer ? L10n.GetFormatted("unit_info_hack_produce", attacks, production)
+                        : L10n.GetFormatted("unit_info_hack_consume", _unit is Drone_Gamman consumer ? consumer.MaximumStacksConsumed : hacking.GetMaxStacksConsumed(hackTier)))
                     : producer
-                    ? $"소유 드론 일반공격 {attacks}회마다 해킹 스킬을 사용합니다. 다음 생산 {production}스택. 보스 공유 상한 {(_unit is HackingDroneSpawner spawner ? spawner.SharedStackCapacity : hacking.Capacity)}."
-                    : $"기본 피해 계수 {hacking.GetBaseCoefficient(hackTier):0.##} + 소비 스택당 {perStack:0.##}. 최대 {(_unit is Drone_Gamman consumerDetail ? consumerDetail.MaximumStacksConsumed : hacking.GetMaxStacksConsumed(hackTier))}스택 소비. 부족하면 남은 만큼만 소비하며 스택0에서도 공격합니다.";
-                UpdateSkillInfo(producer ? "해킹" : "해킹 기폭", description,
-                    producer ? $"공격 {attacks}회 충전" : $"{cooldown:F1}초");
+                    ? L10n.GetFormatted("unit_info_hack_produce_detail", attacks, production, _unit is HackingDroneSpawner spawner ? spawner.SharedStackCapacity : hacking.Capacity)
+                    : L10n.GetFormatted("unit_info_hack_consume_detail", hacking.GetBaseCoefficient(hackTier), perStack, _unit is Drone_Gamman consumerDetail ? consumerDetail.MaximumStacksConsumed : hacking.GetMaxStacksConsumed(hackTier));
+                UpdateSkillInfo(producer ? L10n.Get("unit_info_hack_name") : L10n.Get("unit_info_hack_burst_name"), description,
+                    producer ? L10n.GetFormatted("unit_info_charge_attacks", attacks) : L10n.GetFormatted("time_seconds_f1", cooldown));
             }
             else if (identityChanged || !_hasStats || _cooldown != cooldown)
                 UpdateSkillInfo(data.SkillDisplayName,
                     GetAuthoredDescription(data, tier),
-                    cooldown > 0f ? $"{cooldown:F1}초" : string.Empty, data.DebuffBindings.Get(tier));
+                    cooldown > 0f ? L10n.GetFormatted("time_seconds_f1", cooldown) : string.Empty, data.DebuffBindings.Get(tier));
             bool food = _unit is Drone_Zeltan || data.prefabAddress == "DroneUnit_Zeltan";
             string first, second;
             if (_unit is Drone_Zeltan foodProducer)
             {
-                first = $"{foodProducer.FleetDroneCount}기";
+                first = L10n.GetFormatted("unit_info_drone_count", foodProducer.FleetDroneCount);
                 float own = foodProducer.CurrentFoodProductionPerSecond;
                 second = FormatSplit(own + foodProducer.FleetFoodPerSecondBeforeUpgrade,
-                    own + foodProducer.FleetFoodPerSecond, "/초");
+                    own + foodProducer.FleetFoodPerSecond, L10n.Get("unit_info_per_second"));
             }
             else if (food)
             {
-                first = "0기";
-                second = $"{data.foodProduction.Get(tier):0.##}/초";
+                first = L10n.GetFormatted("unit_info_drone_count", 0);
+                second = L10n.GetFormatted("unit_info_food_rate", data.foodProduction.Get(tier));
             }
             else
             {
                 float baseAttack = _unit != null ? _unit.GetDisplayAttackDamageBeforeUpgrade() : attack;
                 float baseInterval = _unit != null ? _unit.GetDisplayAttackIntervalBeforeUpgrade() : interval;
                 first = FormatSplit(baseAttack, attack);
-                second = FormatSplit(Frequency(baseInterval), Frequency(interval), "/초");
+                second = FormatSplit(Frequency(baseInterval), Frequency(interval), L10n.Get("unit_info_per_second"));
             }
             _view.SetFoodStatMode(food);
             if (!_hasStats || _firstStat != first || _secondStat != second)

@@ -31,7 +31,7 @@ public sealed class SelectionInventoryItem
     {
         if (Card == null) return string.Empty;
         string text = Snapshot != null ? DescriptionFormatter.Format(Snapshot, detailed, null, true)
-            : detailed ? Card.description : Card.simpleDescription;
+            : detailed ? Card.DisplayDescription : Card.DisplayBrief;
         return linker == null ? text : linker.AddLinks(text, Card.DescriptionTerms);
     }
 }

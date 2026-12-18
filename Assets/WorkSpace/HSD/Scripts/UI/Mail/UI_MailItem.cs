@@ -36,9 +36,9 @@ public class UI_MailItem : MonoBehaviour
     public void RefreshAvailability(bool busy)
     {
         if (_post == null) return;
-        _expiryText.text = _post.ExpiryLabel + (_post.IsRead ? ", 읽음" : "");
+        _expiryText.text = _post.IsRead ? L10n.GetFormatted("mail_expiry_read", _post.ExpiryLabel) : _post.ExpiryLabel;
         receiveButton.interactable = !busy && _post.isCanReceive && !_post.IsExpired;
-        _claimText.text = _post.IsExpired ? "만료" : !string.IsNullOrEmpty(_post.ValidationError) ? "확인 필요" : _post.postReward.Count > 0 ? "받기" : "확인";
+        _claimText.text = _post.IsExpired ? L10n.Get("mail_btn_expired") : !string.IsNullOrEmpty(_post.ValidationError) ? L10n.Get("mail_btn_check_needed") : _post.postReward.Count > 0 ? L10n.Get("mail_btn_claim") : L10n.Get("ui_btn_confirm");
     }
     private void LateUpdate()
     { if (_post != null && !Mathf.Approximately(_lastWidth, ((RectTransform)transform).rect.width)) Layout(); }

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: AlphanChieftain
   m_EditorClassIdentifier: Assembly-CSharp::ChieftainData
   ChieftainId: 0
-  DisplayName: "\uC54C\uD321"
+  NameKey: chief_alphan
   Icon: {fileID: 21300000, guid: 47610902b826b9c408aaf4c22db9c43a, type: 3}
   LevelUpPool: {fileID: 11400000, guid: 2be6f4bf55d1614468f2b185145a989e, type: 2}
   AlphanSkill: {fileID: 11400000, guid: 9b14e4c5d103a3d4fb44aa5f049606bd, type: 2}

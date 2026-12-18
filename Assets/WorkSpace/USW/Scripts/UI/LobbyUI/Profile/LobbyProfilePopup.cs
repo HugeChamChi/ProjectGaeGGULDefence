@@ -118,11 +118,11 @@ public sealed class LobbyProfilePopup : UI_Base
     /// <summary>Refreshes every display from the same real account snapshot.</summary>
     public void Render(PlayerData data, int? normalBest)
     {
-        _nickname.text = data == null ? "—" : string.IsNullOrEmpty(data.PlayerName) ? "플레이어" : data.PlayerName;
+        _nickname.text = data == null ? "—" : string.IsNullOrEmpty(data.PlayerName) ? L10n.Get("profile_default_player") : data.PlayerName;
         _previewName.text = _nickname.text;
         _memberCode.text = string.IsNullOrEmpty(BackEnd.Backend.UID) ? "—" : BackEnd.Backend.UID;
         _level.text = data == null ? "—" : data.PlayerLevel.ToString();
-        _experience.text = data == null ? "— / —" : data.MaxExp <= 0 ? "MAX" : $"{data.PlayerExp:N0} / {data.MaxExp:N0}";
+        _experience.text = data == null ? "— / —" : data.MaxExp <= 0 ? L10n.Get("ui_max") : $"{data.PlayerExp:N0} / {data.MaxExp:N0}";
         _experienceFill.fillAmount = data == null ? 0 : data.MaxExp <= 0 ? 1 : Mathf.Clamp01((float)data.PlayerExp / data.MaxExp);
         _bestRound.text = normalBest.HasValue ? normalBest.Value.ToString("N0") : "—";
         _normalRecord.text = _bestRound.text;
@@ -136,8 +136,8 @@ public sealed class LobbyProfilePopup : UI_Base
     private void ShowMain()
     { _mainPage.SetActive(true); _appearancePage.SetActive(false); _nicknameOverlay.SetActive(false); SetHeight(MainHeight); }
     private void SetHeight(float height) => _panel.sizeDelta = new Vector2(_panel.sizeDelta.x, height);
-    private void CopyName() { if (Player.PlayerData.IsReady) { GUIUtility.systemCopyBuffer = _nickname.text; _message.text = "닉네임을 복사했어요."; } }
-    private void CopyUid() { if (!string.IsNullOrEmpty(BackEnd.Backend.UID)) { GUIUtility.systemCopyBuffer = BackEnd.Backend.UID; _message.text = "회원 코드를 복사했어요."; } }
+    private void CopyName() { if (Player.PlayerData.IsReady) { GUIUtility.systemCopyBuffer = _nickname.text; _message.text = L10n.Get("profile_name_copied"); } }
+    private void CopyUid() { if (!string.IsNullOrEmpty(BackEnd.Backend.UID)) { GUIUtility.systemCopyBuffer = BackEnd.Backend.UID; _message.text = L10n.Get("account_code_copied"); } }
     private void OpenAppearance()
     {
         _iconId = Player.Profile.Data.CurrentIconId; _frameId = Player.Profile.Data.CurrentFrameId;
@@ -150,7 +150,7 @@ public sealed class LobbyProfilePopup : UI_Base
     private void Select(IProfileItem item)
     {
         if (item == null || _applying) return;
-        if (!_presenter.IsOwned(item)) { _selectionName.text = _frames ? "미보유 프레임" : "미보유 프로필"; _appearanceMessage.text = "아직 보유하지 않은 항목이에요."; return; }
+        if (!_presenter.IsOwned(item)) { _selectionName.text = _frames ? L10n.Get("profile_unowned_frame") : L10n.Get("profile_unowned_icon"); _appearanceMessage.text = L10n.Get("profile_unowned_notice"); return; }
         if (_frames) _frameId = item.Id; else _iconId = item.Id;
         _appearanceMessage.text = ""; RenderCatalog();
     }
@@ -183,11 +183,11 @@ public sealed class LobbyProfilePopup : UI_Base
         {
             if (!Player.Profile.IsReady) await Player.Profile.InitalizeAsync();
             if (this == null || _owner != BackEnd.Backend.UserInDate) return;
-            if (!Player.Profile.TrySelect(_iconId, _frameId)) { _appearanceMessage.text = "프로필 정보를 다시 불러와 주세요."; return; }
+            if (!Player.Profile.TrySelect(_iconId, _frameId)) { _appearanceMessage.text = L10n.Get("profile_reload"); return; }
             RenderCatalog();
             bool saved = await Player.Profile.TrySaveAsync(this.GetCancellationTokenOnDestroy());
             if (this == null || _owner != BackEnd.Backend.UserInDate) return;
-            _appearanceMessage.text = saved ? "변경했어요." : "저장하지 못했어요. 변경 버튼을 눌러 다시 시도해 주세요.";
+            _appearanceMessage.text = saved ? L10n.Get("profile_changed") : L10n.Get("profile_change_failed");
             _presenter.Refresh();
         }
         catch (OperationCanceledException) { }
@@ -195,7 +195,7 @@ public sealed class LobbyProfilePopup : UI_Base
     }
     private void OpenNickname()
     {
-        if (!Player.PlayerData.IsReady) { _message.text = "계정 정보를 먼저 불러와 주세요."; return; }
+        if (!Player.PlayerData.IsReady) { _message.text = L10n.Get("nickname_need_account"); return; }
         _nameInput.SetTextWithoutNotify(Player.PlayerData.Data.PlayerName ?? "");
         _nameGuide.text = _names.Guide; _nameMessage.text = ""; _nicknameOverlay.SetActive(true);
         _nameInput.Select(); _nameInput.ActivateInputField();
@@ -206,13 +206,13 @@ public sealed class LobbyProfilePopup : UI_Base
     {
         if (_changing || _owner != BackEnd.Backend.UserInDate) return;
         _changing = true; _confirmName.interactable = false; _cancelName.interactable = false; _nameInput.interactable = false;
-        _nameMessage.text = "변경 중…";
+        _nameMessage.text = L10n.Get("nickname_changing");
         try
         {
             string result = await _names.ChangeAsync(_nameInput.text, this.GetCancellationTokenOnDestroy());
             if (this == null || _owner != BackEnd.Backend.UserInDate) return;
             _nameMessage.text = result; _presenter.Refresh();
-            if (result.StartsWith("닉네임을 변경했어요.", StringComparison.Ordinal))
+            if (result == L10n.Get("nickname_changed") || result == L10n.Get("nickname_changed_save_pending"))
             { _nicknameOverlay.SetActive(false); _message.text = result; }
         }
         finally

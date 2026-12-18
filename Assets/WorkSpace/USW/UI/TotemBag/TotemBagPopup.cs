@@ -198,7 +198,7 @@ public sealed class TotemBagPopup : UI_Base
         banner.preserveAspect = true;
         banner.raycastTarget = false;
         Place(banner.rectTransform, 40, -65, 480, 258);
-        var title = NewText("Title", banner.rectTransform, "토템 가방", _skin.TitleFont, 68, Color.white, TextAlignmentOptions.Center);
+        var title = NewText("Title", banner.rectTransform, L10n.Get("totem_bag_title"), _skin.TitleFont, 68, Color.white, TextAlignmentOptions.Center);
         Place(title.rectTransform, 64, 130, 346, 88); Outline(title, 0.28f);
 
         var close = NewImage("Close", _panel, _skin.CloseButton, Color.white);
@@ -243,8 +243,8 @@ public sealed class TotemBagPopup : UI_Base
         _slotHighlight.raycastTarget = false; _slotHighlight.enabled = false;
         _actions = NewRect("PlacedTotemActions", _panel);
         Place(_actions, 36, _gridBottom+InfoGap, PanelWidth-72, 90);
-        AddAction("Rotate", "\uD68C\uC804", 0, () => { _selected?.OccupyingTotem?.Rotate(); RefreshInfo(); });
-        AddAction("Remove", "\uC0AD\uC81C", PanelWidth-250, () =>
+        AddAction("Rotate", L10n.Get("ui_btn_rotate"), 0, () => { _selected?.OccupyingTotem?.Rotate(); RefreshInfo(); });
+        AddAction("Remove", L10n.Get("totem_bag_remove"), PanelWidth-250, () =>
         {
             if (_selected?.OccupyingTotem != null && RemovePlaced?.Invoke(_selected.OccupyingTotem) == true) Select(null);
         });
@@ -314,7 +314,7 @@ public sealed class TotemBagPopup : UI_Base
             v.Level.color = Lime;
             if (unit != null)
             {
-                bool maxLevel = unit.CurrentLevel >= _skin.DisplayMaxLevel;
+                bool maxLevel = IsMaxLevel(unit);
                 v.Background.color = UnitBackground;
                 v.Border.color = maxLevel ? Gold : UnitBorder;
                 v.Level.text = unit.CurrentLevel.ToString();
@@ -340,7 +340,9 @@ public sealed class TotemBagPopup : UI_Base
         }
     }
 
-    private Color UnitLevelColor(UnitBase unit) => unit.CurrentLevel >= _skin.DisplayMaxLevel
+    private static int MaxLevel(UnitBase unit) => unit.LevelBonuses?.LastMilestoneLevel ?? 0;
+    private static bool IsMaxLevel(UnitBase unit) => MaxLevel(unit) > 0 && unit.CurrentLevel >= MaxLevel(unit);
+    private Color UnitLevelColor(UnitBase unit) => IsMaxLevel(unit)
         ? Gold : unit.CurrentLevel > unit.BaseLevel ? Lime
         : unit.CurrentLevel < unit.BaseLevel ? LevelPenalty : Color.white;
 
@@ -405,19 +407,19 @@ public sealed class TotemBagPopup : UI_Base
         Place(background.rectTransform, InfoPad, y, icon, icon);
         NewCellIcon("UnitIcon", background.rectTransform, 8).sprite = Portrait(unit.unitData);
         var border = NewImage("UnitBorder", background.rectTransform, _cellBorder,
-            unit.CurrentLevel >= _skin.DisplayMaxLevel ? Gold : UnitBorder);
+            IsMaxLevel(unit) ? Gold : UnitBorder);
         Stretch(border.rectTransform, 0, 0, 0, 0);
         border.raycastTarget = false;
 
         float textX = InfoPad + icon + 22, textW = inner - icon - 22 - levelW;
-        var name = NewText("Name", card, unit.unitData.unitName, Heading, 50, Color.white, TextAlignmentOptions.TopLeft);
+        var name = NewText("Name", card, unit.unitData.DisplayName, Heading, 50, Color.white, TextAlignmentOptions.TopLeft);
         Place(name.rectTransform, textX, y - 2, textW, 64);
         var desc = NewText("Desc", card, unit.unitData.GetFormattedDescription(unit.currentTier), _skin.BodyFont, 28, InkSoft, TextAlignmentOptions.TopLeft);
         desc.enableWordWrapping = true;
         float descH = Mathf.Max(40, desc.GetPreferredValues(desc.text, textW, 0).y);
         Place(desc.rectTransform, textX, y + 64, textW, descH);
 
-        var level = NewText("Level", card, unit.CurrentLevel + "<size=45%>/" + _skin.DisplayMaxLevel + "</size>", _skin.NumberFont, 92,
+        var level = NewText("Level", card, unit.CurrentLevel + (MaxLevel(unit) > 0 ? "<size=45%>/" + MaxLevel(unit) + "</size>" : ""), _skin.NumberFont, 92,
             UnitLevelColor(unit), TextAlignmentOptions.TopRight);
         Place(level.rectTransform, InfoPad + inner - levelW, y - 8, levelW, 110); Outline(level, 0.3f);
 
@@ -425,7 +427,7 @@ public sealed class TotemBagPopup : UI_Base
         var steps = unit.LevelBonuses?.Milestones;
         if (steps == null || !steps.Any())
         {
-            var none = NewText("NoSteps", card, "레벨 효과 없음", _skin.BodyFont, 28, InkSoft, TextAlignmentOptions.Left);
+            var none = NewText("NoSteps", card, L10n.Get("totem_bag_no_level_effect"), _skin.BodyFont, 28, InkSoft, TextAlignmentOptions.Left);
             Place(none.rectTransform, InfoPad, y, inner, 44);
             return y + 44;
         }
@@ -440,9 +442,9 @@ public sealed class TotemBagPopup : UI_Base
             // The badge sprite includes transparent padding above and below the artwork.
             const float badgeHeight = 80f;
             Place(badge.rectTransform, 10, (RowHeight - badgeHeight) / 2, 110, badgeHeight);
-            var lv = NewText("LvText", badge.rectTransform, "Lv " + s.Level, _skin.NumberFont, 30, Color.white, TextAlignmentOptions.Center);
+            var lv = NewText("LvText", badge.rectTransform, L10n.GetFormatted("totem_bag_level", s.Level), _skin.NumberFont, 30, Color.white, TextAlignmentOptions.Center);
             Stretch(lv.rectTransform, 0, 0, 0, 2); Outline(lv, 0.3f);
-            var txt = NewText("Desc", row.rectTransform, (s.Description ?? "").Replace("\n", " "), _skin.BodyFont, 28,
+            var txt = NewText("Desc", row.rectTransform, (s.DisplayDescription ?? "").Replace("\n", " "), _skin.BodyFont, 28,
                 on ? Color.white : isNext ? Ink : StepLockedText, TextAlignmentOptions.Left);
             txt.enableWordWrapping = false; txt.overflowMode = TextOverflowModes.Ellipsis;
             Place(txt.rectTransform, 136, 0, inner - 150, RowHeight);
@@ -483,16 +485,16 @@ public sealed class TotemBagPopup : UI_Base
             }
         }
         float textX = InfoPad + gridW + 30, textW = inner - gridW - 30;
-        var name = NewText("Name", card, data.totemName, Heading, 56, Ink, TextAlignmentOptions.TopLeft);
+        var name = NewText("Name", card, data.DisplayName, Heading, 56, Ink, TextAlignmentOptions.TopLeft);
         Place(name.rectTransform, textX, y + 14, textW, 72);
         string effect = data.IsLevelTotem
-            ? "범위 안 유닛 레벨 <color=#2f9a25>" + data.LevelIncrease + "</color>"
+            ? L10n.GetFormatted("totem_bag_unit_level", data.LevelIncrease)
             : data.GetDisplayDescription(false);
         var line = NewText("Effect", card, effect, _skin.BodyFont, 34, InkSoft, TextAlignmentOptions.TopLeft);
         line.enableWordWrapping = true; Place(line.rectTransform, textX, y + 98, textW, 100);
         var pill = NewRound("State", card, false, placed != null ? StepOn : StoredPill, 2f);
         Place(pill.rectTransform, textX, y + gridW - 58, placed != null ? 200 : 140, 52);
-        var tag = NewText("Text", pill.rectTransform, placed != null ? "전장에 배치됨" : "보관 중", _skin.BodyFont, 26, Color.white, TextAlignmentOptions.Center);
+        var tag = NewText("Text", pill.rectTransform, placed != null ? L10n.Get("totem_bag_placed") : L10n.Get("totem_bag_stored"), _skin.BodyFont, 26, Color.white, TextAlignmentOptions.Center);
         Stretch(tag.rectTransform, 0, 0, 0, 2);
         return y + gridW;
     }

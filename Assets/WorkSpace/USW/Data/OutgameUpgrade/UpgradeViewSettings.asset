@@ -83,49 +83,44 @@ MonoBehaviour:
   InfoValueColor: {r: 1, g: 0.7921569, b: 0.0627451, a: 1}
   InfoEmptyDotColor: {r: 0.14901961, g: 0.12941177, b: 0.11764706, a: 1}
   ToastSeconds: 1.3
-  TitleFormat: "\uAC15\uD654 {0}"
-  UpgradeLabel: "\uAC15\uD654"
-  MaxLabel: Max
-  LockedLabel: "\uC7A0\uAE40"
-  ChangeChoiceLabel: "\uC120\uD0DD \uBC14\uAFB8\uAE30"
-  RecommendLabel: "\uCD94\uCC9C"
-  RecommendButtonLabel: "\uCD94\uCC9C \uAC15\uD654"
-  FollowLabel: "\uCD94\uCC9C \uB530\uB77C\uAC00\uAE30"
-  ToastFormat: '{0} Lv.{1}   {2}'
-  GateLabelFormat: "{0}단계, 전체 강화 {1}/{2}"
-  GateOpenFormat: "{0}\uB2E8\uACC4 \uC5F4\uB9BC"
   LayoutButtonFormat: "\uAD6C\uC131: {0}"
   ResetLabel: "\uCD08\uAE30\uD654"
   Stats:
   - Stat: 0
-    DisplayName: "\uACF5\uACA9\uB825"
+    NameKey: research_stat_attack
     IsPercent: 1
   - Stat: 1
-    DisplayName: "\uACF5\uACA9 \uC18D\uB3C4"
+    NameKey: research_stat_attack_speed
     IsPercent: 1
   - Stat: 2
-    DisplayName: "\uCE58\uBA85\uD0C0 \uD655\uB960"
+    NameKey: research_stat_crit_chance
     IsPercent: 1
   - Stat: 3
-    DisplayName: "\uCE58\uBA85\uD0C0 \uD53C\uD574"
+    NameKey: research_stat_crit_damage
     IsPercent: 1
   - Stat: 4
-    DisplayName: "\uC2A4\uD0AC \uCFE8\uD0C0\uC784 \uAC10\uC18C"
+    NameKey: research_stat_skill_cooldown
     IsPercent: 1
   - Stat: 5
-    DisplayName: "\uC2DD\uB7C9 \uC0DD\uC0B0"
+    NameKey: research_stat_food_production
     IsPercent: 1
   - Stat: 6
-    DisplayName: "\uC2DC\uC791 \uC2DD\uB7C9"
+    NameKey: research_stat_start_food
     IsPercent: 0
   - Stat: 7
-    DisplayName: "\uBCF4\uC2A4 \uD53C\uD574"
+    NameKey: research_stat_boss_damage
     IsPercent: 1
   - Stat: 8
-    DisplayName: "\uC2A4\uD0AC \uD53C\uD574 \uC99D\uAC00"
+    NameKey: research_stat_skill_damage
     IsPercent: 1
   - Stat: 9
-    DisplayName: "\uD1A0\uD15C \uD6A8\uACFC"
+    NameKey: research_stat_totem_effect
+    IsPercent: 1
+  - Stat: 10
+    NameKey: research_stat_battle_gold
+    IsPercent: 1
+  - Stat: 11
+    NameKey: research_stat_battle_token
     IsPercent: 1
   PreviewTreeKey: BASIC
   PreviewItems:

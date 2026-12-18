@@ -51,18 +51,18 @@ using UnityEngine;
         var next=JsonUtility.FromJson<PlayerData>(JsonUtility.ToJson(current));
         foreach(var (definition,baseAmount) in expanded) {
             int amount = baseAmount;
-            if (definition.Type == RewardType.Currency && definition.TargetId == 1)
+            if (definition.Type == RewardType.Currency && definition.TargetId == (int)RewardCurrency.Gold)
                 amount = WithBattleBonus(amount, battleGoldBasisPoints, ref next.RewardInventory.BattleGoldRemainder);
-            if (definition.Type == RewardType.Currency && definition.TargetId == 4)
+            if (definition.Type == RewardType.Currency && definition.TargetId == (int)RewardCurrency.Essence)
                 amount = WithBattleBonus(amount, battleTokenBasisPoints, ref next.RewardInventory.BattleUpgradeTokenRemainder);
             if(definition.Type==RewardType.Currency) {
-                switch(definition.TargetId) {
-                    case 1: next.Gold=checked(next.Gold+amount); break;
-                    case 2: next.Diamond=checked(next.Diamond+amount); break;
-                    case 3: next.Stamina=checked(next.Stamina+amount); break;
-                    case 4:
-                        var token = next.RewardInventory.Owned.Find(x => x.Type == RewardType.Currency && x.TargetId == 4);
-                        if (token == null) { token = new RewardOwnedEntry { Type = RewardType.Currency, TargetId = 4 }; next.RewardInventory.Owned.Add(token); }
+                switch((RewardCurrency)definition.TargetId) {
+                    case RewardCurrency.Gold: next.Gold=checked(next.Gold+amount); break;
+                    case RewardCurrency.Diamond: next.Diamond=checked(next.Diamond+amount); break;
+                    case RewardCurrency.Stamina: next.Stamina=checked(next.Stamina+amount); break;
+                    case RewardCurrency.Essence:
+                        var token = next.RewardInventory.Owned.Find(x => x.Type == RewardType.Currency && x.TargetId == (int)RewardCurrency.Essence);
+                        if (token == null) { token = new RewardOwnedEntry { Type = RewardType.Currency, TargetId = (int)RewardCurrency.Essence }; next.RewardInventory.Owned.Add(token); }
                         token.Count = checked(token.Count + amount); break;
                     default: throw new ArgumentException("Unsupported currency");
                 }

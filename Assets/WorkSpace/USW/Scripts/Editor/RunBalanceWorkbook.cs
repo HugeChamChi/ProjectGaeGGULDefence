@@ -102,6 +102,7 @@ public static class RunBalanceWorkbook
         var curve = workbook[RunBalance.ExpRequired];
         required.arraySize = curve.Length;
         for (int i = 0; i < curve.Length; i++) required.GetArrayElementAtIndex(i).floatValue = curve[i];
+        serializedExp.FindProperty("maxLevel").intValue = Mathf.RoundToInt(One(RunBalance.ExpMaxLevel));
         serializedExp.ApplyModifiedProperties();
         foreach (var asset in new UnityEngine.Object[] { config, upgrade, exp, pool }) { EditorUtility.SetDirty(asset); AssetDatabase.SaveAssetIfDirty(asset); }
         var totemSettings = TotemSettings();
@@ -111,9 +112,7 @@ public static class RunBalanceWorkbook
         totemReward.FindProperty("_fallbackFood").floatValue = One(RunBalance.TotemFullInventoryFood);
         totemReward.ApplyModifiedProperties(); PrefabUtility.SavePrefabAsset(((Component)totemReward.targetObject).transform.root.gameObject);
 
-        string note = Mathf.RoundToInt(One(RunBalance.ExpMaxLevel)) != ExpManager.MaxLevel
-            ? "\n주의: Exp.MaxLevel은 코드 상수(ExpManager.MaxLevel = " + ExpManager.MaxLevel + ")라 반영되지 않았다. 차트 값은 실행 중에 적용된다." : "";
-        return "RunBalance.xlsx 값을 앱 내장 값에 반영함: 키 " + workbook.Count + "개" + note;
+        return "RunBalance.xlsx 값을 앱 내장 값에 반영함: 키 " + workbook.Count + "개";
     }
 
     /// <summary>Bundled ScriptableObject value of every key, in chart text form.</summary>
@@ -156,7 +155,7 @@ public static class RunBalanceWorkbook
             var curve = new float[exp.LevelCount];
             for (int level = 1; level <= curve.Length; level++) curve[level - 1] = exp.GetExpRequired(level);
             map[RunBalance.ExpRequired] = Text(curve);
-            map[RunBalance.ExpMaxLevel] = N(ExpManager.MaxLevel);
+            map[RunBalance.ExpMaxLevel] = N(exp.MaxLevel);
         }
         if (pool != null)
         {

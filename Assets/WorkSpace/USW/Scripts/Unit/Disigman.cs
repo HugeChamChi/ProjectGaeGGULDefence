@@ -11,7 +11,7 @@ public sealed class Disigman : UnitBase
     private bool _repeatQueued;
     private BossBase _recoveryShotTarget;
     public bool RecoveryShotReady => _recoveryShotTarget != null && !_recoveryShotTarget.IsDead;
-    private void ClearLockedRecoveryShot() { if (CurrentLevel < 6) ClearRecoveryShot(); }
+    private void ClearLockedRecoveryShot() { if (LevelStat(UnitBonusStat.RecoveryNextBasicPercent) <= 0f) ClearRecoveryShot(); }
     private void ClearRecoveryShot()
     {
         if (_recoveryShotTarget != null) _recoveryShotTarget.OnDeath -= ClearRecoveryShot;
@@ -110,12 +110,9 @@ public sealed class Disigman : UnitBase
         RefillForRepeatAsync(this.GetCancellationTokenOnDestroy()).Forget();
     }
 
-    /// <summary>Gap between the cast and its level repeat so the two shots read as two (scaled time, so pauses hold it).</summary>
-    private const float RepeatGapSeconds = 0.4f;
-
     private async Cysharp.Threading.Tasks.UniTaskVoid RefillForRepeatAsync(System.Threading.CancellationToken token)
     {
-        if (await Cysharp.Threading.Tasks.UniTask.Delay(System.TimeSpan.FromSeconds(RepeatGapSeconds), cancellationToken: token)
+        if (await Cysharp.Threading.Tasks.UniTask.Delay(System.TimeSpan.FromSeconds(unitData.Disigman.RepeatGapSeconds), cancellationToken: token)
             .SuppressCancellationThrow()) return;
         if (_repeatQueued) _chargedAttacks = RequiredAttacks;
     }

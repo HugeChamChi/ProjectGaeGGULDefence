@@ -249,7 +249,7 @@ public static class IngameTutorialThreeWaveChecks
             var totemScreen = (Vector2)camera.WorldToScreenPoint(totem.transform.position);
             var end = totemScreen + ((Vector2)camera.WorldToScreenPoint(rotationTarget.transform.position) - totemScreen).normalized * 150;
             Call(input, "ProcessPointerMove", end); Call(input, "ProcessPointerUp", end);
-            await WaitText(settings.TotemRotateSuccessInstruction.Substring(0, 6));
+            await WaitText(L10n.Get("tutorial_totem_level_up").Substring(0, 6));
             await UniTask.Delay(300, DelayType.Realtime, cancellationToken: token);
             Note($"Rotated unit {rotatedUnit.name} base={rotatedUnit.BaseLevel} level {levelBefore}->{rotatedUnit.CurrentLevel}");
             Check(rotatedUnit.CurrentLevel == rotatedUnit.BaseLevel + 2 && rotatedUnit.CurrentLevel > levelBefore, "Rotating the +2 totem onto the unit raises its level by 2");
@@ -301,7 +301,7 @@ public static class IngameTutorialThreeWaveChecks
             }
             Check(deer.Encounter.Cells[index].CurseTapsLeft == 0, "Five taps release the curse");
             await Stage(IngameTutorialStage.FinalBattle);
-            await WaitText(settings.CombatPracticeInstruction.Substring(0, 5));
+            await WaitText(L10n.Get("tutorial_fight_boss").Substring(0, 5));
             await FocusReady();
             wallet.AddCurrency(Mathf.Max(0, spawn.CurrentCost - wallet.Currency));
             int beforePractice = spawn.SuccessfulSpawnCount;

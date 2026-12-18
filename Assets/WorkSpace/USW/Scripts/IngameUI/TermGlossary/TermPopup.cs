@@ -183,8 +183,8 @@ public sealed class TermPopup : MonoBehaviour
         return popup;
     }
 
-    /// <summary>용어를 보여 준다. 영상이 있으면 시트 바로 위에 필름도 띄운다. siblings = 같은 카드의 다른 용어.</summary>
-    public void Show(TermEntry entry, IReadOnlyList<TermEntry> siblings)
+    /// <summary>용어를 보여 준다. 영상이 있으면 시트 바로 위에 필름도 띄운다. siblings = 같은 카드의 다른 용어. title을 주면 사전의 제목 대신 쓴다.</summary>
+    public void Show(TermEntry entry, IReadOnlyList<TermEntry> siblings, string title = null)
     {
         if (entry == null) return;
         bool opening = !_shield.activeSelf;
@@ -208,8 +208,8 @@ public sealed class TermPopup : MonoBehaviour
         }
         _shield.SetActive(true);
         _kindBg.color = entry.KindColor;
-        _kind.text = entry.Kind;
-        _title.text = entry.DisplayName;
+        _kind.text = entry.KindLabel;
+        _title.text = title ?? entry.Title;
         _entry = entry;
         UpdateBody(_descriptionMode?.Current ?? DescriptionMode.Brief);
         string facts = entry.BuildFacts();
@@ -382,7 +382,7 @@ public sealed class TermPopup : MonoBehaviour
                 layout.childControlWidth = layout.childControlHeight = true;
                 layout.childForceExpandWidth = layout.childForceExpandHeight = false;
                 var label = Text(chip, "Label", 30f, FactColor);
-                label.text = other.DisplayName;
+                label.text = other.Title;
                 label.textWrappingMode = TextWrappingModes.NoWrap;
                 string id = other.Id;
                 chip.gameObject.AddComponent<Button>().onClick.AddListener(() => SiblingTapped?.Invoke(id));
@@ -468,7 +468,7 @@ public sealed class TermPopup : MonoBehaviour
         _body.paragraphSpacing = 0f;
         _facts = Text(_sheet, "Facts", 32f, FactColor);
         _chipLabel = Text(_sheet, "ChipLabel", 26f, Muted);
-        _chipLabel.text = "이 카드의 다른 용어";
+        _chipLabel.text = L10n.Get("term_other_terms");
         _chipRow = NewRect("Chips", _sheet);
         var chipLayout = _chipRow.gameObject.AddComponent<HorizontalLayoutGroup>();
         chipLayout.spacing = 16f;
@@ -476,7 +476,7 @@ public sealed class TermPopup : MonoBehaviour
         chipLayout.childForceExpandWidth = chipLayout.childForceExpandHeight = false;
         chipLayout.childAlignment = TextAnchor.MiddleLeft;
         var hint = Text(_sheet, "Hint", 26f, Muted);
-        hint.text = "바깥을 누르면 닫힘";
+        hint.text = L10n.Get("term_close_hint");
         foreach (var part in new Component[] { _body, _facts, _chipLabel, _chipRow, hint })
             _parts.Add(part.gameObject.AddComponent<CanvasGroup>());
     }

@@ -270,6 +270,7 @@ GameObject:
   - component: {fileID: 487009439363016405}
   - component: {fileID: 2776771399565460991}
   - component: {fileID: 3089778242256067447}
+  - component: {fileID: 4311308309794643255}
   m_Layer: 0
   m_Name: Title
   m_TagString: Untagged
@@ -397,6 +398,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &4311308309794643255
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1144548738296883615}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4bfdc9f941c804793ee5e287ee04eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  _key: mail_title
 --- !u!1 &1163762139765266242
 GameObject:
   m_ObjectHideFlags: 0
@@ -1084,6 +1098,7 @@ GameObject:
   - component: {fileID: 2629585358061989842}
   - component: {fileID: 6473110944966145809}
   - component: {fileID: 1694179329245755074}
+  - component: {fileID: 2875936294539875164}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -1211,6 +1226,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &2875936294539875164
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1825856346624334056}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d4bfdc9f941c804793ee5e287ee04eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  _key: mail_btn_claim_all
 --- !u!1 &1895759491482688448
 GameObject:
   m_ObjectHideFlags: 0

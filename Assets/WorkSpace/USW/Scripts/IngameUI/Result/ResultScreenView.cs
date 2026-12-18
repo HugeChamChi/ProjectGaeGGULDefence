@@ -136,7 +136,7 @@ public class ResultScreenView : MonoBehaviour
         _retryButton.interactable = !busy;
         _homeButton.interactable = !busy;
         var label = _homeButton.GetComponentInChildren<TMP_Text>();
-        if (label != null) label.text = busy ? "연결 중…" : failed ? "연결 재시도" : "로비로";
+        if (label != null) label.text = busy ? L10n.Get("result_connecting") : failed ? L10n.Get("result_reconnect") : L10n.Get("result_to_lobby");
     }
 
     /// <summary>광고를 보고 2배 보상을 받는 요청. 실제 광고 시청과 지급은 호출자가 처리한다.</summary>
@@ -292,7 +292,7 @@ public class ResultScreenView : MonoBehaviour
         RefreshGraphics();
         bool hasBuild = showBuild && data.BuildChoices != null && data.BuildChoices.Length > 0;
         ResetVisuals(data, showBuild);
-        _headerTitle.text = data.IsNewRecord ? "최고 기록 갱신!" : isWin ? "전투 승리!" : "전투 종료";
+        _headerTitle.text = data.IsNewRecord ? L10n.Get("result_new_record") : isWin ? L10n.Get("result_win") : L10n.Get("result_end");
         if (_emptyBuildLabel != null) _emptyBuildLabel.gameObject.SetActive(showBuild && !hasBuild);
 
         var s = DOTween.Sequence().SetUpdate(_useUnscaledTime).SetLink(gameObject);
@@ -505,8 +505,8 @@ public class ResultScreenView : MonoBehaviour
         ShowBuildPopup(new ResultBuildChoice
         {
             Icon = _statsIcon,
-            Name = "전투 기록",
-            Description = $"도달 라운드  {_data.Round}\n보스 처치  {_data.BossKills}\n생존 시간  {seconds / 60:00}:{seconds % 60:00}"
+            Name = L10n.Get("result_record"),
+            Description = L10n.GetFormatted("result_record_body", _data.Round, _data.BossKills, seconds / 60, seconds % 60)
         }, (RectTransform)_statsButton.transform);
     }
 
@@ -637,7 +637,7 @@ public class ResultScreenView : MonoBehaviour
         {
             _rewardUnavailableLabel.gameObject.SetActive(data.HasAccountExperience || data.Rewards == null || data.Rewards.Length == 0);
             _rewardUnavailableLabel.text = data.HasAccountExperience
-                ? (data.Rewards != null && data.Rewards.Length > 0 ? "획득 보상" : "계정 경험치") : "보상 준비 중";
+                ? (data.Rewards != null && data.Rewards.Length > 0 ? L10n.Get("result_reward") : L10n.Get("result_account_exp")) : L10n.Get("result_reward_preparing");
             _rewardUnavailableLabel.color = Color.white;
         }
         _adSlot.alpha = 0f;
@@ -649,7 +649,7 @@ public class ResultScreenView : MonoBehaviour
             _rewardBasePos + (showBuild ? Vector2.zero : Vector2.up * _rewardShiftWithoutBuild);
 
         _headerBanner.sprite = _plainBanner;
-        _headerTitle.text = "전투 종료";
+        _headerTitle.text = L10n.Get("result_end");
         _roundValue.text = "0";
         if (_bossProgress != null) _bossProgress.Prepare(data);
     }

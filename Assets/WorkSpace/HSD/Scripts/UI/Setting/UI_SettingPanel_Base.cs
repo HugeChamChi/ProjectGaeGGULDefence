@@ -141,6 +141,18 @@ namespace HSD.UI.Setting
             await base.OpenAsync();
         }
 
+        // 구운 화면은 게시할 때마다 새로 만들어져 키를 직접 붙일 수 없다. 같은 경로에 있는 원본 프리팹 글자의 키를 옮긴다.
+        private void LocalizeBaked(Transform baked)
+        {
+            foreach (var source in GetComponentsInChildren<LocalizedText>(true))
+            {
+                string path = source.name;
+                for (var parent = source.transform.parent; parent != transform && parent != null; parent = parent.parent) path = parent.name + "/" + path;
+                var target = baked.Find(path);
+                if (target != null) source.CopyTo(target.gameObject);
+            }
+        }
+
         private void EnsureAuthoredView()
         {
             if (_authoredView != null) return;
@@ -165,6 +177,7 @@ namespace HSD.UI.Setting
                 EditorCreateMilliseconds = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000d / System.Diagnostics.Stopwatch.Frequency;
                 EditorCreateBytes = System.GC.GetAllocatedBytesForCurrentThread() - bytes;
 #endif
+                LocalizeBaked(candidate.Root.transform.GetChild(0)); // 화면 루트 아래의 첫 오브젝트가 원본 프리팹의 루트다
                 _authoredView = candidate; _authoredBindings = bindings;
                 var window = candidate.AnimationRoot;
                 if (targetAnim != null && window != null) targetAnim.Initialize(window);

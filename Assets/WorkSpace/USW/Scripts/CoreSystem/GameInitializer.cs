@@ -88,7 +88,7 @@ public class GameInitializer : IInitializable, IAsyncStartable
             if (error is not System.OperationCanceledException)
             {
                 Debug.LogError($"[GameInitializer] Battle preparation failed: {error}");
-                _gameManager.FailPreparation("전투 준비에 실패했습니다. 로그인과 전투 설정을 확인한 뒤 다시 출격해 주세요.");
+                _gameManager.FailPreparation(L10n.Get("battle_prepare_failed"));
             }
             throw;
         }
@@ -122,7 +122,7 @@ public class GameInitializer : IInitializable, IAsyncStartable
         if (_isTotemTest)
             await IngameEditorPreview.SeedTotemTestInventoryAsync(_totemInventory, cancellation);
 #endif
-        _globalUIManager.ReportLoadingProgress(0.95f, "출격 준비 중");
+        _globalUIManager.ReportLoadingProgress(0.95f, L10n.Get("loading_preparing_sortie"));
 
         // Finish scene Start callbacks before starting combat and publishing initial HUD events.
         await UniTask.Yield(PlayerLoopTiming.LastPostLateUpdate, cancellation);
@@ -133,11 +133,11 @@ public class GameInitializer : IInitializable, IAsyncStartable
     {
         // Direct in-game/tutorial entry can skip the title's Table initialization.
         await Table.Projectile.InitializeAsync().AttachExternalCancellation(cancellation);
-        _globalUIManager.ReportLoadingProgress(0.65f, "전투 데이터 준비 중");
+        _globalUIManager.ReportLoadingProgress(0.65f, L10n.Get("loading_battle_data"));
         await _research.LoadAsync(cancellation);
-        _globalUIManager.ReportLoadingProgress(0.75f, "전투 설정 확인 중");
+        _globalUIManager.ReportLoadingProgress(0.75f, L10n.Get("loading_battle_config"));
         if (_waveManager.EndlessMode != null && _waveManager.EndlessMode.RequiresRemoteBalance)
             await _endlessBalance.PrepareSceneAsync(cancellation);
-        _globalUIManager.ReportLoadingProgress(0.85f, "사운드 준비 중");
+        _globalUIManager.ReportLoadingProgress(0.85f, L10n.Get("loading_sound"));
     }
 }

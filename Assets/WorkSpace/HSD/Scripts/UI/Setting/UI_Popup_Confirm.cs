@@ -20,12 +20,13 @@ namespace HSD.UI.Setting
         [Header("Interaction Buttons")]
         [SerializeField] private Button btn_Yes;
         [SerializeField] private Button btn_No;
+        [Tooltip("확인 버튼 문구의 키(Common.csv). 취소가 없는 안내창에서는 항상 '확인'이 나온다.")]
+        [SerializeField] private string _yesKey = "ui_btn_yes";
 
         [Header("Animation")]
         private Action _onYes;
         private Action _onNo;
         private TMP_Text _yesLabel;
-        private string _originalYesLabel;
 
         protected override void Awake()
         {
@@ -45,7 +46,6 @@ namespace HSD.UI.Setting
             if (btn_Yes != null)
             {
                 _yesLabel = btn_Yes.GetComponentInChildren<TMP_Text>(true);
-                if (_yesLabel != null) _originalYesLabel = _yesLabel.text;
                 btn_Yes.onClick.AddListener(() => 
                 {
                     _onYes?.Invoke();
@@ -68,7 +68,7 @@ namespace HSD.UI.Setting
             _onNo = onNo;
             if (btn_No != null) btn_No.gameObject.SetActive(canCancel);
             if (btn_BackgroundClose != null) btn_BackgroundClose.interactable = canCancel;
-            if (_yesLabel != null) _yesLabel.text = canCancel ? _originalYesLabel : "확인";
+            if (_yesLabel != null) _yesLabel.text = L10n.Get(canCancel ? _yesKey : "ui_btn_confirm");
 
             Open();
         }

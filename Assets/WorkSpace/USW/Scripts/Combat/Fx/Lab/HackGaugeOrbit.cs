@@ -58,7 +58,7 @@ public sealed class HackGaugeOrbit : HackStackGauge
         _wave = Ring("DischargeWave", Diameter, Color.clear, HackGaugeSprites.ThinRing);
         _wave.fillAmount = 1f;
         var title = Text("Title", Root, Center, new Vector2(0f, 43f), new Vector2(116f, 26f), 21f, TextAlignmentOptions.Center);
-        title.text = "HACK"; title.fontStyle = FontStyles.Bold;
+        title.text = L10n.Get("battle_hack_gauge"); title.fontStyle = FontStyles.Bold;
         title.color = new Color(.5f, .85f, 1f);
         _count = Text("Stacks", Root, Center, new Vector2(0f, 3f), new Vector2(136f, 65f), 57f, TextAlignmentOptions.Center);
         _count.fontStyle = FontStyles.Bold;
@@ -160,7 +160,7 @@ public sealed class HackGaugeOrbit : HackStackGauge
         if (_lastMax != Max) { _lastMax = Max; _capacity.text = "/" + Max; }
         _count.color = Color.Lerp(Color.white, color, ignite * .4f);
         bool spending = _consumed > 0 && elapsed < EchoDuration;
-        string state = spending ? "-" + _consumed : ratio >= 1f ? "MAX" : "";
+        string state = spending ? "-" + _consumed : ratio >= 1f ? L10n.Get("ui_max") : "";
         if (_state.text != state) _state.text = state;
         _state.color = spending ? new Color(1f, .85f, 1f, echo) : color;
         _state.rectTransform.anchoredPosition = new Vector2(0f, -Diameter * .5f - 17f - (spending ? q * 10f : 0f));

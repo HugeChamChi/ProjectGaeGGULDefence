@@ -59,5 +59,4 @@ MonoBehaviour:
   VineWidthPerCell: 0.82
   AppleTouchPixels: 80
   SellFont: {fileID: 11400000, guid: 3e2c3a3748586f742bb390eb2d0986dc, type: 2}
-  SellLabel: "\uD310\uB9E4 0"
   SellBackground: {r: 0.1, g: 0.16, b: 0.15, a: 0.92}

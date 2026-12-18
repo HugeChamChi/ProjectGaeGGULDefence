@@ -1,0 +1,834 @@
+﻿Key,ko,en,ja
+account_btn_delete,계정 삭제,Delete Account,アカウント削除
+account_btn_logout,로그아웃,Log Out,ログアウト
+account_btn_quit,게임 종료,Quit Game,ゲーム終了
+account_btn_save_again,다시 저장,Save Again,再保存
+account_btn_use_server,서버 기록 사용,Use Server Save,サーバーデータを使用
+account_changed,계정이 변경되었습니다.,Account changed.,アカウントが切り替わりました。
+account_code_copied,회원 코드를 복사했어요.,Member ID copied.,会員コードをコピーしました。
+account_delete_accepted,계정 삭제가 접수됐어요. 게임을 종료해 주세요.,Deletion requested. Please quit the game.,削除申請を受け付けました。ゲームを終了してください。
+account_delete_android_only,계정 삭제는 Android 기기에서 진행할 수 있어요.,You can delete your account on Android.,アカウント削除はAndroid端末で行えます。
+account_delete_changed,계정이 변경됐어요. 창을 다시 열어 확인해 주세요.,Account changed. Reopen this window to check.,アカウントが切り替わりました。画面を開き直して確認してください。
+account_delete_confirm,"계정과 보유 재화, 유닛, 진행 기록을 삭제해요. 삭제 요청은 되돌릴 수 없어요.
+
+데이터 삭제까지 최대 1시간 걸릴 수 있어요. 계속할까요?","Your account, currencies, units, and progress will be deleted. You can't cancel this request.
+
+Deletion may take up to an hour. Continue?","アカウントと所持通貨、ユニット、進行データを削除します。申請は取り消せません。
+
+削除には最大1時間かかります。続けますか？"
+account_delete_done,계정 삭제가 접수됐어요. 데이터 삭제까지 최대 1시간 걸릴 수 있어요. 게임을 종료해 주세요.,Deletion requested. It may take up to an hour. Please quit the game.,削除申請を受け付けました。削除には最大1時間かかります。ゲームを終了してください。
+account_delete_requesting,계정 삭제를 요청하고 있어요…,Requesting deletion…,削除を申請中…
+account_delete_restart,"계정 삭제가 접수됐어요. 데이터 삭제까지 최대 1시간 걸릴 수 있어요.
+게임을 종료해 주세요. 다시 시작하면 새 계정으로 시작해요.","Deletion requested. It may take up to an hour.
+Please quit the game. You'll start with a new account next time.","削除申請を受け付けました。削除には最大1時間かかります。
+ゲームを終了してください。次回は新しいアカウントで始まります。"
+account_delete_unconfirmed,삭제를 확인하지 못했어요. 통신 상태를 확인한 뒤 다시 시도해 주세요.,Couldn't confirm deletion. Check your connection and try again.,削除を確認できませんでした。通信状態を確認して再試行してください。
+account_delete_waiting,삭제 결과를 기다리고 있어요. 결과가 확인될 때까지 이 화면에서 기다려 주세요.,Waiting for confirmation. Please stay on this screen until it arrives.,削除結果を待っています。確認が終わるまでこの画面でお待ちください。
+account_google_already,이미 Google 계정이 연동되어 있어요.,A Google account is already linked.,Googleアカウントは連携済みです。
+account_google_android_only,Google 연동은 Android 기기에서 확인할 수 있어요.,Check your Google link status on Android.,Google連携の状態はAndroid端末で確認できます。
+account_google_auth_failed,Google 인증을 완료하지 못했어요.,Google authentication failed.,Google認証を完了できませんでした。
+account_google_conflict,이미 다른 게임 계정에 연결된 Google 계정이에요.,This Google account is linked to another game account.,このGoogleアカウントは別のゲームアカウントと連携済みです。
+account_google_link,Google 연동,Link Google,Google連携
+account_google_link_done,Google 계정을 연동했어요.,Google account linked.,Googleアカウントを連携しました。
+account_google_link_failed,계정 연동에 실패했어요. 다시 시도해 주세요.,Couldn't link account. Try again.,連携に失敗しました。再試行してください。
+account_google_link_recheck,연동 결과를 다시 조회해 주세요.,Check the link status again.,連携結果を再確認してください。
+account_google_linked,Google 연동됨,Google Linked,Google連携済み
+account_google_linking,Google 연동 중…,Linking Google…,Google連携中…
+account_google_preparing,Google 연동 준비 중이에요. (Play 게임즈 설정 필요),Google linking isn't ready yet. (Play Games setup required),Google連携の準備中です。（Play ゲームの設定が必要です）
+account_google_unsupported,현재 환경에서는 Google 계정 선택을 사용할 수 없어요.,Google account selection is unavailable here.,この環境ではGoogleアカウントを選択できません。
+account_group_default,기본 그룹 (미지정),Default Group (Unassigned),デフォルトグループ（未指定）
+account_link_check,연동 정보 확인 필요,Check link details,連携情報の確認が必要です
+account_link_check_first,연동 상태를 먼저 확인해 주세요.,Check the link status first.,先に連携状態を確認してください。
+account_load_error,계정 정보를 불러오지 못했어요.,Couldn't load account info.,アカウント情報を読み込めませんでした。
+account_load_failed,계정 정보를 조회하지 못했습니다. 다시 시도해 주세요.,Couldn't get account info. Try again.,アカウント情報を取得できませんでした。再試行してください。
+account_load_slow,계정 조회가 지연되고 있습니다. 다시 시도해 주세요.,Account check is taking too long. Try again.,アカウント確認に時間がかかっています。再試行してください。
+account_loading,계정 정보를 확인하는 중이에요.,Checking account info.,アカウント情報を確認中です。
+account_logging_out,로그아웃 중이에요.,Logging out.,ログアウト中です。
+account_logging_out_wait,로그아웃 중…,Logging out…,ログアウト中…
+account_login_needed,로그인이 필요해요,Login required,ログインが必要です
+account_login_needed_notice,로그인이 필요해요.,Please log in.,ログインしてください。
+account_login_required,로그인이 필요합니다.,Login required.,ログインが必要です。
+account_logout_confirm,로그아웃할까요? 한 번 더 누르면 로그인 화면으로 돌아가요.,Log out? Tap again to return to the login screen.,ログアウトしますか？もう一度タップするとログイン画面に戻ります。
+account_logout_failed,로그아웃하지 못했어요. 다시 시도해 주세요.,Couldn't log out. Try again.,ログアウトに失敗しました。再試行してください。
+account_logout_incomplete,로그아웃을 완료하지 못했어요. 앱을 다시 실행해 주세요.,Couldn't finish logging out. Restart the app.,ログアウトを完了できませんでした。アプリを再起動してください。
+account_logout_need_link,게스트 계정은 Google 연동 후 로그아웃할 수 있어요.,Guests need to link Google before logging out.,ゲストはGoogle連携後にログアウトできます。
+account_logout_save_first,저장 중인 데이터를 확인한 뒤 다시 시도해 주세요.,Check the data being saved and try again.,保存中のデータを確認して再試行してください。
+account_member_code,회원 코드,Member ID,会員コード
+account_need_check,조회 필요,Check required,要確認
+account_no_conflict,저장 충돌이 없어요.,No save conflicts.,保存データの競合はありません。
+account_not_linked,미연동,Unlinked,未連携
+account_push,푸시 알림,Push Notifications,プッシュ通知
+account_push_agreed,푸시 알림 수신에 동의했어요.,Push notifications enabled.,プッシュ通知の受信に同意しました。
+account_push_declined,푸시 알림을 받지 않아요.,Push notifications disabled.,プッシュ通知は届きません。
+account_saved,저장했어요.,Saved.,保存しました。
+account_section_link,계정 연동,Link Account,アカウント連携
+account_section_notifications,알림,Notifications,通知
+account_server_applied,서버 기록을 적용했어요.,Server save applied.,サーバーデータを適用しました。
+account_sync_conflict,다른 기기의 저장 기록과 충돌했어요,Save conflict with another device,別の端末の保存データと競合しました
+account_sync_status,데이터 저장: {0},Save status: {0},データ保存：{0}
+account_title,계정,Account,アカウント
+account_use_server_confirm,이 기기에 남은 변경을 버리고 서버 기록을 사용해요. 한 번 더 누르면 적용돼요.,Discard local changes and use the server save? Tap again to apply.,この端末の変更を破棄してサーバーデータを使います。もう一度タップすると適用されます。
+attendance_account_loading,계정 정보를 불러오는 중이에요. 잠시 후 다시 시도해 주세요.,Loading account info. Try again shortly.,アカウント情報を読み込んでいます。しばらくしてから再試行してください。
+attendance_already_claimed,이미 받은 보상입니다.,Reward already claimed.,受け取り済みの報酬です。
+attendance_bad_config,출석 보상 설정을 확인할 수 없어요.,Couldn't check Attendance reward settings.,出席報酬の設定を確認できません。
+attendance_claim_guide,오늘의 보상({0}일차)을 눌러 받으세요.,Tap today's reward (Day {0}) to claim it.,今日の報酬（{0}日目）をタップして受け取ろう。
+attendance_claimed,{0}일차 보상 {1} 지급 완료!,Day {0} reward received: {1}!,{0}日目の報酬 {1} を獲得！
+attendance_claimed_saving,"{0}일차 보상 {1} 지급, 서버 저장을 다시 시도하는 중",Day {0} reward received: {1}. Retrying server save…,{0}日目の報酬 {1} を獲得。サーバー保存を再試行中
+attendance_claimed_today,오늘 출석 보상은 이미 받았어요.,Today's Attendance reward already claimed.,今日の出席報酬は受け取り済みです。
+attendance_claiming,보상을 받는 중…,Claiming reward…,報酬を受け取り中…
+attendance_closed,보상 수령 기간이 끝났어요.,The claim period has ended.,受取期間が終了しました。
+attendance_cycle_footer,출석 보상은 수령 즉시 지급됩니다. 7일차를 받으면 1일차부터 다시 시작합니다.,Attendance rewards are granted immediately. Claim Day 7 to restart at Day 1.,出席報酬は受け取るとすぐに付与されます。7日目を受け取ると1日目に戻ります。
+attendance_date_blocked,서버 날짜를 확인할 수 없어 출석을 잠시 막았어요.,Attendance paused. Couldn't verify the server date.,サーバーの日付を確認できないため、出席を一時停止しています。
+attendance_day,{0}일차,Day {0},{0}日目
+attendance_done_next,오늘 출석 완료  다음 출석까지 {0},Checked in today  Next in {0},本日出席済み  次の出席まで {0}
+attendance_footer,완료한 출석 보상은 수령 즉시 지급됩니다.,Earned Attendance rewards are granted as soon as you claim them.,獲得した出席報酬は受け取るとすぐに付与されます。
+attendance_mission_guide,완료한 일차를 눌러 출석 보상을 받으세요.,Tap a completed day to claim your Attendance reward.,出席した日をタップして出席報酬を受け取ろう。
+attendance_mission_loading,서버 미션 진행을 확인하는 중입니다.,Checking mission progress on the server.,サーバーでミッションの進行状況を確認中です。
+attendance_no_mission,연결된 출석 미션이 없습니다.,No linked Attendance mission.,連動する出席ミッションがありません。
+attendance_not_complete,아직 미션 조건을 달성하지 않았어요.,Mission requirements not yet met.,ミッション条件をまだ達成していません。
+attendance_not_yet,{0}일차 보상은 아직 받을 수 없어요.,Day {0} reward isn't available yet.,{0}日目の報酬はまだ受け取れません。
+attendance_reward_loading,서버 출석 보상을 확인하는 중입니다.,Checking Attendance rewards on the server.,サーバーで出席報酬を確認中です。
+attendance_time_failed,서버 시간을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.,Couldn't verify server time. Try again shortly.,サーバー時刻を確認できませんでした。しばらくしてから再試行してください。
+attendance_time_loading,서버 시간을 확인하는 중입니다.,Checking server time.,サーバー時刻を確認中です。
+attendance_title,7일 출석 보상,7-Day Attendance Rewards,7日間の出席報酬
+battle_btn_summon,출격,Sortie,出撃
+battle_btn_totem,토템,Totem,トーテム
+battle_btn_upgrade,강화,Upgrade,強化
+battle_cannot_start,전투를 시작하지 못했습니다. 다시 출격해 주세요.,Couldn't start battle. Try another Sortie.,戦闘を開始できませんでした。もう一度出撃してください。
+battle_config_failed,전투 설정을 불러오지 못했습니다. 다시 출격해 주세요.,Couldn't load battle settings. Try another Sortie.,戦闘設定を読み込めませんでした。もう一度出撃してください。
+battle_hack_gauge,HACK,HACK,HACK
+battle_hack_reserved,확보 중 {0},Reserved: {0},確保中 {0}
+battle_no_reservation,스태미나 출격 예약이 없습니다. 로비에서 다시 출격해 주세요.,No Stamina reserved for this Sortie. Try again from the Lobby.,出撃用のスタミナが予約されていません。ロビーから再出撃してください。
+battle_offering_paid,제물 -{0:0.#}초,Sacrifice -{0:0.#}s,生贄 -{0:0.#}秒
+battle_over,전투가 종료되었습니다.,Battle ended.,戦闘が終了しました。
+battle_prepare_failed,전투 준비에 실패했습니다. 로그인과 전투 설정을 확인한 뒤 다시 출격해 주세요.,"Battle setup failed. Check your login and battle settings, then try another Sortie.",戦闘準備に失敗しました。ログイン状態と戦闘設定を確認して再出撃してください。
+battle_preparing,전투를 준비하고 있습니다.,Preparing for battle.,戦闘準備中です。
+battle_start_failed,출격 시작 상태를 만들지 못했습니다. 다시 접속해 주세요.,Couldn't set up the Sortie. Reconnect.,出撃データを作成できませんでした。再接続してください。
+battle_start_save_failed,출격 시작 상태를 저장하지 못했습니다. 연결 확인 후 다시 시도해 주세요.,Couldn't save the Sortie start data. Check your connection and try again.,出撃開始データを保存できませんでした。通信状態を確認して再試行してください。
+battle_tab_best_round,최고 라운드,Best Round,最高ラウンド
+battle_tab_claim_retry,저장 확인 후 재시도,Check Save & Retry,保存確認後に再試行
+battle_tab_formation,편성,Formation,編成
+battle_tab_party,족장과 덱 선택,Choose Chief & Deck,族長とデッキを選択
+battle_tab_reach_round,{0}R 도달 시,Reach Round {0},ラウンド{0}到達時
+battle_tab_ready,도전 준비,Get Ready,挑戦準備
+battle_tab_reward_failed,보상 조회 실패 · 탭을 다시 열어 주세요,Couldn't load rewards · Reopen tab,報酬の取得失敗・タブを開き直してください
+battle_tab_reward_status_failed,보상 상태 조회 실패 · 탭을 다시 열어 주세요,Couldn't check rewards · Reopen tab,報酬状況の確認失敗・タブを開き直してください
+battle_tab_reward_timeout,보상 조회 시간 초과 · 탭을 다시 열어 주세요,Reward check timed out · Reopen tab,報酬確認がタイムアウト・タブを開き直してください
+battle_tab_round,{0} 라운드,Round {0},ラウンド{0}
+battle_tab_start,게임 시작,Start Game,ゲーム開始
+battle_wave,WAVE {0},WAVE {0},ウェーブ {0}
+boot_btn_google,Google로 로그인,Sign in with Google,Googleでログイン
+boot_btn_guest,게스트로 시작,Play as Guest,ゲストで開始
+boot_btn_reconnect,다시 접속,Reconnect,再接続
+boot_btn_update,업데이트,Update,アップデート
+boot_connection_lost,서버와 연결이 원활하지 않아요. 확인을 누르면 첫 화면으로 돌아가 다시 연결합니다.,Unstable server connection. Tap Confirm to return to the title screen and reconnect.,サーバーとの接続が不安定です。確認を押すとタイトルに戻って再接続します。
+boot_connection_title,서버 연결 오류,Server Connection Error,サーバー接続エラー
+boot_failed,불러오지 못했어요. 다시 시도해 주세요.,Couldn't load. Try again.,読み込めませんでした。再試行してください。
+boot_lobby,로비 준비 중…,Loading Lobby…,ロビー準備中…
+boot_login,계정 확인 중…,Checking account…,アカウント確認中…
+boot_login_choice,시작할 방법을 골라 주세요.,Choose how to start.,開始方法を選んでください。
+boot_session_replaced,다른 기기에서 같은 계정으로 로그인해서 연결이 끊겼어요.,Disconnected because this account signed in on another device.,別の端末で同じアカウントにログインしたため、接続が切れました。
+boot_spend_unconfirmed,서버에서 재화 사용을 아직 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.,The server hasn't confirmed your spending yet. Try again shortly.,サーバーで通貨の消費をまだ確認できません。しばらくしてから再試行してください。
+boot_sync_reload,서버에서 재화 사용을 확인하지 못했어요. 확인을 누르면 서버 데이터를 다시 불러와 로비로 이동합니다.,Couldn't confirm spending on the server. Tap Confirm to reload server data and return to the Lobby.,サーバーで通貨の消費を確認できませんでした。確認を押すとサーバーデータを再読み込みしてロビーに戻ります。
+boot_sync_reload_failed,서버 데이터를 불러오지 못했어요. 확인을 누르면 다시 시도합니다.,Couldn't load server data. Tap Confirm to retry.,サーバーデータを読み込めませんでした。確認を押すと再試行します。
+boot_sync_title,재화 동기화 오류,Currency Sync Error,通貨の同期エラー
+boot_tutorial,튜토리얼 준비 중…,Loading tutorial…,チュートリアル準備中…
+boot_update_available,새 버전이 나왔어요. 업데이트해 주세요.,A new version is available. Please update.,新しいバージョンがあります。アップデートしてください。
+boss_clear_time_bonus,남은 시간 +{0}초,Time Left +{0}s,残り時間 +{0}秒
+boss_clear_time_left,남은 시간,Time Left,残り時間
+boss_clear_time_value,+{0}초,+{0}s,+{0}秒
+boss_clear_title,보스 처치!,Boss Defeated!,ボス撃破！
+boss_deer_root_sell,판매 0,Sell 0,売却 0
+chief_alphan,알팡,Alphan,アルファン
+chief_frog_warrior,Frog_Warrior,Frog_Warrior,Frog_Warrior
+conversion_boss_kill,보스 처치,Boss Kill,ボス撃破
+conversion_boss_kill_stones,보스 처치 {0} +{1},Boss Kill {0} +{1},ボス撃破 {0} +{1}
+conversion_btn,변환,Convert,変換
+conversion_err_no_other,바꿀 수 있는 유닛이 없습니다.,No units to convert.,変換できるユニットがありません。
+conversion_err_now,지금은 변환할 수 없습니다.,Can't convert now.,今は変換できません。
+conversion_err_sealed,봉인된 칸의 유닛은 변환할 수 없습니다.,Units on sealed tiles can't be converted.,封印されたマスのユニットは変換できません。
+conversion_err_stones,변환석이 부족합니다.,Not enough Conversion Stones.,変換石が足りません。
+conversion_err_stunned,묶인 유닛은 변환할 수 없습니다.,Bound units can't be converted.,拘束中のユニットは変換できません。
+conversion_err_unit,변환할 수 없는 유닛입니다.,This unit can't be converted.,このユニットは変換できません。
+conversion_fast_kill_stones,신속한 처치 {0} +{1},Quick Kill {0} +{1},速攻撃破 {0} +{1}
+coupon_account_loading,계정 데이터를 불러오는 중입니다.,Loading account data.,アカウントデータを読み込み中です。
+coupon_already_used,이 계정에서 이미 사용한 쿠폰입니다.,Coupon already used on this account.,このアカウントで使用済みのクーポンです。
+coupon_bad_code,쿠폰 코드 형식을 확인해 주세요.,Check the Coupon code format.,クーポンコードの形式を確認してください。
+coupon_busy,쿠폰을 처리하고 있습니다.,Processing Coupon.,クーポンを処理中です。
+coupon_changed_account,계정이 변경되었습니다. 원래 계정에서 지급 상태를 확인해 주세요.,Account changed. Check reward status on the original account.,アカウントが切り替わりました。元のアカウントで付与状況を確認してください。
+coupon_enter_code,쿠폰 코드를 입력해 주세요.,Enter a Coupon code.,クーポンコードを入力してください。
+coupon_history,"계정 사용 이력: {0}건
+쿠폰의 기간, 대상, 중복 사용 조건은 서버에서 확인합니다.","Coupons used on this account: {0}
+The server checks validity dates, eligibility, and reuse limits.","このアカウントの使用履歴：{0}件
+クーポンの期間、対象、重複使用の条件はサーバーで確認します。"
+coupon_need_login,로그인과 재화 조회를 완료한 뒤 다시 시도해 주세요.,"Finish logging in and checking your balance, then try again.",ログインと残高確認が終わってから再試行してください。
+coupon_original_account,원래 계정에서 지급 상태를 확인해 주세요.,Check reward status on the original account.,元のアカウントで付与状況を確認してください。
+coupon_preparing,서버 쿠폰 지급을 준비 중입니다.,Preparing Coupon rewards on the server.,サーバーでクーポン報酬を準備中です。
+coupon_response_kept,{0} 응답은 보관되었습니다.,Response saved for {0}.,{0}の応答を保存しました。
+coupon_result_check,쿠폰 사용 결과 확인이 필요합니다. 회원코드와 쿠폰을 고객지원에 전달해 주세요.,Coupon redemption needs verification. Send your Member ID and Coupon to support.,クーポンの使用結果の確認が必要です。会員コードとクーポンをサポートにお知らせください。
+coupon_result_unknown,사용 결과를 확인하지 못했습니다. 이력을 확인한 뒤 고객지원에 문의해 주세요. 자동으로 다시 사용하지 않습니다.,Couldn't verify redemption. Check your history and contact support. We won't retry automatically.,使用結果を確認できませんでした。履歴を確認してサポートにお問い合わせください。自動で再使用することはありません。
+coupon_reward_done,"쿠폰 지급 완료, Gold +{0}, Dia +{1}, 스태미나 +{2}","Coupon redeemed, Gold +{0}, Dia +{1}, Stamina +{2}",クーポン受取完了、ゴールド +{0}、ダイヤ +{1}、スタミナ +{2}
+coupon_reward_held,보상 지급을 보류했습니다. 계정/보유량을 확인해 주세요.,Reward on hold. Check your account and balance.,報酬の付与を保留しました。アカウントと所持数を確認してください。
+coupon_reward_invalid,쿠폰 보상 형식을 확인할 수 없습니다. 고객지원에 문의해 주세요.,Couldn't verify Coupon reward format. Contact support.,クーポン報酬の形式を確認できません。サポートにお問い合わせください。
+coupon_reward_save_pending,쿠폰은 사용되었습니다. 보상 저장 대기 중이며 다시 누르면 저장만 재시도합니다.,Coupon redeemed. Reward save pending. Tap again to retry saving only.,クーポンは使用済みです。報酬の保存待ちです。もう一度タップすると保存のみ再試行します。
+coupon_save_first,기존 재화 저장을 완료한 뒤 다시 시도해 주세요.,"Finish saving your balance first, then try again.",残高の保存が終わってから再試行してください。
+coupon_sold_out,사용 가능한 수량이 모두 소진된 쿠폰입니다.,This Coupon has reached its redemption limit.,このクーポンは使用上限に達しました。
+coupon_status_bad_input,쿠폰 입력값 또는 사용 조건을 확인해 주세요.,Check the Coupon code or requirements.,クーポンの入力内容や使用条件を確認してください。
+coupon_status_duplicate,이미 사용했거나 중복 요청된 쿠폰입니다.,Coupon already used or submitted twice.,使用済みか、重複して申請されたクーポンです。
+coupon_status_forbidden,로그인 상태 또는 쿠폰 사용 권한을 확인해 주세요.,Check your login or Coupon eligibility.,ログイン状態やクーポンの使用権限を確認してください。
+coupon_status_too_many,요청이 많습니다. 잠시 후 사용 결과를 확인해 주세요.,Too many requests. Check redemption status shortly.,リクエストが集中しています。しばらくしてから使用結果を確認してください。
+coupon_status_unavailable,"사용할 수 없는 쿠폰입니다. 코드, 사용 기간, 사용 여부를 확인해 주세요.","Coupon unavailable. Check the code, dates, and prior use.",使用できないクーポンです。コード、使用期間、使用済みかどうかを確認してください。
+coupon_status_unknown,서버에서 사용 결과를 확인하지 못했습니다. 잠시 후 지급 상태를 확인해 주세요.,The server couldn't verify redemption. Check reward status shortly.,サーバーで使用結果を確認できませんでした。しばらくしてから付与状況を確認してください。
+coupon_stored_check,보관된 쿠폰 결과 확인이 필요합니다. 고객지원에 문의해 주세요.,Saved Coupon result needs verification. Contact support.,保存されたクーポンの使用結果を確認する必要があります。サポートにお問い合わせください。
+currency_diamond,다이아,Diamonds,ダイヤ
+currency_essence,정수,Essence,エッセンス
+currency_gold,골드,Gold,ゴールド
+currency_stamina,스태미나,Stamina,スタミナ
+damage_chart_caption,전체 누적 피해,Total Damage,累計ダメージ
+damage_chart_dps,DPS {0},DPS {0},DPS {0}
+damage_chart_dps_final,종료 직전 {0}초 DPS,DPS in Final {0}s,終了直前{0}秒のDPS
+damage_chart_dps_recent,최근 {0}초 DPS,DPS over Last {0}s,直近{0}秒のDPS
+damage_chart_empty,아직 피해 기록이 없어요,No damage recorded yet,ダメージ記録はまだありません
+damage_chart_hint_close,‹ 좌우로 밀어서 버튼으로 돌아가기 ›,‹ Swipe to return to controls ›,‹ 左右にスワイプしてボタンに戻る ›
+damage_chart_hint_open,‹ 좌우로 밀어서 딜 그래프 보기 ›,‹ Swipe for damage chart ›,‹ 左右にスワイプしてダメージグラフを表示 ›
+damage_chart_title,딜 그래프,Damage Chart,ダメージグラフ
+damage_chart_title_final,최종 딜 기여도,Final Damage Share,最終ダメージ貢献度
+damage_chart_title_total,딜 기여도,Damage Share,ダメージ貢献度
+damage_chart_total,누적 {0},Total {0},累計 {0}
+damage_chart_unit_count,{0}개체 합산,{0} units combined,{0}体の合計
+debuff_apply_condition,"
+
+이 효과의 부여 조건
+{0} {1}중첩 부여","
+
+Effect trigger
+{0}: Apply {1} stacks","
+
+この効果の付与条件
+{0}に{1}スタック付与"
+debuff_trigger_attack,효과 범위 안 유닛의 일반 공격 시도 시,When a unit in range attempts a basic attack,範囲内のユニットが通常攻撃を試みた時
+debuff_trigger_projectile,투사체 적중 시,On projectile hit,弾の命中時
+debuff_trigger_skill,스킬 발동 시,On skill activation,スキル発動時
+deck_active_skill,액티브 스킬,Active Skill,アクティブスキル
+deck_all_units,<b>전체 유닛</b>,<b>All Units</b>,<b>全ユニット</b>
+deck_btn_upgrade,강화하기,Upgrade,強化
+deck_chief_skill,"버튼을 누르면 전투 드론들을 중앙에 모아 보스에게 일제 사격합니다.
+
+기본 피해: 참가 드론 공격력 합 × {0:0.##}
+기본 재사용 대기시간: {1:0.#}초","Tap to gather Combat Drones in the center and fire at the Boss together.
+
+Base damage: Combined ATK of participating drones × {0:0.##}
+Base cooldown: {1:0.#}s","タップすると戦闘ドローンが中央に集まり、ボスに一斉射撃します。
+
+基本ダメージ：参加ドローンの合計攻撃力 × {0:0.##}
+基本クールタイム：{1:0.#}秒"
+deck_effect_attack_speed,공격속도 증가,Attack Speed Boost,攻撃速度アップ
+deck_effect_chief_speed,{0:0.##}초간 전체 유닛 공격속도 {1:0.##}% 증가.,All units gain {1:0.##}% attack speed for {0:0.##}s.,{0:0.##}秒間、全ユニットの攻撃速度が{1:0.##}%アップ。
+deck_effect_hack_consumption,해킹 추가 소모 한도,Extra Hacking Spend Limit,ハッキング追加消費上限
+deck_effect_hack_production,해킹 추가 생산량,Extra Hacking Output,ハッキング追加生産量
+deck_effect_tier_values,"노말 +{0:0.##} / 레어 +{1:0.##}
+에픽 +{2:0.##} / 전설 +{3:0.##}","Normal +{0:0.##} / Rare +{1:0.##}
+Epic +{2:0.##} / Legendary +{3:0.##}","ノーマル +{0:0.##} / レア +{1:0.##}
+エピック +{2:0.##} / レジェンド +{3:0.##}"
+deck_link_hack_consumption,추가 소모 한도,Extra Spend Limit,追加消費上限
+deck_link_hack_production,추가 생산량,Extra Output,追加生産量
+deck_owned_count,<b>보유 {0} / {1}</b>,<b>Owned {0} / {1}</b>,<b>所持 {0} / {1}</b>
+deck_owned_only,<b>보유만 보기</b>,<b>Owned Only</b>,<b>所持のみ表示</b>
+deck_reconnect_check,재접속 후 저장 확인,Reconnect to Check Save,再接続後に保存を確認
+deck_reconnect_needed,재접속 필요,Reconnect Required,再接続が必要です
+deck_stat_attack,공격력   {0:0.#},ATK   {0:0.#},攻撃力   {0:0.#}
+deck_stat_attack_speed,공격속도   {0:0.0} 회/초,Attack Speed   {0:0.0}/s,攻撃速度   {0:0.0} 回/秒
+deck_stat_attack_speed_compare,공격속도   {0:0.0} → <color=#91E6A6>{1}</color> <size=23>회/초</size>,Attack Speed   {0:0.0} → <color=#91E6A6>{1}</color> <size=23>/s</size>,攻撃速度   {0:0.0} → <color=#91E6A6>{1}</color> <size=23>回/秒</size>
+deck_stat_food,식량 생산   {0:0.#},Food Output   {0:0.#},食料生産   {0:0.#}
+deck_tab_drone,드론,Drone,ドローン
+deck_tab_level_bonus,레벨 보너스,Level Bonus,レベルボーナス
+deck_tab_skill,스킬,Skill,スキル
+deck_tab_stats,스탯,Stats,ステータス
+deck_term_bomb_drone,자폭드론,Self-Destruct Drone,自爆ドローン
+deck_term_chief_skill,족장스킬,Chief Skill,族長スキル
+deck_term_hack,해킹,Hacking,ハッキング
+deck_title,유닛 강화,Unit Upgrade,ユニット強化
+deck_total_attack,전체 공격력   +{0:0}%,Team ATK   +{0:0}%,全体攻撃力   +{0:0}%
+deck_total_stats,전체 능력치   +{0:0}%,All Stats   +{0:0}%,全能力値   +{0:0}%
+deck_total_unit_stats,전체 유닛 능력치 +{0:0}%,All Unit Stats +{0:0}%,全ユニットの能力値 +{0:0}%
+deck_unit_special,유닛 특수 능력,Unit Ability,ユニット特殊能力
+deck_unowned,미보유,Unowned,未所持
+deck_unowned_title,<b>보유하지 않음</b>,<b>Not Owned</b>,<b>未所持</b>
+description_detailed,자세히,Details,詳細
+description_simple,간단히,Brief,簡易
+iap_checking_previous,이전 결제를 확인하고 있어요. 잠시 후 다시 시도해 주세요.,Checking a previous purchase. Try again shortly.,前回の購入を確認中です。しばらくしてから再試行してください。
+iap_checking_title,결제 확인 중,Checking Purchase,購入確認中
+iap_label_no_price,가격 정보 없음,Price Unavailable,価格情報なし
+iap_label_no_product,상품 정보 없음,Product Unavailable,商品情報なし
+iap_pending_title,결제 대기,Payment Pending,決済待ち
+iap_spend_unconfirmed,재화 사용을 확인하지 못했어요. 연결 상태를 확인한 뒤 결제를 다시 시도해 주세요.,Couldn't confirm spending. Check your connection and retry payment.,通貨の消費を確認できませんでした。通信状態を確認して決済を再試行してください。
+iap_status_config_error,상품 설정 오류,Product Setup Error,商品設定エラー
+iap_status_connect_failed,스토어 연결 실패,Store Connection Failed,ストア接続失敗
+iap_status_connecting,스토어 연결 중,Connecting to Store,ストア接続中
+iap_status_device_only,기기 테스트 필요,Device Test Required,実機テストが必要
+iap_status_fetch_failed,상품 조회 실패,Product Lookup Failed,商品取得失敗
+iap_status_fetching_prices,가격 조회 중,Checking Price,価格確認中
+iap_status_init_failed,스토어 초기화 실패,Store Setup Failed,ストア初期化失敗
+iap_status_received,상품 응답 수신,Product Response Received,商品応答を受信
+iap_status_waiting_init,스토어 초기화 대기,Awaiting Store Setup,ストア初期化待ち
+iap_status_waiting_login,로그인 대기,Awaiting Login,ログイン待ち
+item_diamond,다이아몬드,Diamonds,ダイヤ
+levelup_back_to_choices,선택지로 돌아가기,Back to Choices,選択肢に戻る
+levelup_view_field,필드 보기,View Field,フィールドを見る
+loading_battle,전장 불러오는 중,Loading Battlefield,戦場を読み込み中
+loading_battle_config,전투 설정 확인 중,Checking Battle Settings,戦闘設定を確認中
+loading_battle_data,전투 데이터 준비 중,Preparing Battle Data,戦闘データを準備中
+loading_checking_data,데이터 확인 중,Checking Data,データ確認中
+loading_lobby,로비 불러오는 중,Loading Lobby,ロビーを読み込み中
+loading_lobby_preparing,로비 준비 중,Preparing Lobby,ロビー準備中
+loading_preparing_sortie,출격 준비 중,Preparing Sortie,出撃準備中
+loading_ready,준비 완료,Ready,準備完了
+loading_sound,사운드 준비 중,Loading Audio,サウンド準備中
+mail_already_claimed,이미 수령한 우편입니다.,Mail already claimed.,受け取り済みのメールです。
+mail_bad_expiry,만료 정보를 확인할 수 없습니다.,Couldn't check expiry.,期限を確認できません。
+mail_bad_reward,우편의 보상 설정을 확인해 주세요.,Check the Mail reward settings.,メールの報酬設定を確認してください。
+mail_balance_limit,재화 보유 한도를 확인해 주세요.,Check your currency limits.,通貨の所持上限を確認してください。
+mail_box_empty,우편함이 비어 있습니다,Your inbox is empty,メールはありません
+mail_btn_check_needed,확인 필요,Check Required,要確認
+mail_btn_claim,받기,Claim,受取
+mail_btn_claim_all,전체 받기,Claim All,一括受取
+mail_btn_expired,만료,Expired,期限切れ
+mail_claim_retry,수령을 완료하지 못했어요. 우편 상태를 다시 확인합니다.,Couldn't finish claiming. Rechecking Mail status.,受け取りを完了できませんでした。メールの状態を再確認します。
+mail_claimed,보상 수령 완료,Reward Claimed,報酬受取完了
+mail_claimed_count,우편 {0}개 수령 완료,Claimed {0} messages,メール{0}件を受け取りました
+mail_claimed_partial,"{0}개 완료, 남은 수령 결과 확인 필요",{0} claimed. Check remaining claims.,{0}件受取完了。残りは結果の確認が必要です
+mail_claiming,보상 수령 중…,Claiming rewards…,報酬を受け取り中…
+mail_expired,기간이 만료된 우편입니다.,This Mail has expired.,このメールは期限切れです。
+mail_expiry_none,기간 제한 없음,No Expiry,無期限
+mail_expiry_over,기간 만료,Expired,期限切れ
+mail_expiry_read,"{0}, 읽음","{0}, Read",{0}、既読
+mail_expiry_unknown,기간 확인 필요,Check Expiry,期限の確認が必要です
+mail_expiry_until,{0:MM.dd HH:mm}까지,Until {0:MM.dd HH:mm},{0:MM.dd HH:mm}まで
+mail_history_support,"이전 수령 기록 확인 필요, 고객지원에 문의해 주세요.",Contact support to verify a previous claim.,以前の受取履歴の確認が必要です。サポートにお問い合わせください。
+mail_inventory_limit,보유량이 한도에 도달했습니다. 사용한 뒤 다시 시도해 주세요.,"Capacity reached. Use some first, then try again.",所持上限に達しました。消費してから再試行してください。
+mail_load_failed,우편 정보를 불러오지 못했습니다.,Couldn't load Mail.,メール情報を読み込めませんでした。
+mail_need_login,로그인과 재화 조회를 완료해 주세요.,Log in and check your balance first.,ログインと残高確認を完了してください。
+mail_no_reward,첨부 보상 없음,No rewards attached,添付報酬なし
+mail_not_found,우편을 찾을 수 없습니다.,Mail not found.,メールが見つかりません。
+mail_nothing_to_claim,수령 가능한 우편이 없습니다.,No Mail to claim.,受け取れるメールはありません。
+mail_partial_retry,일부 우편을 확인하지 못했어요. 잠시 후 자동으로 다시 확인합니다.,Couldn't check some Mail. We'll retry shortly.,一部のメールを確認できませんでした。まもなく自動で再確認します。
+mail_partial_support,일부 우편의 수령 결과는 고객지원에서 확인해 주세요.,Contact support to verify some Mail claims.,一部のメールの受取結果はサポートにお問い合わせください。
+mail_preparing,이 우편 수령을 준비 중입니다.,Preparing to claim this Mail.,このメールの受取準備中です。
+mail_result_checking,수령 결과를 확인하고 있어요. 확인된 보상은 자동으로 저장합니다.,Checking claims. Confirmed rewards save automatically.,受取結果を確認中です。確認できた報酬は自動で保存します。
+mail_result_support,이 우편의 수령 결과는 고객지원에서 확인해 주세요.,Contact support to verify this Mail claim.,このメールの受取結果はサポートにお問い合わせください。
+mail_result_unknown,수령 결과를 확인하지 못했어요. 다시 시도해 주세요.,Couldn't verify claim. Try again.,受取結果を確認できませんでした。再試行してください。
+mail_reward_check,보상 설정 확인이 필요합니다.,Reward settings need verification.,報酬設定の確認が必要です。
+mail_reward_diamond,Dia,Dia,ダイヤ
+mail_reward_gold,Gold,Gold,ゴールド
+mail_reward_unit,유닛 해금 ({0}),Unlock Unit ({0}),ユニット解放（{0}）
+mail_reward_unknown,보상 확인 필요,Check Rewards,報酬の確認が必要です
+mail_save_first,기존 재화 저장을 완료한 뒤 다시 시도해 주세요.,"Finish saving your balance first, then try again.",残高の保存が終わってから再試行してください。
+mail_title,우편함,Inbox,メールボックス
+mail_waiting_connection,연결을 기다리고 있어요. 잠시 후 자동으로 다시 확인합니다.,Waiting for connection. We'll retry shortly.,接続待ちです。まもなく自動で再確認します。
+menu_attendance,출석,Attendance,出席
+menu_coupon,쿠폰,Coupon,クーポン
+menu_notice,공지,Notices,お知らせ
+mode_cost_notice,"두 모드 모두 스태미나를 사용하며
+일반 모드와 최고 기록을 공유합니다.","Both modes use Stamina
+and share a best score with Normal Mode.","どちらのモードもスタミナを消費し、
+ノーマルモードと最高記録を共有します。"
+mode_normal,일반 모드,Normal Mode,ノーマルモード
+mode_select_title,모드 선택,Select Mode,モード選択
+mode_test,테스트 모드,Test Mode,テストモード
+nav_battle,전투,Battle,戦闘
+nav_character,캐릭터 강화,Character Upgrade,キャラ強化
+nav_guild,길드,Guild,ギルド
+nav_locked,아직 잠겨 있어요,Still locked,まだロック中です
+nav_shop,상점,Shop,ショップ
+nav_upgrade,강화,Upgrade,強化
+nickname_account_changed,계정이 변경되었어요.,Account changed.,アカウントが切り替わりました。
+nickname_bad_character,사용할 수 없는 문자가 있어요.,Contains invalid characters.,使えない文字が含まれています。
+nickname_busy,변경 결과를 확인하고 있어요. 잠시 기다려 주세요.,Checking changes. Please wait.,変更結果を確認中です。お待ちください。
+nickname_changed,닉네임을 변경했어요.,Nickname changed.,ニックネームを変更しました。
+nickname_changed_save_pending,닉네임을 변경했어요. 표시 정보 저장은 재시도 중이에요.,Nickname changed. Retrying display info save.,ニックネームを変更しました。表示情報の保存を再試行中です。
+nickname_changing,변경 중…,Changing…,変更中…
+nickname_checking,변경 결과를 확인 중이에요. 잠시 후 프로필을 다시 열어 주세요.,Checking changes. Reopen your profile shortly.,変更結果を確認中です。しばらくしてからプロフィールを開き直してください。
+nickname_failed,변경하지 못했어요. 잠시 후 다시 시도해 주세요.,Couldn't make changes. Try again shortly.,変更できませんでした。しばらくしてから再試行してください。
+nickname_guide,{0}~{1}자로 입력해 주세요.,Enter {0}–{1} characters.,{0}～{1}文字で入力してください。
+nickname_need_account,계정 정보를 먼저 불러와 주세요.,Load account info first.,先にアカウント情報を読み込んでください。
+nickname_no_blank,닉네임 앞뒤에 공백을 넣을 수 없어요.,No spaces at the start or end of your nickname.,ニックネームの前後に空白は使えません。
+nickname_not_allowed,사용할 수 없는 닉네임이에요.,Nickname unavailable.,使えないニックネームです。
+nickname_placeholder,닉네임 입력,Enter nickname,ニックネーム入力
+nickname_same,현재 닉네임과 같아요.,That's your current nickname.,現在のニックネームと同じです。
+nickname_taken,이미 사용 중인 닉네임이에요.,Nickname already taken.,すでに使われているニックネームです。
+nickname_title,닉네임 설정,Set Nickname,ニックネーム設定
+nickname_unknown,변경 결과를 확인하지 못했어요. 프로필을 다시 열어 주세요.,Couldn't verify changes. Reopen your profile.,変更結果を確認できませんでした。プロフィールを開き直してください。
+notification_attendance,일일출석보상 미수령,Daily Attendance reward unclaimed,今日の出席報酬が未受取です
+notification_stamina_full,스테미나 가득참,Stamina full,スタミナが満タンです
+notification_title,개꿀 디펜스,GaeGGUL Defense,GaeGGULディフェンス
+notify_channel_description,스태미나 회복과 출석 보상 알림,Stamina recovery and Attendance reward alerts,スタミナ回復と出席報酬の通知
+notify_channel_name,게임 알림,Game Alerts,ゲーム通知
+number_unit_eok,억,×100M,億
+number_unit_man,만,×10K,万
+party_drone,드론 덱,Drone Deck,ドローンデッキ
+party_farmer,농부 덱,Farmer Deck,農夫デッキ
+penalty_choose,다음 승천 패널티를 선택하세요,Choose your next Ascension Penalty,次の昇天ペナルティを選択
+penalty_down,{0} {1} 감소,{0} -{1},{0} {1}減少
+penalty_down_percent,{0} {1}% 감소,{0} -{1}%,{0} {1}%減少
+penalty_fewer_choices,레벨업과 토템 보상 후보 {0:0}개 감소,{0:0} fewer Level Up and Totem reward options,レベルアップとトーテムの報酬候補が{0:0}個減少
+penalty_landing,불길한 기운이 감돕니다,Something ominous is in the air,不吉な気配が漂っています
+penalty_next_round,선택한 패널티는 다음 라운드부터 적용됩니다,The chosen Penalty starts next Round,選んだペナルティは次のラウンドから適用されます
+penalty_seal_cells,"무작위 {0:0}칸 영구 봉인, 점유물 작동 중단",Permanently seal {0:0} random tiles and disable their occupants,ランダムな{0:0}マスを永久封印し、マス内のものは機能停止
+penalty_tag,패널티!,Penalty!,ペナルティ！
+penalty_target_attack,유닛 공격력,Unit ATK,ユニット攻撃力
+penalty_target_attack_speed,유닛 공격속도,Unit Attack Speed,ユニット攻撃速度
+penalty_target_boss_defense,보스 방어력,Boss DEF,ボス防御力
+penalty_target_boss_hp,보스 HP,Boss HP,ボスHP
+penalty_target_experience,EXP 획득,EXP Gain,EXP獲得量
+penalty_undecided,{0} 변화 (수치 미정),{0} change (amount TBD),{0}変動（数値未定）
+penalty_up,{0} {1} 증가,{0} +{1},{0} {1}増加
+penalty_up_percent,{0} {1}% 증가,{0} +{1}%,{0} {1}%増加
+profile_best_reached,최고 도달 라운드,Highest Round,最高到達ラウンド
+profile_btn_apply,변경,Change,変更
+profile_change_failed,저장하지 못했어요. 변경 버튼을 눌러 다시 시도해 주세요.,Couldn't save. Tap Change to retry.,保存できませんでした。変更をタップして再試行してください。
+profile_change_title,프로필 변경,Edit Profile,プロフィール変更
+profile_changed,변경했어요.,Changed.,変更しました。
+profile_default_item,기본,Default,デフォルト
+profile_default_player,플레이어,Player,プレイヤー
+profile_default_user,유저,User,ユーザー
+profile_exp,경험치,EXP,経験値
+profile_frame_0,기본,Default,デフォルト
+profile_frame_1,기본2,Default 2,デフォルト2
+profile_frame_2,프레임2,Frame 2,フレーム2
+profile_frame_3,프레임3,Frame 3,フレーム3
+profile_icon_0,기본,Default,デフォルト
+profile_icon_1,기본2,Default 2,デフォルト2
+profile_icon_2,레드 도트,Red Dot,赤い点
+profile_icon_3,점,Dot,点
+profile_name_copied,닉네임을 복사했어요.,Nickname copied.,ニックネームをコピーしました。
+profile_pid,PID,PID,PID
+profile_records,기록,Records,記録
+profile_reload,프로필 정보를 다시 불러와 주세요.,Reload your profile.,プロフィール情報を再読み込みしてください。
+profile_tab_frame,프레임,Frame,フレーム
+profile_tab_icon,프로필,Profile,プロフィール
+profile_unowned_frame,미보유 프레임,Unowned Frame,未所持フレーム
+profile_unowned_icon,미보유 프로필,Unowned Profile,未所持プロフィール
+profile_unowned_notice,아직 보유하지 않은 항목이에요.,You don't own this yet.,まだ所持していないアイテムです。
+record_load_failed,"기록 조회 실패, 재시도 가능",Couldn't load records. Retry available.,記録の取得失敗、再試行できます
+record_loading,기록 불러오는 중,Loading Records,記録を読み込み中
+record_need_login,로그인 후 기록 확인,Log in to view records,ログイン後に記録を確認
+record_saving,기록 저장 중,Saving Records,記録を保存中
+record_waiting,기록 저장 대기,Record Save Pending,記録の保存待ち
+record_waiting_retry,"기록 저장 대기, 재연결 시 재시도",Record save pending. Retrying on reconnect.,記録の保存待ち、再接続時に再試行
+research_btn_change_choice,선택 바꾸기,Change Selection,選び直す
+research_btn_locked,잠김,Locked,ロック中
+research_btn_max,Max,Max,Max
+research_btn_recommend,추천 강화,Recommended Upgrade,おすすめ強化
+research_btn_upgrade,강화,Upgrade,強化
+research_gate,"{0}단계, 전체 강화 {1}/{2}","Tier {0}, Total Upgrades {1}/{2}",第{0}段階、強化合計 {1}/{2}
+research_gate_open,{0}단계 열림,Tier {0} Unlocked,第{0}段階解放
+research_gold,골드 {0:N0},Gold {0:N0},ゴールド {0:N0}
+research_load_failed,강화 정보를 불러오지 못했습니다.,Couldn't load Upgrade info.,強化情報を読み込めませんでした。
+research_loading,강화 정보를 불러오는 중…,Loading Upgrade info…,強化情報を読み込み中…
+research_no_gold,골드가 부족합니다.,Not enough Gold.,ゴールドが足りません。
+research_node_title,강화 {0},Upgrade {0},強化 {0}
+research_preview,미리보기,Preview,プレビュー
+research_recommended,추천,Recommended,おすすめ
+research_save_failed,저장에 실패했습니다. 다시 시도해 주세요.,Save failed. Try again.,保存に失敗しました。再試行してください。
+research_stat_attack,공격력,ATK,攻撃力
+research_stat_attack_speed,공격 속도,Attack Speed,攻撃速度
+research_stat_battle_gold,전투 보상 골드 획득,Gold from Battle Rewards,戦闘報酬のゴールド獲得量
+research_stat_battle_token,전투 보상 강화석 획득,Upgrade Stones from Battle Rewards,戦闘報酬の強化石獲得量
+research_stat_boss_damage,보스 피해,Boss Damage,ボスダメージ
+research_stat_crit_chance,치명타 확률,Crit Chance,クリティカル率
+research_stat_crit_damage,치명타 피해,Crit Damage,クリティカルダメージ
+research_stat_food_production,식량 생산,Food Production,食料生産
+research_stat_skill_cooldown,스킬 쿨타임 감소,Skill Cooldown Reduction,スキルクールタイム短縮
+research_stat_skill_damage,스킬 피해 증가,Skill Damage Boost,スキルダメージ増加
+research_stat_start_food,시작 식량,Starting Food,初期食料
+research_stat_totem_effect,토템 효과,Totem Effect,トーテム効果
+research_title,영구 강화,Permanent Upgrades,永久強化
+research_upgraded,{0} Lv.{1}   {2},{0} Lv.{1}   {2},{0} Lv.{1}   {2}
+result_account_exp,계정 경험치,Account EXP,アカウント経験値
+result_boss_damage,"HP {0}% 감소, {1}% 남음","HP down {0}%, {1}% left",HP {0}%減少、残り{1}%
+result_boss_left,{0}% 남음,{0}% left,残り{0}%
+result_btn_more_reward,보상 더 받기,More Rewards,追加報酬
+result_btn_retry,다시하기,Retry,もう一度
+result_build_title,이번 판 빌드,Run Build,今回のビルド
+result_connecting,연결 중…,Connecting…,接続中…
+result_end,전투 종료,Battle Over,戦闘終了
+result_last_boss,마지막 보스,Last Boss,最後のボス
+result_last_boss_stamp,LAST BOSS,LAST BOSS,LAST BOSS
+result_new_record,최고 기록 갱신!,New Record!,最高記録更新！
+result_no_build,선택한 효과 없음,No effects selected,選択した効果なし
+result_reached_round,도달 라운드,Round Reached,到達ラウンド
+result_reconnect,연결 재시도,Reconnect,再接続
+result_record,전투 기록,Battle Record,戦闘記録
+result_record_body,"도달 라운드  {0}
+보스 처치  {1}
+생존 시간  {2:00}:{3:00}","Round Reached  {0}
+Bosses Defeated  {1}
+Time Survived  {2:00}:{3:00}","到達ラウンド  {0}
+ボス撃破  {1}
+生存時間  {2:00}:{3:00}"
+result_reward,획득 보상,Rewards Earned,獲得報酬
+result_reward_preparing,보상 준비 중,Preparing Rewards,報酬準備中
+result_to_lobby,로비로,To Lobby,ロビーへ
+result_wave,Wave,Wave,ウェーブ
+result_win,전투 승리!,Victory!,勝利！
+save_conflict_check,"저장 충돌, 서버 기록 확인 필요",Save conflict. Check server save.,保存が競合しました。サーバーデータを確認してください
+save_conflict_kept,"저장 충돌, 변경 내용 보관 중. 재접속 후 확인 필요",Save conflict. Changes kept. Reconnect to check.,保存が競合し、変更を保留中です。再接続後に確認してください
+save_failed_kept,"저장 실패, 변경 내용 보관 중",Save failed. Changes kept.,保存失敗、変更を保持中
+save_in_progress,저장 중,Saving,保存中
+save_load_failed,"재화 조회 실패, 다시 시도해 주세요.",Couldn't load balance. Try again.,残高の取得に失敗しました。再試行してください。
+save_loading,재화 불러오는 중,Loading Balance,残高を読み込み中
+save_need_login,로그인 후 재화 확인 가능,Log in to view balance,ログイン後に残高を確認できます
+save_reconnect_first,재접속하여 서버 기록을 먼저 확인해 주세요.,Reconnect and check the server save first.,再接続して先にサーバーデータを確認してください。
+save_refresh_failed,"재조회 실패, 마지막 확인 값 표시 중",Refresh failed. Showing last known value.,再取得失敗、前回の確認値を表示中
+save_retry_waiting,저장 재시도 대기,Awaiting Save Retry,保存の再試行待ち
+save_saving,저장 중…,Saving…,保存中…
+save_unconfirmed,"저장 확인 대기, 재연결 후 재시도",Awaiting save confirmation. Retrying on reconnect.,保存の確認待ち、再接続後に再試行
+save_upgrade_unconfirmed,강화 저장 결과를 확인해야 합니다. 재접속해 주세요.,Reconnect to verify the Upgrade save.,強化の保存結果を確認するため、再接続してください。
+save_waiting,저장 대기,Save Pending,保存待ち
+selection_all_units,모든 유닛,All Units,全ユニット
+selection_applied_once,획득 즉시 1회 적용,Applies once on pickup,獲得時に即時1回適用
+selection_applies_to,적용,Apply,適用
+selection_chief,족장,Chief,族長
+selection_chief_detail,"<size=140%>{0}</size>  <color=#B8B5E6>족장</color>
+기본 쿨타임 {1:0.#}초
+기본 피해: 참가 드론 공격력 합 ×{2:0.##}","<size=140%>{0}</size>  <color=#B8B5E6>Chief</color>
+Base cooldown: {1:0.#}s
+Base damage: Combined ATK of participating drones ×{2:0.##}","<size=140%>{0}</size>  <color=#B8B5E6>族長</color>
+基本クールタイム {1:0.#}秒
+基本ダメージ：参加ドローンの合計攻撃力 ×{2:0.##}"
+selection_chief_name,{0}(족장),{0} (Chief),{0}（族長）
+selection_chief_title,<size=140%>{0}</size>  <color=#B8B5E6>족장</color>,<size=140%>{0}</size>  <color=#B8B5E6>Chief</color>,<size=140%>{0}</size>  <color=#B8B5E6>族長</color>
+selection_empty_hint,레벨업에서 고른 선택지가 여기에 모입니다,Your level-up picks appear here,レベルアップで選んだ効果がここに並びます
+selection_instant, · 즉시 효과, · Instant Effect, ・即時効果
+selection_tier_counts,<color=#{0}>레어 {1}</color>  <color=#{2}>에픽 {3}</color>  <color=#{4}>전설 {5}</color>,<color=#{0}>Rare {1}</color>  <color=#{2}>Epic {3}</color>  <color=#{4}>Legendary {5}</color>,<color=#{0}>レア {1}</color>  <color=#{2}>エピック {3}</color>  <color=#{4}>レジェンド {5}</color>
+selection_title,획득한 선택지 <color=#{0}>{1}</color>,Choices Taken <color=#{0}>{1}</color>,獲得した選択肢 <color=#{0}>{1}</color>
+settings_btn_back,뒤로가기,Back,戻る
+settings_btn_lobby,로비이동,To Lobby,ロビーへ
+settings_damage_floater,데미지 플로터,Damage Numbers,ダメージ表示
+settings_frame_rate,프레임,Frame,フレーム
+settings_language,언어  {0},Language  {0},言語  {0}
+settings_language_changed,언어를 변경했습니다. 번역이 등록된 화면부터 적용됩니다.,Language changed. Applies to screens with translations available.,言語を変更しました。翻訳済みの画面から適用されます。
+settings_language_loading,언어 데이터를 불러오는 중입니다.,Loading language data.,言語データを読み込み中です。
+settings_language_none,언어 데이터 없음,No Language Data,言語データなし
+settings_language_only_one,추가 언어 데이터가 아직 등록되지 않았습니다.,No additional languages available yet.,追加の言語データはまだ登録されていません。
+settings_loading,불러오는 중,Loading,読み込み中
+settings_lobby_confirm,"진행중인 게임이 종료되며
+{0}로 돌아갑니다.","End the current game
+and return to {0}?","進行中のゲームを終了し、
+{0}に戻ります。"
+settings_push_blocked,휴대폰 설정에서 이 앱 알림이 꺼져 있어요,Notifications disabled in device settings,端末の設定でこのアプリの通知がオフです
+settings_push_off,"휴대폰 알림 허용됨, 게임 알림 OFF","Device notifications allowed, game alerts OFF",端末の通知は許可済み、ゲーム通知はOFF
+settings_push_on,"휴대폰 알림 허용됨, 스태미나와 출석 알림 ON","Device notifications allowed, Stamina and Attendance alerts ON",端末の通知は許可済み、スタミナと出席の通知はON
+settings_quality,그래픽  {0},Graphics  {0},グラフィック  {0}
+settings_restart_confirm,"진행중인 게임이 종료되며
+게임이 {0}됩니다.","Your current game will end.
+{0} the game?","進行中のゲームを終了し、
+ゲームを{0}します。"
+settings_restart_word,다시 시작,Restart,再スタート
+settings_tab_game,게임,Game,ゲーム
+settings_tab_sound,사운드,Sound,サウンド
+settings_title,설정,Settings,設定
+settings_vibration,진동 효과,Vibration,振動
+shop_ad_loading,광고 불러오는 중…,Loading ad…,広告を読み込み中…
+shop_ad_unfinished,광고를 끝까지 보면 받을 수 있어요,Watch the full ad to claim,広告を最後まで見て受け取ろう
+shop_ads_preparing,결제 준비 중,Preparing Payment,決済準備中
+shop_ads_remove,광고 제거,Remove Ads,広告削除
+shop_ads_remove_price,광고 제거 {0},Remove Ads {0},広告削除 {0}
+shop_ads_removed,광고 제거됨,Ads Removed,広告削除済み
+shop_amount,{0:N0}개,×{0:N0},{0:N0}個
+shop_amount_undecided,수량 미정,Quantity TBD,数量未定
+shop_btn_recover,구매 복구,Restore Purchases,購入を復元
+shop_buy_failed,구매하지 못했어요. 잔액을 확인해 주세요.,Purchase failed. Check your balance.,購入できませんでした。残高を確認してください。
+shop_buying,구매 확인 중…,Checking purchase…,購入確認中…
+shop_cannot_buy,지금은 구매할 수 없어요.,Unavailable now.,今は購入できません。
+shop_cannot_buy_retry,지금은 구매할 수 없어요. 잠시 후 다시 시도해 주세요.,Unavailable now. Try again shortly.,今は購入できません。しばらくしてから再試行してください。
+shop_catalog_changed,바뀐 상품 정보를 불러오는 중이에요…,Loading updated product info…,最新の商品情報を読み込み中…
+shop_catalog_failed,상품 정보를 불러오지 못했어요.,Couldn't load product info.,商品情報を読み込めませんでした。
+shop_catalog_loading,상품 정보를 불러오는 중이에요.,Loading product info.,商品情報を読み込み中です。
+shop_confirm_diamond,"다이아 {0}로
+{1} {2}을(를)
+정말 구매하시겠습니까?","Spend {0} Diamonds
+on {1} {2}?
+Confirm purchase?","ダイヤ{0}個で
+{1} {2}を
+購入しますか？"
+shop_confirm_gold,"골드 {0}로
+{1} {2}을(를)
+정말 구매하시겠습니까?","Spend {0} Gold
+on {1} {2}?
+Confirm purchase?","ゴールド{0}で
+{1} {2}を
+購入しますか？"
+shop_day_checking,상점 날짜를 확인 중이에요.,Checking shop date.,ショップの日付を確認中です。
+shop_free,무료,Free,無料
+shop_history_failed,구매 내역을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.,Couldn't check purchase history. Try again shortly.,購入履歴を確認できませんでした。しばらくしてから再試行してください。
+shop_insufficient,재화가 부족해요.,Not enough currency.,通貨が足りません。
+shop_insufficient_short,재화가 부족해요,Not enough currency,通貨が足りません
+shop_limit_reached,오늘 구매할 수 있는 횟수를 모두 사용했어요.,Daily purchase limit reached.,本日の購入上限に達しました。
+shop_no_diamond,다이아가 부족해요,Not enough Diamonds,ダイヤが足りません
+shop_no_gold,골드가 부족해요,Not enough Gold,ゴールドが足りません
+shop_offer_changed,새 상품 조건을 확인해 주세요.,Check the new product requirements.,新しい商品の条件を確認してください。
+shop_package_owned,이미 구매한 패키지예요.,Pack already purchased.,購入済みのパックです。
+shop_payout_checking,지급 확인 중,Checking Delivery,付与確認中
+shop_payout_waiting,지급 확인 대기 · 구매 복구,Delivery Pending · Restore Purchases,付与確認待ち・購入を復元
+shop_preparing,준비 중이에요,Coming soon,準備中です
+shop_previous_checked,이전 구매 확인을 마쳤어요. 새 상품을 다시 선택해 주세요.,Previous purchase verified. Select the new item again.,前回の購入を確認しました。新しい商品を選び直してください。
+shop_previous_pending,이전 구매 결과를 아직 확인 중이에요.,Still checking your previous purchase.,前回の購入結果を確認中です。
+shop_price_preparing,준비 중,Preparing,準備中
+shop_price_undecided,가격 미정,Price TBD,価格未定
+shop_recovering,구매 내역 확인 중…,Checking purchase history…,購入履歴を確認中…
+shop_result_reconnect,구매 결과를 확인해야 합니다. 재접속해 주세요.,Reconnect to verify your purchase.,購入結果の確認が必要です。再接続してください。
+shop_result_unknown,구매 결과를 확인하지 못했어요. 다시 시도해 주세요.,Couldn't verify purchase. Try again.,購入結果を確認できませんでした。再試行してください。
+shop_result_waiting,구매 결과 확인 대기 · 같은 상품으로 다시 시도해 주세요,Purchase pending · Retry with the same item,購入確認待ち・同じ商品で再試行してください
+shop_section_currency,재화,Currency,通貨
+shop_section_daily,일일 상품,Daily Deals,デイリー商品
+shop_sold_out,구매완료,Purchased,購入済み
+shop_update_required,앱을 업데이트한 뒤 다시 시도해 주세요.,Update the app and try again.,アプリを更新して再試行してください。
+shop_wallet_failed,서버 재화를 불러오지 못했어요. 연결을 확인해 주세요.,Couldn't load server balance. Check your connection.,サーバーから残高を取得できませんでした。通信状態を確認してください。
+shop_wallet_failed_short,서버 재화를 불러오지 못했어요,Couldn't load server balance,サーバーから残高を取得できませんでした
+sortie_config_failed,전투 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.,Couldn't load battle settings. Try again shortly.,戦闘設定を読み込めませんでした。しばらくしてから再試行してください。
+sortie_cost_invalid,출격 비용 설정을 확인해 주세요.,Check Sortie cost settings.,出撃コストの設定を確認してください。
+sortie_failed,출격을 완료하지 못했습니다. 예약된 출격은 다시 시도할 때 사용됩니다.,Sortie failed. Your reserved Sortie will be used on retry.,出撃できませんでした。予約した出撃は再試行時に使われます。
+sortie_no_stamina,스태미나가 부족합니다. 현재: {0} / 필요: {1},Not enough Stamina. Have: {0} / Need: {1},スタミナ不足です。現在：{0} / 必要：{1}
+sortie_restart_failed,다시 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.,Couldn't restart. Try again shortly.,再スタートできませんでした。しばらくしてから再試行してください。
+sortie_restart_wait_save,저장 확인 후 다시 시작할 수 있습니다. 잠시 후 다시 시도해 주세요.,Restart after save confirmation. Try again shortly.,保存確認後に再スタートできます。しばらくしてから再試行してください。
+sortie_saving,출격 상태를 저장 중입니다. 잠시 후 다시 시도해 주세요.,Saving Sortie status. Try again shortly.,出撃状態を保存中です。しばらくしてから再試行してください。
+sortie_scene_unavailable,씬 이동을 준비하지 못했습니다.,Couldn't prepare scene transition.,シーン切り替えの準備に失敗しました。
+sortie_screen_unavailable,출격 화면을 준비하지 못했습니다.,Couldn't prepare Sortie screen.,出撃画面の準備に失敗しました。
+sortie_wait_save,"{0}
+저장 확인 후 출격할 수 있습니다.","{0}
+Sortie available after save confirmation.","{0}
+保存確認後に出撃できます。"
+spawn_after_start,게임 시작 후 배치 가능합니다.,Place units once the game starts.,ゲーム開始後に配置できます。
+spawn_finish_choice,선택을 완료한 뒤 배치해 주세요.,Finish choosing before placing units.,選択を終えてから配置してください。
+spawn_no_cell,배치할 자리가 없습니다.,No space left.,配置する場所がありません。
+spawn_no_food,식량이 부족합니다.,Not enough Food.,食料が足りません。
+stamina_catalog_failed,충전 정보를 불러오지 못했습니다.,Couldn't load refill info.,回復情報を読み込めませんでした。
+stamina_current,"스태미나
+{0} / {1}","Stamina
+{0} / {1}","スタミナ
+{0} / {1}"
+stamina_insufficient,"스태미나가 부족합니다!
+현재: {0} / 필요: {1}","Not enough Stamina!
+Have: {0} / Need: {1}","スタミナ不足！
+現在：{0} / 必要：{1}"
+stamina_loading,스태미나 정보를 불러오는 중입니다.,Loading Stamina info.,スタミナ情報を読み込み中です。
+stamina_no_diamond,다이아가 부족합니다.,Not enough Diamonds.,ダイヤが足りません。
+stamina_previous_done,"이전 충전 결과를 확인했습니다.
+스태미나 {0} / {1}","Previous refill verified.
+Stamina {0} / {1}","前回の回復結果を確認しました。
+スタミナ {0} / {1}"
+stamina_refill_button,다이아 {0}개로 스태미나 +{1},{0} Diamonds for +{1} Stamina,ダイヤ{0}個でスタミナ +{1}
+stamina_refill_confirm,"다이아 {0}개로
+스태미나 +{1}을(를)
+충전하시겠습니까?","Spend {0} Diamonds
+to restore
+{1} Stamina?","ダイヤ{0}個で
+スタミナを{1}
+回復しますか？"
+stamina_refill_rejected,다이아가 부족하거나 충전할 수 없습니다.,Insufficient Diamonds or refill unavailable.,ダイヤ不足か、回復できない状態です。
+stamina_refill_unavailable,지금은 충전할 수 없습니다. 재화와 연결 상태를 확인해 주세요.,Can't refill now. Check your balance and connection.,今は回復できません。残高と通信状態を確認してください。
+stamina_result_unknown,"충전 결과를 확인하지 못했습니다.
+다시 누르면 같은 충전을 확인합니다.","Couldn't verify refill.
+Tap again to check the same refill.","回復結果を確認できませんでした。
+もう一度タップすると同じ回復結果を確認します。"
+stamina_save_retry,"{0}
+다시 누르면 저장만 재시도합니다.","{0}
+Tap again to retry saving only.","{0}
+もう一度タップすると保存のみ再試行します。"
+stamina_wallet_failed,서버 재화를 불러오지 못했습니다.,Couldn't load server balance.,サーバーから残高を取得できませんでした。
+status_armor,방어력,DEF,防御力
+status_attack,공격력,ATK,攻撃力
+status_attack_block,공격 불가,Can't Attack,攻撃不可
+status_attack_speed,공격속도,Attack Speed,攻撃速度
+status_burn,화상,Burn,火傷
+status_crit_chance,치명타 확률,Crit Chance,クリティカル率
+status_crit_damage,치명타 피해,Crit Damage,クリティカルダメージ
+status_damage_taken,받는 피해,Damage Taken,被ダメージ
+status_food,식량 생산,Food Production,食料生産
+status_skill_charge,스킬 충전,Skill Charge,スキルチャージ
+sys_network_err,네트워크 오류가 발생했습니다.,Network Error.,ネットワークエラーが発生しました。
+term_close_hint,바깥을 누르면 닫힘,Tap outside to close,外側をタップして閉じる
+term_fact_bomb,기본 폭발 피해 = 베탕 공격력 ×{0} (일반/레어/에픽/전설),Base explosion damage = Betan's ATK ×{0} (Normal/Rare/Epic/Legendary),基本爆発ダメージ＝ベタンの攻撃力 ×{0}（ノーマル/レア/エピック/レジェンド）
+term_fact_disigman,디시그망 스킬 1회당 {0}초 회복,Each Disigman skill use restores {0}s,ディシグマンのスキル1回につき{0}秒回復
+term_fact_rally,"기본 집결 피해 = 참가 드론 공격력 합 ×{0}, 기본 쿨타임 {1}초","Base Rally damage = Combined ATK of participating drones ×{0}, base cooldown {1}s",集結の基本ダメージ＝参加ドローンの合計攻撃力 ×{0}、基本クールタイム{1}秒
+term_fact_stack_cap,보스 1마리당 최대 {0}개,Max {0} per Boss,ボス1体につき最大{0}個
+term_other_terms,이 카드의 다른 용어,Other Terms on This Card,このカードの他の用語
+tier_epic,에픽,Epic,エピック
+tier_legend,전설,Legendary,レジェンド
+tier_normal,노말,Normal,ノーマル
+tier_rare,레어,Rare,レア
+time_days_hours_minutes,{0}일 {1}시간 {2}분,{0}d {1}h {2}m,{0}日{1}時間{2}分
+time_hours_minutes,{0}시간 {1}분,{0}h {1}m,{0}時間{1}分
+time_hours_minutes_seconds,{0}시간 {1}분 {2}초,{0}h {1}m {2}s,{0}時間{1}分{2}秒
+time_minutes,{0:0.#}분,{0:0.#}m,{0:0.#}分
+time_minutes_only,{0}분,{0}m,{0}分
+time_seconds,{0:0.#}초,{0:0.#}s,{0:0.#}秒
+time_seconds_f1,{0:F1}초,{0:F1}s,{0:F1}秒
+title_connect_failed,연결에 실패했습니다. 화면을 눌러 다시 시도해 주세요.,Connection failed. Tap to retry.,接続に失敗しました。画面をタップして再試行してください。
+title_logging_in,로그인 중…,Logging in…,ログイン中…
+totem_bag_level,Lv {0},Lv {0},Lv {0}
+totem_bag_no_level_effect,레벨 효과 없음,No Level Effect,レベル効果なし
+totem_bag_placed,전장에 배치됨,Deployed,配置済み
+totem_bag_remove,삭제,Delete,削除
+totem_bag_stored,보관 중,In Storage,保管中
+totem_bag_title,토템 가방,Totem Bag,トーテムバッグ
+totem_bag_unit_level,범위 안 유닛 레벨 <color=#2f9a25>{0}</color>,Unit level in range <color=#2f9a25>{0}</color>,範囲内のユニットレベル <color=#2f9a25>{0}</color>
+totem_growth_attack,공격력 {0:0.#}% 상승,ATK +{0:0.#}%,攻撃力 {0:0.#}%アップ
+totem_growth_food,{0}마다 식량 {1:0.#} 생성,Produces {1:0.#} Food every {0},{0}ごとに食料を{1:0.#}生産
+totem_growth_placed,배치,Place,配置
+totem_growth_range,범위 {0}×{1}로 확장,Range expands to {0}×{1},範囲が{0}×{1}に拡大
+totem_info_attack,공격력 <color=#FFD700>{0:0}%</color> 증가,ATK +<color=#FFD700>{0:0}%</color>,攻撃力 <color=#FFD700>{0:0}%</color>アップ
+totem_info_attack_speed,공격 속도 <color=#FFD700>{0:0}%</color> 증가,Attack Speed +<color=#FFD700>{0:0}%</color>,攻撃速度 <color=#FFD700>{0:0}%</color>アップ
+totem_info_crit_chance,치명타 확률 <color=#FFD700>{0:0}%</color> 증가,Crit Chance +<color=#FFD700>{0:0}%</color>,クリティカル率 <color=#FFD700>{0:0}%</color>アップ
+totem_info_crit_damage,치명타 데미지 <color=#FFD700>{0:0}%</color> 증가,Crit Damage +<color=#FFD700>{0:0}%</color>,クリティカルダメージ <color=#FFD700>{0:0}%</color>アップ
+totem_info_food_interval,식량 생산 간격 <color=#FFD700>{0:0}%</color> 감소,Food production interval -<color=#FFD700>{0:0}%</color>,食料生産間隔 <color=#FFD700>{0:0}%</color>短縮
+totem_next_food,다음 식량까지 {0:0}초,Next Food in {0:0}s,次の食料まで{0:0}秒
+totem_next_growth,다음 강화까지 {0:0}초,Next Upgrade in {0:0}s,次の強化まで{0:0}秒
+totem_range_area,효과 범위,Area of Effect,効果範囲
+totem_range_caption,적용 범위,Range,適用範囲
+totem_range_effect,효과,Effect,効果
+totem_range_field,필드,Field,フィールド
+totem_range_none,범위 없음,No Range,範囲なし
+totem_range_totem,토템 위치,Totem Position,トーテム位置
+totem_reward_confirm,확정,Confirm,確定
+totem_reward_failed,"토템 보상을 불러오지 못했습니다.
+화면을 눌러 다시 시도하세요.","Couldn't load Totem rewards.
+Tap to retry.","トーテム報酬を読み込めませんでした。
+画面をタップして再試行してください。"
+totem_reward_swipe_hint,좌우로 넘겨 비교,Swipe to compare,左右にスワイプして比較
+totem_sold,토템이 판매되었습니다,Totem sold,トーテムを売却しました
+tutorial_back_to_choices,확인이 끝나면 선택지로 돌아가 주세요.,Return to the choices when you're done.,確認したら選択肢に戻ってね。
+tutorial_boss_attack,보스가 공격을 준비해요! 빛나는 칸이 공격이 예고된 칸이에요.,The Boss is about to attack! Glowing tiles are the targets.,ボスが攻撃を準備中！光るマスが狙われているよ。
+tutorial_boss_pattern,보스가 패턴을 써요! 보스와 필드의 지진 예고를 확인해 주세요.,The Boss is making a move! Watch for quake warnings on the Boss and field.,ボスが技を使うよ！ボスとフィールドの地震予告を確認しよう。
+tutorial_choice_select,이제 <color=#FF9D32>「넹?」 선택지</color>를 눌러 선택해 주세요.,Now tap <color=#FF9D32>“Yep?”</color> to pick it.,次は<color=#FF9D32>「はーい？」の選択肢</color>をタップして選ぼう。
+tutorial_choice_term,"강조된 「용어」를 눌러 설명을 확인해 보세요.
+확인이 끝나면 설명 창을 닫아 주세요.","Tap the highlighted term to see what it means.
+Close the window when you're done.","強調された「用語」をタップして説明を読もう。
+読み終わったら説明を閉じてね。"
+tutorial_complete,"튜토리얼 완료!
+로비로","Tutorial Complete!
+To Lobby","チュートリアル完了！
+ロビーへ"
+tutorial_convert_gamman,감망을 눌러 변환석으로 다른 유닛으로 바꿔 보세요.,Tap Gamman and use a Conversion Stone to turn it into another unit.,ガンマンをタップして、変換石で別のユニットに変えてみよう。
+tutorial_curse_cleared,저주를 풀었어요!,Curse lifted!,呪いが解けたよ！
+tutorial_curse_tap,유닛을 5번 터치해서 저주를 풀어 주세요!,Tap the unit 5 times to break the curse!,ユニットを5回タップして呪いを解こう！
+tutorial_cursed,보스의 패턴 때문에 유닛이 저주에 묶였어요!,The Boss cursed your unit and bound it!,ボスの技でユニットが呪いに縛られたよ！
+tutorial_failed,튜토리얼을 진행하지 못했어요. 다시 시도해 주세요.,Couldn't continue the tutorial. Try again.,チュートリアルを進められませんでした。再試行してください。
+tutorial_failed_battle,튜토리얼 진행 중 문제가 발생했습니다.,Something went wrong during the tutorial.,チュートリアル中に問題が発生しました。
+tutorial_fight_boss,이제 보스를 물리쳐 주세요!,Now defeat the Boss!,さあ、ボスを倒そう！
+tutorial_finish_failed,튜토리얼을 완료하지 못했어요. 다시 시도해 주세요.,Couldn't finish the tutorial. Try again.,チュートリアルを完了できませんでした。再試行してください。
+tutorial_got_stone,변환석을 얻었어요.,You got a Conversion Stone.,変換石を手に入れたよ。
+tutorial_hint_act,강조된 곳을 조작해 보세요,Try the highlighted area,光っている場所を操作しよう
+tutorial_hint_tap,화면을 누르면 계속해요,Tap to continue,タップで続行
+tutorial_menu_damage,"하단 버튼 영역을 왼쪽으로 밀어 보세요.
+실시간 딜 그래프로 바뀌어요.","Swipe left on the buttons at the bottom.
+You'll see a live damage chart.","下のボタンエリアを左にスワイプしよう。
+リアルタイムのダメージグラフに切り替わるよ。"
+tutorial_menu_damage_info,"캐릭터 그림과 막대로 누가 얼마나 피해를 줬는지 볼 수 있어요.
+전투 중에도 실시간으로 갱신돼요.","The portraits and bars show how much damage each unit dealt.
+They update live during battle.","キャラの顔とバーで誰がどれだけダメージを与えたかわかるよ。
+戦闘中もリアルタイムで更新されるよ。"
+tutorial_menu_damage_return,"이번에는 오른쪽으로 밀어
+출격, 강화, 액티브 스킬, 토템 버튼으로 돌아가 보세요.","Now swipe right
+to return to Sortie, Upgrade, Active Skill, and Totem.","今度は右にスワイプして
+出撃、強化、アクティブスキル、トーテムのボタンに戻ろう。"
+tutorial_menu_open,"전투 중에 볼 수 있는 정보는 이 메뉴에 모여 있어요.
+메뉴 버튼을 눌러 보세요.","Battle info is all here in this menu.
+Tap the menu button.","戦闘中に見られる情報はこのメニューに集まっているよ。
+メニューボタンをタップしよう。"
+tutorial_menu_reopen,메뉴를 다시 열어 보세요.,Open the menu again.,もう一度メニューを開こう。
+tutorial_menu_selection,이번엔 선택지를 눌러 보세요.,Now tap Choices.,次は選択肢をタップしよう。
+tutorial_menu_selection_info,"레벨업에서 얻은 선택지는 여기에 모여요.
+모서리의 얼굴이 효과를 받는 유닛이에요.","Your level-up picks appear here.
+The face in the corner shows which unit gets the effect.","レベルアップで選んだ効果がここに並ぶよ。
+隅の顔が効果を受けるユニットだよ。"
+tutorial_menu_settings_info,"소리와 진동은 여기 설정에서 바꿀 수 있어요.
+튜토리얼 중에는 잠시 이용할 수 없어요.","Adjust sound and vibration in Settings here.
+Settings are disabled during the tutorial.","ここの設定でサウンドや振動を変更できるよ。
+チュートリアル中は使えないよ。"
+tutorial_rally_blocked,좋아요! 액티브 스킬로 보스의 지진을 막았어요!,Nice! Your Active Skill blocked the Boss's quake!,やったね！アクティブスキルでボスの地震を防いだよ！
+tutorial_rally_cooldown,"다시 쓰려면 {0}초를 기다려야 해요.
+위험한 패턴을 막을지, 공격에 쓸지 골라 보세요.","Wait {0}s before using it again.
+Choose when to block a dangerous move or go on the attack.","再使用まで{0}秒かかるよ。
+危険な技を防ぐか、攻撃に使うか決めよう。"
+tutorial_rally_damage,"액티브 스킬은 막기만 하는 게 아니에요.
+드론이 모여 쏘는 집결 사격은 보스에게 큰 피해를 줘요.","Your Active Skill can do more than block.
+Rally Fire brings drones together to deal heavy damage to the Boss.","アクティブスキルは防御だけじゃないよ。
+ドローンが集まって放つ集結射撃でボスに大ダメージ！"
+tutorial_stronger,좋아요! 더 강해졌어요!,Nice! You're stronger now!,いいね！強くなったよ！
+tutorial_timer_refill,보스를 물리치고 다음 보스가 등장하면 제한 시간이 다시 채워져요.,The timer resets when you defeat the Boss and the next one appears.,ボスを倒して次のボスが現れると、制限時間がリセットされるよ。
+tutorial_totem_level_effect,3레벨 효과까지 활성화돼서 더 강해졌어요!,The Lv.3 effect is active too. Even stronger!,レベル3の効果も発動して、さらに強くなったよ！
+tutorial_totem_level_up,기본 레벨 2에 토템 +2가 더해져 4레벨이 됐어요.,Base Lv.2 plus 2 from the Totem makes Lv.4.,基本レベル2にトーテムの+2が加わってレベル4になったよ。
+tutorial_view_field,필드 보기로 배치와 레벨을 확인해 보세요.,Tap View Field to check placement and levels.,「フィールドを見る」で配置とレベルを確認しよう。
+ui_btn_cancel,취소,Cancel,キャンセル
+ui_btn_close,닫기,Close,閉じる
+ui_btn_confirm,확인,Confirm,確認
+ui_btn_no,아니요,No,いいえ
+ui_btn_retry,다시 시도,Retry,再試行
+ui_btn_rotate,회전,Rotate,回転
+ui_btn_sell,판매,Sell,売却
+ui_btn_yes,예,Yes,はい
+ui_level,Lv.{0},Lv.{0},Lv.{0}
+ui_level_of,Lv.{0}/{1},Lv.{0}/{1},Lv.{0}/{1}
+ui_max,MAX,MAX,MAX
+ui_name_level,{0}  Lv.{1},{0}  Lv.{1},{0}  Lv.{1}
+ui_off,OFF,OFF,OFF
+ui_on,ON,ON,ON
+ui_preparing,준비 중,Preparing,準備中
+ui_title_lobby,로비,Lobby,ロビー
+ui_title_notice,알림,Notifications,通知
+ui_title_reward,보상 획득,Rewards Earned,報酬獲得
+ui_touch_to_close,화면을 터치하면 닫힙니다,Tap to close,タップで閉じる
+unit_info_attack_speed_change,{0:0.##}/초 → <color=#69C875>{1}</color>,{0:0.##}/s → <color=#69C875>{1}</color>,{0:0.##}/秒 → <color=#69C875>{1}</color>
+unit_info_betan_hack,자폭 드론이 보스에게 해킹 스택 {0}개를 추가합니다.,Self-Destruct Drones add {0} Hacking stacks to the Boss.,自爆ドローンがボスにハッキングを{0}スタック付与します。
+unit_info_betan_hack_detail,자폭 드론이 폭발 피해 대신 보스 적중 시 해킹 스택 {0}개를 추가합니다. 기본 스킬과 추가 자폭 모두 전환되며 수리 키트가 발동합니다.,Self-Destruct Drones add {0} Hacking stacks on hitting the Boss instead of dealing explosion damage. This affects both base and extra launches and triggers Repair Kit.,自爆ドローンは爆発ダメージの代わりに命中時にボスにハッキングを{0}スタック付与します。基本スキルと追加自爆の両方が切り替わり、修理キットが発動します。
+unit_info_charge_attacks,공격 {0}회 충전,Charges in {0} attacks,攻撃{0}回でチャージ
+unit_info_disigman,일반공격 {0}회마다 강력한 한 발을 쏘고 시간을 {1:0.##}초 회복합니다.,"Every {0} basic attacks, fires a powerful shot and restores {1:0.##}s.",通常攻撃{0}回ごとに強力な一撃を放ち、時間を{1:0.##}秒回復します。
+unit_info_disigman_detail,본체 일반공격 {0}회마다 공격력 ×{1:0.##}의 한 발을 발사하고 즉시 남은 시간을 {2:0.##}초 회복합니다. 드론을 생성하지 않습니다.,"Every {0} basic attacks by the unit itself, fires a shot for ATK ×{1:0.##} and instantly restores {2:0.##}s. Creates no drones.",本体の通常攻撃{0}回ごとに攻撃力×{1:0.##}の一撃を放ち、残り時間を即座に{2:0.##}秒回復します。ドローンは生成しません。
+unit_info_drone_count,{0}기,×{0},{0}機
+unit_info_food_rate,{0:0.##}/초,{0:0.##}/s,{0:0.##}/秒
+unit_info_hack_burst_name,해킹 기폭,Hacking Detonation,ハッキング起爆
+unit_info_hack_consume,해킹 스택을 최대 {0}개 소모해 강력한 공격을 합니다.,Consumes up to {0} Hacking stacks for a powerful attack.,ハッキングを最大{0}スタック消費して強力な攻撃を放ちます。
+unit_info_hack_consume_detail,기본 피해 계수 {0:0.##} + 소비 스택당 {1:0.##}. 최대 {2}스택 소비. 부족하면 남은 만큼만 소비하며 스택0에서도 공격합니다.,"Base damage multiplier: {0:0.##} + {1:0.##} per stack consumed. Uses up to {2} stacks, or as many as remain. Attacks even at 0 stacks.",基本ダメージ倍率は{0:0.##}＋消費1スタックにつき{1:0.##}。最大{2}スタック消費。不足時は残りだけ消費し、0でも攻撃します。
+unit_info_hack_name,해킹,Hacking,ハッキング
+unit_info_hack_produce,드론이 {0}회 공격하면 해킹 스택 {1}개를 만듭니다.,Every {0} drone attacks generate {1} Hacking stacks.,ドローンの攻撃{0}回ごとにハッキングを{1}スタック生成します。
+unit_info_hack_produce_detail,소유 드론 일반공격 {0}회마다 해킹 스킬을 사용합니다. 다음 생산 {1}스택. 보스 공유 상한 {2}.,Uses the Hacking skill every {0} basic attacks by this unit's drones. Next: {1} stacks. Shared Boss cap: {2}.,自身のドローンの通常攻撃{0}回ごとにハッキングスキルを使用。次回は{1}スタック生成。ボスの共有上限は{2}。
+unit_info_level_base,기본 {0},Base {0},基本 {0}
+unit_info_level_totem,기본 {0} + 토템 {1},Base {0} + Totem {1},基本 {0} + トーテム {1}
+unit_info_passive,패시브,Passive,パッシブ
+unit_info_per_second,/초,/s,/秒
+unit_info_self_destruct_attack, (자폭 공격력 ×{0:0.##}), (Self-Destruct ATK ×{0:0.##}), （自爆攻撃力 ×{0:0.##}）
+unit_info_title,{0} Lv.{1} / {2} ({3}),{0} Lv.{1} / {2} ({3}),{0} Lv.{1} / {2} ({3})
+unit_info_zeltan_detail,"매초 {0}의 식량을 생산하고, 전장에 있는 전투 드론 1기당 매초 {1}의 식량을 추가로 생산합니다. 여러 젤탕의 효과는 중첩됩니다.",Produces {0} Food per second plus {1} more per second for each Combat Drone on the field. Multiple Zeltans stack.,毎秒食料を{0}生産し、戦場の戦闘ドローン1機につき毎秒さらに{1}生産します。複数のゼルタンの効果は重複します。
+upgrade_attack_effect,"공격력 +{0:0.##}%
+공속 +{1:0.##}%","ATK +{0:0.##}%
+Attack Speed +{1:0.##}%","攻撃力 +{0:0.##}%
+攻撃速度 +{1:0.##}%"
+upgrade_food_effect,"드론 1기당
++{0:0.##}/초
+최대 {1}단계","Per drone
++{0:0.##}/s
+Max {1} tiers","ドローン1機につき
++{0:0.##}/秒
+最大{1}段階"
+webcoupon_account_changed,계정이 변경되었습니다. 현재 계정으로 쿠폰 페이지를 다시 열어 주세요.,Account changed. Reopen the Coupon page with your current account.,アカウントが切り替わりました。現在のアカウントでクーポンページを開き直してください。
+webcoupon_account_failed,계정 정보를 불러오지 못했습니다. 다시 시도해 주세요.,Couldn't load account info. Try again.,アカウント情報を読み込めませんでした。再試行してください。
+webcoupon_browser_failed,브라우저를 열지 못했습니다. 다시 시도해 주세요.,Couldn't open browser. Try again.,ブラウザを開けませんでした。再試行してください。
+webcoupon_check_first,먼저 서버 쿠폰 수령 상태를 확인해 주세요.,Check Coupon claim status on the server first.,先にサーバーでクーポンの受取状況を確認してください。
+webcoupon_check_web,웹페이지에서 등록 결과를 확인해 주세요. 등록에 성공하면 우편함에서 선물을 받을 수 있습니다.,"Check the result on the website. If successful, claim your gift in your inbox.",ウェブページで登録結果を確認してください。成功するとメールボックスでギフトを受け取れます。
+webcoupon_mail_busy,우편을 확인하고 있습니다. 잠시 기다려 주세요.,Checking Mail. Please wait.,メールを確認中です。お待ちください。
+webcoupon_mail_busy_retry,우편을 확인하고 있습니다. 잠시 후 다시 시도해 주세요.,Checking Mail. Try again shortly.,メールを確認中です。しばらくしてから再試行してください。
+webcoupon_mail_changed,계정이 변경되었습니다. 현재 계정의 우편함을 확인해 주세요.,Account changed. Check your current account's inbox.,アカウントが切り替わりました。現在のアカウントのメールボックスを確認してください。
+webcoupon_mail_checked,쿠폰 우편을 확인했습니다. 웹페이지의 등록 결과도 함께 확인해 주세요.,Coupon Mail found. Also check the result on the website.,クーポンメールを確認しました。ウェブページの登録結果も確認してください。
+webcoupon_mail_failed,우편을 확인하지 못했습니다. 우편함을 열면 다시 확인합니다.,Couldn't check Mail. Open your inbox to retry.,メールを確認できませんでした。メールボックスを開くと再確認します。
+webcoupon_mail_need_login,로그인한 뒤 우편을 확인해 주세요.,Log in to check Mail.,ログインしてからメールを確認してください。
+webcoupon_mail_stopped,우편 확인이 중단되었습니다. 우편함을 열면 다시 확인합니다.,Mail check interrupted. Open your inbox to retry.,メール確認が中断されました。メールボックスを開くと再確認します。
+webcoupon_need_login,로그인한 뒤 쿠폰을 등록해 주세요.,Log in to redeem your Coupon.,ログインしてからクーポンを登録してください。
+webcoupon_opening,쿠폰 페이지를 여는 중입니다.,Opening Coupon page.,クーポンページを開いています。
+webcoupon_page_preparing,쿠폰 페이지를 준비 중입니다. 잠시 후 다시 시도해 주세요.,Preparing Coupon page. Try again shortly.,クーポンページを準備中です。しばらくしてから再試行してください。
+webcoupon_previous,"이전 쿠폰 처리: {0}
+{1}","Previous Coupon: {0}
+{1}","前回のクーポン処理：{0}
+{1}"
+webcoupon_status_failed,쿠폰 수령 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.,Couldn't check Coupon claim status. Try again shortly.,クーポンの受取状況を確認できませんでした。しばらくしてから再試行してください。

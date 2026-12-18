@@ -13,7 +13,12 @@ public static class UnitBonusChart
     static Dictionary<string,List<UnitLevelBonusDefinition>> definitions;
     public sealed class Presentation { public string Text, EffectLink; public bool HighlightNumbers, LinkTerms; }
     static Dictionary<string,Presentation> presentations=new();
-    public static Presentation GetPresentation(string key,int level)=>presentations.TryGetValue(key+"/"+level,out var value)?value:null;
+    static JsonData source; static string locale; // Texts are rebuilt from the same rows after a language change.
+    public static Presentation GetPresentation(string key,int level)
+    {
+        if(source!=null&&locale!=L10n.CurrentLocale){presentations=ParsePresentations(source);locale=L10n.CurrentLocale;}
+        return presentations.TryGetValue(key+"/"+level,out var value)?value:null;
+    }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || INTERNAL_TEST_BUILD
     public const string ChartName="DEV_UnitLevelBonuses";
 #else
@@ -24,7 +29,7 @@ public static class UnitBonusChart
     {
         if(definitions!=null)return;
         var rows=await BackendChartReader.ReadAsync(ChartName,token);
-        var parsed=Parse(rows);var text=ParsePresentations(rows);token.ThrowIfCancellationRequested();definitions=parsed;presentations=text;
+        var parsed=Parse(rows);var text=ParsePresentations(rows);token.ThrowIfCancellationRequested();definitions=parsed;presentations=text;source=rows;locale=L10n.CurrentLocale;
     }
     /// <summary>
     /// Returns the chart bonuses for a unit key. Units the chart does not list (e.g. tutorial-only
@@ -35,7 +40,14 @@ public static class UnitBonusChart
         if(definitions==null)return fallback;
         return definitions.TryGetValue(key,out var value)?value:fallback;
     }
-    public static void Clear(){definitions=null;presentations.Clear();}
+    /// <summary>Levels that carry a bonus, ascending. Same source rule as <see cref="Resolve"/>.</summary>
+    public static List<int> Levels(string key,List<UnitLevelBonusDefinition> fallback)
+    {
+        var levels=new List<int>();
+        foreach(var bonus in Resolve(key,fallback))levels.Add(bonus.Level);
+        levels.Sort();return levels;
+    }
+    public static void Clear(){definitions=null;presentations.Clear();source=null;}
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void Reset()=>Clear();
     static string Text(JsonData r,string k)=>r.ContainsKey(k)&&r[k]!=null?r[k].ToString():"";

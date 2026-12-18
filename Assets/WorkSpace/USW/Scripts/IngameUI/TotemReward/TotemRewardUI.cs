@@ -277,7 +277,7 @@ public class TotemRewardUI : MonoBehaviour
             button.onClick.AddListener(RetryReward);
             var label = NewText("RetryLabel", _retryPanel, UiTypography.BodySize, Color.white, TextAlignmentOptions.Center);
             Stretch(label.rectTransform);
-            label.text = "토템 보상을 불러오지 못했습니다.\n화면을 눌러 다시 시도하세요.";
+            label.text = L10n.Get("totem_reward_failed");
         }
         if (_rootGroup != null) { _rootGroup.alpha = 1f; _rootGroup.blocksRaycasts = true; }
         _retryPanel.SetAsLastSibling();
@@ -356,7 +356,7 @@ public class TotemRewardUI : MonoBehaviour
             band.Icon.sprite = data.icon;
             band.Icon.enabled = data.icon != null;
             band.RotateBadge?.SetData(data);
-            band.Name.text = data.totemName;
+            band.Name.text = data.DisplayName;
             band.Description.text = data.GetDisplayDescription(detailed: false);
             band.DescriptionPanel.SetActive(!string.IsNullOrWhiteSpace(band.Description.text));
             LayoutRebuilder.ForceRebuildLayoutImmediate(band.TextBlock);
@@ -407,7 +407,7 @@ public class TotemRewardUI : MonoBehaviour
         var data = _choices[slot];
         _detailIcon.sprite = data.icon;
         _detailIcon.enabled = data.icon != null;
-        _detailName.text = data.totemName;
+        _detailName.text = data.DisplayName;
         _showDetailedDescription = false;
         RefreshDetailDescription();
         _detailDescription.transform.parent.gameObject.SetActive(!string.IsNullOrWhiteSpace(_detailDescription.text));
@@ -927,7 +927,7 @@ public class TotemRewardUI : MonoBehaviour
         _swipeHint = NewText("SwipeHint", _detailContent, 30f, Color.white, TextAlignmentOptions.Center);
         _swipeHint.outlineWidth = 0.25f;
         _swipeHint.outlineColor = Color.black;
-        _swipeHint.text = _settings.SwipeHint;
+        _swipeHint.text = L10n.Get("totem_reward_swipe_hint");
         PlaceAt(_swipeHint.rectTransform, new Vector2(size.x * 0.5f, size.y * 0.175f), new Vector2(size.x * 0.8f, 44f));
         for (int i = 0; i < ChoiceCount; i++)
         {
@@ -956,7 +956,7 @@ public class TotemRewardUI : MonoBehaviour
         var label = NewText("Label", confirm.rectTransform, 64f, Color.white, TextAlignmentOptions.Center);
         label.outlineWidth = 0.25f;
         label.outlineColor = Color.black;
-        label.text = _settings.ConfirmLabel;
+        label.text = L10n.Get("totem_reward_confirm");
         label.fontStyle = FontStyles.Bold;
         Stretch(label.rectTransform);
 

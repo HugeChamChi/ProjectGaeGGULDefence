@@ -1,10 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 [CreateAssetMenu(fileName = "PartyData", menuName = "Game/PartyData")]
 public class PartyDataSO : ScriptableObject
 {
-    public string partyName;
+    [Tooltip("덱 이름의 문구 키 (Common.csv)")]
+    [FormerlySerializedAs("partyName")] public string NameKey;
+    public string DisplayName => L10n.Get(NameKey);
     public int DeckId;
     public bool IsUnlocked => isUnlock || (DeckId > 0 && Player.PlayerData.IsReady
         && Player.PlayerData.Data.RewardInventory.Count(RewardType.DeckUnlock, DeckId) > 0);

@@ -13,14 +13,14 @@ public sealed class AccountSwitchService
     /// <summary>Returns an error message, or "" after the boot login choice is shown. Not cancellable by the popup.</summary>
     public async UniTask<string> LogoutAsync()
     {
-        if (IsBusy) return "로그아웃 중이에요.";
+        if (IsBusy) return L10n.Get("account_logging_out");
         IsBusy = true;
         string stage = "save";
         try
         {
-            if (!await _gateway.SaveAsync()) return "저장 중인 데이터를 확인한 뒤 다시 시도해 주세요.";
+            if (!await _gateway.SaveAsync()) return L10n.Get("account_logout_save_first");
             stage = "logout";
-            if (!await _gateway.LogoutAsync()) return "로그아웃하지 못했어요. 다시 시도해 주세요.";
+            if (!await _gateway.LogoutAsync()) return L10n.Get("account_logout_failed");
             // 서버 세션이 끝났으므로 여기부터는 실패해도 로그인 선택 화면으로 간다.
             stage = "forget"; _gateway.ForgetLogin();
             stage = "clear";
@@ -34,7 +34,7 @@ public sealed class AccountSwitchService
         {
             UnityEngine.Debug.LogWarning($"[AccountSwitchService] Logout failed at {stage}: {error}");
             // Development 빌드는 기기 로그 없이 원인을 보도록 단계와 예외 첫 줄을 붙인다.
-            return "로그아웃을 완료하지 못했어요. 앱을 다시 실행해 주세요."
+            return L10n.Get("account_logout_incomplete")
                 + (UnityEngine.Debug.isDebugBuild ? $"\n({stage}) {error.GetType().Name}: {error.Message}\n{FirstFrame(error)}" : "");
         }
         finally { IsBusy = false; }

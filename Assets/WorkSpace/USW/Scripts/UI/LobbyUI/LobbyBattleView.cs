@@ -161,7 +161,7 @@ public sealed class LobbyBattleView : MonoBehaviour
         _bestRound = bestRound.HasValue ? Mathf.Max(0, bestRound.Value) : (int?)null;
         if (!_built) return;
         _bestValue.text = _bestRound.HasValue ? _bestRound.Value.ToString() : "—";
-        _positionLabel.text = _bestRound.HasValue ? $"{_bestRound.Value} 라운드" : "도전 준비";
+        _positionLabel.text = _bestRound.HasValue ? L10n.GetFormatted("battle_tab_round", _bestRound.Value) : L10n.Get("battle_tab_ready");
         _chief.anchoredPosition = new Vector2(0f, RoundY(TrackRound));
         Canvas.ForceUpdateCanvases();
         FocusImmediately();
@@ -175,7 +175,7 @@ public sealed class LobbyBattleView : MonoBehaviour
         int? best = Player.RoundRecords.GetBest(RecordMode);
         if (!_built || best != _bestRound) ShowBestRound(best);
         if (!_built) return;
-        _positionLabel.text = best.HasValue ? $"{best.Value} 라운드" : "도전 준비";
+        _positionLabel.text = best.HasValue ? L10n.GetFormatted("battle_tab_round", best.Value) : L10n.Get("battle_tab_ready");
         if (!string.IsNullOrEmpty(Player.RoundRecords.Status))
             _positionLabel.text += "\n<size=65%>" + Player.RoundRecords.Status + "</size>";
         if (!string.IsNullOrEmpty(_rewardStatus))
@@ -214,7 +214,7 @@ public sealed class LobbyBattleView : MonoBehaviour
         _staminaCostText.color = data != null && data.Stamina < _staminaConfig.CurrentStageEntryCost
             ? new Color(1f, 0.38f, 0.38f) : Color.white;
         if (_partySubtitle != null)
-            _partySubtitle.text = GlobalData.SelectedParty != null ? GlobalData.SelectedParty.partyName : "족장과 덱 선택";
+            _partySubtitle.text = GlobalData.SelectedParty != null ? GlobalData.SelectedParty.DisplayName : L10n.Get("battle_tab_party");
     }
 
     private void LateUpdate()
@@ -361,7 +361,7 @@ public sealed class LobbyBattleView : MonoBehaviour
             button.interactable = !claimed && ready && !_claimingReward;
             fill.color = ready || claimed ? BubbleFill : BubbleLockedFill;
             claimedDim.gameObject.SetActive(claimed);
-            status.text = claimed ? (!server && _playerData.IsDirty ? "저장 대기" : "") : ready ? "" : round + "R 도달 시";
+            status.text = claimed ? (!server && _playerData.IsDirty ? L10n.Get("save_waiting") : "") : ready ? "" : L10n.GetFormatted("battle_tab_reach_round", round);
         });
         RefreshRewards();
     }
@@ -413,18 +413,18 @@ public sealed class LobbyBattleView : MonoBehaviour
             UpdateTrackLayout();
             _rewardsReady = serverStatus == "ready";
             if (!_rewardsReady) Debug.LogWarning("[RoundRewards] status " + serverStatus);
-            _rewardStatus = _rewardsReady || serverStatus == "round_reward_not_configured" ? "" : "보상 상태 조회 실패 · 탭을 다시 열어 주세요";
+            _rewardStatus = _rewardsReady || serverStatus == "round_reward_not_configured" ? "" : L10n.Get("battle_tab_reward_status_failed");
             RefreshRecord();
         }
         catch (System.OperationCanceledException) {
             if (source == _rewardLoad && isActiveAndEnabled) {
-                _rewardStatus = "보상 조회 시간 초과 · 탭을 다시 열어 주세요";
+                _rewardStatus = L10n.Get("battle_tab_reward_timeout");
                 RefreshRecord();
             }
         }
         catch (System.Exception error) {
             if (source != _rewardLoad) return; // 끊긴 이전 조회의 늦은 실패가 새 결과를 덮지 않게 한다.
-            _rewardStatus = "보상 조회 실패 · 탭을 다시 열어 주세요";
+            _rewardStatus = L10n.Get("battle_tab_reward_failed");
             RefreshRecord();
             Debug.LogWarning("[RoundRewards] " + error.Message);
         }
@@ -438,7 +438,7 @@ public sealed class LobbyBattleView : MonoBehaviour
             bool saved = await _playerData.ClaimRoundRewardAsync(reward);
             RefreshRewards();
             if (!saved) _reloadRewards = true;
-            if (!saved && status != null) status.text = "저장 확인 후 재시도";
+            if (!saved && status != null) status.text = L10n.Get("battle_tab_claim_retry");
         }
         catch (System.Exception error) { _reloadRewards = true; Debug.LogWarning("[RoundRewards] " + error.Message); }
         finally { _claimingReward = false; RefreshRewards(); }
@@ -470,7 +470,7 @@ public sealed class LobbyBattleView : MonoBehaviour
         var badge = Image("PositionBadge", _chief, _roundedSprite, new Color(0.13f, 0.10f, 0.23f, 0.97f));
         badge.type = UnityEngine.UI.Image.Type.Sliced;
         Center(badge.rectTransform, new Vector2(0f, -58f), new Vector2(240f, 58f));
-        _positionLabel = Text("PositionLabel", badge.transform, "도전 준비", _labelFont, 26f, new Color(1f, 0.86f, 0.5f));
+        _positionLabel = Text("PositionLabel", badge.transform, L10n.Get("battle_tab_ready"), _labelFont, 26f, new Color(1f, 0.86f, 0.5f));
         Stretch(_positionLabel.rectTransform);
     }
 

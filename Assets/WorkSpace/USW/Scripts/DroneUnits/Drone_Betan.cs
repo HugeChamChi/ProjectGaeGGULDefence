@@ -13,6 +13,8 @@ public class Drone_Betan : DroneSpawnerBase
     [Header("Drone Producer Settings")]
     [SerializeField] private SelfDestructDrone selfDestructPrefab;
     [SerializeField] private int selfDestructCount = 1;
+    [Tooltip("9143 이건 서비스이 차단 성공 때 배치된 베탕 한 마리당 발사하는 자폭 드론 수.")]
+    [SerializeField] private int counterBombCount = 1;
     [SerializeField] private BetangSpineVisual _skillVisual;
     [SerializeField] private SelfDestructDrone _skillSelfDestructPrefab;
     [Inject] private FieldPauseVisuals _fieldPause;
@@ -25,8 +27,6 @@ public class Drone_Betan : DroneSpawnerBase
     private BossBase _pendingSkillBoss;
     private float _pendingSkillDamageMultiplier = 1f;
     private int _fleetVolleyIndex = -1;
-    /// <summary>9143 이건 서비스이 차단 성공 때 배치된 베탕 한 마리당 발사하는 자폭 드론 수.</summary>
-    private const int CounterBombsPerBetan = 1;
 
     public enum SelfDestructOrigin { BasicSkill, PeriodicSelection, FleetSelection }
     public override float SkillCooldownMultiplier => base.SkillCooldownMultiplier
@@ -77,7 +77,7 @@ public class Drone_Betan : DroneSpawnerBase
     {
         if (!isActiveAndEnabled || currentCell == null || IsStunned || IsCellSealed || SkillDebuffTarget == null
             || currentCell.Model.IsAttackDisabled || currentCell.Model.TotemAttackDisabled) return;
-        SpawnBombs(CounterBombsPerBetan, selfDestructPrefab, SkillDebuffTarget, SelfDestructOrigin.PeriodicSelection, 1f);
+        SpawnBombs(counterBombCount, selfDestructPrefab, SkillDebuffTarget, SelfDestructOrigin.PeriodicSelection, 1f);
     }
 
     /// <summary>선택지 추가 자폭. 기본 스킬의 순번과 보너스를 사용하지 않는다.</summary>

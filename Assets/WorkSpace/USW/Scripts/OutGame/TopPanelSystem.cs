@@ -23,7 +23,7 @@ public class TopPanelSystem : MonoBehaviour
     private void Start()
     {
         if (_playerNicknameText != null)
-            _playerNicknameText.text = Backend.UserNickName ?? "유저";
+            _playerNicknameText.text = Backend.UserNickName ?? L10n.Get("profile_default_user");
 
         if (Player.PlayerData != null)
         {
@@ -53,7 +53,7 @@ public class TopPanelSystem : MonoBehaviour
     public void UpdateTopPanelUI(PlayerData playerData)
     {
         if (_playerNicknameText != null)
-            _playerNicknameText.text = playerData == null ? "—" : string.IsNullOrWhiteSpace(playerData.PlayerName) ? "플레이어" : playerData.PlayerName;
+            _playerNicknameText.text = playerData == null ? "—" : string.IsNullOrWhiteSpace(playerData.PlayerName) ? L10n.Get("profile_default_player") : playerData.PlayerName;
         if (playerData == null)
         {
             if (_playerLevelText != null) _playerLevelText.text = "—";

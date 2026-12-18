@@ -36,7 +36,7 @@ public class UI_WaveText : MonoBehaviour
         
         // 제공된 waveNum이 있으면 사용하고, 없으면 _waveManager에서 가져옴
         int currentWave = waveNum ?? ((_waveManager != null) ? _waveManager.CurrentWave + 1 : 1);
-        _text.text = $"WAVE {currentWave}";
+        _text.text = L10n.GetFormatted("battle_wave", currentWave);
 
         if (_anim != null)
         {

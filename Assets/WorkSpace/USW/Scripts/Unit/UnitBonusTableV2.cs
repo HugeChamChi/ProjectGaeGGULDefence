@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using LitJson;
+using UnityEngine;
 
 /// <summary>Bonus/Effect relational chart -> existing typed effect parser. Legacy charts remain readable.</summary>
 public static class UnitBonusTableV2
@@ -67,9 +68,18 @@ public static class UnitBonusTableV2
         return result;
     }
 
+    // The Korean template always has to be valid. A translation that no longer matches the chart falls back to it.
     private static string Render(JsonData bonus, SortedDictionary<string, JsonData> effects)
     {
-        string template = Text(bonus, "DescriptionTemplate");
+        string template = Text(bonus, "DescriptionTemplate"), text = Fill(template, bonus, effects);
+        string translated = L10n.GetData("unit_bonus_" + Text(bonus, "BonusId").ToLowerInvariant(), template);
+        if (translated == template) return text;
+        try { return Fill(translated, bonus, effects); }
+        catch (FormatException error) { Debug.LogWarning("[UnitBonusTableV2] " + Text(bonus, "BonusId") + ": " + error.Message); return text; }
+    }
+
+    private static string Fill(string template, JsonData bonus, SortedDictionary<string, JsonData> effects)
+    {
         if (string.IsNullOrWhiteSpace(template) || template.Contains("<") || template.Contains(">")) throw new FormatException("Bonus description template");
         string text = Token.Replace(template, match =>
         {

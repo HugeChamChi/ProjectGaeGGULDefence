@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using GaeGGUL.DeckUpgrade;
 using GGD.BackendCharts;
 using LitJson;
 using UnityEditor;
@@ -79,18 +78,15 @@ public static class OutgameBalanceWorkbook
         stamina.stageEntryCost = One(OutgameBalance.StaminaStageEntryCost);
         economy.InitialGold = One(OutgameBalance.EconomyInitialGold);
         economy.InitialDiamond = One(OutgameBalance.EconomyInitialDiamond);
+        economy.CharacterMaxLevel = One(OutgameBalance.DeckUpgradeMaxLevel);
+        economy.CharacterMultiplierPerLevel = workbook[OutgameBalance.DeckUpgradeMultiplierPerLevel][0];
         account.RequiredExperience = workbook[OutgameBalance.AccountRequiredExperience].Select(value => Mathf.RoundToInt(value)).ToArray();
         account.WinBossExperience = One(OutgameBalance.AccountWinBossExperience);
         account.LoseBossExperience = One(OutgameBalance.AccountLoseBossExperience);
         foreach (var asset in new UnityEngine.Object[] { stamina, economy, account, battle }) { EditorUtility.SetDirty(asset); AssetDatabase.SaveAssetIfDirty(asset); }
 
-        var notes = new List<string>();
-        if (One(OutgameBalance.DeckUpgradeMaxLevel) != DeckUpgradeProgress.MaxLevel)
-            notes.Add("DeckUpgrade.MaxLevel은 코드 상수(" + DeckUpgradeProgress.MaxLevel + ")라 반영되지 않았다");
-        if (!Mathf.Approximately(workbook[OutgameBalance.DeckUpgradeMultiplierPerLevel][0], DeckUpgradeProgress.MultiplierPerLevel))
-            notes.Add("DeckUpgrade.MultiplierPerLevel은 코드 상수(" + N(DeckUpgradeProgress.MultiplierPerLevel) + ")라 반영되지 않았다");
         return "OutgameBalance.xlsx 값을 앱 내장 값에 반영함: 키 " + workbook.Count + "개"
-            + (notes.Count > 0 ? "\n주의: " + string.Join(", ", notes) + ". 차트 값은 실행 중에 적용된다. 계정 EXP는 AccountProgression.xlsx 가져오기를 다시 하면 그 값으로 덮인다." : "");
+            + "\n주의: 계정 EXP는 AccountProgression.xlsx 가져오기를 다시 하면 그 값으로 덮인다.";
     }
 
     /// <summary>Bundled value of every key, in chart text form.</summary>
@@ -108,8 +104,8 @@ public static class OutgameBalanceWorkbook
             { OutgameBalance.StaminaRefillAmount, N(stamina.refillAmount) },
             { OutgameBalance.StaminaRefillDiamondCost, N(stamina.diamondCostForRefill) },
             { OutgameBalance.StaminaStageEntryCost, N(stamina.stageEntryCost) },
-            { OutgameBalance.DeckUpgradeMultiplierPerLevel, N(DeckUpgradeProgress.MultiplierPerLevel) },
-            { OutgameBalance.DeckUpgradeMaxLevel, N(DeckUpgradeProgress.MaxLevel) },
+            { OutgameBalance.DeckUpgradeMultiplierPerLevel, N(economy.CharacterMultiplierPerLevel) },
+            { OutgameBalance.DeckUpgradeMaxLevel, N(economy.CharacterMaxLevel) },
             { OutgameBalance.EconomyInitialGold, N(economy.InitialGold) },
             { OutgameBalance.EconomyInitialDiamond, N(economy.InitialDiamond) },
             { OutgameBalance.AccountRequiredExperience, string.Join("|", account.RequiredExperience.Select(value => N(value))) },

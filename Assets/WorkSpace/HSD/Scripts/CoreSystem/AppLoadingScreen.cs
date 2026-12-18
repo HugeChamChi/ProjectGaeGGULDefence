@@ -22,10 +22,6 @@ public sealed class AppLoadingScreen : MonoBehaviour
     [SerializeField] private TMP_Text _actionLabel;
     [SerializeField] private string _tutorialScene = "TutorialScene";
     [SerializeField] private string _lobbyScene = "LobbyScene";
-    [SerializeField] private string _loginMessage = "계정 확인 중…";
-    [SerializeField] private string _startupMessage = "튜토리얼 준비 중…";
-    [SerializeField] private string _returningMessage = "로비 준비 중…";
-    [SerializeField] private string _failureMessage = "불러오지 못했어요. 다시 시도해 주세요.";
     [Header("Progress Bar")]
     [SerializeField] private GameObject _progressBar;
     [SerializeField] private RectTransform _progressFill;
@@ -41,11 +37,6 @@ public sealed class AppLoadingScreen : MonoBehaviour
     [Inject] private AccountSwitchService _logout;
     [Inject] private IngameTutorialProgress _tutorialProgress;
     [Inject] private ResearchSaveService _research;
-    [SerializeField] private string _loginChoiceMessage = "시작할 방법을 골라 주세요.";
-    [SerializeField] private string _googleLoginLabel = "Google로 로그인";
-    [SerializeField] private string _guestLoginLabel = "게스트로 시작";
-    [SerializeField] private string _sessionReplacedMessage = "다른 기기에서 같은 계정으로 로그인해서 연결이 끊겼어요.";
-    [SerializeField] private string _reconnectLabel = "다시 접속";
     private bool _loading;
     private bool _shopTest;
     private bool _updateAvailable;
@@ -53,8 +44,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
     private bool _sessionReplacedShown;
     private AppInitialization.StartLogin _startLogin;
     private Button _guestButton;
-    private string _retryLabel;
-    [SerializeField] private string _economyRetryMessage = "서버에서 재화 사용을 아직 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+    private string _loginMessage;
     private bool _recoveringSpend;
     private bool _economyReboot; // 경제 대기열이 멈춰 BootScene으로 돌아온 시작
     private string _failedSpendReloadOwner;
@@ -70,7 +60,6 @@ public sealed class AppLoadingScreen : MonoBehaviour
         if (_shopTest)
         {
             _lobbyScene = "ShopTestLobby";
-            _startupMessage = _returningMessage = "상점 테스트 준비 중…";
             foreach (var image in _cover.GetComponentsInChildren<Image>(true))
                 if (image.name == "LobbyBackground")
                 { image.sprite = null; image.color = new Color(.18f, .06f, .32f, 1f); }
@@ -87,10 +76,18 @@ public sealed class AppLoadingScreen : MonoBehaviour
             rect.anchorMax = new Vector2(.9f, .9f);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
-        if (_actionLabel != null) _retryLabel = _actionLabel.text;
         if (_retryButton != null) _retryButton.onClick.AddListener(OnActionClicked);
-        if (_shopTest || SceneManager.GetActiveScene().name == BootSceneName) Show(_loginMessage);
+        if (_shopTest || SceneManager.GetActiveScene().name == BootSceneName) ShowLoginMessage();
         else Hide();
+        L10n.OnLocaleChanged += OnLocaleChanged;
+    }
+
+    private void ShowLoginMessage() => Show(_loginMessage = L10n.Get("boot_login"));
+
+    // 첫 문구는 저장된 언어의 표를 받기 전에 뜬다. 아직 떠 있으면 새 언어로 다시 쓴다.
+    private void OnLocaleChanged(string locale)
+    {
+        if (_message != null && _message.text == _loginMessage) _message.text = _loginMessage = L10n.Get("boot_login");
     }
 
     private void Start()
@@ -130,7 +127,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
     /// <summary>첫 실행: Google(가능한 빌드에서만)과 게스트 버튼을 보여 준다. 게스트 버튼은 재시도 버튼을 복제해 같은 모양을 쓴다.</summary>
     private void ShowLoginChoice()
     {
-        ShowRetry(_loginChoiceMessage);
+        ShowRetry(L10n.Get("boot_login_choice"));
         _choosingLogin = true;
         if (_guestButton == null)
         {
@@ -141,10 +138,10 @@ public sealed class AppLoadingScreen : MonoBehaviour
             var source = (RectTransform)_retryButton.transform;
             ((RectTransform)_guestButton.transform).anchoredPosition = source.anchoredPosition - new Vector2(0f, source.rect.height + 24f);
             var label = _guestButton.GetComponentInChildren<TMP_Text>(true);
-            if (label != null) label.text = _guestLoginLabel;
+            if (label != null) label.text = L10n.Get("boot_btn_guest");
         }
         _guestButton.gameObject.SetActive(true);
-        if (_initialization.CanUseGoogle) { if (_actionLabel != null) _actionLabel.text = _googleLoginLabel; }
+        if (_initialization.CanUseGoogle) { if (_actionLabel != null) _actionLabel.text = L10n.Get("boot_btn_google"); }
         else _retryButton.gameObject.SetActive(false);
     }
 
@@ -180,7 +177,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
         try
         {
             ResetProgress();
-            Show(_loginMessage);
+            ShowLoginMessage();
             Debug.Log($"[BootTiming] startup begin {Time.realtimeSinceStartup:F2}s since app start");
             // Render the small boot cover before loading/activating the battle scene.
             await UniTask.NextFrame(cancellationToken: token);
@@ -190,9 +187,9 @@ public sealed class AppLoadingScreen : MonoBehaviour
             if (!_shopTest && SceneManager.GetActiveScene().name == BootSceneName && _retryButton != null
                 && await HasPlayUpdateAsync(token))
             {
-                ShowRetry("새 버전이 나왔어요. 업데이트해 주세요.");
+                ShowRetry(L10n.Get("boot_update_available"));
                 _updateAvailable = true;
-                if (_actionLabel != null) _actionLabel.text = "업데이트";
+                if (_actionLabel != null) _actionLabel.text = L10n.Get("boot_btn_update");
                 return;
             }
             Debug.Log($"[BootTiming] play update check {bootTimer.ElapsedMilliseconds}ms");
@@ -217,7 +214,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
                 {
                     EconomyGateway.Retry.Halt(); // 버튼을 누르기 전에는 뒤에서도 보내지 않는다.
                     _initialization.RequireReload();
-                    ShowRetry(_economyRetryMessage);
+                    ShowRetry(L10n.Get("boot_spend_unconfirmed"));
                     return;
                 }
                 EconomyGateway.Retry.ParkBattles();
@@ -227,7 +224,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
             ReportProgress(_initializedProgress);
             if (_shopTest || _tutorialProgress.IsCompleted)
             {
-                Show(_returningMessage);
+                Show(_shopTest ? "상점 테스트 준비 중…" : L10n.Get("boot_lobby"));
                 // 영구 강화 선로딩은 페이드 인과 함께 진행하고, 로비 씬을 불러오기 전에 끝낸다.
                 var research = _shopTest ? UniTask.CompletedTask : PreloadResearchAsync(token)
                     .ContinueWith(() => Debug.Log($"[BootTiming] research preload {bootTimer.ElapsedMilliseconds}ms"));
@@ -242,7 +239,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
             }
             else
             {
-                Show(_startupMessage);
+                Show(L10n.Get("boot_tutorial"));
                 await _scenes.TransitionToSceneAsync(_tutorialScene, afterLoad: async () =>
                 {
                     Debug.Log($"[BootTiming] tutorial loaded {bootTimer.ElapsedMilliseconds}ms");
@@ -263,7 +260,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
             // Development 빌드는 기기 로그 없이 원인을 볼 수 있게 실제 오류 문장을 함께 띄운다.
             ShowRetry(_shopTest ? "상점 테스트 로딩 실패\n" + error.Message
                 : Debug.isDebugBuild && error.Message.StartsWith("Google 로그인 실패", StringComparison.Ordinal) ? error.Message
-                : Debug.isDebugBuild ? _failureMessage + "\n" + error.GetType().Name + ": " + error.Message : _failureMessage);
+                : Debug.isDebugBuild ? L10n.Get("boot_failed") + "\n" + error.GetType().Name + ": " + error.Message : L10n.Get("boot_failed"));
             Debug.LogWarning("[AppLoadingScreen] Startup preparation failed: " + error.Message);
         }
         finally { _loading = false; }
@@ -310,7 +307,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
         _updateAvailable = false;
         _choosingLogin = false;
         if (_guestButton != null) _guestButton.gameObject.SetActive(false);
-        if (_actionLabel != null) _actionLabel.text = _retryLabel;
+        if (_actionLabel != null) _actionLabel.text = L10n.Get("ui_btn_retry");
         if (_message != null) _message.text = message;
         if (_retryButton != null) _retryButton.gameObject.SetActive(false);
         if (_progressBar != null) _progressBar.SetActive(true);
@@ -335,8 +332,8 @@ public sealed class AppLoadingScreen : MonoBehaviour
         if (_initialization != null && _initialization.SessionReplaced && !_sessionReplacedShown && !_loading)
         {
             _sessionReplacedShown = true;
-            ShowRetry(_sessionReplacedMessage);
-            if (_actionLabel != null) _actionLabel.text = _reconnectLabel;
+            ShowRetry(L10n.Get("boot_session_replaced"));
+            if (_actionLabel != null) _actionLabel.text = L10n.Get("boot_btn_reconnect");
         }
         if (!_loading && !_recoveringSpend && !_initialization.SessionReplaced && !_scenes.IsTransitioning
             && Player.PlayerData.Spend.NeedsReload && !AppPopups.IsShowing
@@ -365,10 +362,8 @@ public sealed class AppLoadingScreen : MonoBehaviour
         string owner = BackEnd.Backend.UserInDate;
         try
         {
-            string message = _failedSpendReloadOwner == owner
-                ? "서버 데이터를 불러오지 못했어요. 확인을 누르면 다시 시도합니다."
-                : "서버에서 재화 사용을 확인하지 못했어요. 확인을 누르면 서버 데이터를 다시 불러와 로비로 이동합니다.";
-            if (!await AppPopups.AlertAsync("재화 동기화 오류", message) || !OwnsSpendRecovery()) return;
+            string message = L10n.Get(_failedSpendReloadOwner == owner ? "boot_sync_reload_failed" : "boot_sync_reload");
+            if (!await AppPopups.AlertAsync(L10n.Get("boot_sync_title"), message) || !OwnsSpendRecovery()) return;
             await Player.UpdateDirtyDataAsync();
             if (!OwnsSpendRecovery()) return;
             await _accountSwitch.ReloadCurrentLobbyAsync(this.GetCancellationTokenOnDestroy());
@@ -399,7 +394,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
         int generation = balances.SessionGeneration;
         try
         {
-            if (!await AppPopups.AlertAsync("서버 연결 오류", "서버와 연결이 원활하지 않아요. 확인을 누르면 첫 화면으로 돌아가 다시 연결합니다.")
+            if (!await AppPopups.AlertAsync(L10n.Get("boot_connection_title"), L10n.Get("boot_connection_lost"))
                 || generation != balances.SessionGeneration || _initialization.SessionReplaced) return;
             await Player.UpdateDirtyDataAsync();
             if (generation != balances.SessionGeneration || _initialization.SessionReplaced || !CanLeaveLobby) return;
@@ -411,7 +406,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
         catch (Exception error)
         {
             Debug.LogWarning("[EconomyRetry] Return to boot failed: " + error.GetType().Name);
-            if (_economyReboot) ShowRetry(_failureMessage); // 로비에 남았으면 버튼으로 같은 절차를 다시 시작한다.
+            if (_economyReboot) ShowRetry(L10n.Get("boot_failed")); // 로비에 남았으면 버튼으로 같은 절차를 다시 시작한다.
         }
         finally { _recoveringSpend = false; }
     }
@@ -431,6 +426,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
     private void OnDestroy()
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
+        L10n.OnLocaleChanged -= OnLocaleChanged;
         if (_retryButton != null) _retryButton.onClick.RemoveListener(OnActionClicked);
     }
 }

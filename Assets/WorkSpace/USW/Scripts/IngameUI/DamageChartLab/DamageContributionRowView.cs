@@ -170,7 +170,7 @@ public sealed class DamageContributionRowView : IDisposable
     public void SetTargets(decimal damage,decimal dps,float share,float barRatio)
     {
         _targetDamage=(double)damage; _targetDps=(double)dps; _targetShare=share; _barTarget=barRatio;
-        _count.text=Entry.UnitCount+"개체 합산";
+        _count.text=L10n.GetFormatted("damage_chart_unit_count",Entry.UnitCount);
     }
 
     /// <summary>종료 딜표의 숫자·비중·막대를 보간 중간값 없이 최종 목표로 표시한다.</summary>
@@ -181,7 +181,7 @@ public sealed class DamageContributionRowView : IDisposable
         _bar.anchorMax=new Vector2(_shownBar,1f);
         _damage.text=Format(_shownDamage);
         _share.text=(_shownShare*100f).ToString("0.0")+"%";
-        _dps.text="DPS "+Format(_shownDps);
+        _dps.text=L10n.GetFormatted("damage_chart_dps",Format(_shownDps));
         _textWait=0f;
         _positionTween?.Complete();
     }
@@ -200,7 +200,7 @@ public sealed class DamageContributionRowView : IDisposable
         if(_textWait<.04f) return;
         _textWait=0f; _damage.text=Format(_shownDamage);
         _share.text=(_shownShare*100f).ToString("0.0")+"%";
-        _dps.text="DPS "+Format(_shownDps);
+        _dps.text=L10n.GetFormatted("damage_chart_dps",Format(_shownDps));
     }
 
     /// <summary>큰 피해에 작은 색 강조를 더한다.</summary>
@@ -213,8 +213,8 @@ public sealed class DamageContributionRowView : IDisposable
     /// <summary>큰 피해값을 짧게 표시한다.</summary>
     public static string Format(double value)
     {
-        if(value>=100000000d) return (value/100000000d).ToString("0.00")+"억";
-        if(value>=10000d) return (value/10000d).ToString("0.00")+"만";
+        if(value>=100000000d) return (value/100000000d).ToString("0.00")+L10n.Get("number_unit_eok");
+        if(value>=10000d) return (value/10000d).ToString("0.00")+L10n.Get("number_unit_man");
         return value.ToString("N0");
     }
     private static void Font(TMP_Text text,float size)

@@ -112,7 +112,7 @@ public class GameManager : MonoBehaviour
         if (IsProductionBattle && (Player.PlayerData?.IsReady != true
             || string.IsNullOrEmpty(Player.PlayerData.Data.PendingEntryId)))
         {
-            FailPreparation("스태미나 출격 예약이 없습니다. 로비에서 다시 출격해 주세요.");
+            FailPreparation(L10n.Get("battle_no_reservation"));
             return;
         }
         if (!_waveManager.TryPrepareRun(out string error))
@@ -133,7 +133,7 @@ public class GameManager : MonoBehaviour
         {
             if (_battleTicket == null)
             {
-                FailPreparation("출격 시작 상태를 만들지 못했습니다. 다시 접속해 주세요.");
+                FailPreparation(L10n.Get("battle_start_failed"));
                 return;
             }
             var player = Player.PlayerData;
@@ -151,7 +151,7 @@ public class GameManager : MonoBehaviour
             _savingStart = false;
             if (!readyToStart)
             {
-                FailPreparation("출격 시작 상태를 저장하지 못했습니다. 연결 확인 후 다시 시도해 주세요.");
+                FailPreparation(L10n.Get("battle_start_save_failed"));
                 return;
             }
         }
@@ -265,9 +265,6 @@ public class GameManager : MonoBehaviour
         StopAllUnits();
     }
 
-    private const int GoldRewardId = 10001;
-    private const int EssenceRewardId = 10004;
-
     /// <summary>
     /// 보스 진행량 비례 골드와 정수를 이 판의 실행 ID로 한 번 지급하고, 실제로 늘어난 양(영구 강화 보너스 포함)을 결과 보상으로 돌려준다.
     /// 지급 함수는 저장을 기다리기 전에 잔고를 바꾸므로 호출 직후 잔고 차이가 실제 지급량이다.
@@ -286,8 +283,8 @@ public class GameManager : MonoBehaviour
         if (EconomyGateway.Enabled) return SettleOnServer(player, config, catalog, progress);
         int gold = config.Gold(progress), essence = config.Essence(progress);
         var amounts = new System.Collections.Generic.List<RewardAmount>(2);
-        if (gold > 0) amounts.Add(new RewardAmount { RewardId = GoldRewardId, Amount = gold });
-        if (essence > 0) amounts.Add(new RewardAmount { RewardId = EssenceRewardId, Amount = essence });
+        if (gold > 0) amounts.Add(new RewardAmount { RewardId = catalog.Find(RewardCurrency.Gold).RewardId, Amount = gold });
+        if (essence > 0) amounts.Add(new RewardAmount { RewardId = catalog.Find(RewardCurrency.Essence).RewardId, Amount = essence });
         if (amounts.Count == 0) return Array.Empty<ResultReward>();
 
         const string token = GaeGGUL.DeckUpgrade.DeckUpgradeCurrency.Token;
@@ -306,8 +303,8 @@ public class GameManager : MonoBehaviour
         }
         return new[]
         {
-            new ResultReward(catalog.Find(GoldRewardId)?.Icon, goldGained),
-            new ResultReward(catalog.Find(EssenceRewardId)?.Icon, essenceGained),
+            new ResultReward(catalog.Find(RewardCurrency.Gold).Icon, goldGained),
+            new ResultReward(catalog.Find(RewardCurrency.Essence).Icon, essenceGained),
         };
     }
 
@@ -332,8 +329,8 @@ public class GameManager : MonoBehaviour
         if (gold <= 0 && essence <= 0) return Array.Empty<ResultReward>();
         return new[]
         {
-            new ResultReward(catalog.Find(GoldRewardId)?.Icon, gold),
-            new ResultReward(catalog.Find(EssenceRewardId)?.Icon, essence),
+            new ResultReward(catalog.Find(RewardCurrency.Gold).Icon, gold),
+            new ResultReward(catalog.Find(RewardCurrency.Essence).Icon, essence),
         };
     }
 
@@ -371,8 +368,8 @@ public class GameManager : MonoBehaviour
             return new[] { _battleGoldGained, _battleEssenceGained, 0 };
         }
         var amounts = new System.Collections.Generic.List<RewardAmount>(2);
-        if (_battleGoldGained > 0) amounts.Add(new RewardAmount { RewardId = GoldRewardId, Amount = _battleGoldGained });
-        if (_battleEssenceGained > 0) amounts.Add(new RewardAmount { RewardId = EssenceRewardId, Amount = _battleEssenceGained });
+        if (_battleGoldGained > 0) amounts.Add(new RewardAmount { RewardId = catalog.Find(RewardCurrency.Gold).RewardId, Amount = _battleGoldGained });
+        if (_battleEssenceGained > 0) amounts.Add(new RewardAmount { RewardId = catalog.Find(RewardCurrency.Essence).RewardId, Amount = _battleEssenceGained });
         const string token = GaeGGUL.DeckUpgrade.DeckUpgradeCurrency.Token;
         int goldBefore = GaeGGUL.DeckUpgrade.DeckUpgradeCurrency.Balance(player.Data, "Gold");
         int essenceBefore = GaeGGUL.DeckUpgrade.DeckUpgradeCurrency.Balance(player.Data, token);

@@ -55,7 +55,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         return count;
     }
     internal int DisplayedEssence =>
-        _data?.RewardInventory?.Owned.Find(item => item.Type == RewardType.Currency && item.TargetId == EssenceCurrencyId)?.Count ?? 0;
+        _data?.RewardInventory?.Owned.Find(item => item.Type == RewardType.Currency && item.TargetId == (int)RewardCurrency.Essence)?.Count ?? 0;
     private BackendGameData _backendData;
     private CancellationTokenSource _sessionCts;
     private UniTaskCompletionSource<bool> _save;
@@ -103,7 +103,9 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>A newer server save conflicts with a local pending snapshot.</summary>
     public bool HasSaveConflict { get; private set; }
     /// <summary>User-facing synchronization status.</summary>
-    public string SaveStatus { get; private set; } = "";
+    public string SaveStatus => SaveStatusKey.Length == 0 ? "" : L10n.Get(SaveStatusKey);
+    /// <summary>저장 상태 문구의 키. 알릴 것이 없으면 빈 문자열이다. 상태를 비교할 때는 문구 대신 이 값을 쓴다.</summary>
+    public string SaveStatusKey { get; private set; } = "";
     /// <summary>Whether authenticated balances can be changed.</summary>
     public bool IsReady => !_characterPurchase && _data != null && _account == _accountProvider() && !string.IsNullOrEmpty(_account) && !HasSaveConflict;
     /// <summary>Profile refresh callback.</summary>
@@ -165,7 +167,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public void InitData(Action onCompleted = null)
     {
         Clear(); _account = _accountProvider();
-        if (_backendData == null || string.IsNullOrEmpty(_account)) { SetStatus("로그인 후 재화 확인 가능"); onCompleted?.Invoke(); return; }
+        if (_backendData == null || string.IsNullOrEmpty(_account)) { SetStatus("save_need_login"); onCompleted?.Invoke(); return; }
         _sessionCts = new CancellationTokenSource();
         LoadAsync(_generation, onCompleted, _sessionCts.Token).Forget();
     }
@@ -174,7 +176,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         try
         {
-            SetStatus("재화 불러오는 중");
+            SetStatus("save_loading");
             var completion = new UniTaskCompletionSource<PlayerData>();
             PlayerData value;
             IDisposable StartLimit() => timeout.CancelAfterSlim(TimeSpan.FromSeconds(AppInitialization.SlowResponseSeconds), DelayType.Realtime);
@@ -188,7 +190,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
             }
             finally { _backendData.OnLoadResponse = null; timer.Dispose(); }
             if (!Matches(generation)) return;
-            if (value == null) { SetStatus("재화 조회 실패, 다시 시도해 주세요."); return; }
+            if (value == null) { SetStatus("save_load_failed"); return; }
             _backendData.AcceptLoadedRow(value);
             _data = value; _confirmedSaveId = value.SaveId ?? "";
             if (SignedPrefs.HasKey(JournalKey))
@@ -210,7 +212,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
                 try { NormalizeAccountProgression(); }
                 catch { _data = null; throw; }
             }
-            SetStatus(HasSaveConflict ? "저장 충돌, 서버 기록 확인 필요" : IsDirty ? "저장 재시도 대기" : "");
+            SetStatus(HasSaveConflict ? "save_conflict_check" : IsDirty ? "save_retry_waiting" : "");
             RefreshUI(_data);
             if (EconomyGateway.Enabled) await EconomyGateway.RefreshAsync(this);
             if (!Matches(generation)) return;
@@ -218,7 +220,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         }
         catch (Exception error)
         {
-            if (Matches(generation)) { SetStatus("재화 조회 실패, 다시 시도해 주세요."); Debug.LogWarning("[PlayerData] " + error.Message); }
+            if (Matches(generation)) { SetStatus("save_load_failed"); Debug.LogWarning("[PlayerData] " + error.Message); }
         }
         finally { done?.Invoke(); }
     }
@@ -226,11 +228,11 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public bool AcceptServerAfterConflict()
     {
         if (!HasSaveConflict || _account != _accountProvider()) return false;
-        if (_backendData.HasWriteConflict) { SetStatus("재접속하여 서버 기록을 먼저 확인해 주세요."); return false; }
+        if (_backendData.HasWriteConflict) { SetStatus("save_reconnect_first"); return false; }
         _accountProgression?.Apply(_data.PlayerLevel, _data.PlayerExp, 0, out _, out _);
         DeleteJournal(); HasSaveConflict = false; IsDirty = false;
         NormalizeAccountProgression();
-        SetStatus(IsDirty ? "저장 대기" : ""); RefreshUI(_data); RecoverStamina();
+        SetStatus(IsDirty ? "save_waiting" : ""); RefreshUI(_data); RecoverStamina();
         return true;
     }
     private void NormalizeAccountProgression()
@@ -280,7 +282,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
             if (_economySnapshot.HasValue)
                 foreach (var item in _economySnapshot.Value.Items)
                     data.RewardInventory.Owned.Add(new RewardOwnedEntry { Type = item.Type, TargetId = item.TargetId, Count = item.Count });
-            int inventoryEssence = data.RewardInventory.Owned.Find(item => item.Type == RewardType.Currency && item.TargetId == EssenceCurrencyId)?.Count ?? 0;
+            int inventoryEssence = data.RewardInventory.Owned.Find(item => item.Type == RewardType.Currency && item.TargetId == (int)RewardCurrency.Essence)?.Count ?? 0;
             if (essence != 0) AddEssence(data, (int)Math.Clamp(essence, int.MinValue - (long)inventoryEssence, int.MaxValue - (long)inventoryEssence));
             data.Gold = (int)Math.Clamp(gold, int.MinValue, int.MaxValue);
             if (_economyAccountProgress is { } account)
@@ -779,7 +781,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     private void SaveAndRefresh()
     {
         _revision++; _data.SaveId = Guid.NewGuid().ToString("N"); IsDirty = true; PersistJournal();
-        SetStatus("저장 대기"); RefreshUI(_data);
+        SetStatus("save_waiting"); RefreshUI(_data);
         if (_backendData != null && ReferenceEquals(this, Player.PlayerData)) Player.RequestDebouncedSave();
     }
     /// <summary>Marks an existing direct data mutation at a legacy boundary as a durable change.</summary>
@@ -907,12 +909,11 @@ public class PlayerDataController : IDisposable, Global.IClearable
         return false;
     }
 
-    /// <summary>정수 is the character upgrade token (RewardInventory currency 4, DeckUpgradeCurrency.Token).</summary>
-    private const int EssenceCurrencyId = 4;
+    /// <summary>정수 is the character upgrade token (DeckUpgradeCurrency.Token).</summary>
     private static void AddEssence(PlayerData next, int amount)
     {
-        var owned = next.RewardInventory.Owned.Find(x => x.Type == RewardType.Currency && x.TargetId == EssenceCurrencyId);
-        if (owned == null) { owned = new RewardOwnedEntry { Type = RewardType.Currency, TargetId = EssenceCurrencyId }; next.RewardInventory.Owned.Add(owned); }
+        var owned = next.RewardInventory.Owned.Find(x => x.Type == RewardType.Currency && x.TargetId == (int)RewardCurrency.Essence);
+        if (owned == null) { owned = new RewardOwnedEntry { Type = RewardType.Currency, TargetId = (int)RewardCurrency.Essence }; next.RewardInventory.Owned.Add(owned); }
         owned.Count = checked(owned.Count + amount);
     }
 
@@ -1006,7 +1007,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
             if (!Matches(generation)) return false;
             if (!saved)
             {
-                HasSaveConflict = true; SetStatus("강화 저장 결과를 확인해야 합니다. 재접속해 주세요."); return false;
+                HasSaveConflict = true; SetStatus("save_upgrade_unconfirmed"); return false;
             }
             _data = next; _confirmedSaveId = next.SaveId; _revision++;
             _attemptedSaveIds.Clear(); IsDirty = false; DeleteJournal(); SetStatus("");
@@ -1014,7 +1015,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         }
         catch (Exception)
         {
-            if (generation == _generation) { HasSaveConflict = true; SetStatus("강화 저장 결과를 확인해야 합니다. 재접속해 주세요."); }
+            if (generation == _generation) { HasSaveConflict = true; SetStatus("save_upgrade_unconfirmed"); }
             return false;
         }
         finally
@@ -1109,7 +1110,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         var token = _sessionCts.Token;
         try
         {
-            SetStatus("저장 중");
+            SetStatus("save_in_progress");
             for (int attempt = 0; attempt < 3 && IsDirty; attempt++)
             {
                 long revision = _revision;
@@ -1126,10 +1127,10 @@ public class PlayerDataController : IDisposable, Global.IClearable
                 _attemptedSaveIds.Clear();
                 if (revision == _revision) { IsDirty = false; DeleteJournal(); } else PersistJournal();
             }
-            success = !IsDirty; SetStatus(HasSaveConflict ? "저장 충돌, 변경 내용 보관 중. 재접속 후 확인 필요" : success ? "" : "저장 실패, 변경 내용 보관 중");
+            success = !IsDirty; SetStatus(HasSaveConflict ? "save_conflict_kept" : success ? "" : "save_failed_kept");
         }
         catch (Exception error)
-        { if (Matches(generation)) { SetStatus("저장 확인 대기, 재연결 후 재시도"); Debug.LogWarning("[PlayerData] " + error.Message); } }
+        { if (Matches(generation)) { SetStatus("save_unconfirmed"); Debug.LogWarning("[PlayerData] " + error.Message); } }
         finally
         {
             if (Matches(generation))
@@ -1162,16 +1163,16 @@ public class PlayerDataController : IDisposable, Global.IClearable
             _backendData.GameDataGet(value => completion.TrySetResult(value));
             var value = await completion.Task.AttachExternalCancellation(timeout.Token);
             if (!Matches(generation) || !IsReady || IsDirty || revision != _revision || request != _resumeRequest) return;
-            if (value == null) { SetStatus("재조회 실패, 마지막 확인 값 표시 중"); return; }
+            if (value == null) { SetStatus("save_refresh_failed"); return; }
             _accountProgression?.Apply(value.PlayerLevel, value.PlayerExp, 0, out _, out _);
             _backendData.AcceptLoadedRow(value);
             _confirmedSaveId = value.SaveId ?? ""; _data = value;
             NormalizeAccountProgression();
-            RefreshUI(_data); SetStatus(IsDirty ? "저장 대기" : "");
+            RefreshUI(_data); SetStatus(IsDirty ? "save_waiting" : "");
             if (EconomyGateway.Enabled) Player.Chief.Load();
             RecoverStamina(); if (IsDirty) await TrySaveAsync();
         }
-        catch (Exception) { if (Matches(generation) && request == _resumeRequest) SetStatus("재조회 실패, 마지막 확인 값 표시 중"); }
+        catch (Exception) { if (Matches(generation) && request == _resumeRequest) SetStatus("save_refresh_failed"); }
     }
     private bool Matches(int generation) => generation == _generation && _account == _accountProvider();
     private string JournalKey => _journalPrefix + (EconomyGateway.Enabled ? "EconomySettings." : "") + _account;
@@ -1213,5 +1214,5 @@ public class PlayerDataController : IDisposable, Global.IClearable
         PlayerPrefs.Save();
     }
     private void DeleteJournal() { SignedPrefs.DeleteKey(JournalKey); PlayerPrefs.Save(); }
-    private void SetStatus(string status) { SaveStatus = status; OnSaveStatusChanged?.Invoke(); }
+    private void SetStatus(string key) { SaveStatusKey = key; OnSaveStatusChanged?.Invoke(); }
 }

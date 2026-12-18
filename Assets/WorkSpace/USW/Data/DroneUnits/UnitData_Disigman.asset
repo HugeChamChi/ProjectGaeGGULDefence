@@ -68,6 +68,12 @@ MonoBehaviour:
   Hacking: {fileID: 0}
   Disigman: {fileID: 11400000, guid: 9971529ae82c8aa43b24453abd9f8d7a, type: 2}
   SelfDestructAttackCoefficient: 0
+  LevelGrowth:
+    Attack: 0.02
+    AttackSpeed: 0
+    Food: 0
+    FoodSpeed: 0
+    LevelsPerTier: 3
   SkillGaugeMode: 0
   foodProduction:
     normal: 1

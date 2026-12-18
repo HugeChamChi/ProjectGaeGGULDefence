@@ -23,8 +23,4 @@ public sealed class TotemBagSkin : ScriptableObject
     [Tooltip("Info card titles. Dark text on cream; the title font's baked outline smears there.")]
     public TMP_FontAsset HeadingFont;
     public TMP_FontAsset NumberFont;
-
-    [Header("Display")]
-    [Tooltip("Shown after the current level, e.g. 7/15. Matches the last authored level effect.")]
-    [Min(1)] public int DisplayMaxLevel = 15;
 }

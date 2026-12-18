@@ -46,8 +46,4 @@ public sealed class DamageChartLabSettings : ScriptableObject
     [Range(1f, 1.2f)] public float HudSettlePopScale = 1.035f;
     /// <summary>정착 튀어 오름이 원래 크기로 돌아오는 시간.</summary>
     [Min(.01f)] public float HudSettlePopSeconds = .25f;
-    /// <summary>버튼 페이지의 스와이프 안내.</summary>
-    public string HudOpenHint = "‹ 좌우로 밀어서 딜 그래프 보기 ›";
-    /// <summary>그래프 페이지의 복귀 안내.</summary>
-    public string HudCloseHint = "‹ 좌우로 밀어서 버튼으로 돌아가기 ›";
 }

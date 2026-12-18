@@ -25,7 +25,7 @@ public sealed class ProfileCatalogSlot : MonoBehaviour
         _button.interactable = item != null;
         _art.sprite = artwork; _art.enabled = artwork != null;
         _selection.enabled = selected; _locked.SetActive(item != null && !owned); _equipped.SetActive(item != null && equipped);
-        _label.text = item != null && item.Id == 0 ? "기본" : "";
+        _label.text = item != null && item.Id == 0 ? L10n.Get("profile_default_item") : "";
     }
     private void OnDestroy() { if (_button != null) _button.onClick.RemoveListener(Select); _select = null; }
 }

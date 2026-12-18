@@ -307,6 +307,7 @@ MonoBehaviour:
   selfDestructPrefab: {fileID: -2181070433245593686, guid: ffc761a047444e446a97aebc507137a9,
     type: 3}
   selfDestructCount: 1
+  counterBombCount: 1
   _skillVisual: {fileID: 3574841914434652362}
   _skillSelfDestructPrefab: {fileID: 4888026699415289340, guid: a6c813113d30974479b11e944215cd0c,
     type: 3}

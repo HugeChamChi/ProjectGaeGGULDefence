@@ -70,8 +70,8 @@ public sealed class LocalNotificationService : IStartable, IDisposable
                 && Math.Abs(offset - _clockOffset) < ClockDriftToleranceSeconds) return;
             _gateway.CancelAll();
             _hasPlan = false;
-            if (stamina.HasValue) _gateway.Schedule(StaminaId, _config.Title, _config.StaminaMessage, device + (stamina.Value - now), false);
-            if (attendance.HasValue) _gateway.Schedule(AttendanceId, _config.Title, _config.AttendanceMessage, device + (attendance.Value - now), true);
+            if (stamina.HasValue) _gateway.Schedule(StaminaId, L10n.Get("notification_title"), L10n.Get("notification_stamina_full"), device + (stamina.Value - now), false);
+            if (attendance.HasValue) _gateway.Schedule(AttendanceId, L10n.Get("notification_title"), L10n.Get("notification_attendance"), device + (attendance.Value - now), true);
             _owner = owner; _stamina = stamina; _nextAttendance = attendance; _clockOffset = offset; _hasPlan = true;
         }
         catch (Exception error)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -11,7 +12,7 @@ using UnityEngine.Serialization;
 /// secondaryEffect/secondaryValue : 부 스탯 효과 (다중강화 전용)
 /// specialEffect/specialValue   : 특수 로직 효과
 /// </summary>
-public class LevelUpData : ScriptableObject
+public class LevelUpData : ScriptableObject, ILocalizedContent
 {
     /// <summary>1 = 조합형 정의. 0은 Editor 이관 입력 또는 역사 검사의 임시 fixture 전용이다.</summary>
     [HideInInspector] public int EffectSchemaVersion;
@@ -26,6 +27,16 @@ public class LevelUpData : ScriptableObject
     public float            spawnRate;
     [TextArea] public string description;
     [TextArea] public string simpleDescription;
+    /// <summary>화면에 보이는 이름. chooseName은 한국어 원문이다.</summary>
+    public string DisplayName => L10n.GetData(NameText);
+    /// <summary>화면에 보이는 자세한 설명. 수치 토큰({value} 등)은 남아 있다.</summary>
+    public string DisplayDescription => L10n.GetData(DescriptionText);
+    /// <summary>화면에 보이는 간단한 설명. 수치 토큰은 남아 있다.</summary>
+    public string DisplayBrief => L10n.GetData(BriefText);
+    private (string, string) NameText => ($"card_{chooseId}_name", chooseName);
+    private (string, string) DescriptionText => ($"card_{chooseId}_desc", description);
+    private (string, string) BriefText => ($"card_{chooseId}_brief", simpleDescription);
+    public IEnumerable<(string Key, string Source)> LocalizedTexts => new[] { NameText, DescriptionText, BriefText };
     /// <summary>Authored glossary pointers for this choice; unrelated aliases are not linked.</summary>
     public string[] DescriptionTerms = System.Array.Empty<string>();
 

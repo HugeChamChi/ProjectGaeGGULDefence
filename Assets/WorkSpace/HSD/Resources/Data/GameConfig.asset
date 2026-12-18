@@ -19,6 +19,7 @@ MonoBehaviour:
   _breatherBossKillBonusSeconds: 15
   _hardBossKillBonusSeconds: 30
   _bossClearNoticeDelaySeconds: 0.4
+  _rewardDelaySeconds: 1
   bossSpawnDelaySeconds: 3
   cellSize: 1.5
   _totemRewardCycleLength: 10

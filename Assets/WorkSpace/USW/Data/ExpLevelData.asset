@@ -32,3 +32,4 @@ MonoBehaviour:
   - 58000
   - 76000
   - 100000
+  maxLevel: 20

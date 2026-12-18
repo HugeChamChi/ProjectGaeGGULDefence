@@ -26,7 +26,7 @@ public sealed class LobbyDeviceSettingsView : UI_Base
     public override async UniTask CloseAsync() { await base.CloseAsync(); gameObject.SetActive(false); }
     private void ChangeQuality() { _device.NextQuality(); Refresh(); }
     private void ChangeLanguage() { _status.text = _device.NextLanguage(); Refresh(); }
-    private void Refresh() { _quality.text = "그래픽  " + _device.Quality; _language.text = "언어  " + _device.Language; }
+    private void Refresh() { _quality.text = L10n.GetFormatted("settings_quality", _device.Quality); _language.text = L10n.GetFormatted("settings_language", _device.Language); }
     private void OnDestroy()
     { _qualityButton.onClick.RemoveListener(ChangeQuality); _languageButton.onClick.RemoveListener(ChangeLanguage); }
 }

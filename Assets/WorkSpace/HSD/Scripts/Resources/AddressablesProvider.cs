@@ -177,10 +177,12 @@ public class AddressablesProvider : IResourceProvider
         }
         catch (System.Exception e)
         {
+            // 빈 배열로 바꾸면 Table이 실패를 성공으로 캐시한다. 핸들을 풀고 다시 던져 호출부가 재시도하게 한다.
             Debug.LogError($"[AddressablesProvider] Failed to load all {path}: {e.Message}");
-            return new T[0];
+            if (handle.IsValid()) Addressables.Release(handle);
+            throw;
         }
-        
+
         if (resultList == null) return new T[0];
         List<T> list = new List<T>(resultList);
         return list.ToArray();

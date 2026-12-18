@@ -28,19 +28,21 @@ public static class ResearchSetup
     private const string PictoDir = "Assets/Imports/Layer Lab/GUI Pro-FantasyHero/ResourcesData/Sptites/Components/Icon_PictoIcons/128/";
     private const string EvidenceDir = "production/qa/evidence";
 
-    // 스탯 표 — 이름, 퍼센트 여부, 아이콘(mui:Modern UI / picto:Layer Lab)
-    private static readonly (ResearchStat Stat, string Name, bool Percent, string Icon)[] StatTable =
+    // 스탯 표 — 이름 키, 퍼센트 여부, 아이콘(mui:Modern UI / picto:Layer Lab)
+    private static readonly (ResearchStat Stat, string NameKey, bool Percent, string Icon)[] StatTable =
     {
-        (ResearchStat.AttackPercent, "공격력", true, "picto:Attack_Power"),
-        (ResearchStat.AttackSpeedPercent, "공격 속도", true, "picto:Thunder"),
-        (ResearchStat.CritChance, "치명타 확률", true, "picto:Critical"),
-        (ResearchStat.CritDamage, "치명타 피해", true, "mui:Icon/Common/Star Filled"),
-        (ResearchStat.SkillCooldownReduction, "스킬 쿨타임 감소", true, "mui:Icon/Time/Clock"),
-        (ResearchStat.FoodProduction, "식량 생산", true, "picto:Support"),
-        (ResearchStat.StartFood, "시작 식량", false, "mui:Icon/Common/Store Bag"),
-        (ResearchStat.BossDamage, "보스 피해", true, "picto:Boss"),
-        (ResearchStat.SkillDamage, "스킬 피해 증가", true, "picto:Fire"),
-        (ResearchStat.TotemEffect, "토템 효과", true, "picto:Temple"),
+        (ResearchStat.AttackPercent, "research_stat_attack", true, "picto:Attack_Power"),
+        (ResearchStat.AttackSpeedPercent, "research_stat_attack_speed", true, "picto:Thunder"),
+        (ResearchStat.CritChance, "research_stat_crit_chance", true, "picto:Critical"),
+        (ResearchStat.CritDamage, "research_stat_crit_damage", true, "mui:Icon/Common/Star Filled"),
+        (ResearchStat.SkillCooldownReduction, "research_stat_skill_cooldown", true, "mui:Icon/Time/Clock"),
+        (ResearchStat.FoodProduction, "research_stat_food_production", true, "picto:Support"),
+        (ResearchStat.StartFood, "research_stat_start_food", false, "mui:Icon/Common/Store Bag"),
+        (ResearchStat.BossDamage, "research_stat_boss_damage", true, "picto:Boss"),
+        (ResearchStat.SkillDamage, "research_stat_skill_damage", true, "picto:Fire"),
+        (ResearchStat.TotemEffect, "research_stat_totem_effect", true, "picto:Temple"),
+        (ResearchStat.BattleGoldGain, "research_stat_battle_gold", true, null),
+        (ResearchStat.BattleUpgradeTokenGain, "research_stat_battle_token", true, null),
     };
 
     [MenuItem("Tools/USW/Research/Setup OutgameUpgrade")]
@@ -71,7 +73,7 @@ public static class ResearchSetup
         settings.UpgradeArrow = Picto("Upgrade");
         var stats = new List<ResearchViewSettings.StatInfo>();
         foreach (var row in StatTable)
-            stats.Add(new ResearchViewSettings.StatInfo { Stat = row.Stat, DisplayName = row.Name, IsPercent = row.Percent });
+            stats.Add(new ResearchViewSettings.StatInfo { Stat = row.Stat, NameKey = row.NameKey, IsPercent = row.Percent });
         settings.Stats = stats.ToArray();
         EditorUtility.SetDirty(settings);
 
@@ -193,7 +195,7 @@ public static class ResearchSetup
     {
         foreach (var row in StatTable)
         {
-            if (row.Stat != stat) continue;
+            if (row.Stat != stat || row.Icon == null) continue;
             return row.Icon.StartsWith("mui:") ? Mui(row.Icon.Substring(4)) : Picto(row.Icon.Substring(6));
         }
         return null;

@@ -18,12 +18,1589 @@ MonoBehaviour:
   m_Metadata:
     m_Items: []
   m_TableData:
-  - m_Id: 6046911361024
-    m_Localized: 
+  - m_Id: 59339871112650752
+    m_Localized: Betan launches {count} extra Self-Destruct Drones every {seconds}s.
     m_Metadata:
       m_Items: []
-  - m_Id: 6046944915456
-    m_Localized: 
+  - m_Id: 59339871150399488
+    m_Localized: Each Betan launches {count} extra Self-Destruct Drones every {seconds}s.
+      Each deployed Betan fires independently.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399489
+    m_Localized: Nice to Meet You!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399490
+    m_Localized: Combat Drone attack speed +{value}%.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399491
+    m_Localized: All Combat Drones gain {value}% attack speed regardless of their
+      owner.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399492
+    m_Localized: Let 'Em Have It!!!!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399493
+    m_Localized: Periodically launches an extra Self-Destruct Drone for each of Betan's
+      Combat Drones on the field (max {count}).
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399494
+    m_Localized: Every {seconds}s, launches an extra Self-Destruct Drone for each
+      of Betan's Combat Drones on the field (max {count}).
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399495
+    m_Localized: Whoosh, BOOM!!!!!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399496
+    m_Localized: Gamman deals more bonus Hacking damage with more Combat Drones on
+      the field.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399497
+    m_Localized: Gamman gains {value}% bonus Hacking damage per Combat Drone on the
+      field.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399498
+    m_Localized: Frequency Sync
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399499
+    m_Localized: The Active Skill consumes all Hacking stacks on the Boss for Detonation.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399500
+    m_Localized: The Active Skill consumes all Hacking stacks on the Boss, boosting
+      skill damage by {value}% per stack.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399501
+    m_Localized: Emergency Comms
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399502
+    m_Localized: Zeltan produces more Food.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399503
+    m_Localized: Zeltan produces {value}% more Food and delivers it in batches every
+      {seconds}s.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399504
+    m_Localized: Air Fryer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399505
+    m_Localized: Deltan generates more Hacking stacks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399506
+    m_Localized: Deltan's Hacking skill adds {Count} more Hacking stacks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399507
+    m_Localized: Yep?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399508
+    m_Localized: "Deltan has a chance to generate \xD7{count} Hacking stacks."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399509
+    m_Localized: Each time Deltan generates Hacking stacks, there's a {value}% chance
+      to multiply the amount by {count}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399510
+    m_Localized: Yep!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399511
+    m_Localized: Changes Deltan's base Hacking charge requirement and boosts output.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399512
+    m_Localized: "Deltan's base Hacking charge takes {count} attacks and stack output
+      becomes \xD7{value}. Level effects reduce the required attacks separately."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399513
+    m_Localized: Yep...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399514
+    m_Localized: Reduces Active Skill cooldown.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399515
+    m_Localized: Reduces Active Skill cooldown by {value}%.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399516
+    m_Localized: Great Leader
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399517
+    m_Localized: Stores up to {count} Active Skill charges.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399518
+    m_Localized: The Active Skill recharges one use at a time, up to {count}. Each
+      use spends one charge.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399519
+    m_Localized: Tactical Protocol
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399520
+    m_Localized: Zeltan produces more Food.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399521
+    m_Localized: Zeltan produces {value}% more Food.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399522
+    m_Localized: Cold Storage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399523
+    m_Localized: Clear a Wave with Zeltan deployed to gain extra Food.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399524
+    m_Localized: Clear a Wave with Zeltan deployed to gain extra Food equal to {value}%
+      of your current Food.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399525
+    m_Localized: Routine Maintenance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399526
+    m_Localized: Boosts Active Skill damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399527
+    m_Localized: Multiplies Active Skill damage by {value}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399528
+    m_Localized: Golden Monocle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399529
+    m_Localized: Each Betan's skill cooldown drops when its own Self-Destruct Drone
+      explodes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399530
+    m_Localized: Each Betan's remaining skill cooldown drops by {seconds}s whenever
+      its own Self-Destruct Drone explodes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399531
+    m_Localized: Repair Kit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399532
+    m_Localized: Your next choice is guaranteed Legendary.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399533
+    m_Localized: Your next choice is guaranteed Legendary.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399534
+    m_Localized: Error Code 0x00
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399535
+    m_Localized: Discounts Upgrades and refunds part of past Upgrade costs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399536
+    m_Localized: Reduces Upgrade costs by {value}% and immediately refunds {refund}%
+      of Food already spent on Upgrades.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399537
+    m_Localized: Brand New, Unopened.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399538
+    m_Localized: Reroll the current choices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399539
+    m_Localized: Reroll the current choices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399540
+    m_Localized: Contract Void
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399541
+    m_Localized: Each Merge may summon an extra random unit at base Lv.1.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399542
+    m_Localized: Each Merge has a {value}% chance to summon one extra random unit
+      at base Lv.1.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399543
+    m_Localized: Requesting Backup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399544
+    m_Localized: Epic or higher Betan, Gamman, and Deltan gain more Combat Drones.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399545
+    m_Localized: Epic or higher Betan, Gamman, and Deltan gain {count} extra Combat
+      Drones each. Temporary rarity boosts don't count.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399546
+    m_Localized: Drone Assembly Line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399547
+    m_Localized: Deltan recovers Mana when Hacking stacks overflow.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399548
+    m_Localized: Deltan recovers {count} Mana when Hacking stacks overflow.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399549
+    m_Localized: Backdoor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399550
+    m_Localized: Self-Destruct Drones apply Hacking stacks instead of explosion damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399551
+    m_Localized: Self-Destruct Drones apply {count} Hacking stacks on hit instead
+      of explosion damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399552
+    m_Localized: Hacking Self-Destruct
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871150399553
+    m_Localized: Transfer some remaining Hacking stacks to the next Boss on defeat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593792
+    m_Localized: Transfer {value}% of remaining Hacking stacks to the next Boss on
+      defeat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593793
+    m_Localized: Format Failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593794
+    m_Localized: Deltan may recover extra Mana when its Combat Drone attacks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593795
+    m_Localized: When Deltan's Combat Drone attacks, Deltan has a {value}% chance
+      to recover {count} extra Mana.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593796
+    m_Localized: Zombie PC
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593797
+    m_Localized: Disigman adds Hacking stacks when restoring time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593798
+    m_Localized: Whenever Disigman restores time, that Disigman adds {count} Hacking
+      stacks to the Boss.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593799
+    m_Localized: Packet Recovery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593800
+    m_Localized: Units that trigger a Glitch launch a Self-Destruct Drone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593801
+    m_Localized: When a unit triggers a Glitch, it launches one Self-Destruct Drone
+      using its own ATK.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593802
+    m_Localized: Error Bomb
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593803
+    m_Localized: Each Glitch boosts ATK for this battle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593804
+    m_Localized: Each Glitch boosts all units' ATK by {value}%. Stacks up to {count}
+      times and lasts until battle ends.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593805
+    m_Localized: Technical Debt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593806
+    m_Localized: Deltan deals damage with excess Hacking stacks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593807
+    m_Localized: Each excess Hacking stack Deltan generates deals damage equal to
+      {coefficient} times that Deltan's ATK.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593808
+    m_Localized: Keep the Change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593809
+    m_Localized: Gamman can consume more Hacking stacks at once.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593810
+    m_Localized: Gamman's Hacking stack limit per use becomes {consumption}% of normal.
+      If fewer remain, only those are consumed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593811
+    m_Localized: Socket Expansion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593812
+    m_Localized: Gamman consumes fewer Hacking stacks for more damage per stack.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593813
+    m_Localized: Gamman's Hacking stack limit per use becomes {consumption}% of normal.
+      Damage from consumed stacks is multiplied by {damage}. Base skill damage stays
+      the same.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593814
+    m_Localized: Lightweight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593815
+    m_Localized: Raises the shared Hacking stack cap.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593816
+    m_Localized: Raises the shared Hacking stack cap by {capacity}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593817
+    m_Localized: External Drive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593818
+    m_Localized: Greatly raises the shared Hacking stack cap but lowers Betan's ATK.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593819
+    m_Localized: Raises the shared Hacking stack cap by {capacity} but lowers Betan's
+      ATK by {penalty}%. Affects Betan's basic attacks, Combat Drones, and self-destructs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593820
+    m_Localized: Data Center
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593821
+    m_Localized: Each Merge costs {seconds}s and has a {value}% chance to grant an
+      extra base level.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593822
+    m_Localized: Each Merge costs {seconds}s and has a {value}% chance to raise unit
+      level by 1.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593823
+    m_Localized: In Theory...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593824
+    m_Localized: Time runs out faster, but all units attack faster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593825
+    m_Localized: The timer runs {drain}% faster and all units gain {value}% attack
+      speed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593826
+    m_Localized: Overcough
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593827
+    m_Localized: Spend time after a Boss reward for a lasting ATK boost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593828
+    m_Localized: Each Boss kill bonus costs {seconds}s and boosts unit and drone
+      ATK by {value}% for the rest of the battle. Bonuses stack additively.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593829
+    m_Localized: Subscription
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593830
+    m_Localized: When time runs out, fight once more at current levels and max attack
+      speed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593831
+    m_Localized: At 0 time, all units attack at maximum speed for {seconds}s. All
+      other effects are disabled during this time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593832
+    m_Localized: Emergency Power
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593833
+    m_Localized: Spend time to turn Hacking overflow into powerful Overheat stacks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593834
+    m_Localized: For every {count} excess Hacking stacks, spend {seconds}s to convert
+      one normal stack to Overheat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593835
+    m_Localized: But There Were Five
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593836
+    m_Localized: Betan's base skill launches more Self-Destruct Drones.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593837
+    m_Localized: Betan's base skill launches {value} extra Self-Destruct Drones.
+      Separate periodic launches are unaffected.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593838
+    m_Localized: Ctrl C + V
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593839
+    m_Localized: Betan builds up self-destruct hits to fire extra shots on its next
+      base skill.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593840
+    m_Localized: After {value} hits by its own Self-Destruct Drones, each Betan launches
+      {secondary} extra drones on its next base skill. Direct damage and Hacking
+      hits count. Stores one bonus use at most.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593841
+    m_Localized: Reward Points
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593842
+    m_Localized: Direct self-destructs consume a few Hacking stacks for extra damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593843
+    m_Localized: On hit, direct self-destructs consume up to {value} available Hacking
+      stacks, gaining {secondary}% damage per stack consumed. Gamman's carrier drones
+      consume no extra stacks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593844
+    m_Localized: Just Borrowing One
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593845
+    m_Localized: Gamman delivers its attack via a Self-Destruct Drone instead of
+      the usual Detonation.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593846
+    m_Localized: Gamman reserves stacks and delivers the same attack via one Self-Destruct
+      Drone instead of Detonation. Stacks are consumed once on hit or returned on
+      cancellation. Hacking Self-Destruct conversion doesn't apply.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593847
+    m_Localized: Phishing Mail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593848
+    m_Localized: Betan's base skill charges faster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593849
+    m_Localized: "Betan's base skill charge time becomes \xD7{value}. Separate periodic
+      self-destruct launches are unaffected."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593850
+    m_Localized: Overdrive Motor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593851
+    m_Localized: Block a Boss move to launch one Self-Destruct Drone per Betan.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593852
+    m_Localized: Block a Boss move with the Active Skill to instantly launch one
+      Self-Destruct Drone per deployed Betan.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593853
+    m_Localized: On the House
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593854
+    m_Localized: Direct self-destructs hit harder, but Betan's base skill cooldown
+      increases.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593855
+    m_Localized: "All direct self-destruct damage becomes \xD7{value} and Betan's
+      base skill cooldown becomes \xD7{secondary}. Separate periodic launch intervals
+      are unchanged."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593856
+    m_Localized: Illegal Mods
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593857
+    m_Localized: Self-destruct hits briefly lower Boss DEF.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593858
+    m_Localized: Self-destruct hits lower Boss DEF by {value}% for {secondary}s.
+      Repeat hits refresh the duration without stacking. Works alongside Armor Break.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593859
+    m_Localized: Rupture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593860
+    m_Localized: Direct self-destructs deal more damage to low-HP Bosses.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593861
+    m_Localized: Direct self-destruct damage rises by {secondary}% if Boss HP is
+      at or below {value}% on hit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593862
+    m_Localized: Weak Spot Spotted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593863
+    m_Localized: Rack up self-destruct hits to earn Food.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593864
+    m_Localized: Gain {secondary} Food every {value} combined direct and Hacking
+      self-destruct hits. Includes Gamman's carrier drones. Each drone counts once.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593865
+    m_Localized: Salvage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871154593866
+    m_Localized: Burn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788096
+    m_Localized: Deals {SnapshotPercent}% of the Boss's current HP at impact over
+      {Duration}s. Each tick occurs every {TickInterval}s and deals at least {MinTickDamage}
+      damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788097
+    m_Localized: Burn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788098
+    m_Localized: 'Duration: {Duration}s
+
+      Max stacks: {MaxStacks}
+
+      Reapplying
+      resets the duration and HP basis but keeps the next tick timing.
+
+      Unaffected
+      by defense or Armor Break.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788099
+    m_Localized: Burn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788100
+    m_Localized: Armor Break|DEF Down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788101
+    m_Localized: Each stack weakens the Boss's defenses, letting more regular damage
+      through. The actual increase depends on Boss DEF.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788102
+    m_Localized: Armor Break
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788103
+    m_Localized: 'Max stacks: {MaxStacks}
+
+      Duration: Until this Boss dies
+
+      Doesn''t
+      affect Burn damage.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788104
+    m_Localized: DEF Down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788105
+    m_Localized: Increased Damage Taken|DMG Taken Up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788106
+    m_Localized: Increases regular damage taken by the Boss by {DamageIncreasePercent}%
+      at base. The source's Upgrades may further increase damage or lower DEF.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788107
+    m_Localized: Increased Damage Taken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788108
+    m_Localized: 'Duration: {Duration}s
+
+      Max stacks: {MaxStacks}
+
+      Reapplying
+      replaces the effect and resets the duration.
+
+      Doesn''t affect Burn damage.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788109
+    m_Localized: DMG Taken Up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788110
+    m_Localized: Fewer Choices
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788111
+    m_Localized: Slow Growth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788112
+    m_Localized: ATK Down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788113
+    m_Localized: Attack Speed Down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788114
+    m_Localized: Boss DEF Up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788115
+    m_Localized: Boss HP Up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788116
+    m_Localized: Sealed Tile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788117
+    m_Localized: Free Daily Gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788118
+    m_Localized: Daily Gold Option 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788119
+    m_Localized: Daily Gold Option 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788120
+    m_Localized: Daily Gold Option 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788121
+    m_Localized: Daily Gold Option 4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788122
+    m_Localized: Daily Gold Option 5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788123
+    m_Localized: Daily Gold Option 6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788124
+    m_Localized: Daily Gold Option 7
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788125
+    m_Localized: Daily Gold Option 8
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788126
+    m_Localized: Free Weekly Gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788127
+    m_Localized: Weekly Gold Option 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788128
+    m_Localized: Weekly Gold Option 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788129
+    m_Localized: Weekly Gold Option 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788130
+    m_Localized: Weekly Gold Option 4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788131
+    m_Localized: Weekly Gold Option 5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788132
+    m_Localized: Weekly Gold Option 6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788133
+    m_Localized: Weekly Gold Option 7
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788134
+    m_Localized: Weekly Gold Option 8
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788135
+    m_Localized: Gold Exchange 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788136
+    m_Localized: Gold Exchange 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788137
+    m_Localized: Gold Exchange 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788138
+    m_Localized: 100 Diamonds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788139
+    m_Localized: 550 Diamonds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788140
+    m_Localized: 1200 Diamonds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788141
+    m_Localized: 6500 Diamonds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788142
+    m_Localized: Active Skill|Chief Skill|Rally Fire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788143
+    m_Localized: Tap to gather drones and fire together. Can interrupt a Boss move.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788144
+    m_Localized: More participating drones mean more damage. Can interrupt a Boss
+      move.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788145
+    m_Localized: Chief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788146
+    m_Localized: Active Skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788147
+    m_Localized: Combat Drone|Combat Drones
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788148
+    m_Localized: A drone that attacks the Boss alongside its unit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788149
+    m_Localized: Repeats basic attacks and joins the Active Skill. Self-Destruct
+      Drones don't count toward the total.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788150
+    m_Localized: Rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788151
+    m_Localized: Combat Drone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788152
+    m_Localized: Detonation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788153
+    m_Localized: An attack that consumes Hacking stacks to deal damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788154
+    m_Localized: Consuming more stacks adds more damage. Deals base damage even with
+      no stacks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788155
+    m_Localized: Rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788156
+    m_Localized: Detonation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788157
+    m_Localized: Food
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788158
+    m_Localized: Currency used for unit Sorties and Upgrades.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788159
+    m_Localized: Units and Combat Drones produce it. Output depends on active effects.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788160
+    m_Localized: Rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788161
+    m_Localized: Food
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788162
+    m_Localized: Hacking stacks|Hacking stack|Hacking skill|Hacking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788163
+    m_Localized: Build stacks on the Boss to boost Detonation damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788164
+    m_Localized: Stacks are shared on the same Boss, up to {capacity}. Detonation
+      deals extra damage based on stacks consumed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788165
+    m_Localized: Resource
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788166
+    m_Localized: Hacking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788167
+    m_Localized: Mana
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788168
+    m_Localized: Charge needed to use a skill.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788169
+    m_Localized: Basic attacks fill it. Using the skill at full charge empties it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788170
+    m_Localized: Rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788171
+    m_Localized: Mana
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788172
+    m_Localized: Merge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788173
+    m_Localized: Combine two units of the same base level to raise the base level
+      by 1.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788174
+    m_Localized: Merge units of the same type and base level. Temporary Totem levels
+      don't count. Max base level is 15.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788175
+    m_Localized: Rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788176
+    m_Localized: Merge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788177
+    m_Localized: Overheat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788178
+    m_Localized: A Hacking stack that deals {weight} times the normal stack damage
+      for Gamman.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788179
+    m_Localized: Takes one slot like a normal stack but counts as {weight} normal
+      Hacking stacks for Gamman's damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788180
+    m_Localized: Resource
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788181
+    m_Localized: Overheat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788182
+    m_Localized: Self-Destruct Drone|Self-Destruct Drones
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788183
+    m_Localized: A drone that rushes the Boss and explodes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788184
+    m_Localized: "Base damage uses the owner's ATK \xD7{coefficient}. Each bomb rolls
+      for a crit separately."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788185
+    m_Localized: Unit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788186
+    m_Localized: Self-Destruct Drone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788187
+    m_Localized: Hacking charge|skill cooldown|Skill Cooldown|Skill Charge|skill
+      charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788188
+    m_Localized: The gauge that fills before your next skill.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788189
+    m_Localized: Fills over time or with attacks, depending on the unit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788190
+    m_Localized: Rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788191
+    m_Localized: Skill Cooldown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788192
+    m_Localized: restores time|restoring time|Spend time|spend time|Glitch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788193
+    m_Localized: Restore or spend time to gain extra effects.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788194
+    m_Localized: Restoring time extends the timer. Spending time buys effects. Normal
+      countdown doesn't count as spending.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788195
+    m_Localized: Rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788196
+    m_Localized: Glitch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788197
+    m_Localized: Upgrade|Upgrades
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788198
+    m_Localized: Spend Food to Upgrade that unit type.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788199
+    m_Localized: Boosts ATK, attack speed, and more. The next cost depends on the
+      current Upgrade tier.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788200
+    m_Localized: Rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788201
+    m_Localized: Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788202
+    m_Localized: Forward +2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788203
+    m_Localized: Forward +3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788204
+    m_Localized: Sides +2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788205
+    m_Localized: Sides +3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788206
+    m_Localized: Diagonal +2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788207
+    m_Localized: Diagonal +3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788208
+    m_Localized: Knight +2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788209
+    m_Localized: Knight +3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788210
+    m_Localized: Line +2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788211
+    m_Localized: Line +3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788212
+    m_Localized: Front Row +2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788213
+    m_Localized: Front Row +3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788214
+    m_Localized: Corners +2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788215
+    m_Localized: Corners +3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788216
+    m_Localized: Triangle +2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788217
+    m_Localized: Triangle +3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788218
+    m_Localized: Cross +2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788219
+    m_Localized: Cross +3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788220
+    m_Localized: Twin Diagonals +2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788221
+    m_Localized: Twin Diagonals +3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788222
+    m_Localized: X +2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788223
+    m_Localized: X +3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788224
+    m_Localized: Leap +2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788225
+    m_Localized: Leap +3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788226
+    m_Localized: "Unit level in range [+2]\n90\xB0 rotation \xB7 Stacks \xB7 Max
+      15"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788227
+    m_Localized: "Unit level in range [+2]\n90\xB0 rotation \xB7 Stacks \xB7 Max
+      15\nLeaving range immediately reverts levels and removes effects whose requirements
+      are no longer met."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788228
+    m_Localized: "Unit level in range [+3]\n90\xB0 rotation \xB7 Stacks \xB7 Max
+      15"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788229
+    m_Localized: "Unit level in range [+3]\n90\xB0 rotation \xB7 Stacks \xB7 Max
+      15\nLeaving range immediately reverts levels and removes effects whose requirements
+      are no longer met."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788230
+    m_Localized: +1 Self-Destruct Drone every 3 base skill uses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788231
+    m_Localized: ATK +20%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788232
+    m_Localized: ATK +10%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788233
+    m_Localized: Self-Destruct Damage +10%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788234
+    m_Localized: Skill Cooldown -15%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788235
+    m_Localized: Damage +0.5% per current Hacking stack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788236
+    m_Localized: Attack Speed +10%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788237
+    m_Localized: Attack Speed +5%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788238
+    m_Localized: Max Hacking stacks +5 (stacks across Deltans)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788239
+    m_Localized: ATK +15%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788240
+    m_Localized: 1 fewer basic attack needed for Skill Charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788241
+    m_Localized: ATK +30%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788242
+    m_Localized: Attack Speed +10%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788243
+    m_Localized: Every 3rd skill triggers again immediately
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788244
+    m_Localized: Attack Speed +10%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788245
+    m_Localized: Detonation costs 3 fewer Hacking stacks (same damage)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788246
+    m_Localized: Detonation cooldown -20%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788247
+    m_Localized: Detonation damage +10%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788248
+    m_Localized: Detonation cooldown -10%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788249
+    m_Localized: Detonation damage +20%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788250
+    m_Localized: Every 10s, 50% chance to double Food output for 5s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788251
+    m_Localized: Food output +20%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788252
+    m_Localized: Food output +10%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788253
+    m_Localized: Gain 5s of Food production on Boss defeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788254
+    m_Localized: Food production speed +10%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788255
+    m_Localized: Let's start your first battle!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788256
+    m_Localized: You got a Conversion Stone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788257
+    m_Localized: Tap the unit 5 times to break the curse!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788258
+    m_Localized: The Boss is about to attack! Glowing tiles are the targets.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788259
+    m_Localized: Deal damage to earn EXP. Fill the bar to get choices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788260
+    m_Localized: Now defeat the Boss!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788261
+    m_Localized: Spend Food to summon units.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788262
+    m_Localized: Pick one of three options to get stronger.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788263
+    m_Localized: Merge two Betans of the same type and level to gain 1 level.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788264
+    m_Localized: Move the Totem so its effect reaches the unit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871158788265
+    m_Localized: Units attack automatically.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982400
+    m_Localized: Let's place your new Totem now!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982401
+    m_Localized: Still a little weak. Time for an Upgrade!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982402
+    m_Localized: Drag a Totem to place it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982403
+    m_Localized: Hold the Totem, then drag to rotate it!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982404
+    m_Localized: The timer resets when you defeat the Boss and the next one appears.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982405
+    m_Localized: A Boss appeared! Defeat it before time runs out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982406
+    m_Localized: Totems raise unit levels. Pick the Forward +2 Totem!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982407
+    m_Localized: Upgrade Betan to make it stronger.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982408
+    m_Localized: Spends Mana charged by basic attacks to apply Hacking stacks to
+      the Boss.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982409
+    m_Localized: Deltan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982410
+    m_Localized: Hacking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982411
+    m_Localized: Spends Mana charged by basic attacks to apply Hacking stacks to
+      the Boss.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982412
+    m_Localized: Produces Food based on the number of Combat Drones on the field.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982413
+    m_Localized: Zeltan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982414
+    m_Localized: Food Production
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982415
+    m_Localized: Deals base damage, then consumes remaining Hacking stacks up to
+      the rarity limit for bonus damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982416
+    m_Localized: Gamman
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982417
+    m_Localized: Hacking Detonation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982418
+    m_Localized: Deals base damage, then consumes remaining Hacking stacks up to
+      the rarity limit for bonus damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982419
+    m_Localized: Sends one Self-Destruct Drone to damage the Boss.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982420
+    m_Localized: Betan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982421
+    m_Localized: Explosions Are Art
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982422
+    m_Localized: A time-restoring damage dealer that fires directly without drones.
+      Skill values use dedicated settings.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982423
+    m_Localized: Disigman
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982424
+    m_Localized: Time Reclaimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982425
+    m_Localized: At full charge from its own attacks, fires a powerful shot and instantly
+      restores time. The info panel shows current settings.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982426
+    m_Localized: Drag this unit onto a Normal unit or vice versa to Merge into a
+      random Rare unit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982427
+    m_Localized: Copycat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982428
+    m_Localized: "On [\uC871\uC7A5\uC2A4\uD0AC] use, all units gain {\uACF5\uACA9\uC18D\uB3C4\uD6A8\uACFC}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982429
+    m_Localized: On Rally hit, Boss damage taken +{chiefDamageTaken.Value}% for {chiefDamageTaken.Duration}s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982430
+    m_Localized: "[\uC871\uC7A5\uC2A4\uD0AC] cooldown -{chiefCooldown.Value}%"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982431
+    m_Localized: "Start battle with {chiefStartsReady.Value} charges of [\uC871\uC7A5\uC2A4\uD0AC]"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982432
+    m_Localized: All units' ATK +{chiefGlobalAttack.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982433
+    m_Localized: "Every {cycle.Every} base [\uC790\uD3ED\uB4DC\uB860] launches, charge
+      time -{cycle.ChargeReductionPercent}%"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982434
+    m_Localized: Basic attack and self-destruct crit damage +{criticalDamage.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982435
+    m_Localized: ATK +{attack.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982436
+    m_Localized: "Every {cycle.Every} base [\uC790\uD3ED\uB4DC\uB860] launches, damage
+      +{cycle.DamageBonusPercent}%"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982437
+    m_Localized: Basic attack speed +{basicAttackFrequency.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982438
+    m_Localized: "Increases [\uD574\uD0B9] Extra Output on skill use"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982439
+    m_Localized: "Own attack speed +{hackingPostSpeed.Value}% for {hackingPostSpeed.Duration}s
+      after using the [\uD574\uD0B9] skill"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982440
+    m_Localized: Attack speed +{basicAttackFrequency.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982441
+    m_Localized: Attacks needed for Skill Charge -{chargeAttackReduction.Value}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982442
+    m_Localized: "Shared [\uD574\uD0B9] stack cap +{hackingCapacity.Value}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982443
+    m_Localized: Time restored +{timeRecovery.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982444
+    m_Localized: Basic attack damage +{basicDamage.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982445
+    m_Localized: ATK +{attack.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982446
+    m_Localized: Next regular basic attack damage after restoring time +{recoveryNextBasic.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982447
+    m_Localized: Attack speed +{basicAttackFrequency.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982448
+    m_Localized: "Raises [\uD574\uD0B9] Extra Spend Limit"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982449
+    m_Localized: Crit chance +{criticalChance.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982450
+    m_Localized: ATK +{attack.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982451
+    m_Localized: "Damage from [\uD574\uD0B9] stacks +{hackingStackDamage.Value}%"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982452
+    m_Localized: Skill cooldown -{skillCooldownReduction.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982453
+    m_Localized: "Every 5th Food production cycle, own output \xD7{foodFifthMultiplier.Value}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982454
+    m_Localized: "Replaces own output multiplier every 5th Food cycle with \xD7{foodFifthMultiplier.Value}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982455
+    m_Localized: Own Food production speed +{foodSpeed.Value}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982456
+    m_Localized: On Boss defeat, gain {bossFoodSeconds.Value}s of this unit's Food
+      output
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59339871162982457
+    m_Localized: Own Food output +{foodProduction.Value}%
     m_Metadata:
       m_Items: []
   references:
