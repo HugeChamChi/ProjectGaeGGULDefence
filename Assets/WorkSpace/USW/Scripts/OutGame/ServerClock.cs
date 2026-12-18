@@ -28,17 +28,19 @@ public static class ServerClock
     public static void Invalidate() => IsSynced = false;
 
     /// <summary>Fetches server time and re-anchors the clock; false (and unsynced) on failure.</summary>
-    public static async UniTask<bool> SyncAsync(CancellationToken token)
+    public static async UniTask<bool> SyncAsync(CancellationToken token, int timeoutSeconds = TimeoutSeconds)
     {
         if (!Application.isPlaying) return false;
-        var now = await FetchUtcAsync(token);
+        var now = await FetchUtcAsync(token, timeoutSeconds);
         if (now == null) { IsSynced = false; return false; }
         _serverAtSync = now.Value; _realtimeAtSync = Time.realtimeSinceStartup; IsSynced = true;
         return true;
     }
 
     /// <summary>One BACKND server-time request; null on failure or timeout. Never substitutes the device clock.</summary>
-    public static async UniTask<DateTime?> FetchUtcAsync(CancellationToken token)
+    public static UniTask<DateTime?> FetchUtcAsync(CancellationToken token) => FetchUtcAsync(token, TimeoutSeconds);
+
+    private static async UniTask<DateTime?> FetchUtcAsync(CancellationToken token, int timeoutSeconds)
     {
         if (!Backend.IsLogin) return null;
         var completion = new UniTaskCompletionSource<DateTime?>();
@@ -53,7 +55,7 @@ public static class ServerClock
             catch (Exception) { completion.TrySetResult(null); }
         });
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-        using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(TimeoutSeconds), DelayType.Realtime);
+        using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(timeoutSeconds), DelayType.Realtime);
         try { return await completion.Task.AttachExternalCancellation(timeout.Token); }
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { return null; }
     }

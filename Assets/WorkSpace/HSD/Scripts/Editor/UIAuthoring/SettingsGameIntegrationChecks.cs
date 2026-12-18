@@ -95,6 +95,7 @@ public static class SettingsGameIntegrationChecks
             var audio = root.Container.Resolve<AudioManager>();
             foreach (AudioGroup group in Enum.GetValues(typeof(AudioGroup)))
                 foreach (string key in new[] { "Audio_Vol_" + group, "Audio_Mute_" + group }) preferences[key] = (PlayerPrefs.HasKey(key), PlayerPrefs.GetInt(key));
+            preferences[HSD.UI.Setting.FrameRatePreference.Key] = (PlayerPrefs.HasKey(HSD.UI.Setting.FrameRatePreference.Key), PlayerPrefs.GetInt(HSD.UI.Setting.FrameRatePreference.Key));
             Check(audio.GetVolume(AudioGroup.BGM) >= 0 && Get(audio, "_unityProvider") != null, "actual AudioManager/UnityAudioProvider initialized");
             player = new PlayerDataController(() => "fixture", () => 2000000000, "UiAuthoring.QA.Pending.");
             typeof(PlayerDataController).GetField("_account", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(player, "fixture");
@@ -179,7 +180,7 @@ public static class SettingsGameIntegrationChecks
                 var vibration = Control<AuthoredSwitch>("Switch", "settings.vibration"); vibration.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left });
                 Check(!settings.VibrationEnabled && player.Data.VibrationEnabled == false, "vibration preference reaches actual PlayerData");
                 foreach (string command in new[] { "settings.frame.next", "settings.frame.next", "settings.frame.previous", "settings.frame.previous" }) host.AuthoredBindings.Execute(command);
-                Check(Application.targetFrameRate == 30 && (float)host.AuthoredBindings.Read("settings.frameRate") == 30, "frame controls preserve 30/60 boundaries and session-only application");
+                Check(Application.targetFrameRate == 30 && (float)host.AuthoredBindings.Read("settings.frameRate") == 30 && HSD.UI.Setting.FrameRatePreference.Saved == 30, "frame controls preserve 30/60 boundaries and save the choice");
                 Check(Mathf.Approximately(Time.timeScale, timeScale), "settings itself never pauses gameplay");
                 if (entry == null)
                 {

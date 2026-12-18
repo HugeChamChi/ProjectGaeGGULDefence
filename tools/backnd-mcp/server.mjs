@@ -11,6 +11,7 @@ import { readChartXlsx } from './xlsx.mjs';
 import { verifyLiveBundle } from './live-bundle.mjs';
 import { chartTarget, deploymentPlan } from './deployment.mjs';
 import { readResearch, validateResearch, exportResearch } from './research.mjs';
+import { functionSetup, configureFunction, functionList, functionBuild, functionDeployment } from './functions.mjs';
 
 const server = new McpServer({ name: 'ggd-backnd', version: '0.1.0' });
 const file = z.string().min(1).describe('Unity 프로젝트 기준 상대 파일 경로.');
@@ -34,7 +35,7 @@ register('backnd_status', '로컬 MCP 기능 및 Unity Pipeline 연결 상태. �
   try { editor = { available: true, details: await unity(['command', 'editor_status', '--project-path', projectRoot]) }; }
   catch (error) { editor = { available: false, reason: error.message }; }
   return { projectRoot, editor, defaultTarget: chartTarget(), capabilities: { unitBalanceValidation: true, unitChartExport: true, localComparison: true,
-    sdkChartRead: 'Unity Pipeline 연결 + 뒤끝 로그인 필요', remoteChartWrite: 'upload_chart (뒤끝 콘솔 로그인 필요)', createTable: false, gameplayIntegration: false } };
+    sdkChartRead: 'Unity Pipeline 연결 + 뒤끝 로그인 필요', remoteChartWrite: 'upload_chart (뒤끝 콘솔 로그인 필요)', createTable: 'create_db_tables (DB-SCHEMA.md 기준, 뒤끝 콘솔 로그인 필요)', accountRows: 'db_account_rows / delete_db_account_rows (뒤끝 콘솔 로그인 필요)', gameplayIntegration: false } };
 });
 
 register('validate_unit_balance', '기획 작업실 outgame-project.json의 유닛/강화/보너스 키·수치·참조를 검사합니다. 입력을 수정하지 않습니다.', { projectFile: file }, ({ projectFile }) => {
@@ -94,12 +95,12 @@ register('export_research_chart', '강화 트리를 단일 ResearchBalance.xlsx�
 
 // 콘솔 업로드는 chart-upload.mjs를 별도 프로세스로 실행한다(브라우저 출력이 MCP stdio와 섞이지 않게).
 const execUpload = promisify(execFile);
-async function chartUpload(args) {
+async function chartUpload(args, script = 'chart-upload.mjs') {
   let stdout;
-  try { ({ stdout } = await execUpload(process.execPath, [path.join(projectRoot, 'Tools/backnd-mcp/chart-upload.mjs'), ...args], { cwd: projectRoot, windowsHide: true, timeout: 400_000 })); }
+  try { ({ stdout } = await execUpload(process.execPath, [path.join(projectRoot, 'Tools/backnd-mcp', script), ...args], { cwd: projectRoot, windowsHide: true, timeout: 400_000 })); }
   catch (error) { if (!error.stdout) throw error; stdout = error.stdout; }
   const result = JSON.parse(stdout.trim().split('\n').pop());
-  if (!result.ok) throw Error(`${result.code}: ${result.message}`);
+  if (!result.ok) throw Error(`${result.code}: ${result.message}` + (result.tables ? '\n' + JSON.stringify(result.tables, null, 2) : ''));
   return result;
 }
 
@@ -111,5 +112,61 @@ register('upload_chart', '엑셀/CSV 파일을 뒤끝 콘솔의 DEV_ 또는 LIVE
   file, confirmLive: z.boolean().default(false),
 }, ({ environment, chart, file, confirmLive }) =>
   chartUpload(['upload', '--env', environment, '--chart', chart, '--file', localFile(file), ...(confirmLive ? ['--confirm-live'] : [])]), false, true, true);
+
+register('db_table_status', '뒤끝 데이터베이스 테이블을 DB-SCHEMA.md와 비교합니다(타입·PK·Nullable·기본값·클라이언트 권한). DEV는 dev_, LIVE는 live_ 접두어 테이블. 읽기 전용. 뒤끝 콘솔 로그인 필요.', {
+  environment,
+}, ({ environment }) => chartUpload(['status', '--env', environment], 'db-table.mjs'), true, true);
+
+register('create_db_tables', 'DB-SCHEMA.md 기준으로 콘솔에 없는 뒤끝 데이터베이스 테이블(DEV는 dev_, LIVE는 live_ 접두어)을 자유 테이블·클라이언트 접근 해제로 만들고 다시 읽어 대조합니다. 이미 있는 테이블은 바꾸지 않고 차이만 보고합니다. LIVE는 confirmLive=true가 필요합니다. 뒤끝 콘솔 로그인 필요.', {
+  environment: z.enum(['DEV', 'LIVE']), confirmLive: z.boolean().default(false),
+  table: z.string().regex(/^[a-z][a-z0-9_]{0,31}$/).optional().describe('하나만 만들 때 접두어 없는 md 테이블 이름. 생략하면 md의 전체 테이블.'),
+}, ({ environment, confirmLive, table }) => chartUpload(['create', '--env', environment,
+  ...(confirmLive ? ['--confirm-live'] : []), ...(table ? ['--table', table] : [])], 'db-table.mjs'), false, true);
+
+register('list_coupon_campaigns', '뒤끝 콘솔의 쿠폰 캠페인 이름·기간·사용 수를 조회합니다. 쿠폰 코드는 반환하지 않습니다. 뒤끝 콘솔 로그인 필요.', {},
+  () => chartUpload(['list'], 'coupon-campaign.mjs'), true, true);
+
+const couponAmount = z.number().int().min(1).max(1_000_000).optional();
+register('create_coupon_campaign', '뒤끝 콘솔에 공용 쿠폰 캠페인(<환경>_<title>)을 만들고 저장 내용을 대조합니다. 보상은 COMMON_RewardItems의 재화만 됩니다. 펑션 런타임 설정 couponCampaigns에 같은 이름이 있어야 지급됩니다(결과의 serverAllows). LIVE는 confirmLive=true가 필요합니다. 뒤끝 콘솔 로그인 필요.', {
+  environment: z.enum(['DEV', 'LIVE']), title: z.string().regex(/^[A-Z0-9][A-Z0-9_]*$/).describe('접두어 없는 이름. 접두어 포함 20자까지.'),
+  code: z.string().regex(/^[A-Z0-9]{2,16}$/), count: z.number().int().min(1).max(300_000).default(100), end: z.iso.date().describe('마지막 사용일(한국 시각).'),
+  gold: couponAmount, diamond: couponAmount, stamina: couponAmount, confirmLive: z.boolean().default(false),
+}, ({ environment, title, code, count, end, gold, diamond, stamina, confirmLive }) => chartUpload(['create', '--env', environment, '--title', title,
+  '--code', code, '--count', String(count), '--end', end, ...Object.entries({ gold, diamond, stamina }).flatMap(([key, value]) => value ? ['--' + key, String(value)] : []),
+  ...(confirmLive ? ['--confirm-live'] : [])], 'coupon-campaign.mjs'), false, true);
+
+const owner = z.string().regex(/^[0-9A-Za-z:.\-]{1,64}$/).describe('뒤끝 유저 inDate. 예: 2026-04-26T18:49:57.024Z');
+const ownerTable = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/).optional().describe('접두어 없는 md 테이블 이름. 생략하면 owner 컬럼이 있는 md의 전체 테이블.');
+
+register('db_account_rows', '뒤끝 데이터베이스에서 한 계정(owner = inDate)의 행을 조회합니다. DEV는 dev_, LIVE는 live_ 접두어 테이블. 읽기 전용. 뒤끝 콘솔 로그인 필요.', {
+  environment, owner, table: ownerTable,
+}, ({ environment, owner, table }) => chartUpload(['rows', '--env', environment, '--owner', owner, ...(table ? ['--table', table] : [])], 'db-table.mjs'), true, true);
+
+register('delete_db_account_rows', '뒤끝 데이터베이스에서 한 계정(owner = inDate)의 행을 삭제하고 다시 읽어 남은 행이 없는지 확인합니다. 지운 행 내용을 결과로 돌려줍니다. 복구할 수 없습니다. LIVE는 confirmLive=true가 필요합니다. 뒤끝 콘솔 로그인 필요.', {
+  environment: z.enum(['DEV', 'LIVE']), owner, table: ownerTable, confirmLive: z.boolean().default(false),
+}, ({ environment, owner, table, confirmLive }) => chartUpload(['delete-rows', '--env', environment, '--owner', owner,
+  ...(table ? ['--table', table] : []), ...(confirmLive ? ['--confirm-live'] : [])], 'db-table.mjs'), false, true, true);
+
+register('backnd_function_setup', '공식 뒤끝펑션 CLI와 지정 환경의 인증 등록 상태를 확인합니다. 인증 값은 반환하지 않습니다.', {
+  environment,
+}, ({ environment }) => functionSetup(environment));
+
+register('list_backnd_functions', '지정한 뒤끝펑션 프로필의 배포 함수 목록을 확인합니다. 테스트 계정 로그인이 필요합니다.', {
+  environment,
+}, ({ environment }) => functionList(environment), true, true);
+
+register('configure_google_purchase_function', '뒤끝 데이터베이스 UUID와 Play Billing RSA 공개키, DEV 뒤끝 테스트 계정을 로컬 펑션 빌드에 설정합니다. 서비스 계정 JWT JSON은 뒤끝 콘솔에서 관리합니다.', {
+  environment: z.enum(['DEV', 'LIVE']), databaseId: z.uuid(),
+  googlePlayPublicKey: z.string().min(1).max(2048), testAccountInDate: z.string().max(128).optional(),
+}, ({ environment, databaseId, googlePlayPublicKey, testAccountInDate }) =>
+  configureFunction(environment, databaseId, googlePlayPublicKey, testAccountInDate), false);
+
+register('build_google_purchase_function', 'Google Play 결제 펑션 배포 패키지를 로컬에서 빌드합니다.', {
+  environment,
+}, ({ environment }) => functionBuild(environment), false);
+
+register('deploy_google_purchase_function', '기본값은 배포 계획 조회입니다. confirm=true로 지정한 환경의 결제 펑션을 빌드하고 배포합니다.', {
+  environment: z.enum(['DEV', 'LIVE']), confirm: z.boolean().default(false),
+}, ({ environment, confirm }) => functionDeployment(environment, confirm), false, true, true);
 
 await server.connect(new StdioServerTransport());

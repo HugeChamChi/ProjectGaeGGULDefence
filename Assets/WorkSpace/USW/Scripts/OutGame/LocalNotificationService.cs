@@ -62,7 +62,8 @@ public sealed class LocalNotificationService : IStartable, IDisposable
                 return;
             }
             DateTime now = _gateway.ServerUtc, device = _gateway.DeviceUtc;
-            DateTime? stamina = LocalNotificationPlanner.StaminaFull(_data.Data, _gateway.RecoveryIntervalSeconds, now);
+            DateTime? stamina = EconomyGateway.Enabled ? null
+                : LocalNotificationPlanner.StaminaFull(_data.Data, _gateway.RecoveryIntervalSeconds, now);
             DateTime? attendance = LocalNotificationPlanner.NextAttendance(_data.Data, _attendance, _config, now);
             double offset = (device - now).TotalSeconds;
             if (!force && _hasPlan && owner == _owner && stamina == _stamina && attendance == _nextAttendance

@@ -36,13 +36,14 @@ namespace GGD.Events
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() { Clear(); Occurred = null; }
 
-        public static void BattleCompleted(string accountKey, string runKey, bool hard, double seconds, int round)
+        public static void BattleCompleted(string accountKey, string runKey, bool hard, double seconds, int round, long battleSequence)
         {
             if (string.IsNullOrEmpty(accountKey) || string.IsNullOrEmpty(runKey)) return;
             // An old account's runtime must never consume a new account's result.
             EnsureConfigured(accountKey);
             var occurrence = new DataOccurrence {
                 AccountKey = accountKey, OccurrenceKey = runKey,
+                BattleSequence = battleSequence,
                 Hook = hard ? EventHookKey.BattleEnd_Hard : EventHookKey.BattleEnd_Normal,
                 OccurredAt = ServerClock.IsSynced ? new DateTimeOffset(ServerClock.UtcNow,TimeSpan.Zero) : throw new InvalidOperationException("Server time required."),
                 PlaySeconds = seconds, ReachedRound = round

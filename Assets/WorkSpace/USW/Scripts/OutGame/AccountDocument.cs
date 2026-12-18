@@ -34,7 +34,7 @@ public sealed class AccountDocument<T> : Global.IClearable where T : AccountDocu
         int generation = _generation;
         string owner = _owner = _ownerProvider();
         using var timeout = new CancellationTokenSource();
-        using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(20), DelayType.Realtime);
+        using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(AppInitialization.SlowResponseSeconds), DelayType.Realtime);
         var row = await _store.ReadAsync(_table, owner, timeout.Token);
         if (generation != _generation) throw new OperationCanceledException();
         var data = string.IsNullOrEmpty(row.InDate) ? new T() : AccountJsonStore.Parse<T>(row.Json);

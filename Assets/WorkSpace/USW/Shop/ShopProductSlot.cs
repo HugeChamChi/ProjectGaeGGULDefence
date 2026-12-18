@@ -12,6 +12,8 @@ namespace GaeGGUL.Shop.UI
     {
         public Sprite Icon;
         public string Amount;
+        /// <summary>Reward currency for the lobby fly-in effect (null: no effect).</summary>
+        public CurrencyType? Currency;
     }
 
     [Serializable]
@@ -22,6 +24,8 @@ namespace GaeGGUL.Shop.UI
         public string Title;
         public string Amount;
         public string Price;
+        public string CatalogQuote;
+        public string CatalogDay;
         public Sprite Icon;
         public Sprite CostIcon;
         public CurrencyType CostCurrency;
@@ -36,6 +40,8 @@ namespace GaeGGUL.Shop.UI
         /// <summary>Package tag such as "계정당 1회".</summary>
         public string Tag;
         public List<ShopRewardView> Rewards = new List<ShopRewardView>();
+        /// <summary>Base reward currency for the lobby fly-in effect (null: no effect).</summary>
+        public CurrencyType? RewardCurrency;
     }
 
     public sealed class ShopProductSlot : MonoBehaviour

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using UnityEngine;
 
 /// <summary>Authored 7-day attendance rewards and the server-day boundary. Amounts are trial values until approved.</summary>
@@ -46,7 +47,8 @@ public sealed class AttendanceConfig : ScriptableObject
     }
 
     /// <summary>Server-day key such as 2026-10-17 for the given UTC instant.</summary>
-    public string DayKey(DateTime utc) => utc.ToUniversalTime().AddHours(UtcOffsetHours - ResetHour).ToString("yyyy-MM-dd");
+    public string DayKey(DateTime utc) => utc.ToUniversalTime().AddHours(UtcOffsetHours - ResetHour)
+        .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     /// <summary>UTC instant at which the day containing <paramref name="utc"/> ends.</summary>
     public DateTime NextReset(DateTime utc)

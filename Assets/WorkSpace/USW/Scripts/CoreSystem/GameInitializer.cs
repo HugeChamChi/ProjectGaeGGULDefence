@@ -113,16 +113,11 @@ public class GameInitializer : IInitializable, IAsyncStartable
 
     private async UniTask PrepareAsync(System.Threading.CancellationToken cancellation)
     {
-        // Direct in-game/tutorial entry can skip the title's Table initialization.
-        await Table.Projectile.InitializeAsync().AttachExternalCancellation(cancellation);
-        _globalUIManager.ReportLoadingProgress(0.65f, "전투 데이터 준비 중");
-        await _research.LoadAsync(cancellation);
-        _globalUIManager.ReportLoadingProgress(0.75f, "전투 설정 확인 중");
-        if (_waveManager.EndlessMode != null && _waveManager.EndlessMode.RequiresRemoteBalance)
-            await _endlessBalance.PrepareSceneAsync(cancellation);
-        _globalUIManager.ReportLoadingProgress(0.85f, "사운드 준비 중");
+        // Start the data requests first: palette clips load synchronously on the main thread, then both are joined.
+        var data = PrepareDataAsync(cancellation);
         // Prepare only the app-owned approved palette; scene cancellation owns this wait.
-        if (_audioManager != null) await _audioManager.PreloadPaletteAsync(cancellation);
+        var audio = _audioManager != null ? _audioManager.PreloadPaletteAsync(cancellation) : UniTask.CompletedTask;
+        await UniTask.WhenAll(data, audio);
 #if UNITY_EDITOR
         if (_isTotemTest)
             await IngameEditorPreview.SeedTotemTestInventoryAsync(_totemInventory, cancellation);
@@ -132,5 +127,17 @@ public class GameInitializer : IInitializable, IAsyncStartable
         // Finish scene Start callbacks before starting combat and publishing initial HUD events.
         await UniTask.Yield(PlayerLoopTiming.LastPostLateUpdate, cancellation);
 
+    }
+
+    private async UniTask PrepareDataAsync(System.Threading.CancellationToken cancellation)
+    {
+        // Direct in-game/tutorial entry can skip the title's Table initialization.
+        await Table.Projectile.InitializeAsync().AttachExternalCancellation(cancellation);
+        _globalUIManager.ReportLoadingProgress(0.65f, "전투 데이터 준비 중");
+        await _research.LoadAsync(cancellation);
+        _globalUIManager.ReportLoadingProgress(0.75f, "전투 설정 확인 중");
+        if (_waveManager.EndlessMode != null && _waveManager.EndlessMode.RequiresRemoteBalance)
+            await _endlessBalance.PrepareSceneAsync(cancellation);
+        _globalUIManager.ReportLoadingProgress(0.85f, "사운드 준비 중");
     }
 }

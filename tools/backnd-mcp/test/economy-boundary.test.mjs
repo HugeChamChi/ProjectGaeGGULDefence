@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { test } from 'node:test';
+
+const functionDir = new URL('../GgdGooglePurchase/', import.meta.url);
+const read = relative => fs.readFileSync(new URL(relative, functionDir), 'utf8');
+
+test('protected balance, operation and grant writes use the common transaction', () => {
+  for (const file of fs.readdirSync(functionDir).filter(name => name.endsWith('.cs') && name !== 'EconomyService.cs')) {
+    const code = read(file);
+    assert.doesNotMatch(code, /\.From<(?:EconomyState|EconomyOperation)>\(\)[^;]*\.(?:Insert|Update|Delete|Inc|Dec)\(/s, file);
+    // Reservation and verification are written outside, but only the shared transaction may grant or revoke.
+    assert.doesNotMatch(code, /PurchaseState\s*(?:,|=)\s*"(?:granted|revoked)"/, file);
+    assert.doesNotMatch(code, /\.From<IapPurchase>\(\)[^;]*\.Delete\(/s, file);
+  }
+  const core = read('EconomyService.cs');
+  assert.match(core, /x\.Owner == owner && x\.Revision == revision/);
+  assert.match(core, /transaction\.From<IapPurchase>\(\)\s*\.Where\(x => x\.ReceiptId == receiptId && x\.Owner == purchaseOwner && x\.PurchaseState == "verified"\)\s*\.Set\(x => x\.PurchaseState, "granted"\)/);
+  assert.match(core, /\.Set\(x => x\.PackageCounts, next\.PackageCounts\)\.Set\(x => x\.Upgrades, next\.Upgrades\)\s*\.Set\(x => x\.StaminaAt, next\.StaminaAt\)\.Set\(x => x\.Characters, next\.Characters\)\s*\.Set\(x => x\.AccountProgress, next\.AccountProgress\)\.Set\(x => x\.MissionProgress, next\.MissionProgress\)\.Update\(\)/);
+  assert.match(core, /return await CommitAsync\(transaction\.From<EconomyOperation>\(\)\.Insert\(operation\)\);/);
+});
+
+test('refund check and remove-ads restore are wired in the function entry', () => {
+  const code = read('Function.cs');
+  // 환불 확인은 서버가 하루 1회 연다: 다이아 차감 행동 앞과 스냅샷. 앱의 refundCheck 값은 쓰지 않는다.
+  assert.match(code, /if \(IapRefund\.GuardsSpend\(operation\)\) await DailyRefundCheckAsync\(/);
+  assert.match(code, /\(string\)snapshot\["status"\] == "ready" && await DailyRefundCheckAsync\(/);
+  assert.doesNotMatch(code, /request\["refundCheck"\]/);
+  // 확인 실패는 본 행동을 막지 않는다.
+  assert.match(code, /Task<bool> DailyRefundCheckAsync\([\s\S]*?catch \(Exception\) \{ LogPurchaseError\(null, "refund_gate_failed"\); return false; \}/);
+  // 지난 날짜 표시 행 정리는 그날 문을 연 호출만, 환불 확인 뒤에 한다(정리 실패는 서비스 안에서 삼킨다).
+  // 실패 기록은 원격 게임 로그를 쓰지 않는다(InsertLogV2는 동기 호출이라 3초 상한을 다시 늘린다).
+  assert.match(code, /if \(state == null\) return false;\s*await SyncRefundsAsync\([^;]*;\s*int cleaned = await economy\.DeleteExpiredOperationsAsync\(owner, now\);\s*(?:\/\/[^\n]*\s*)?if \(cleaned < 0\) Console\.WriteLine\("Economy cleanup: " \+ \(cleaned == -2 \? "timeout" : "failed"\)\);\s*return true;/);
+  // 복구 순서: 환불 거절 → 결제 근거 → 지갑 → 이미 열림 → 자리 → 커밋. 구매 계정은 서명된 계정 해시나 결제 행 소유자로만 판단한다.
+  const restore = code.match(/RestoreRemoveAdsAsync\(Client db[\s\S]*?\n    \}/)?.[0];
+  assert.ok(restore);
+  const at = ['Status("refunded")', 'RemoveAdsRestore.IsPaid(', 'ReadStateAsync(owner)', 'state.RemoveAds', 'RemoveAdsRestore.ClaimSlotAsync(', 'economy.CommitAsync(']
+    .map(text => restore.indexOf(text));
+  assert.ok(at.every(index => index >= 0), String(at));
+  assert.deepEqual([...at].sort((a, b) => a - b), at);
+  assert.match(restore, /bool buyer = receipt\.AccountHash == GoogleReceipt\.Hash\(owner\) \|\| purchase\?\.Owner == owner;/);
+});
+
+test('protected Unity save is an explicit non-economy allowlist', () => {
+  const code = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/BackendGameData.cs');
+  const body = code.match(/PlayerDataToParam\(PlayerData data\)\s*\{\s*if \(EconomyGateway\.Enabled\)\s*\{([\s\S]*?)return settings;/)?.[1];
+  assert.ok(body);
+  assert.deepEqual([...body.matchAll(/settings\.Add\(([^,]+),/g)].map(match => match[1].trim()).sort(),
+    ['SaveIdColumn', 'COLUMN_PLAYER_NAME', '"CompletedTutorials"', '"SelectedChiefId"', '"SelectedFrameId"', '"SelectedIconId"',
+      'COLUMN_SHOW_DAMAGE_NUMBERS', 'COLUMN_VIBRATION_ENABLED'].sort());
+  assert.match(code, /EconomyGateway\.Enabled \? "EconomySettingsSaveId" : "PlayerSaveId"/);
+  const journal = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/PlayerDataController.cs');
+  assert.match(journal, /EconomyGateway\.Enabled \? "EconomySettings\." : ""/);
+  assert.match(journal, /JsonUtility\.ToJson\(new EconomySettingsJournal/);
+});
+
+test('protected character initialization and selection do not write legacy ownership', () => {
+  const player = read('../../../Assets/WorkSpace/HSD/Scripts/Data/Global/Player.cs');
+  assert.match(player, /EconomyGateway\.Enabled \? UniTask\.CompletedTask : Characters\.InitializeAsync\(\)/);
+  const chief = read('../../../Assets/WorkSpace/HSD/Scripts/Chief/PlayerChiefManager.cs');
+  assert.match(chief, /if \(EconomyGateway\.Enabled\)[\s\S]*?GetChiefCount\(id\)[\s\S]*?return;[\s\S]*?AddChief\(SelectedChiefId\)/);
+  const characters = read('../../../Assets/WorkSpace/HSD/Scripts/Gacha/PlayerCharacterManager.cs');
+  assert.match(characters, /private void AddRecord[\s\S]*?if \(EconomyGateway\.Enabled \|\|/);
+});
+
+test('public Android preflight prevents using the legacy wallet', () => {
+  const code = read('../../../Assets/WorkSpace/HSD/Scripts/Build/Editor/AndroidBuildPipeline.cs');
+  assert.match(code, /IPreprocessBuildWithReport/);
+  // 앱 호출용 Function Auth Key는 빌드에 포함한다(배포·삭제는 콘솔 로그인 + 2단계 인증 필요, 2026-12-03 결정).
+  assert.doesNotMatch(code, /field\.name == "functionAuthKey"/);
+  // 서버 경제 빌드 메뉴(GGD_SERVER_IAP·GGD_SERVER_ECONOMY)만 차단에서 빠진다.
+  assert.match(code, /if \(android && !AndroidBuildPipeline\.IsInternalShopBuild && !AndroidBuildPipeline\.IsServerEconomyBuild\s*&& \(report\.summary\.options & BuildOptions\.Development\) == 0\)\s*RequirePublicReleaseReady\(\)/);
+  assert.match(code, /bool serverEconomy = defines == ServerEconomyDefines;\s*if \(!development && !serverEconomy\) AndroidReleasePreflight\.RequirePublicReleaseReady\(\);/);
+  const login = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/LoginSceneManager.cs');
+  assert.doesNotMatch(login, /Custom(?:Login|SignUp)\(\s*"/);
+});
+
+test('protected mail only uses the authenticated economy gateway', () => {
+  const code = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/MailManager.cs');
+  assert.match(code, /ClaimCoreAsync\(Post post, string owner, int generation\)\s*\{\s*if \(EconomyGateway\.Enabled\) return await ClaimProtectedMailAsync/);
+  assert.match(code, /if \(!post\.IsProtectedMail \|\| \(post\.Type != PostType\.Admin && post\.Type != PostType\.Coupon\)\) return false;/);
+  assert.match(code, /await EconomyGateway\.ClaimAdminMailAsync[^\n]*\n\s*:\s*await EconomyGateway\.ClaimCouponMailAsync/);
+  assert.match(code, /await EconomyGateway\.LoadAdminMailAsync[^\n]*\n\s*:\s*await EconomyGateway\.LoadCouponMailAsync/);
+  const gateway = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/EconomyGateway.cs');
+  const claim = gateway.slice(gateway.indexOf('private static async UniTask<(string Status, bool CleanupPending)> ClaimMailAsync'),
+    gateway.indexOf('internal static async UniTask RefreshAsync'));
+  assert.deepEqual([...claim.matchAll(/request\.Add\("([^"]+)"/g)].map(match => match[1]), ['postId', 'requestId']);
+  assert.match(claim, /balances\.ApplyEconomySnapshot/);
+  const admin = read('AdminMail.cs');
+  assert.match(admin, /\[Table\(DbTables\.AdminMail,\s*TableType\.FlexibleTable,\s*ClientAccess = false,\s*ReadPermissions = new TablePermission\[0\], WritePermissions = new TablePermission\[0\]\)\]/);
+  assert.doesNotMatch(admin, /Backend\.UPost/);
+  const server = read('Function.cs');
+  assert.match(server, /row => row\.PostId == id && row\.Owner == owner/);
+  assert.match(server, /MailRewards\.Enabled\(runtime, AdminMail\.EnabledKey\)/);
+  assert.match(server, /MailRewards\.Enabled\(runtime, CouponClaim\.EnabledKey\)/);
+  assert.match(read('MailRewards.cs'), /runtime\[key\]\?\.Type == JTokenType\.Boolean && \(bool\)runtime\[key\]/);
+});
+
+test('login reads accept a slow response while purchases, claims and ordinary saves keep the short limit', () => {
+  const unity = relative => read('../../../Assets/WorkSpace/' + relative);
+  const boot = unity('HSD/Scripts/CoreSystem/AppInitialization.cs');
+  assert.ok(Number(boot.match(/internal const int SlowResponseSeconds = (\d+);/)?.[1]) > 15);
+
+  const service = unity('HSD/Scripts/IAP/DiamondPurchaseService.cs');
+  assert.match(service, /InvokeServerAsync\(Param request, int timeoutSeconds = 15\)/);
+  // 결제 재확인은 기본 한도의 시간 초과 사유를 문자열로 비교한다.
+  assert.match(service, /"timeout_" \+ timeoutSeconds \+ "s"/);
+  assert.match(unity('HSD/Scripts/IAP/IAPManager.cs'), /"no_response: timeout_15s"/);
+
+  const gateway = unity('USW/Scripts/OutGame/EconomyGateway.cs');
+  assert.match(gateway, /InvokeServerAsync\(request, balances\.HasEconomySnapshot \? 15 : AppInitialization\.SlowResponseSeconds\)/);
+  assert.match(gateway, /InvokeServerAsync\(Request\("round_reward_status"\), AppInitialization\.SlowResponseSeconds\)/);
+  assert.equal(gateway.match(/SlowResponseSeconds/g).length, 2);
+
+  for (const file of ['USW/Scripts/OutGame/AccountDocument.cs', 'USW/Scripts/PeriodData/PeriodDataManager.cs', 'USW/Scripts/OutGame/PlayerDataController.cs'])
+    assert.match(unity(file), /CancelAfterSlim\(TimeSpan\.FromSeconds\(AppInitialization\.SlowResponseSeconds\)/, file);
+  // 신규 계정은 조회·생성·재조회가 이어진다. 요청마다 같은 제한을 새로 받는다.
+  const rows = unity('USW/Scripts/OutGame/BackendGameData.cs');
+  assert.equal(rows.match(/owner != Backend\.UserInDate\) \{ onComplete\?\.Invoke\(null\); return; \}\s*OnLoadResponse\?\.Invoke\(\);/g)?.length, 2);
+  const account = unity('USW/Scripts/OutGame/PlayerDataController.cs');
+  const load = account.slice(account.indexOf('private async UniTaskVoid LoadAsync'), account.indexOf('public bool AcceptServerAfterConflict'));
+  assert.match(load, /_backendData\.OnLoadResponse = RestartLimit;/);
+  // 행을 받으면 바로 해제한다. 스냅샷을 기다리던 이전 시도가 끝나며 새 시도의 콜백을 지우면 안 된다.
+  const release = load.indexOf('finally { _backendData.OnLoadResponse = null; timer.Dispose(); }');
+  assert.ok(release > 0 && release < load.indexOf('AcceptLoadedRow') && release < load.indexOf('EconomyGateway.RefreshAsync'));
+  // 서버 시간을 못 받으면 로그인이 실패한다. 앱 복귀 때의 재동기화는 짧은 기본값을 쓴다.
+  assert.match(unity('HSD/Scripts/Data/DailyManager.cs'), /SyncAsync\(CancellationToken\.None, AppInitialization\.SlowResponseSeconds\)/);
+
+  // 로그인 중 첫 저장만 길게 기다리고 평소 저장은 화면을 오래 붙잡지 않는다.
+  const period = unity('USW/Scripts/PeriodData/PeriodDataManager.cs');
+  assert.match(period, /public UniTask SaveAsync\(\) => SaveAsync\(15\);/);
+  assert.match(period, /if \(IsDirty\) await SaveAsync\(AppInitialization\.SlowResponseSeconds\);/);
+});
+
+test('the login limit counts silence, so slow answers in a row still finish', () => {
+  const unity = relative => read('../../../Assets/WorkSpace/' + relative);
+  const boot = unity('HSD/Scripts/CoreSystem/AppInitialization.cs');
+  const player = unity('HSD/Scripts/Data/Global/Player.cs');
+  const core = boot.slice(boot.indexOf('private async UniTask InitializeCoreAsync'), boot.indexOf('private static async UniTask CaptureAsync'));
+  // 인증은 요청별 제한이 없어 짧게 두고, 로그인 뒤에는 요청별 제한이 먼저 걸리도록 넉넉히 둔다.
+  assert.match(core, /var limit = TimeSpan\.FromSeconds\(2 \* SlowResponseSeconds\);/);
+  assert.match(core, /limit = TimeSpan\.FromSeconds\(4 \* SlowResponseSeconds\);[^\n]*\n\s*RestartLimit\(\);/);
+  // 끝난 시도가 해제된 타이머를 다시 만들지 않는다.
+  assert.match(core, /void RestartLimit\(\)\s*\{\s*if \(timeout\.IsCancellationRequested\) return;\s*timer\.Dispose\(\);/);
+  assert.match(core, /finally \{ timer\.Dispose\(\); _operation = null; \}/);
+  // 인증 응답, 로그인 완료, 계정 데이터 단계, 서버 펑션 응답이 각각 다시 세게 한다.
+  assert.equal(core.match(/RestartLimit\(\);/g).length, 7);
+  assert.match(core, /if \(!await exists\.Task[^\n]*\n\s*RestartLimit\(\);/);
+  assert.match(core, /var response = await login\.Task\.AttachExternalCancellation\(token\);\s*RestartLimit\(\);/);
+  // 계정을 비운 뒤 도착한 응답이 끝난 시도의 해제된 제한을 건드리지 않는다.
+  assert.match(player.slice(player.indexOf('public static void ClearAll')), /_initializingOwner = null; _onInitializationStep = null;/);
+  assert.match(core, /Player\.InitializeAsync\(tables\.Task, RestartLimit\)/);
+  assert.match(player, /throw new OperationCanceledException\(\);\s*ReportInitializationProgress\(\);/);
+  assert.match(unity('HSD/Scripts/IAP/DiamondPurchaseService.cs'), /await done\.Task\.AttachExternalCancellation\(timeout\.Token\);\s*Player\.ReportInitializationProgress\(\);/);
+  // 로그인에서 기다리는 응답에 더 짧은 제한이 남아 있으면 늦은 응답이 다시 실패가 된다.
+  const login = player.slice(player.indexOf('public static UniTask InitializeAsync'), player.indexOf('public static void ClearAll'));
+  assert.doesNotMatch(login + core, /FromSeconds\(\d+\)/);
+});
+
+test('a cancelled round reward load cannot overwrite the newer result', () => {
+  const view = read('../../../Assets/WorkSpace/USW/Scripts/UI/LobbyUI/LobbyBattleView.cs');
+  const load = view.slice(view.indexOf('private async UniTaskVoid LoadRewardsAsync'), view.indexOf('private async UniTaskVoid ClaimRewardAsync'));
+  assert.match(load, /catch \(System\.Exception error\) \{\s*if \(source != _rewardLoad\) return;/);
+  assert.match(load, /LoadRoundRewardStatusAsync\(player, token\)/);
+  // 응답을 잔액·수령 목록에 반영하기 전에 취소 여부를 본다.
+  const gateway = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/EconomyGateway.cs');
+  const status = gateway.slice(gateway.indexOf('LoadRoundRewardStatusAsync(PlayerDataController'), gateway.indexOf('ClaimRoundRewardAsync(PlayerDataController'));
+  assert.ok(status.indexOf('token.IsCancellationRequested') > 0);
+  assert.ok(status.indexOf('token.IsCancellationRequested') < status.indexOf('ApplyEconomySnapshot'));
+});

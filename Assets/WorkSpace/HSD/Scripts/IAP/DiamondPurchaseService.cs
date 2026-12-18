@@ -5,16 +5,30 @@ using System.Threading;
 using BackEnd;
 using Cysharp.Threading.Tasks;
 using Newtonsoft.Json.Linq;
+using UnityEngine;
 
 namespace GaeGGUL.IAP
 {
     public sealed class DiamondPurchaseService
     {
+// The current SDK embeds the Function auth key. GGD_SERVER_IAP is set only by the server purchase build menus.
+#if GGD_SERVER_IAP && UNITY_ANDROID && !UNITY_EDITOR
+        internal static readonly bool ServerEnabled = true;
+#else
+        internal static readonly bool ServerEnabled = false;
+#endif
+        // DEV와 LIVE는 같은 뒤끝 프로젝트라 펑션 이름으로 나눈다. 차트 환경(ChartEnvironment)과 같은 조건이다.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || INTERNAL_TEST_BUILD
+        private const string ServerFunction = "GgdGooglePurchase";
+#else
+        private const string ServerFunction = "GgdGooglePurchaseLive";
+#endif
+        private const int ReceiptVersion = 2;
         private readonly PlayerDataController _balances;
         private readonly Func<string, string, UniTask<bool>> _verify;
         private bool _busy;
         public DiamondPurchaseService(PlayerDataController balances, Func<string, string, UniTask<bool>> verify = null)
-        { _balances = balances; _verify = verify ?? VerifyGoogleAsync; }
+        { _balances = balances; _verify = verify ?? ((_, _) => UniTask.FromResult(false)); }
 
         public static string AccountHash(string account)
         {
@@ -122,17 +136,107 @@ namespace GaeGGUL.IAP
             finally { _busy = false; }
         }
 
-        private static async UniTask<bool> VerifyGoogleAsync(string receipt, string productId)
+        internal static async UniTask<bool> IsServerReadyAsync()
         {
-            if (!Backend.IsLogin) return false;
+            if (!ServerEnabled) return false;
+            var request = new Param();
+            request.Add("operation", "status");
+            request.Add("receiptVersion", ReceiptVersion);
+            var result = await InvokeServerAsync(request);
+            return (string)result?["status"] == "ready" && (int?)result["receiptVersion"] == ReceiptVersion;
+        }
+
+        internal UniTask<bool> FulfillOnServerAsync(string id, string productId, string receipt, double pendingAt, bool recovered)
+        {
+            if (!ServerEnabled) return UniTask.FromResult(false);
+            var request = new Param();
+            request.Add("operation", "grant");
+            request.Add("receiptVersion", ReceiptVersion);
+            request.Add("productId", productId);
+            request.Add("receipt", receipt);
+            if (EconomyGateway.Enabled) return FulfillProtectedReceiptAsync(request, id, productId, pendingAt, recovered);
+            return _balances.ApplyServerPurchaseAsync(id, productId, async () =>
+            {
+                var result = await InvokeServerAsync(request);
+                return (string)result?["status"] == "granted" && (string)result?["receiptId"] == id
+                    && (string)result?["productId"] == productId;
+            });
+        }
+
+        private async UniTask<bool> FulfillProtectedReceiptAsync(Param request, string id, string productId, double pendingAt, bool recovered)
+        {
+            int generation = _balances.SessionGeneration;
+            double grantStartedAt = Time.realtimeSinceStartupAsDouble;
+            var result = await InvokeServerAsync(request);
+            LastGrantStatus = result == null ? "no_response: " + LastInvokeError : (string)result["status"] ?? "no_status";
+            double grantFinishedAt = Time.realtimeSinceStartupAsDouble;
+            bool applyingWallet = false;
+            bool walletApplied = false;
+            try
+            {
+                applyingWallet = (string)result?["status"] == "granted" && (string)result["receiptId"] == id
+                    && (string)result["productId"] == productId && !string.IsNullOrEmpty((string)result["operationId"]);
+                walletApplied = applyingWallet && _balances.ApplyCashEconomySnapshot(generation, result["snapshot"] as JObject);
+                return walletApplied;
+            }
+            finally
+            {
+                double finishedAt = Time.realtimeSinceStartupAsDouble;
+                string source = recovered ? "recovery" : "play_callback";
+                string walletMs = applyingWallet ? ((finishedAt - grantFinishedAt) * 1000).ToString("F0") : "skipped";
+                Debug.Log($"[IAPTiming] source={source} pending_to_grant_ms={(grantStartedAt - pendingAt) * 1000:F0} "
+                    + $"grant_roundtrip_ms={(grantFinishedAt - grantStartedAt) * 1000:F0} wallet_apply_ms={walletMs} "
+                    + $"total_ms={(finishedAt - pendingAt) * 1000:F0} grant_payload_received={result != null} wallet_applied={walletApplied}");
+            }
+        }
+
+        /// <summary>같은 Play 계정이 보유한 광고 제거를 지금 계정에 복구한다(서버 경제 전용).</summary>
+        internal async UniTask<bool> RestoreRemoveAdsAsync(string receipt)
+        {
+            if (!EconomyGateway.Enabled || string.IsNullOrEmpty(receipt)) return false;
+            int generation = _balances.SessionGeneration;
+            var request = new Param();
+            request.Add("operation", "restore_remove_ads");
+            request.Add("receiptVersion", ReceiptVersion);
+            request.Add("receipt", receipt);
+            var result = await InvokeServerAsync(request);
+            LastGrantStatus = result == null ? "no_response: " + LastInvokeError : (string)result["status"] ?? "no_status";
+            return (string)result?["status"] == "restored" && _balances.ApplyCashEconomySnapshot(generation, result["snapshot"] as JObject);
+        }
+
+        /// <summary>마지막 결제 지급 응답(진단용): 서버 status 또는 호출 실패 사유.</summary>
+        internal static string LastGrantStatus { get; private set; }
+        /// <summary>마지막 펑션 호출 실패 사유(진단용).</summary>
+        internal static string LastInvokeError { get; private set; }
+
+        /// <param name="timeoutSeconds">응답을 기다리는 한도. 지나면 늦게 온 응답은 버리고 null을 돌려준다.</param>
+        internal static async UniTask<JObject> InvokeServerAsync(Param request, int timeoutSeconds = 15)
+        {
+            if (!Backend.IsLogin) { LastInvokeError = "not_logged_in"; return null; }
             string owner = Backend.UserInDate;
             var done = new UniTaskCompletionSource<BackendReturnObject>();
-            Backend.Receipt.IsValidateGooglePurchase(receipt, "Diamond:" + productId, false, response => done.TrySetResult(response));
             using var timeout = new CancellationTokenSource();
-            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(15), DelayType.Realtime);
-            var result = await done.Task.AttachExternalCancellation(timeout.Token);
-            // UsedReceipt without a matching durable grant is ambiguous; never manufacture a reward or confirm it.
-            return owner == Backend.UserInDate && result.IsSuccess();
+            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(timeoutSeconds), DelayType.Realtime);
+            try
+            {
+                Backend.BFunc.InvokeFunction(ServerFunction, request, result => done.TrySetResult(result));
+                var response = await done.Task.AttachExternalCancellation(timeout.Token);
+                Player.ReportInitializationProgress(); // 로그인 중 밀린 정산이 여러 건이어도 응답이 오는 동안에는 시간 초과로 보지 않는다.
+                if (!response.IsSuccess() || owner != Backend.UserInDate)
+                {
+                    LastInvokeError = response.IsSuccess() ? "owner_changed" : response.GetStatusCode() + " " + response.GetErrorCode() + " " + response.GetMessage();
+                    return null;
+                }
+                // 뒤끝펑션은 반환 객체를 JSON 문자열로 감싸 {"result":"{...}"}로 보낸다.
+                var result = JObject.Parse(response.GetReturnValuetoJSON().ToJson())["result"];
+                return result?.Type == JTokenType.String ? JObject.Parse((string)result) : result as JObject;
+            }
+            catch (Exception error)
+            {
+                LastInvokeError = error is OperationCanceledException ? "timeout_" + timeoutSeconds + "s" : error.GetType().Name;
+                // A timed out function may still have written the grant. The account reload reconciles it.
+                return null;
+            }
         }
     }
 }

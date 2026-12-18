@@ -60,7 +60,9 @@ public sealed class RoundRecordManager : Global.IClearable
         OwnsAccount && mode != null && _confirmed.TryGetValue(mode, out int value) ? value : (int?)null;
 
     /// <summary>Replaces the account session and retries this account's durable pending journal.</summary>
-    public async UniTask InitializeAsync()
+    public UniTask InitializeAsync() => InitializeAsync(null, null);
+
+    internal async UniTask InitializeAsync(string loadedOwner, Dictionary<string, int> loadedBestRounds)
     {
         Clear();
         Account = _currentAccount();
@@ -79,7 +81,8 @@ public sealed class RoundRecordManager : Global.IClearable
                 Debug.LogWarning("[RoundRecords] Discarded unverified pending record for " + mode);
             }
         }
-        await RefreshAsync();
+        var remote = Account == loadedOwner ? loadedBestRounds : null;
+        await SynchronizeAsync(remote == null, remote);
     }
 
     /// <summary>Commits a higher reached round locally before any network operation. Equal/lower results are idempotent.</summary>
@@ -103,7 +106,7 @@ public sealed class RoundRecordManager : Global.IClearable
     /// <summary>Loads remote maxima then retries pending saves; bounded and safe across scene/account changes.</summary>
     public UniTask RefreshAsync() => SynchronizeAsync(true);
 
-    private async UniTask SynchronizeAsync(bool refresh)
+    private async UniTask SynchronizeAsync(bool refresh, Dictionary<string, int> remote = null)
     {
         if (!OwnsAccount || _busy) return;
         int generation = _generation;
@@ -115,12 +118,9 @@ public sealed class RoundRecordManager : Global.IClearable
         {
             Status = IsDirty ? "기록 저장 중" : "기록 불러오는 중";
             OnChanged?.Invoke();
-            Dictionary<string, int> remote = null;
             if (refresh)
-            {
                 remote = await _store.LoadAsync(account, timeout.Token);
-                if (!IsCurrent(generation)) return;
-            }
+            if (!IsCurrent(generation)) return;
             foreach (string mode in Modes)
             {
                 int confirmed;

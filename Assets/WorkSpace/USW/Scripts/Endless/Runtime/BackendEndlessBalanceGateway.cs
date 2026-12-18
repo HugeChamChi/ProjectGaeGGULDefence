@@ -4,7 +4,7 @@ using Cysharp.Threading.Tasks;
 using LitJson;
 using GGD.BackendCharts;
 
-/// <summary>Checks the applied BACKND chart and uses the SDK's persistent, versioned cache.</summary>
+/// <summary>Reads the chart snapshot taken at login. A balance change applies from the next boot, not the next battle (뒤끝 요금 규칙 R2).</summary>
 public sealed class BackendEndlessBalanceGateway : IEndlessBalanceGateway
 {
     /// <inheritdoc />
@@ -14,5 +14,5 @@ public sealed class BackendEndlessBalanceGateway : IEndlessBalanceGateway
 
     /// <inheritdoc />
     public UniTask<JsonData> LoadAsync(CancellationToken token)
-        => BackendChartReader.ReadAsync(EndlessBalanceService.ChartName, token, refresh: true);
+        => BackendChartReader.ReadAsync(EndlessBalanceService.ChartName, token);
 }

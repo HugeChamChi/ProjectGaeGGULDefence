@@ -24,6 +24,8 @@ namespace HSD.UI.Setting
         [Header("Animation")]
         private Action _onYes;
         private Action _onNo;
+        private TMP_Text _yesLabel;
+        private string _originalYesLabel;
 
         protected override void Awake()
         {
@@ -42,6 +44,8 @@ namespace HSD.UI.Setting
             // 확인(Yes) 버튼 리스너 등록
             if (btn_Yes != null)
             {
+                _yesLabel = btn_Yes.GetComponentInChildren<TMP_Text>(true);
+                if (_yesLabel != null) _originalYesLabel = _yesLabel.text;
                 btn_Yes.onClick.AddListener(() => 
                 {
                     _onYes?.Invoke();
@@ -56,12 +60,15 @@ namespace HSD.UI.Setting
         /// <summary>
         /// 팝업의 내용을 설정하고 오픈합니다.
         /// </summary>
-        public void Show(string title, string description, Action onYes, Action onNo = null)
+        public void Show(string title, string description, Action onYes, Action onNo = null, bool canCancel = true)
         {
             txt_Title.text = title;
             txt_Description.text = description;
             _onYes = onYes;
             _onNo = onNo;
+            if (btn_No != null) btn_No.gameObject.SetActive(canCancel);
+            if (btn_BackgroundClose != null) btn_BackgroundClose.interactable = canCancel;
+            if (_yesLabel != null) _yesLabel.text = canCancel ? _originalYesLabel : "확인";
 
             Open();
         }

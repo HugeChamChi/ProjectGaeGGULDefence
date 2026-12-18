@@ -170,3 +170,33 @@ Assets/WorkSpace/HSD/GEMINI.md.meta
 **/ArtTools/team.json
 **/art-rclone.conf
 /Tools
+!/tools/
+/tools/*
+!/tools/backnd-mcp/
+!/tools/backnd-mcp/GgdGooglePurchase/BackendFunction.csproj
+
+# Local credentials, signing material, and authenticated tool sessions
+**/.env
+**/.env.*
+!**/.env.example
+**/client_secret*.json
+**/*service-account*.json
+**/*service_account*.json
+**/credentials*.json
+**/.token.json
+**/token.json
+**/*.keystore
+**/*.jks
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/backnd-console-profile/
+
+# 개인 빌드 후처리(AndroidBuildPipeline.OnBuildSucceeded 구현)
+Assets/WorkSpace/HSD/Scripts/Build/Editor/AndroidBuildPipeline.Local.cs*
+
+# 공개 저장소에 올리지 않는 로컬 설정·서비스 연결 파일
+**/*.local.json
+**/google-services.json
+**/GoogleService-Info.plist

@@ -53,6 +53,7 @@ public class PlayerData
     /// <summary>Days claimed in the current 7-day attendance cycle (0-7).</summary>
     public System.Collections.Generic.List<GGD.Events.SavedMission> EventMissions = new();
     public System.Collections.Generic.List<string> EventMissionReceipts = new();
+    public long EventMissionLastBattleSequence;
     public int AttendanceCount;
     public System.Collections.Generic.List<GGD.Events.AttendanceEventProgress> EventAttendance = new();
     public int AttendancePendingDays;

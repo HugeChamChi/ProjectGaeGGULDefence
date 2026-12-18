@@ -32,15 +32,16 @@ public sealed class AccountExperienceRun
     { _player = player; _config = config; }
 
     /// <summary>Starts only production play; tutorial/labs never reserve a reward.</summary>
-    public void Begin(bool production)
+    public AccountExperienceTicket Begin(bool production)
     {
         Cancel(); _bosses.Clear(); _tracked.Clear(); _receipt = null; Progress = 0;
-        if (!production) return;
+        if (!production) return null;
         _config.Validate();
         _ticket = _player.BeginAccountExperienceRun();
         _closed = _ticket == null;
         _winExperience = _config.CurrentWinBossExperience; _loseExperience = _config.CurrentLoseBossExperience;
         _grantWin = _config.GrantOnWin; _grantLose = _config.GrantOnLose;
+        return _ticket;
     }
 
     /// <summary>Wires the existing boss events before UI/death cleanup; remembers the initial quantized max HP.</summary>
@@ -77,6 +78,9 @@ public sealed class AccountExperienceRun
         if (win ? _grantWin : _grantLose)
             foreach (var boss in _bosses.Values) sum += boss.HighestRatio * (win ? _winExperience : _loseExperience);
         int grant = (int)Math.Min(int.MaxValue, decimal.Floor(sum));
+        // 서버 경제: battle_settle과 같은 식(소수 6자리 진행량 × 승패 계수 중 작은 값, 한 번 내림)으로 결과 화면 예상치를 맞춘다.
+        if (EconomyGateway.Enabled)
+            grant = (int)Math.Min(int.MaxValue, decimal.Floor(decimal.Round(progress, 6) * Math.Min(_winExperience, _loseExperience)));
         if (_player.TryApplyAccountExperience(_ticket, _config, grant, out var receipt)) _receipt = receipt;
         return _receipt;
     }

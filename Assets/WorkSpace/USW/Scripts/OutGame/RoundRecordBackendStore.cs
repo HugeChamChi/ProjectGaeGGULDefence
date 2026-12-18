@@ -16,12 +16,15 @@ public sealed class RoundRecordBackendStore : IRoundRecordStore
     public async UniTask<Dictionary<string, int>> LoadAsync(string account, CancellationToken token)
     {
         var row = await ReadAsync(account, token);
-        return new Dictionary<string, int>
+        return ReadBestRounds(row);
+    }
+
+    internal static Dictionary<string, int> ReadBestRounds(JsonData row) =>
+        new Dictionary<string, int>
         {
             { "NORMAL", Math.Max(0, row.GetInt(Column("NORMAL"), 0)) },
             { "HARD", Math.Max(0, row.GetInt(Column("HARD"), 0)) }
         };
-    }
 
     /// <inheritdoc />
     public async UniTask<int> MergeAsync(string account, string mode, int round, CancellationToken token)

@@ -1,13 +1,15 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 namespace GaeGGUL.Build.Editor
 {
-    public static class AndroidBuildPipeline
+    public static partial class AndroidBuildPipeline
     {
         private const string KeystorePasswordEnvVar = "GAEGGUL_KEYSTORE_PASS";
         private const string OutputDirectory = "Builds/Android";
@@ -15,10 +17,13 @@ namespace GaeGGUL.Build.Editor
         private const string InternalResult = "outputs/internal-release-prep/build-result.json";
         private static bool _internalQueued;
         private static bool _internalBundle;
+        internal static bool IsInternalShopBuild { get; private set; }
+        // 서버 경제 LIVE 테스트 빌드: 출시 차단(RequirePublicReleaseReady)을 이 빌드에서만 건너뛴다.
+        internal static bool IsServerEconomyBuild { get; private set; }
+        private static readonly string[] ServerEconomyDefines = { "GGD_SERVER_IAP", "GGD_SERVER_ECONOMY" };
 
         private static string SigningPassword() => Environment.GetEnvironmentVariable(KeystorePasswordEnvVar)
-            ?? Environment.GetEnvironmentVariable(KeystorePasswordEnvVar, EnvironmentVariableTarget.User)
-            ?? "123456";
+            ?? Environment.GetEnvironmentVariable(KeystorePasswordEnvVar, EnvironmentVariableTarget.User);
 
         [MenuItem("GaeGGUL/Build/Android AAB (Internal Test)")]
         public static void BuildInternalAab() => QueueInternalAab();
@@ -77,9 +82,10 @@ namespace GaeGGUL.Build.Editor
                 PlayerSettings.Android.bundleVersionCode = Math.Max(2, PlayerSettings.Android.bundleVersionCode);
                 AssetDatabase.SaveAssets();
                 File.WriteAllText(InternalResult, "{\"result\":\"Building\"}");
+                IsInternalShopBuild = true;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { "Assets/Scenes/ShopTestTitle.unity" },
+                    scenes = new[] { "Assets/Scenes/ShopTestTitle.unity", "Assets/Scenes/ShopTestLobby.unity" },
                     locationPathName = InternalOutput,
                     target = BuildTarget.Android,
                     targetGroup = BuildTargetGroup.Android,
@@ -108,6 +114,7 @@ namespace GaeGGUL.Build.Editor
             }
             finally
             {
+                IsInternalShopBuild = false;
                 EditorUserBuildSettings.buildAppBundle = bundle;
                 EditorUserBuildSettings.development = development;
                 EditorUserBuildSettings.allowDebugging = debugging;
@@ -122,6 +129,20 @@ namespace GaeGGUL.Build.Editor
         [MenuItem("GaeGGUL/Build/Android APK (Signed)")]
         public static void BuildApk() => Build(buildAppBundle: false, outputPath: $"{OutputDirectory}/GaeGGUL.apk");
 
+        // BootScene 로그인(Google·게스트·중복 로그인) 기기 확인용. Development 빌드라 출시 차단에 걸리지 않고, 업로드 키로 서명해 Google 로그인 SHA-1이 맞는다.
+        [MenuItem("GaeGGUL/Build/Android APK (Login Test, Development)")]
+        public static void BuildLoginTestApk() => Build(buildAppBundle: false, outputPath: $"{OutputDirectory}/GaeGGUL-LoginTest.apk", development: true);
+
+        // LIVE_ 차트·GgdGooglePurchaseLive·live_ 테이블로 결제→지급을 확인하는 출시 형태 APK. 업로드 키 서명, Play 라이선스 테스터용.
+        [MenuItem("GaeGGUL/Build/Android APK (LIVE Server Economy Test)")]
+        public static void BuildLiveServerEconomyApk() =>
+            Build(buildAppBundle: false, outputPath: $"{OutputDirectory}/GaeGGUL-LiveServerEconomy.apk", defines: ServerEconomyDefines);
+
+        // DEV_ 차트·GgdGooglePurchase·dev_ 테이블로 같은 결제→지급 경로를 확인하는 Development APK. 테스트 광고 단위를 쓴다.
+        [MenuItem("GaeGGUL/Build/Android APK (DEV Server Economy Test, Development)")]
+        public static void BuildDevServerEconomyApk() =>
+            Build(buildAppBundle: false, outputPath: $"{OutputDirectory}/GaeGGUL-DevServerEconomy.apk", development: true, defines: ServerEconomyDefines);
+
         [MenuItem("GaeGGUL/Build/Android AAB + APK (Signed)")]
         public static void BuildBoth()
         {
@@ -129,44 +150,104 @@ namespace GaeGGUL.Build.Editor
             BuildApk();
         }
 
-        private static void Build(bool buildAppBundle, string outputPath)
+        private static void Build(bool buildAppBundle, string outputPath, bool development = false, string[] defines = null)
         {
-            string password = SigningPassword();
-            if (string.IsNullOrEmpty(password))
+            bool serverEconomy = defines == ServerEconomyDefines;
+            if (!development && !serverEconomy) AndroidReleasePreflight.RequirePublicReleaseReady();
+            // 서버 경제 빌드는 뒤끝펑션을 호출하므로 Function Auth Key가 필요하다. 키는 로컬 설정 에셋에만 넣는다(공개 저장소, skip-worktree).
+            if (serverEconomy && string.IsNullOrEmpty(new SerializedObject(AssetDatabase.LoadMainAssetAtPath(BackendSettingsPath))
+                    .FindProperty("functionAuthKey")?.stringValue))
             {
-                Debug.LogError($"[AndroidBuildPipeline] 환경변수 '{KeystorePasswordEnvVar}'가 설정되어 있지 않아 빌드를 중단합니다.");
+                Debug.LogError("[AndroidBuildPipeline] The Backend 설정에 Function Auth Key를 입력해 주세요. 없으면 앱이 서버 경제를 불러오지 못합니다.");
                 return;
             }
 
-            PlayerSettings.Android.keystorePass = password;
-            PlayerSettings.Android.keyaliasPass = password;
-            EditorUserBuildSettings.buildAppBundle = buildAppBundle;
+            string outputDirectory = Path.GetDirectoryName(outputPath);
+            string attemptDirectory = Path.Combine(outputDirectory, ".attempt-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(attemptDirectory);
+            string stagedPath = Path.Combine(attemptDirectory, Path.GetFileName(outputPath));
+            if (File.Exists(outputPath))
+                File.Move(outputPath, Path.Combine(attemptDirectory, Path.GetFileName(outputPath) + ".previous"));
 
-            Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
+            string password = SigningPassword();
+            if (!string.IsNullOrEmpty(password))
+            {
+                PlayerSettings.Android.keystorePass = password;
+                PlayerSettings.Android.keyaliasPass = password;
+            }
+            if (string.IsNullOrEmpty(PlayerSettings.Android.keystorePass) || string.IsNullOrEmpty(PlayerSettings.Android.keyaliasPass))
+            {
+                Debug.LogError($"[AndroidBuildPipeline] 환경변수 '{KeystorePasswordEnvVar}' 또는 Publishing Settings에서 서명 비밀번호를 설정해 주세요.");
+                return;
+            }
 
             var scenes = EditorBuildSettings.scenes
                 .Where(s => s.enabled)
                 .Select(s => s.path)
                 .ToArray();
 
-            BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            bool previousBundle = EditorUserBuildSettings.buildAppBundle;
+            bool previousCustomKeystore = PlayerSettings.Android.useCustomKeystore;
+            try
             {
-                scenes = scenes,
-                locationPathName = outputPath,
-                target = BuildTarget.Android,
-                targetGroup = BuildTargetGroup.Android,
-                options = BuildOptions.None
-            });
+                EditorUserBuildSettings.buildAppBundle = buildAppBundle;
+                PlayerSettings.Android.useCustomKeystore = true;
+                IsServerEconomyBuild = serverEconomy;
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = scenes,
+                    locationPathName = stagedPath,
+                    target = BuildTarget.Android,
+                    targetGroup = BuildTargetGroup.Android,
+                    options = development ? BuildOptions.Development : BuildOptions.None,
+                    extraScriptingDefines = defines
+                });
 
-            BuildSummary summary = report.summary;
-            if (summary.result == BuildResult.Succeeded)
-            {
-                Debug.Log($"[AndroidBuildPipeline] 빌드 성공: {outputPath} ({summary.totalSize / (1024 * 1024)}MB, 경고 {summary.totalWarnings}개)");
+                var summary = report.summary;
+                if (summary.result != BuildResult.Succeeded || !File.Exists(stagedPath))
+                {
+                    Debug.LogError($"[AndroidBuildPipeline] 빌드 실패: {summary.result} (에러 {summary.totalErrors}개, 경고 {summary.totalWarnings}개)");
+                    return;
+                }
+
+                using var sha = SHA256.Create();
+                string hash;
+                using (var artifact = File.OpenRead(stagedPath))
+                    hash = BitConverter.ToString(sha.ComputeHash(artifact)).Replace("-", "").ToLowerInvariant();
+                File.Move(stagedPath, outputPath);
+                Debug.Log($"[AndroidBuildPipeline] 빌드 성공: {outputPath}, {PlayerSettings.bundleVersion} ({PlayerSettings.Android.bundleVersionCode}), SHA-256 {hash}");
+                OnBuildSucceeded(outputPath);
             }
-            else
+            finally
             {
-                Debug.LogError($"[AndroidBuildPipeline] 빌드 실패: {outputPath} (에러 {summary.totalErrors}개, 경고 {summary.totalWarnings}개)");
+                IsServerEconomyBuild = false;
+                EditorUserBuildSettings.buildAppBundle = previousBundle;
+                PlayerSettings.Android.useCustomKeystore = previousCustomKeystore;
             }
+        }
+
+        // 빌드 성공 후 로컬 전용 후처리. 구현은 저장소에 없는 개인 파일(AndroidBuildPipeline.Local.cs)에 두고, 없으면 호출되지 않는다.
+        static partial void OnBuildSucceeded(string path);
+
+        private const string BackendSettingsPath = "Assets/TheBackend/Resources/TheBackendSettings.asset";
+    }
+
+    internal sealed class AndroidReleasePreflight : IPreprocessBuildWithReport
+    {
+        public int callbackOrder => -100;
+
+        internal static void RequirePublicReleaseReady()
+        {
+            throw new BuildFailedException("Android release is blocked pending the server economy cutover. See tools/backnd-mcp/ECONOMY-RELEASE.md.");
+        }
+
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            // Function Auth Key는 앱 호출에 필요해 빌드에 포함한다. 배포·삭제는 콘솔 로그인과 2단계 인증이 추가로 필요하다(ECONOMY-RELEASE.md).
+            bool android = report.summary.platform == BuildTarget.Android;
+            if (android && !AndroidBuildPipeline.IsInternalShopBuild && !AndroidBuildPipeline.IsServerEconomyBuild
+                && (report.summary.options & BuildOptions.Development) == 0)
+                RequirePublicReleaseReady();
         }
     }
 }

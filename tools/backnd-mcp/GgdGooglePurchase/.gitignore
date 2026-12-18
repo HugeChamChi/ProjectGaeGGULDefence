@@ -1,0 +1,10 @@
+bin/
+obj/
+.backend/
+.vs/
+debugConfig.json
+*.user
+*.suo
+.vscode/
+dll/
+*.local.json

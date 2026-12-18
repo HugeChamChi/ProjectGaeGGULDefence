@@ -1,5 +1,33 @@
 # GGD 뒤끝 관리 MCP
 
+출시 경제 작업을 재개할 때는 [출시 경제 인수인계](ECONOMY-HANDOFF.md)에서 구현 범위, 검증 결과, 출시 차단 사유를 확인하세요.
+
+## Google Play 결제 펑션
+
+`GgdGooglePurchase`는 Unity IAP 영수증을 뒤끝 공식 API로 검증합니다. DEV는 `ggd-dev` 프로필로 이 함수를 배포합니다. 콘솔 설정, 테이블, 배포 명령, QA 및 LIVE 활성화 조건은 [Google Play 결제 운영 가이드](GOOGLE-PLAY-IAP.md)를 참고하세요.
+
+2026-12-03: **DB 테이블 생성·대조 추가** (`db-table.mjs`, MCP `db_table_status`·`create_db_tables`). [DB-SCHEMA.md](DB-SCHEMA.md) 표를 읽어 콘솔에 없는 테이블만 자유 테이블·클라이언트 접근 해제로 만들고, 다시 읽어 타입·PK·Nullable·기본값·권한을 대조한다. 이미 있는 테이블은 바꾸지 않는다(컬럼 삭제·변경은 콘솔에서). 차트와 같은 콘솔 로그인 세션과 비공개 API(`.../project/database/v1/table/create`)를 쓴다. DB가 하나라 환경은 접두어(`dev_`/`live_`)로 나누고, 펑션은 `DbTables.cs`의 `#if GGD_LIVE`로 같은 규칙을 따른다.
+
+```powershell
+node Tools/backnd-mcp/db-table.mjs status --env DEV                         # md와 콘솔 테이블 비교(읽기 전용)
+node Tools/backnd-mcp/db-table.mjs create --env DEV [--table economystate]  # 없는 테이블 생성 후 대조
+node Tools/backnd-mcp/db-table.mjs create --env LIVE --confirm-live
+```
+
+2026-12-04: **계정별 행 조회·삭제 추가** (`db-table.mjs rows`·`delete-rows`, MCP `db_account_rows`·`delete_db_account_rows`). md에서 `owner` 컬럼이 있는 테이블을 `owner = inDate`로 조회·삭제한다. 콘솔 비공개 API `data/get`·`data/delete`가 where를 SQL 문자열로 받으므로 owner는 inDate 문자(영숫자 `:` `.` `-`)만 허용한다. 삭제는 먼저 읽은 행을 결과로 남기고 다시 읽어 남은 행이 0인지 확인한다. 복구는 안 된다. LIVE는 `--confirm-live`가 필요하다.
+
+```powershell
+node Tools/backnd-mcp/db-table.mjs rows --env DEV --owner 2026-04-26T18:49:57.024Z [--table economystate]
+node Tools/backnd-mcp/db-table.mjs delete-rows --env DEV --owner <inDate> [--table economystate]
+```
+
+2026-12-15: **쿠폰 캠페인 생성·조회 추가** (`coupon-campaign.mjs`, MCP `create_coupon_campaign`·`list_coupon_campaigns`). 이름은 `<환경>_<title>`(20자까지), 보상은 `COMMON_RewardItems`의 재화만 된다. 저장된 내용을 다시 읽어 대조하고, 펑션이 지급할 캠페인인지 `serverAllows`로 알려 준다. LIVE는 `--confirm-live`가 필요하다.
+
+```powershell
+node tools/backnd-mcp/coupon-campaign.mjs list
+node tools/backnd-mcp/coupon-campaign.mjs create --env DEV --title ECONOMY_TEST_01 --code <코드> --count 100 --end 2027-01-31 --gold 100 --diamond 10 --stamina 5
+```
+
 2026-11-14: **차트 업로드·적용 자동화 추가** (`chart-upload.mjs`, MCP `upload_chart`·`console_chart_status`). 뒤끝은 공개 업로드 API가 없어 콘솔 웹(console.thebackend.io)을 Playwright로 연다. 엑셀 해석은 콘솔 페이지 자신의 코드가 하고(파일 입력에 파일을 넣음), 서버 처리 완료 대기 → 저장된 행이 콘솔이 보낸 행과 같은지 대조 → 적용 → 선택 파일 변경 확인 순서다. 대조가 틀리면 적용하지 않는다. 콘솔 내부 API(`consoleapi.thebackend.io/{project}/project/chart/...`)는 비공개라 콘솔 개편 시 깨질 수 있다.
 
 ```powershell
@@ -94,9 +122,7 @@ LevelBonuses.xlsx는 초안 보관용이며 이번 배포 대상에서 제외한
 경로 코드 검증:
 
 ```powershell
-dotnet run --project tools/backnd-mcp/test/RouteCompile.csproj -p:RouteSymbols=UNITY_EDITOR -- DEV
-dotnet run --project tools/backnd-mcp/test/RouteCompile.csproj -p:RouteSymbols=DEVELOPMENT_BUILD -- DEV
-dotnet run --project tools/backnd-mcp/test/RouteCompile.csproj -- LIVE
+node tools/backnd-mcp/run-tests.mjs --only route:
 ```
 
 ## 실서버 조회 조건
@@ -112,9 +138,27 @@ dotnet run --project tools/backnd-mcp/test/RouteCompile.csproj -- LIVE
 
 ## 검증
 
+백엔드 변경은 단위 테스트 실행기로 확인한다. 단위마다 별도 프로세스로 실행하고, 실패해도 나머지를 계속 돌린 뒤 `outputs/backend-tests/latest/`에 `summary.md`·`summary.json`·단위별 로그를 남긴다. 종료 코드는 전부 통과 0, 실패 1, 사용법 오류 2이고, 다른 도구나 에이전트는 종료 코드와 `summary.json`의 `exitCode`·`totals`·`results`로 판정한다. `--out`은 실행마다 비우는 폴더라 `outputs/backend-tests/` 아래만 받는다.
+
 ```powershell
-npm.cmd test --prefix tools/backnd-mcp
-dotnet build tools/backnd-mcp/test/BridgeCompile.csproj --nologo -v quiet
+node tools/backnd-mcp/run-tests.mjs                        # 전체(약 40초)
+node tools/backnd-mcp/run-tests.mjs --list                 # 단위 목록
+node tools/backnd-mcp/run-tests.mjs --only cs:research-upgrade,node:   # 이름 또는 접두어
+```
+
+| 접두어 | 단위 | 내용 |
+|---|---|---|
+| `cs:` | `test/TestRunner.cs`에 등록한 묶음(google-purchase, economy, research-upgrade, character-upgrade, battle-run, round-reward, spend-batch, mail-coupon, mission-claim, refund) | 뒤끝 펑션 판정·커밋을 모의 저장소로 검사 |
+| `node:` | `test/*.test.mjs` 파일마다 | backnd-mcp 도구(차트·스키마·배포·MCP 프로토콜) |
+| `route:` | editor·development·release | `UnitBalanceChartRoute` 정의 기호별 DEV/LIVE 선택 |
+| `build:` | chart-reader-bridge | 차트 조회 브리지 컴파일 |
+| `unity:` | economy-android·editor | Unity가 마지막으로 남긴 `Library/Bee` 컴파일 설정과 현재 `Assembly-CSharp.csproj` 소스로 Unity 내장 컴파일러 실행. 컴파일만 하며, 컴파일 기록이나 Unity 설치의 컴파일러를 찾지 못하면 SKIP. csproj에 아직 없는 새 `.cs`도 포함한다. 다른 asmdef의 참조 DLL은 마지막 Unity 빌드 시점이라 그 뒤의 API 변경은 잡지 못한다 |
+
+새 C# 묶음은 `test/*Checks.cs`에 `RunAsync`를 만들고 `TestRunner.cs`에 등록한다. 각 묶음은 혼자 실행해도 통과해야 한다. 검사는 실행기로만 돌린다(`npm test`·`dotnet run` 직접 실행은 결과 파일이 남지 않는다).
+
+기타 확인:
+
+```powershell
 node tools/backnd-mcp/check-local.mjs
 node tools/backnd-mcp/check-live.mjs
 # 업로드하고 적용한 뒤 1차 대상 3개 대조 (두 번째 인자 DEV 또는 LIVE, 생략 시 DEV)

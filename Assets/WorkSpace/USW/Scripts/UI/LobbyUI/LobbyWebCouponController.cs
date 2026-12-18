@@ -16,7 +16,12 @@ public sealed class LobbyWebCouponController : MonoBehaviour
     public void Launch()
     {
         if (_webCoupons == null) { ShowFeedback("계정 정보를 불러오지 못했습니다. 다시 시도해 주세요."); return; }
-        _webCoupons.TryOpen(out string message); ShowFeedback(message);
+        LaunchAsync().Forget();
+    }
+    private async UniTaskVoid LaunchAsync()
+    {
+        string message = await _webCoupons.OpenAsync(this.GetCancellationTokenOnDestroy());
+        if (this != null && message != null) ShowFeedback(message);
     }
     private void OnApplicationFocus(bool focused) { if (focused) CheckReturnAsync().Forget(); }
     private void OnApplicationPause(bool paused) { if (!paused) CheckReturnAsync().Forget(); }

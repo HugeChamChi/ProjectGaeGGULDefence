@@ -11,12 +11,15 @@ public class GoogleIdentityAuth
     private const int AuthenticationTimeoutSeconds = 120;
     private const int NonceBytes = 32;
     /// <summary>Whether native Google identity can be used in this build.</summary>
-    public virtual bool IsAvailable => !Application.isEditor && Application.platform == RuntimePlatform.Android && GoogleAccountAuth.IsConfigured;
+    /// <summary>Credential Manager의 마지막 실패 사유(진단용). 성공해도 지우지 않는다.</summary>
+    public static string LastError { get; private set; }
+    public virtual bool IsAvailable =>!Application.isEditor && Application.platform == RuntimePlatform.Android && GoogleAccountAuth.IsConfigured;
 
     /// <summary>Returns a short-lived ID token, or null when selection fails/cancels. Never changes backend sessions.</summary>
     public virtual async UniTask<string> RequestIdTokenAsync(bool interactive, CancellationToken token)
     {
-        if (!IsAvailable) return null;
+        LastError = null;
+        if (!IsAvailable) { LastError = "not_available"; return null; }
 #if UNITY_ANDROID
         var completion = new UniTaskCompletionSource<string>();
         var callback = new IdentityCallback(completion);
@@ -47,7 +50,12 @@ public class GoogleIdentityAuth
         private readonly UniTaskCompletionSource<string> _completion;
         public IdentityCallback(UniTaskCompletionSource<string> completion) : base(BridgeClass + "$Callback") => _completion = completion;
         [UnityEngine.Scripting.Preserve] public void onSuccess(string value) => _completion.TrySetResult(value);
-        [UnityEngine.Scripting.Preserve] public void onError(string _) => _completion.TrySetResult(null);
+        [UnityEngine.Scripting.Preserve] public void onError(string reason)
+        {
+            LastError = reason;
+            Debug.LogWarning("[GoogleIdentity] sign-in failed: " + reason);
+            _completion.TrySetResult(null);
+        }
     }
 #endif
 }

@@ -1,0 +1,30 @@
+{
+  "accounts": ["sample-clean", "sample-hold", "sample-missing"],
+  "approvedBalances": [
+    {"Owner":"sample-clean","Diamond":125,"Gold":500,"Essence":8,"Stamina":12,"RemoveAds":false},
+    {"Owner":"sample-hold","Diamond":50,"Gold":700,"Essence":4,"Stamina":16,"RemoveAds":false}
+  ],
+  "legacyBalances": [
+    {"Owner":"sample-clean","Diamond":125,"Gold":500,"Essence":8,"Stamina":12,"RemoveAds":false},
+    {"Owner":"sample-hold","Diamond":500,"Gold":700,"Essence":4,"Stamina":16,"RemoveAds":false},
+    {"Owner":"sample-missing","Diamond":10,"Gold":100,"Essence":0,"Stamina":10,"RemoveAds":false}
+  ],
+  "approvedOwnership": [
+    {"Owner":"sample-clean","Type":"unit","TargetId":42,"Count":1},
+    {"Owner":"sample-clean","Type":"chief","TargetId":3,"Count":1},
+    {"Owner":"sample-hold","Type":"unit","TargetId":43,"Count":1}
+  ],
+  "legacyOwnership": [
+    {"Owner":"sample-clean","Type":"chief","TargetId":3,"Count":1},
+    {"Owner":"sample-clean","Type":"unit","TargetId":42,"Count":1},
+    {"Owner":"sample-hold","Type":"unit","TargetId":43,"Count":1},
+    {"Owner":"sample-hold","Type":"unit","TargetId":43,"Count":1}
+  ],
+  "verifiedOrders": [
+    {"Owner":"sample-clean","ReceiptId":"GooglePlay:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ProductId":"package_first_adventure","OrderHash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","Status":"granted","Period":"account"}
+  ],
+  "legacyOrderHistory": [
+    {"Owner":"sample-clean","ReceiptId":"GooglePlay:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ProductId":"package_first_adventure"},
+    {"Owner":"sample-hold","ReceiptId":"GooglePlay:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","ProductId":"diamond_100"}
+  ]
+}

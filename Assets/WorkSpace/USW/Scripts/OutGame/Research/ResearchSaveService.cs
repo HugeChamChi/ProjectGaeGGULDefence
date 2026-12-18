@@ -26,6 +26,15 @@ public sealed class ResearchSaveService : IDisposable
     }
     public Cysharp.Threading.Tasks.UniTask<ResearchTreeData> ResolveTreeAsync(ResearchTreeData original, System.Threading.CancellationToken token) =>
         _charts != null ? _charts.ResolveAsync(original, token) : Cysharp.Threading.Tasks.UniTask.FromResult(original);
+    /// <summary>시작 로딩에서 차트와 계정 진행을 미리 받아 둔다. 강화 화면은 같은 세션을 바로 쓴다.</summary>
+    public async Cysharp.Threading.Tasks.UniTask PreloadAsync(System.Threading.CancellationToken token)
+    {
+        if (_charts == null || _account == null) return;
+        string accountKey = _account.AccountKey;
+        await _charts.PrepareAsync(token);
+        foreach (var tree in _charts.Trees)
+            await GetSession(accountKey, tree, null).LoadAsync(token);
+    }
     /// <summary>호출 시 고정된 계정으로 진행을 얻는다. dirty 상태는 화면/계정 전환 후에도 유지한다.</summary>
     public ResearchSaveSession GetSession(string accountKey, ResearchTreeData tree, string legacyPrefix)
     {

@@ -2697,6 +2697,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 499066ea7e505104d98ac28ef617b8ad, type: 3}
   _goldIcon: {fileID: 21300000, guid: 43b21bacbadd44558b44555fb3a275c9, type: 3}
   _diamondIcon: {fileID: 21300000, guid: f0e586bb433934ae2830a01f147d8230, type: 3}
+  _checkIcon: {fileID: 21300000, guid: 1e957fb099f207645a9d720ad01279ea, type: 3}
   _bestButton: {fileID: 1033879160}
   _bestValue: {fileID: 1994578655}
   _startButton: {fileID: 1863045723}
@@ -23991,7 +23992,7 @@ MonoBehaviour:
     Spine: {fileID: 11400000, guid: 211b5ae546e9b6e4eab2b555814ec7c9, type: 2}
     IdleAnimation: idle
     AttackAnimation: attack
-    AnimateDetailPortrait: 1
+    AnimateDetailPortrait: 0
   spineMaterial: {fileID: 2100000, guid: 9c6ec24bca5fc42489fe47358fef0d4a, type: 2}
   spineBlendMaterials:
   - {fileID: 2100000, guid: cad8f402683e18141a860042c37d6242, type: 2}

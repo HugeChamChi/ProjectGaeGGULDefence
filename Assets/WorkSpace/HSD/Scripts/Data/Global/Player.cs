@@ -27,6 +27,7 @@ public static class Player
     private static UniTaskCompletionSource _initialization;
     private static int _initializationGeneration;
     private static string _initializingOwner;
+    private static Action _onInitializationStep;
 
     public static void Inject(BackendGameData backendData)
     {
@@ -35,33 +36,79 @@ public static class Player
     }
 
     /// <summary>Coalesces overlapping initialization for the same account without clearing loaded balances twice.</summary>
-    public static UniTask InitializeAsync()
+    /// <param name="tablesReady">Table 초기화를 함께 돌릴 때 넘긴다. Table을 읽는 일일 초기화 단계 직전에 기다린다.</param>
+    /// <param name="onStep">단계 하나가 끝날 때마다 부른다. 기다리는 쪽이 무응답 제한을 다시 센다.</param>
+    public static UniTask InitializeAsync(UniTask tablesReady = default, Action onStep = null)
     {
         string owner = BackEnd.Backend.UserInDate;
         if (_initialization != null && _initializingOwner == owner) return _initialization.Task;
         if (_initialization != null) ClearAll();
         var completion = _initialization = new UniTaskCompletionSource();
         _initializingOwner = owner;
-        InitializeCoreAsync(completion, owner, _initializationGeneration).Forget();
+        _onInitializationStep = onStep;
+        InitializeCoreAsync(completion, owner, _initializationGeneration, tablesReady).Forget();
         return completion.Task;
     }
 
-    private static async UniTaskVoid InitializeCoreAsync(UniTaskCompletionSource completion, string owner, int generation)
+    // 계정과 무관한 전투 밸런스 차트. OutgameBalance 이후라 차트 캐시가 채워져 있다.
+    // 예외는 결과로 돌려줘 초기화가 먼저 실패해도 회수되고, attempt 취소로 늦은 설치를 막는다.
+    private static async UniTask<Exception> LoadBalanceChartsAsync(CancellationToken attempt)
     {
+        try
+        {
+            var errors = await UniTask.WhenAll(new[] { Timed(t => UnitBalanceChartLoader.InitializeAsync(t), attempt), Timed(t => UnitBonusChart.InitializeAsync(t), attempt), Timed(t => GGD.BackendCharts.RunBalance.Chart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.SkillBalance.Chart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.DebuffChart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.TotemBalance.Chart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.SelectionCards.Chart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.BossPatterns.Chart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.PenaltyBalance.Chart.LoadAsync(t), attempt), Timed(t => GGD.BackendCharts.UnitTotemLevelBonusChart.LoadAsync(t), attempt) });
+            foreach (var error in errors) if (error != null) return error;
+            return null;
+        }
+        catch (Exception error) { return error; }
+    }
+
+    // 로더마다 로그인 조회와 같은 제한을 주고, 모든 로더가 끝날 때까지 결과(오류)를 회수한다.
+    private static async UniTask<Exception> Timed(Func<CancellationToken, UniTask> load, CancellationToken attempt)
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(attempt);
+            using var timer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(AppInitialization.SlowResponseSeconds), DelayType.Realtime);
+            await load(timeout.Token);
+            return null;
+        }
+        catch (Exception error) { return error; }
+    }
+
+    // 진행 중인 초기화의 차트 시도. ClearAll이 즉시 취소한다.
+    private static CancellationTokenSource _chartAttempt;
+
+    private static async UniTaskVoid InitializeCoreAsync(UniTaskCompletionSource completion, string owner, int generation, UniTask tablesReady)
+    {
+        using var attempt = new CancellationTokenSource();
+        _chartAttempt = attempt;
+        UniTask<Exception> balanceCharts = default;
+        bool chartsPending = false;
         try
         {
         // 0. 아웃게임 밸런스 차트: 신규 계정 생성과 스태미나 계산이 읽으므로 플레이어 데이터보다 먼저 받는다. 실패하면 로그인에서 멈춘다.
         using (var outgameTimeout = new CancellationTokenSource())
-        using (outgameTimeout.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime))
+        using (outgameTimeout.CancelAfterSlim(TimeSpan.FromSeconds(AppInitialization.SlowResponseSeconds), DelayType.Realtime))
             await GGD.BackendCharts.OutgameBalance.Chart.LoadAsync(outgameTimeout.Token);
         RequireCurrentInitialization(owner, generation);
-        // 1. 핵심 데이터(플레이어 정보) 먼저 초기화
-        await PlayerData.InitalizeAsync();
+        // 1. 핵심 데이터(플레이어 정보) 먼저 초기화. 요청을 보낸 뒤 응답을 기다리는 동안 밸런스 차트를 읽는다.
+        var playerData = PlayerData.InitalizeAsync();
+        balanceCharts = LoadBalanceChartsAsync(attempt.Token);
+        chartsPending = true;
+        await playerData;
         RequireCurrentInitialization(owner, generation);
         if (!PlayerData.IsReady) throw new InvalidOperationException("플레이어 데이터를 불러오지 못했거나 저장 충돌 확인이 필요합니다.");
-        await UniTask.WhenAll(Characters.InitializeAsync(), LobbyProgress.InitializeAsync());
+        if (EconomyGateway.Enabled && !PlayerData.HasEconomySnapshot)
+            throw new InvalidOperationException("서버 경제 데이터를 확인할 수 없습니다. 다시 시도해 주세요."
+                + (UnityEngine.Debug.isDebugBuild ? "\n(" + (EconomyGateway.LastSnapshotStatus ?? "not_called") + ")" : ""));
+        await UniTask.WhenAll(EconomyGateway.Enabled ? UniTask.CompletedTask : Characters.InitializeAsync(), LobbyProgress.InitializeAsync());
         RequireCurrentInitialization(owner, generation);
-        await RoundRecords.InitializeAsync();
+        await RoundRecords.InitializeAsync(owner, _backendData?.GetLoadedBestRounds(owner));
+        RequireCurrentInitialization(owner, generation);
+
+        // 일일 초기화부터는 상점·프로필 테이블을 읽는다.
+        await tablesReady;
         RequireCurrentInitialization(owner, generation);
 
         // 2. 서버 시간과 비교하여 새로운 날인지 판단
@@ -73,20 +120,12 @@ public static class Player
         RequireCurrentInitialization(owner, generation);
         await GGD.Events.EventChartLoader.InitializeAsync(owner);
         RequireCurrentInitialization(owner, generation);
-        using (var unitChartTimeout = new CancellationTokenSource())
-        using (unitChartTimeout.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime))
-            await UnitBalanceChartLoader.InitializeAsync(unitChartTimeout.Token);
+        chartsPending = false;
+        var chartError = await balanceCharts;
+        if (chartError != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(chartError).Throw();
         RequireCurrentInitialization(owner, generation);
 
         // 3. 나머지는 병렬로 초기화하되, IsNewDay 상태를 참조함
-        using (var bonusTimeout = new CancellationTokenSource())
-        using (bonusTimeout.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime))
-            await UnitBonusChart.InitializeAsync(bonusTimeout.Token);
-        RequireCurrentInitialization(owner, generation);
-        using (var runBalanceTimeout = new CancellationTokenSource())
-        using (runBalanceTimeout.CancelAfterSlim(TimeSpan.FromSeconds(30), DelayType.Realtime))
-            await UniTask.WhenAll(GGD.BackendCharts.RunBalance.Chart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.SkillBalance.Chart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.DebuffChart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.TotemBalance.Chart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.SelectionCards.Chart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.BossPatterns.Chart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.PenaltyBalance.Chart.LoadAsync(runBalanceTimeout.Token), GGD.BackendCharts.UnitTotemLevelBonusChart.LoadAsync(runBalanceTimeout.Token));
-        RequireCurrentInitialization(owner, generation);
         await UniTask.WhenAll(
             Profile.InitalizeAsync(),
             Mail.InitalizeAsync(),
@@ -106,22 +145,54 @@ public static class Player
             _autosaveCts = new CancellationTokenSource();
             AutosaveLoopAsync(_autosaveCts.Token).Forget();
         }
+        // 계정 정보를 다 받은 뒤 광고 제거 미보유면 보상형 광고를 미리 받아 둔다. 로딩은 기다리지 않는다.
+        // 광고 준비 실패가 로그인 실패로 번지지 않게 한다.
+        try
+        {
+            if (PlayerData.IsReady && !PlayerData.HasRemoveAds)
+            {
+                var adSettings = UnityEngine.Resources.Load<BattleCurrencyRewardConfig>(BattleCurrencyRewardConfig.ResourcePath)?.ShopSettings;
+                if (adSettings != null) GaeGGUL.Shop.ShopAds.Preload(adSettings.RewardedAdUnitIdAndroid);
+            }
+        }
+        catch (Exception error) { UnityEngine.Debug.LogWarning("[Player] Ad preload skipped: " + error.Message); }
         OnAccountReady?.Invoke();
         completion.TrySetResult();
         }
-        catch (OperationCanceledException) { completion.TrySetCanceled(); }
-        catch (Exception error) { completion.TrySetException(error); }
-        finally { if (ReferenceEquals(_initialization, completion)) { _initialization = null; _initializingOwner = null; } }
+        // 취소 토큰을 넘겨 호출자가 제한 시간 만료와 계정 교체 취소를 구분하게 한다.
+        catch (OperationCanceledException error) { await SettleChartsAsync(); completion.TrySetCanceled(error.CancellationToken); }
+        catch (Exception error) { await SettleChartsAsync(); completion.TrySetException(error); }
+        finally
+        {
+            if (ReferenceEquals(_chartAttempt, attempt)) _chartAttempt = null;
+            if (ReferenceEquals(_initialization, completion)) { _initialization = null; _initializingOwner = null; _onInitializationStep = null; }
+        }
+
+        // 실패한 시도의 차트 로드를 취소하고 끝날 때까지 기다린다(결과는 버린다).
+        async UniTask SettleChartsAsync()
+        {
+            attempt.Cancel();
+            if (!chartsPending) return;
+            chartsPending = false;
+            await balanceCharts;
+        }
     }
 
     private static void RequireCurrentInitialization(string owner, int generation)
-    { if (generation != _initializationGeneration || owner != BackEnd.Backend.UserInDate) throw new OperationCanceledException(); }
+    {
+        if (generation != _initializationGeneration || owner != BackEnd.Backend.UserInDate) throw new OperationCanceledException();
+        ReportInitializationProgress();
+    }
+
+    /// <summary>계정 데이터를 받는 중 응답이 하나 도착했음을 알린다. 초기화 중이 아니면 아무 일도 하지 않는다.</summary>
+    internal static void ReportInitializationProgress() => _onInitializationStep?.Invoke();
 
     // 모든 하위 매니저들의 데이터를 초기화합니다. (로그아웃, 계정 변경 시 호출)
     public static void ClearAll()
     {
         _initializationGeneration++;
-        _initialization?.TrySetCanceled(); _initialization = null; _initializingOwner = null;
+        _chartAttempt?.Cancel();
+        _initialization?.TrySetCanceled(); _initialization = null; _initializingOwner = null; _onInitializationStep = null;
         _debounceCts?.Cancel();
         _debounceCts?.Dispose();
         _debounceCts = null;
@@ -135,16 +206,6 @@ public static class Player
         OnAccountCleared?.Invoke();
         RoundRecords.Clear();
         GGD.Events.EventChartLoader.Clear();
-        UnitBonusChart.Clear();
-        GGD.BackendCharts.UnitTotemLevelBonusChart.Clear();
-        GGD.BackendCharts.RunBalance.Chart.Clear();
-        GGD.BackendCharts.SkillBalance.Chart.Clear();
-        GGD.BackendCharts.DebuffChart.Clear();
-        GGD.BackendCharts.TotemBalance.Chart.Clear();
-        GGD.BackendCharts.SelectionCards.Chart.Clear();
-        GGD.BackendCharts.BossPatterns.Chart.Clear();
-        GGD.BackendCharts.PenaltyBalance.Chart.Clear();
-        GGD.BackendCharts.OutgameBalance.Chart.Clear();
         PlayerData.Clear();
         Profile.Clear();
         Mail.Clear();
@@ -155,6 +216,17 @@ public static class Player
         DailyData.Clear();
         WeeklyData.Clear();
         Tutorial.Clear();
+        // 밸런스 차트는 마지막에 비운다. 위 Clear가 보내는 갱신 이벤트에 로비 화면(덱 강화 등)이 차트를 다시 읽는다.
+        UnitBonusChart.Clear();
+        GGD.BackendCharts.UnitTotemLevelBonusChart.Clear();
+        GGD.BackendCharts.RunBalance.Chart.Clear();
+        GGD.BackendCharts.SkillBalance.Chart.Clear();
+        GGD.BackendCharts.DebuffChart.Clear();
+        GGD.BackendCharts.TotemBalance.Chart.Clear();
+        GGD.BackendCharts.SelectionCards.Chart.Clear();
+        GGD.BackendCharts.BossPatterns.Chart.Clear();
+        GGD.BackendCharts.PenaltyBalance.Chart.Clear();
+        GGD.BackendCharts.OutgameBalance.Chart.Clear();
     }
 
     /// <summary>
@@ -210,7 +282,10 @@ public static class Player
     private static double _pausedAt;
     /// <summary>Battle deltas stay in memory until settlement; explicit transactions still save immediately.</summary>
     public static bool IsBattleActive { get; private set; }
-    private const int DebounceDelayMs = 30000;
+    // 비용 규칙 R6(자동 저장 5~20분): 마지막 변경 후 5분 무변경, 첫 변경 후 최대 10분에 저장한다.
+    // 변경은 로컬 저널에 바로 남고, 일시정지·종료·전투 종료·명시 저장은 즉시 보낸다.
+    private const int DebounceDelayMs = 300000;
+    private const int MaxSaveDelayMs = 600000;
 
     public static void BeginBattle()
     {
@@ -248,7 +323,7 @@ public static class Player
     }
 
     /// <summary>
-    /// Local journals are immediate. Cloud writes coalesce for 30 seconds, bounded by a 60-second flush.
+    /// Local journals are immediate. Cloud writes coalesce for 5 minutes, bounded by a 10-minute flush.
     /// 유닛 연속 레벨업, 연속 골드 획득 등 잦은 상태 변화가 일어날 때 이 함수를 호출하세요.
     /// </summary>
     public static void RequestDebouncedSave()
@@ -270,7 +345,7 @@ public static class Player
             double now = UnityEngine.Time.realtimeSinceStartupAsDouble;
             int delay = (int)Math.Ceiling(Math.Max(0, Math.Min(
                 DebounceDelayMs - (now - _lastPendingSave) * 1000,
-                60000 - (now - _firstPendingSave) * 1000)));
+                MaxSaveDelayMs - (now - _firstPendingSave) * 1000)));
             if (delay <= 0) break;
             if (await UniTask.Delay(delay, DelayType.Realtime, cancellationToken: token).SuppressCancellationThrow()) return;
         }
@@ -283,7 +358,8 @@ public static class Player
         {
             while (true)
             {
-                await UniTask.Delay(TimeSpan.FromSeconds(60), DelayType.Realtime, cancellationToken: token);
+                // 저장 요청 없이 바뀐 데이터를 위한 점검. 저장할 변경이 있을 때만 쓴다(비용 규칙 R6).
+                await UniTask.Delay(TimeSpan.FromSeconds(300), DelayType.Realtime, cancellationToken: token);
                 try { if (!IsBattleActive && _firstPendingSave < 0) await UpdateDirtyDataAsync(); }
                 catch (Exception error) { UnityEngine.Debug.LogWarning("[Save] Pending changes retained: " + error.Message); }
             }

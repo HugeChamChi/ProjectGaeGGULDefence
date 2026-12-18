@@ -410,7 +410,7 @@ public sealed class TotemBagPopup : UI_Base
         border.raycastTarget = false;
 
         float textX = InfoPad + icon + 22, textW = inner - icon - 22 - levelW;
-        var name = NewText("Name", card, unit.unitData.unitName, Heading, 50, Ink, TextAlignmentOptions.TopLeft);
+        var name = NewText("Name", card, unit.unitData.unitName, Heading, 50, Color.white, TextAlignmentOptions.TopLeft);
         Place(name.rectTransform, textX, y - 2, textW, 64);
         var desc = NewText("Desc", card, unit.unitData.GetFormattedDescription(unit.currentTier), _skin.BodyFont, 28, InkSoft, TextAlignmentOptions.TopLeft);
         desc.enableWordWrapping = true;

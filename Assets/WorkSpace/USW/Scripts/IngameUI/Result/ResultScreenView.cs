@@ -168,7 +168,6 @@ public class ResultScreenView : MonoBehaviour
 
     /// <summary>지금 표시 중인 보상(골드, 정수 순서, 계정 경험치가 있으면 마지막). 로비 보상 연출에 넘긴다.</summary>
     public ResultReward[] ShownRewards => _shownRewards;
-    private Color _rewardLabelColor;
     private int _currencyRewardCount;
     private bool _adBonusApplied;
     private Sprite _adIcon;
@@ -328,6 +327,7 @@ public class ResultScreenView : MonoBehaviour
             var amount = slot.GetComponentInChildren<TextMeshProUGUI>();
             icon.sprite = hasRewards ? _shownRewards[i].Icon : _unavailableRewardIcons[i];
             amount.text = hasRewards ? "0" : "—";
+            amount.color = Color.white;
             slot.localScale = Vector3.zero;
             if (!hasRewards)
             {
@@ -638,7 +638,7 @@ public class ResultScreenView : MonoBehaviour
             _rewardUnavailableLabel.gameObject.SetActive(data.HasAccountExperience || data.Rewards == null || data.Rewards.Length == 0);
             _rewardUnavailableLabel.text = data.HasAccountExperience
                 ? (data.Rewards != null && data.Rewards.Length > 0 ? "획득 보상" : "계정 경험치") : "보상 준비 중";
-            _rewardUnavailableLabel.color = data.HasAccountExperience ? Color.white : _rewardLabelColor;
+            _rewardUnavailableLabel.color = Color.white;
         }
         _adSlot.alpha = 0f;
         _adSlot.transform.localScale = Vector3.one * 0.9f;
@@ -699,7 +699,6 @@ public class ResultScreenView : MonoBehaviour
         }
         _headerBasePos = ((RectTransform)_header.transform).anchoredPosition;
         _rewardBasePos = ((RectTransform)_rewardBlock.transform).anchoredPosition;
-        if (_rewardUnavailableLabel != null) _rewardLabelColor = _rewardUnavailableLabel.color;
         _buildIconTemplate.gameObject.SetActive(false);
         _rewardSlotTemplate.gameObject.SetActive(false);
     }

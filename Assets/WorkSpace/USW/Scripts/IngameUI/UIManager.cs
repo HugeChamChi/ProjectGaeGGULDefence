@@ -128,6 +128,13 @@ public class UIManager : MonoBehaviour
         if (startButton != null)
             startButton.onClick.AddListener(_gameManager.OnStartButtonPressed);
 
+        // 결과 화면의 '보상 더 받기'를 누르자마자 보이도록 전투 시작 때 광고를 미리 받아 둔다.
+        if (Player.PlayerData?.IsReady == true && !Player.PlayerData.HasRemoveAds)
+        {
+            var adSettings = Resources.Load<BattleCurrencyRewardConfig>(BattleCurrencyRewardConfig.ResourcePath)?.ShopSettings;
+            if (adSettings != null) GaeGGUL.Shop.ShopAds.Preload(adSettings.RewardedAdUnitIdAndroid);
+        }
+
         if (timerText != null)
         {
             _timerTextBaseScale = timerText.rectTransform.localScale;
@@ -490,9 +497,18 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    private void OnRetryButtonPressed()
+    private void OnRetryButtonPressed() => RequestBattleRestart();
+
+    public bool IsBattleNavigationBusy => _navigationStarted || _gameManager.IsSavingBattleStart;
+
+    public void RequestBattleRestart()
     {
         if (_navigationStarted) return;
+        if (_gameManager.IsSavingBattleStart)
+        {
+            ShowNavigationFailure("출격 상태를 저장 중입니다. 잠시 후 다시 시도해 주세요.");
+            return;
+        }
         RetryAsync().Forget();
     }
 
@@ -516,9 +532,9 @@ public class UIManager : MonoBehaviour
                 await balance.PrepareEntryAsync(token, mode);
                 token.ThrowIfCancellationRequested();
                 var player = Player.PlayerData;
-                if (!await player.ReserveEntryAsync(config.CurrentStageEntryCost))
+                if (!await player.ReserveEntryAsync(config.CurrentStageEntryCost, scene == "HardIngameScene" ? "HARD" : "NORMAL"))
                 {
-                    ShowNavigationFailure(player.IsReady && string.IsNullOrEmpty(player.Data.PendingEntryId)
+                    ShowNavigationFailure(player.IsReady && string.IsNullOrEmpty(player.Data.PendingEntryId) && player.Data.Stamina < config.CurrentStageEntryCost
                         ? $"스태미나가 부족합니다. 현재: {player.Data.Stamina} / 필요: {config.CurrentStageEntryCost}"
                         : "저장 확인 후 다시 시작할 수 있습니다. 잠시 후 다시 시도해 주세요.");
                     return;
@@ -526,7 +542,7 @@ public class UIManager : MonoBehaviour
                 token.ThrowIfCancellationRequested();
             }
             // Keep the result pause until preflight and durable reservation have succeeded.
-            _gameManager.CancelEndPresentation();
+            if (_gameManager.IsFinished) _gameManager.CancelEndPresentation();
             if (paid)
                 await VContainer.IObjectResolverExtensions.Resolve<SceneChangeManager>(_resolver).TransitionToSceneAsync(scene);
             else

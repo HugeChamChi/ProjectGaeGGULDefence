@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using BackEnd;
 using LitJson;
@@ -8,6 +10,7 @@ using System.Threading;
 public class BackendGameData
 {
     private const string TABLE_NAME = "PlayerData";
+    private static string SaveIdColumn => EconomyGateway.Enabled ? "EconomySettingsSaveId" : "PlayerSaveId";
     private const string COLUMN_PLAYER_NAME = "PlayerName";
     private const string COLUMN_GOLD = "Gold";
     private const string COLUMN_DIAMOND = "Diamond";
@@ -26,8 +29,31 @@ public class BackendGameData
     private string _owner;
     private string _serverSaveId;
     private bool _hasSaveId;
+    // Survives ClearSession: a retried login must not insert while the earlier insert is unanswered.
+    private string _insertingOwner;
+    private Dictionary<string, int> _loadedBestRounds;
+    private readonly ConditionalWeakTable<PlayerData, LoadedRow> _loadedRows = new();
+    private sealed class LoadedRow
+    {
+        public readonly string InDate;
+        public readonly string Owner;
+        public readonly bool HasSaveId;
+        public readonly int Session;
+        public readonly Dictionary<string, int> BestRounds;
+
+        public LoadedRow(string inDate, string owner, bool hasSaveId, int session, Dictionary<string, int> bestRounds)
+        {
+            InDate = inDate;
+            Owner = owner;
+            HasSaveId = hasSaveId;
+            Session = session;
+            BestRounds = bestRounds;
+        }
+    }
     private readonly System.Collections.Generic.HashSet<string> _submittedSaveIds = new();
     public bool HasWriteConflict { get; private set; }
+    /// <summary>불러오기 응답이 하나 올 때마다 부른다. 신규 계정은 조회·생성·재조회가 이어져 기다리는 쪽이 제한을 다시 센다.</summary>
+    internal Action OnLoadResponse;
     private int _session;
     /// <summary>Authenticated owner, overridable by isolated transport tests.</summary>
     protected virtual string CurrentOwner => Backend.UserInDate;
@@ -35,7 +61,23 @@ public class BackendGameData
     protected virtual TimeSpan WriteResponseTimeout => TimeSpan.FromSeconds(15);
 
     /// <summary>Invalidates a row from a previous account before starting a new session.</summary>
-    public void ClearSession() { _session++; _inDate = null; _owner = null; _serverSaveId = null; _hasSaveId = false; _submittedSaveIds.Clear(); HasWriteConflict = false; }
+    public void ClearSession() { _session++; _inDate = null; _owner = null; _loadedBestRounds = null; _serverSaveId = null; _hasSaveId = false; _submittedSaveIds.Clear(); HasWriteConflict = false; }
+
+    internal Dictionary<string, int> GetLoadedBestRounds(string owner) =>
+        owner == _owner && owner == CurrentOwner ? _loadedBestRounds : null;
+
+    // A refresh can finish after a local mutation or timeout. Only an accepted snapshot
+    // can change the version used by conditional writes.
+    internal void AcceptLoadedRow(PlayerData data)
+    {
+        if (!_loadedRows.TryGetValue(data, out var row) || row.Session != _session || row.Owner != CurrentOwner) return;
+        _loadedRows.Remove(data);
+        _inDate = row.InDate;
+        _owner = row.Owner;
+        _hasSaveId = row.HasSaveId;
+        _serverSaveId = data.SaveId ?? string.Empty;
+        _loadedBestRounds = row.BestRounds;
+    }
 
     // 기획 데이터(회복 주기/기본 최대치)는 Resources/StaminaConfig에서 읽어와 코드 수정 없이 조절 가능하게 한다.
     private static StaminaConfig _staminaConfig;
@@ -59,32 +101,42 @@ public class BackendGameData
     // -------------------------
     // 데이터 불러오기
     // -------------------------
-    public virtual void GameDataGet(Action<PlayerData> onComplete = null)
+    public virtual void GameDataGet(Action<PlayerData> onComplete = null) => GameDataGet(onComplete, true);
+
+    private void GameDataGet(Action<PlayerData> onComplete, bool allowInsert)
     {
         string owner = Backend.UserInDate;
         int session = _session;
         Backend.GameData.GetMyData(TABLE_NAME, new Where(), bro =>
         {
             if (session != _session || owner != Backend.UserInDate) { onComplete?.Invoke(null); return; }
+            OnLoadResponse?.Invoke();
             if (bro.IsSuccess())
             {
                 JsonData rows = bro.FlattenRows();
 
                 if (rows.Count <= 0)
                 {
+                    // A timed-out insert may still commit; a second insert now would duplicate the row.
+                    if (!allowInsert || _insertingOwner == owner) { Debug.LogWarning("PlayerData insert pending; retry later."); onComplete?.Invoke(null); return; }
+                    // 서버 경제 빌드도 행을 만든다. PlayerDataToParam이 비경제 허용 필드만 쓰고 잔액은 서버 지갑에서 받는다.
                     Debug.Log("PlayerData 없음 → 신규 생성");
                     GameDataInsert(onComplete);
                     return;
                 }
 
-                if (rows.Count != 1) { Debug.LogWarning("PlayerData duplicate rows require repair."); onComplete?.Invoke(null); return; }
+                int index = SelectRow(rows);
+                JsonData row = rows[index];
+                if (rows.Count != 1) Debug.LogWarning("PlayerData duplicate rows: using " + row.GetString("inDate", "") + " of " + rows.Count);
                 PlayerData data;
-                try { data = ParsePlayerData(rows[0]); }
+                try { data = ParsePlayerData(row); }
                 catch (Exception error) { Debug.LogWarning("PlayerData format: " + error.GetType().Name + ": " + error.Message); onComplete?.Invoke(null); return; }
-                _inDate = rows[0]["inDate"].ToString();
-                _owner = owner;
-                _serverSaveId = data.SaveId ?? string.Empty;
-                _hasSaveId = rows[0].ContainsKey("PlayerSaveId") && rows[0]["PlayerSaveId"] != null;
+                Dictionary<string, int> bestRounds = null;
+                try { bestRounds = RoundRecordBackendStore.ReadBestRounds(row); }
+                catch (Exception error) { Debug.LogWarning("PlayerData round snapshot: " + error.GetType().Name); }
+                // A save ID shared by a duplicate row cannot address one row; the first save then uses inDate.
+                _loadedRows.Add(data, new LoadedRow(row["inDate"].ToString(), owner,
+                    row.ContainsKey(SaveIdColumn) && row[SaveIdColumn] != null && !SharesSaveId(rows, index), session, bestRounds));
                 onComplete?.Invoke(data);
             }
             else
@@ -93,6 +145,27 @@ public class BackendGameData
                 onComplete?.Invoke(null);
             }
         });
+    }
+
+    // Duplicates come from an insert retried while the first was in flight. Prefer the most recently
+    // saved row (updatedAt) so saves keep landing on it; ties keep the first inserted row (oldest inDate).
+    private static int SelectRow(JsonData rows)
+    {
+        int best = 0;
+        for (int i = 1; i < rows.Count; i++)
+        {
+            int updated = string.CompareOrdinal(rows[i].GetString("updatedAt", ""), rows[best].GetString("updatedAt", ""));
+            if (updated > 0 || updated == 0 && string.CompareOrdinal(rows[i].GetString("inDate", ""), rows[best].GetString("inDate", "")) < 0) best = i;
+        }
+        return best;
+    }
+
+    private static bool SharesSaveId(JsonData rows, int selected)
+    {
+        string id = rows[selected].GetString(SaveIdColumn, null);
+        for (int i = 0; i < rows.Count; i++)
+            if (i != selected && id != null && rows[i].GetString(SaveIdColumn, null) == id) return true;
+        return false;
     }
 
     // -------------------------
@@ -109,7 +182,8 @@ public class BackendGameData
         progression.Validate();
         var newData = new PlayerData
         {
-            PlayerName = Backend.UserNickName ?? "유저",
+            // 게스트 등 뒤끝 닉네임이 없는 계정은 구분 가능한 임시 이름을 받는다(중복 허용, 프로필에서 변경).
+            PlayerName = string.IsNullOrEmpty(Backend.UserNickName) ? "유저#" + Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant() : Backend.UserNickName,
             Gold = Mathf.Max(0, economy.CurrentInitialGold),
             Diamond = Mathf.Max(0, economy.CurrentInitialDiamond),
             Stamina = DefaultMaxStamina,
@@ -124,21 +198,24 @@ public class BackendGameData
         // Initial columns belong to insertion only. Ordinary saves must not overwrite records.
         param.Add("BestRound_NORMAL", 0);
         param.Add("BestRound_HARD", 0);
+        _insertingOwner = owner;
         Backend.GameData.Insert(TABLE_NAME, param, bro =>
         {
+            if (_insertingOwner == owner) _insertingOwner = null;
             if (session != _session || owner != Backend.UserInDate) { onComplete?.Invoke(null); return; }
+            OnLoadResponse?.Invoke();
             if (bro.IsSuccess())
             {
-                _inDate = bro.GetInDate();
-                _owner = owner;
-                _serverSaveId = newData.SaveId ?? string.Empty; _hasSaveId = true;
+                _loadedRows.Add(newData, new LoadedRow(bro.GetInDate(), owner, true, session,
+                    RoundRecordBackendStore.ReadBestRounds(null)));
                 Debug.Log("PlayerData 생성 성공");
                 onComplete?.Invoke(newData);
             }
             else
             {
+                // The failed response may hide a committed insert; reuse that row instead of inserting again.
                 Debug.LogError("PlayerData 생성 실패 : " + bro);
-                onComplete?.Invoke(null);
+                GameDataGet(onComplete, false);
             }
         });
     }
@@ -221,7 +298,7 @@ public class BackendGameData
         void Completed(BackendReturnObject response) => callback(response.IsSuccess(), response.GetStatusCode());
         if (conditional)
         {
-            var where = new Where(); where.Equal("PlayerSaveId", expected);
+            var where = new Where(); where.Equal(SaveIdColumn, expected);
             Backend.GameData.Update(TABLE_NAME, where, param, Completed);
         }
         else Backend.GameData.UpdateV2(TABLE_NAME, _inDate, _owner, param, Completed); // One-time legacy column bootstrap until the server migration (TODO Q-G09-LEGACY).
@@ -234,7 +311,7 @@ public class BackendGameData
         {
             if (!response.IsSuccess()) { callback(false, null); return; }
             var rows = response.FlattenRows();
-            callback(true, rows.Count == 1 ? rows[0].GetString("PlayerSaveId", "") : null);
+            callback(true, rows.Count > 0 ? rows[SelectRow(rows)].GetString(SaveIdColumn, "") : null);
         });
     }
 
@@ -243,8 +320,10 @@ public class BackendGameData
     // -------------------------
     public virtual async UniTask<bool> CommitCharacterUpgradeAsync(PlayerData next, string expectedSaveId, AccountJsonStore.Row row, string json)
     {
+        if (EconomyGateway.Enabled) return false;
         string owner = _owner; int session = _session;
-        if (string.IsNullOrEmpty(_inDate) || owner != Backend.UserInDate || string.IsNullOrEmpty(row.InDate) || expectedSaveId != _serverSaveId) return false;
+        // A save ID shared by duplicate rows cannot address one row; wait for the first ordinary save.
+        if (!_hasSaveId || string.IsNullOrEmpty(_inDate) || owner != Backend.UserInDate || string.IsNullOrEmpty(row.InDate) || expectedSaveId != _serverSaveId) return false;
         var playerWhere = new Where(); playerWhere.Equal("PlayerSaveId", expectedSaveId);
         var characterWhere = new Where(); characterWhere.Equal("Data", row.Json);
         var playerParam = new Param(); playerParam.Add("Gold", next.Gold); playerParam.Add("Diamond", next.Diamond); playerParam.Add("RewardInventory", JsonMapper.ToJson(next.RewardInventory)); playerParam.Add("PlayerSaveId", next.SaveId);
@@ -273,7 +352,7 @@ public class BackendGameData
                 System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int number) || number < 0))
                 throw new FormatException("Invalid saved amount: " + column);
         }
-        foreach (string column in new[] { COLUMN_LAST_STAMINA_RECOVERY_TIME, "AccountExperienceSequence" })
+        foreach (string column in new[] { COLUMN_LAST_STAMINA_RECOVERY_TIME, "AccountExperienceSequence", "EventMissionLastBattleSequence" })
         {
             if (data.ContainsKey(column) && (!long.TryParse(data.GetString(column, null),
                 System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out long number) || number < 0))
@@ -283,7 +362,7 @@ public class BackendGameData
         {
             UpgradeProgress = ParseUpgradeProgress(data.GetString("UpgradeProgressJson", "{\"SchemaVersion\":1,\"Trees\":[],\"LocalImportId\":\"\"}")),
             PlayerUid = Backend.UID,
-            SaveId = data.GetString("PlayerSaveId", string.Empty),
+            SaveId = data.GetString(SaveIdColumn, string.Empty),
             WeeklyShopPurchasePeriod = data.GetString("WeeklyShopPurchasePeriod", string.Empty),
             WeeklyShopPurchases = JsonMapper.ToObject<System.Collections.Generic.List<int>>(data.GetString("WeeklyShopPurchases", "[]")),
             ShopPurchaseDay = data.GetString("ShopPurchaseDay", string.Empty),
@@ -298,7 +377,8 @@ public class BackendGameData
             AccountExperienceSequence = data.GetLong("AccountExperienceSequence", 0),
             AccountExperienceRunId = data.GetString("AccountExperienceRunId", string.Empty),
             AccountExperienceReceipt = ParseAccountExperienceReceipt(data.GetString("AccountExperienceReceipt", string.Empty)),
-            PendingEntryId = data.GetString("PendingEntryId", string.Empty),
+            // Server economy reserves entries on the server; a value left by a normal build must not skip that.
+            PendingEntryId = EconomyGateway.Enabled ? string.Empty : data.GetString("PendingEntryId", string.Empty),
             PendingEntryCost = data.GetInt("PendingEntryCost", 0),
             CouponHistory = ParseCouponHistory(data.GetString("CouponHistory", "[]")),
             DiamondPurchases = ParseDiamondPurchases(data.GetString("DiamondPurchases", "[]")),
@@ -314,6 +394,7 @@ public class BackendGameData
             LastResetDate = data.GetString(COLUMN_LAST_RESET_DATE, string.Empty),
             EventMissions = JsonMapper.ToObject<System.Collections.Generic.List<GGD.Events.SavedMission>>(data.GetString("EventMissions", "[]")),
             EventMissionReceipts = JsonMapper.ToObject<System.Collections.Generic.List<string>>(data.GetString("EventMissionReceipts", "[]")),
+            EventMissionLastBattleSequence = data.GetLong("EventMissionLastBattleSequence", 0),
             EventAttendance = JsonMapper.ToObject<System.Collections.Generic.List<GGD.Events.AttendanceEventProgress>>(data.GetString("EventAttendance", "[]")),
             AttendanceCount = data.GetInt(COLUMN_ATTENDANCE_COUNT, 0),
             AttendancePendingDays = data.GetInt("AttendancePendingDays", 0),
@@ -326,6 +407,19 @@ public class BackendGameData
 
     private Param PlayerDataToParam(PlayerData data)
     {
+        if (EconomyGateway.Enabled)
+        {
+            var settings = new Param();
+            settings.Add(SaveIdColumn, data.SaveId ?? string.Empty);
+            settings.Add(COLUMN_PLAYER_NAME, data.PlayerName ?? string.Empty);
+            settings.Add("SelectedIconId", data.SelectedIconId);
+            settings.Add("SelectedFrameId", data.SelectedFrameId);
+            settings.Add("CompletedTutorials", JsonMapper.ToJson(data.CompletedTutorials));
+            settings.Add("SelectedChiefId", data.SelectedChiefId);
+            settings.Add(COLUMN_SHOW_DAMAGE_NUMBERS, data.ShowDamageNumbers ? 1 : 0);
+            settings.Add(COLUMN_VIBRATION_ENABLED, data.VibrationEnabled ? 1 : 0);
+            return settings;
+        }
         data.UpgradeProgress.Validate();
         Param param = new Param();
         // LitJson serializes ResearchSaveData.CurrentVersion (a const), then cannot deserialize it.
@@ -361,6 +455,7 @@ public class BackendGameData
         param.Add(COLUMN_LAST_RESET_DATE, data.LastResetDate);
         param.Add("EventMissions", JsonMapper.ToJson(data.EventMissions));
         param.Add("EventMissionReceipts", JsonMapper.ToJson(data.EventMissionReceipts));
+        param.Add("EventMissionLastBattleSequence", data.EventMissionLastBattleSequence);
         param.Add("EventAttendance", JsonMapper.ToJson(data.EventAttendance ?? new System.Collections.Generic.List<GGD.Events.AttendanceEventProgress>()));
         param.Add(COLUMN_ATTENDANCE_COUNT, data.AttendanceCount);
         param.Add("AttendancePendingDays", data.AttendancePendingDays);

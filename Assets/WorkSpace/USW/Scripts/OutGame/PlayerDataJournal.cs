@@ -11,3 +11,18 @@ public sealed class PlayerDataJournal
     /// <summary>Latest local absolute values; retries do not add the amounts again.</summary>
     public PlayerData Data;
 }
+
+[Serializable]
+internal sealed class EconomySettingsJournal
+{
+    public string BaseSaveId;
+    public System.Collections.Generic.List<string> AttemptedSaveIds;
+    public string SaveId;
+    public string PlayerName;
+    public int SelectedIconId;
+    public int SelectedFrameId;
+    public System.Collections.Generic.List<string> CompletedTutorials;
+    public int SelectedChiefId;
+    public bool ShowDamageNumbers;
+    public bool VibrationEnabled;
+}

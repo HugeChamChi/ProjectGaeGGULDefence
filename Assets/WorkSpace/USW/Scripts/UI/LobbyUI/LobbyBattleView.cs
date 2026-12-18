@@ -24,13 +24,15 @@ public sealed class LobbyBattleView : MonoBehaviour
     [SerializeField] private Sprite[] _bossSprites;
     [SerializeField] private Sprite _goldIcon;
     [SerializeField] private Sprite _diamondIcon;
+    [SerializeField] private Sprite _checkIcon;
     private RoundReachRewards.Definition[] _roundRewards = System.Array.Empty<RoundReachRewards.Definition>();
     private readonly List<GameObject> _rewardBubbles = new();
     private readonly List<System.Action> _refreshRewards = new();
     private System.Threading.CancellationTokenSource _rewardLoad;
     private bool _claimingReward;
     private bool _rewardsReady;
-    private string _rewardStatus = "보상 불러오는 중";
+    // 실패 안내만 담는다. 조회 중에는 문구를 띄우지 않고, 서버 설정 전이면 말풍선이 잠긴 채 사유만 로그에 남는다.
+    private string _rewardStatus = "";
     [SerializeField] private Button _bestButton;
     [SerializeField] private TMP_Text _bestValue;
     [SerializeField] private Button _startButton;
@@ -62,12 +64,23 @@ public sealed class LobbyBattleView : MonoBehaviour
     private static readonly Vector2 BubbleSize = new Vector2(140f, 128f);
     private const float BubbleBorder = 4f;
     private const float BubbleCornerScale = 0.4f; // < 1 widens the sliced corner radius.
-    private static readonly Color BubbleFill = new Color(1f, 0.80f, 0.29f);
+    private static readonly Color BubbleFill = new Color(1f, 0.80f, 0.29f); // 수령 가능
+    private static readonly Color BubbleLockedFill = Color.white;
+    private static readonly Color BubbleClaimedDim = new Color(0f, 0f, 0f, 0.55f);
     private static readonly Color BubbleOutline = new Color(0.36f, 0.21f, 0.11f);
     // Production IngameScene currently authors NORMAL; HARD is an inactive draft, not a lobby selection.
     private const string RecordMode = "NORMAL";
     private float _nextRecordRetry;
     private const float RecordRetrySeconds = 30f;
+    // 실패한 기록 조회·저장의 자동 재시도는 탭을 열 때마다 최대 3회(비용 규칙 R3). 이후는 기록을 눌러 재시도한다.
+    private const int MaxAutoRecordRetries = 3;
+    private int _recordRetries;
+    // 다른 기기 변경을 위해 기록·보상 상태는 10분이 지나면 탭을 열 때 다시 받는다(비용 규칙 R2, 5~20분).
+    private const float StateCacheSeconds = 600f;
+    private float _recordsFetchedAt;
+    private float _rewardsLoadedAt;
+    // 수령 응답을 못 받으면 서버가 이미 확정했을 수 있다. 다음에 열 때 상태를 다시 받는다.
+    private bool _reloadRewards;
 
     private void Awake()
     {
@@ -109,16 +122,22 @@ public sealed class LobbyBattleView : MonoBehaviour
     {
         Player.RoundRecords.OnChanged += RefreshRecord;
         RefreshRecord();
-        RetryRecords();
+        // 기록과 보상 상태는 로그인·정산·수령 응답으로 갱신된다. 탭을 열 때마다 받지 않고
+        // 실패했거나 아직 못 받았거나 10분이 지났을 때만 받는다(비용 규칙 R2).
+        _recordRetries = 0;
+        if (!string.IsNullOrEmpty(Player.RoundRecords.Status) || Time.unscaledTime - _recordsFetchedAt >= StateCacheSeconds) RetryRecords();
         _playerData = Player.PlayerData;
         if (_playerData != null) _playerData.OnUpdateUI += RefreshStamina;
+        // RefreshStamina보다 먼저 시작해야 세션 변경 시 두 번 조회하지 않는다.
+        if (!_rewardsReady || _reloadRewards || Time.unscaledTime - _rewardsLoadedAt >= StateCacheSeconds
+            || EconomyGateway.Enabled && _playerData?.HasServerRoundRewardClaims != true) LoadRewardsAsync().Forget();
         RefreshStamina(_playerData?.Data);
-        LoadRewardsAsync().Forget();
         if (_built) StartHover();
     }
 
     private void OnDisable()
     {
+        // 진행 중이던 조회를 끊으면 _rewardsReady가 false로 남아 다음에 열 때 다시 받는다. 받은 상태는 유지한다.
         _rewardLoad?.Cancel(); _rewardLoad?.Dispose(); _rewardLoad = null;
         Player.RoundRecords.OnChanged -= RefreshRecord;
         if (_playerData != null) _playerData.OnUpdateUI -= RefreshStamina;
@@ -168,6 +187,7 @@ public sealed class LobbyBattleView : MonoBehaviour
     private void RetryRecords()
     {
         _nextRecordRetry = Time.unscaledTime + RecordRetrySeconds;
+        _recordsFetchedAt = Time.unscaledTime;
         Player.RoundRecords.RefreshAsync().Forget();
     }
 
@@ -184,6 +204,10 @@ public sealed class LobbyBattleView : MonoBehaviour
     private void RefreshStamina(PlayerData data)
     {
         RefreshRewards();
+        // 세션이 바뀌면 서버 수령 목록이 비워지므로(Clear) 탭을 다시 열지 않아도 한 번 다시 받는다.
+        if (EconomyGateway.Enabled && _rewardsReady && _playerData != null && _playerData.IsReady
+            && !_playerData.HasServerRoundRewardClaims)
+            LoadRewardsAsync().Forget();
         if (_staminaCostText == null) return;
         if (_staminaConfig == null) { _staminaCostText.text = "—"; return; }
         _staminaCostText.text = _staminaConfig.CurrentStageEntryCost.ToString();
@@ -195,7 +219,8 @@ public sealed class LobbyBattleView : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (Time.unscaledTime >= _nextRecordRetry && !string.IsNullOrEmpty(Player.RoundRecords.Status)) RetryRecords();
+        if (Time.unscaledTime >= _nextRecordRetry && _recordRetries < MaxAutoRecordRetries
+            && !string.IsNullOrEmpty(Player.RoundRecords.Status)) { _recordRetries++; RetryRecords(); }
         if (!_built || _scroll.viewport.rect.size == _viewportSize) return;
         // Respond to safe-area/aspect changes without overriding normal user dragging.
         _focus?.Kill(); _focus = null;
@@ -307,24 +332,36 @@ public sealed class LobbyBattleView : MonoBehaviour
         _rewardBubbles.Add(bubble.gameObject);
         PlaceRound(bubble, round, BubbleOffset, BubbleSize);
         BubblePart("BodyOutline", bubble, BubbleOutline, BubbleSize + Vector2.one * BubbleBorder * 2f);
-        BubblePart("BodyFill", bubble, BubbleFill, BubbleSize);
+        var fill = BubblePart("BodyFill", bubble, BubbleFill, BubbleSize);
         var icon = Image("RewardIcon", bubble, reward.Currency == "Diamond" ? _diamondIcon : _goldIcon, Color.white);
         icon.preserveAspect = true;
         Center(icon.rectTransform, new Vector2(0f, 16f), new Vector2(76f, 76f));
         var amount = Text("Amount", bubble, reward.Amount.ToString("N0"), _labelFont, 26f, BubbleOutline);
         Center(amount.rectTransform, new Vector2(0f, -38f), new Vector2(BubbleSize.x, 32f));
+        var claimedDim = BubblePart("ClaimedDim", bubble, BubbleClaimedDim, BubbleSize + Vector2.one * BubbleBorder * 2f);
+        var check = Image("ClaimedCheck", claimedDim.transform, _checkIcon, Color.white);
+        check.preserveAspect = true;
+        Center(check.rectTransform, Vector2.zero, new Vector2(84f, 84f));
         var status = Text("ClaimStatus", bubble, "", _labelFont, 22f, Color.white);
         Center(status.rectTransform, new Vector2(0f, -82f), new Vector2(220f, 40f));
         var hit = Image("ClaimHit", bubble, null, new Color(1, 1, 1, 0));
+        hit.raycastTarget = true; // Image()가 끈 클릭을 켜야 수령 버튼이 눌린다.
         Center(hit.rectTransform, Vector2.zero, BubbleSize);
         var button = hit.gameObject.AddComponent<Button>();
         button.targetGraphic = hit;
         button.onClick.AddListener(() => ClaimRewardAsync(reward, status).Forget());
         _refreshRewards.Add(() => {
-            bool claimed = _playerData?.Data?.RoundRewardClaims?.Contains(reward.RewardKey) == true;
-            bool ready = _rewardsReady && _playerData?.IsReady == true && (Player.RoundRecords.GetConfirmedBest(RecordMode) ?? 0) >= round;
+            // 서버 경제는 서버 검증 정산의 NORMAL 최고 기록과 서버 수령 원장으로 판정한다.
+            bool server = EconomyGateway.Enabled;
+            bool claimed = server ? _playerData?.IsServerRoundRewardClaimed(reward.RewardKey) == true
+                : _playerData?.Data?.RoundRewardClaims?.Contains(reward.RewardKey) == true;
+            int best = server ? _playerData?.ServerBestRoundNormal ?? 0 : Player.RoundRecords.GetConfirmedBest(RecordMode) ?? 0;
+            bool ready = _rewardsReady && _playerData?.IsReady == true && best >= round
+                && (!server || _playerData.HasServerRoundRewardClaims);
             button.interactable = !claimed && ready && !_claimingReward;
-            status.text = claimed ? (_playerData.IsDirty ? "저장 대기" : "수령 완료") : ready ? "수령하기" : round + "R 도달 시";
+            fill.color = ready || claimed ? BubbleFill : BubbleLockedFill;
+            claimedDim.gameObject.SetActive(claimed);
+            status.text = claimed ? (!server && _playerData.IsDirty ? "저장 대기" : "") : ready ? "" : round + "R 도달 시";
         });
         RefreshRewards();
     }
@@ -337,7 +374,9 @@ public sealed class LobbyBattleView : MonoBehaviour
     private async UniTaskVoid LoadRewardsAsync()
     {
         _rewardsReady = false;
-        _rewardStatus = "보상 불러오는 중";
+        _reloadRewards = false;
+        _rewardsLoadedAt = Time.unscaledTime;
+        _rewardStatus = "";
         RefreshRecord();
         _rewardLoad?.Cancel(); _rewardLoad?.Dispose();
         _rewardLoad = new System.Threading.CancellationTokenSource();
@@ -345,9 +384,20 @@ public sealed class LobbyBattleView : MonoBehaviour
         var token = source.Token;
         try
         {
-            source.CancelAfterSlim(System.TimeSpan.FromSeconds(30), DelayType.Realtime);
-            var rewards = await RoundReachRewards.LoadAsync(token);
+            // 로그인과 계정 데이터보다 먼저 켜지면(편집기에서 로비 씬을 바로 실행) 실패로 띄우지 않고 기다렸다 받는다.
+            await UniTask.WaitUntil(() => BackEnd.Backend.IsLogin && _playerData?.IsReady == true, cancellationToken: token);
+            RoundReachRewards.Definition[] rewards;
+            using (source.CancelAfterSlim(System.TimeSpan.FromSeconds(30), DelayType.Realtime)) // 차트만. 서버 조회는 호출이 따로 제한한다.
+                rewards = await RoundReachRewards.LoadAsync(token);
             token.ThrowIfCancellationRequested();
+            // 서버 상태를 못 받으면 버블은 그리되 수령은 잠근다.
+            string serverStatus = "ready";
+            if (EconomyGateway.Enabled)
+            {
+                var player = _playerData;
+                serverStatus = player == null ? "account_not_ready" : await EconomyGateway.LoadRoundRewardStatusAsync(player, token);
+                token.ThrowIfCancellationRequested();
+            }
             _roundRewards = rewards;
             await UniTask.WaitUntil(() => _built, cancellationToken: token);
             _refreshRewards.Clear();
@@ -361,7 +411,9 @@ public sealed class LobbyBattleView : MonoBehaviour
                 BuildRewardBubble(reward);
             }
             UpdateTrackLayout();
-            _rewardsReady = true; _rewardStatus = "";
+            _rewardsReady = serverStatus == "ready";
+            if (!_rewardsReady) Debug.LogWarning("[RoundRewards] status " + serverStatus);
+            _rewardStatus = _rewardsReady || serverStatus == "round_reward_not_configured" ? "" : "보상 상태 조회 실패 · 탭을 다시 열어 주세요";
             RefreshRecord();
         }
         catch (System.OperationCanceledException) {
@@ -371,6 +423,7 @@ public sealed class LobbyBattleView : MonoBehaviour
             }
         }
         catch (System.Exception error) {
+            if (source != _rewardLoad) return; // 끊긴 이전 조회의 늦은 실패가 새 결과를 덮지 않게 한다.
             _rewardStatus = "보상 조회 실패 · 탭을 다시 열어 주세요";
             RefreshRecord();
             Debug.LogWarning("[RoundRewards] " + error.Message);
@@ -384,18 +437,20 @@ public sealed class LobbyBattleView : MonoBehaviour
         try {
             bool saved = await _playerData.ClaimRoundRewardAsync(reward);
             RefreshRewards();
+            if (!saved) _reloadRewards = true;
             if (!saved && status != null) status.text = "저장 확인 후 재시도";
         }
-        catch (System.Exception error) { Debug.LogWarning("[RoundRewards] " + error.Message); }
+        catch (System.Exception error) { _reloadRewards = true; Debug.LogWarning("[RoundRewards] " + error.Message); }
         finally { _claimingReward = false; RefreshRewards(); }
     }
 
-    private void BubblePart(string name, RectTransform parent, Color color, Vector2 size)
+    private Image BubblePart(string name, RectTransform parent, Color color, Vector2 size)
     {
         var part = Image(name, parent, _roundedSprite, color);
         part.type = UnityEngine.UI.Image.Type.Sliced;
         part.pixelsPerUnitMultiplier = BubbleCornerScale;
         Center(part.rectTransform, Vector2.zero, size);
+        return part;
     }
 
     private void BuildChief()

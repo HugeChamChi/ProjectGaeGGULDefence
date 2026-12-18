@@ -100,31 +100,29 @@ public class LoginSceneManager : MonoBehaviour
     /// <summary>
     /// 에디터 전용 로그인
     /// </summary>
+#if UNITY_EDITOR
     private void EditorLogin()
     {
-        var bro = Backend.BMember.CustomLogin("testuser", "testpass");
-
-        if (bro.IsSuccess())
+        string id = Environment.GetEnvironmentVariable("GGD_EDITOR_LOGIN_ID");
+        string password = Environment.GetEnvironmentVariable("GGD_EDITOR_LOGIN_PASSWORD");
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrEmpty(password))
         {
-            Debug.Log("에디터 로그인 성공");
+            Debug.LogError("에디터 테스트 계정은 GGD_EDITOR_LOGIN_ID와 GGD_EDITOR_LOGIN_PASSWORD로 설정해 주세요.");
+            OnLoginFailed();
+            return;
+        }
+
+        var response = Backend.BMember.CustomLogin(id, password);
+        if (response.IsSuccess())
+        {
             _loginDone = true;
+            return;
         }
-        else
-        {
-            bro = Backend.BMember.CustomSignUp("testuser", "testpass");
 
-            if (bro.IsSuccess())
-            {
-                Debug.Log("에디터 회원가입 + 로그인 성공");
-                _loginDone = true;
-            }
-            else
-            {
-                Debug.LogError("에디터 로그인 실패 : " + bro);
-                OnLoginFailed();
-            }
-        }
+        Debug.LogError("에디터 로그인 실패 (" + response.GetStatusCode() + ")");
+        OnLoginFailed();
     }
+#endif
 
     /// <summary>
     /// 실기기 Google 로그인

@@ -14,10 +14,15 @@ namespace GGD.BackendCharts
     {
         private static readonly SemaphoreSlim CacheGate = new SemaphoreSlim(1, 1);
         private static Dictionary<string, JsonData> sessionCharts;
+        // Requests made while a refresh is in flight stay pending for the next read.
+        private static int refreshRequest, refreshedRequest;
 
         // Feature loaders keep their definitions until restart; share the same CDN snapshot.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetSession() => sessionCharts = null;
+        private static void ResetSession() { sessionCharts = null; refreshRequest = refreshedRequest = 0; }
+
+        /// <summary>The next read, whichever loader makes it, refreshes the whole snapshot so later reads share it.</summary>
+        public static void RequestRefresh() => refreshRequest++;
 
         private static Dictionary<string, JsonData> SelectCharts(string[] names)
         {
@@ -49,6 +54,8 @@ namespace GGD.BackendCharts
             try
             {
                 token.ThrowIfCancellationRequested();
+                int requested = refreshRequest;
+                refresh |= requested != refreshedRequest;
                 if (!refresh && sessionCharts != null) return SelectCharts(chartNames);
                 var listing = new UniTaskCompletionSource<BackendContentTableReturnObject>();
                 Backend.CDN.Content.Table.Get(response => listing.TrySetResult(response));
@@ -106,6 +113,7 @@ namespace GGD.BackendCharts
                         snapshot.Add(table.chartName, content.contentJson);
                 }
                 sessionCharts = snapshot;
+                refreshedRequest = requested;
                 Debug.Log(downloadCount == 0
                     ? $"[BackendChart] 변경사항이 없어 기존 데이터를 적용합니다. (요청 차트: {requestedCharts})"
                     : $"[BackendChart] 신규 또는 변경된 차트 {downloadCount}개를 다운로드했습니다. 데이터를 적용합니다. (요청 차트: {requestedCharts})");

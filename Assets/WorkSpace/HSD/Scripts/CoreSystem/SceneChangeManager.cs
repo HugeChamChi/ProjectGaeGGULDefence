@@ -29,6 +29,9 @@ public class SceneChangeManager
         IsTransitioning = true;
         try
         {
+        if (Player.PlayerData.Spend.Enabled && sceneName is "IngameScene" or "HardIngameScene" or "TutorialScene")
+            Player.PlayerData.Spend.FlushAsync().Forget();
+
         // 1. 화면을 완전히 가린 뒤 씬을 로드한다.
         await _globalUIManager.FadeInAsync();
         _globalUIManager.ReportLoadingProgress(0.1f, "데이터 확인 중");
@@ -83,6 +86,14 @@ public class SceneChangeManager
             await SceneManager.LoadSceneAsync(i).ToUniTask(progress: progress);
             return;
         }
+#if UNITY_EDITOR
+        if (sceneName == "ShopTestLobby")
+        {
+            await UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Scenes/ShopTestLobby.unity", new LoadSceneParameters(LoadSceneMode.Single)).ToUniTask(progress: progress);
+            return;
+        }
+#endif
         try
         {
             await Addressables.LoadSceneAsync(sceneName).ToUniTask(progress: progress);

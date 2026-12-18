@@ -40,6 +40,8 @@ public sealed class ResearchScreen : MonoBehaviour
     [SerializeField] private string _saveKeyPrefix = "OutgameUpgrade.";
     [Tooltip("테스트용 [구성 전환] [초기화] 버튼 표시")]
     [SerializeField] private bool _showTestButtons = false;
+    // 서버 경제 빌드의 강화 레벨은 서버 원본이라 로컬 초기화를 노출하지 않는다.
+    private bool ShowTestButtons => _showTestButtons && !EconomyGateway.Enabled;
 
     private ResearchProgress[] _progresses;
     private ResearchTreeView[] _views;
@@ -282,7 +284,7 @@ public sealed class ResearchScreen : MonoBehaviour
         ResearchUi.Stretch(_goldBalance.rectTransform);
         topBar.gameObject.SetActive(!_embeddedInLobby);
 
-        float testBarHeight = _showTestButtons ? Margin * 2f + TopButtonHeight : 0f;
+        float testBarHeight = ShowTestButtons ? Margin * 2f + TopButtonHeight : 0f;
         float headerHeight = _embeddedInLobby ? 0f : TopBarHeight;
         float panelBodyHeight = Mathf.Max(0f, s.PanelHeight - s.PanelTreeOverlap);
         var treeArea = ResearchUi.Stretch(ResearchUi.NewRect(root, "TreeArea"), 0f, panelBodyHeight, 0f, headerHeight + testBarHeight);
@@ -318,7 +320,7 @@ public sealed class ResearchScreen : MonoBehaviour
         _info.OnRecommendClicked += UpgradeRecommended;
         _info.OnChangeChoiceClicked += ChangeChoice;
 
-        if (_showTestButtons) BuildTestButtons(root);
+        if (ShowTestButtons) BuildTestButtons(root);
         BuildToast(root);
 
         ShowTree(0);

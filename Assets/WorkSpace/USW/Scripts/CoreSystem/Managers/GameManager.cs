@@ -31,7 +31,9 @@ public class GameManager : MonoBehaviour
     private string _recordAccount;
     private string _recordMode;
     private string _eventRunKey;
+    private AccountExperienceTicket _battleTicket;
     private bool _savingStart;
+    public bool IsSavingBattleStart => _savingStart;
     /// <summary>Committed terminal state; late combat, reward and production callbacks must not mutate a run.</summary>
     public bool IsFinished => CurrentState == GameState.Win || CurrentState == GameState.Lose || CurrentState == GameState.Faulted;
     /// <summary>마지막 유예 동안 딜표와 설정 외 플레이어 조작을 차단하는 공통 상태.</summary>
@@ -122,28 +124,36 @@ public class GameManager : MonoBehaviour
 
         CurrentState = GameState.Playing;
         _eventRunKey = IsProductionBattle ? Player.PlayerData.Data.PendingEntryId : null;
-        if (IsProductionBattle) Player.PlayerData.ConsumeEntryReservation();
         // Only production endless battles contribute. Capture ownership before callbacks can outlive login.
         _recordAccount = IsProductionBattle && Player.RoundRecords.OwnsAccount ? Player.RoundRecords.Account : null;
-        _recordMode = IsProductionBattle ? "NORMAL" : null;
-        _accountExperience.Begin(IsProductionBattle);
+        _recordMode = IsProductionBattle ? (gameObject.scene.name == "HardIngameScene" ? "HARD" : "NORMAL") : null;
+        _battleTicket = _accountExperience.Begin(IsProductionBattle);
 
         if (IsProductionBattle)
         {
+            if (_battleTicket == null)
+            {
+                FailPreparation("출격 시작 상태를 만들지 못했습니다. 다시 접속해 주세요.");
+                return;
+            }
+            var player = Player.PlayerData;
+            int entryCost = player.Data.PendingEntryCost;
             _savingStart = true;
-            string runId = Player.PlayerData.Data.AccountExperienceRunId;
             Player.BeginBattle();
+            player.ConsumeEntryReservation();
             try { await Player.UpdateDirtyDataAsync(); }
             catch (Exception saveError) { Debug.LogException(saveError); }
+            bool readyToStart = this != null && CurrentState == GameState.Playing && player.IsReady
+                && !player.IsDirty && player.OwnsAccountExperienceRun(_battleTicket);
+            if (!readyToStart)
+                player.RestoreEntryReservation(_eventRunKey, entryCost, _battleTicket);
             if (this == null) return;
             _savingStart = false;
-            if (!Player.PlayerData.IsReady || Player.PlayerData.IsDirty
-                || Player.PlayerData.Data.AccountExperienceRunId != runId)
+            if (!readyToStart)
             {
                 FailPreparation("출격 시작 상태를 저장하지 못했습니다. 연결 확인 후 다시 시도해 주세요.");
                 return;
             }
-            if (CurrentState != GameState.Playing) return;
         }
 
         _uiManager.HideStartButton();
@@ -202,12 +212,14 @@ public class GameManager : MonoBehaviour
         _timerManager?.CancelTimeVault();
         if (_resolver.TryResolve<DamageContributionLedger>(out var damageLedger)) damageLedger.FinalizeRun();
         _resultSnapshot = CaptureResult();
-        if (IsProductionBattle && _recordAccount == Player.RoundRecords.Account)
+        if (IsProductionBattle && _recordAccount == Player.RoundRecords.Account
+            && Player.PlayerData.OwnsAccountExperienceRun(_battleTicket))
         {
             try
             {
                 GGD.Events.EventDataBridge.BattleCompleted(_recordAccount, _eventRunKey,
-                    gameObject.scene.name == "HardIngameScene", _resultSnapshot.SurvivalSeconds, _resultSnapshot.Round);
+                    gameObject.scene.name == "HardIngameScene", _resultSnapshot.SurvivalSeconds, _resultSnapshot.Round,
+                    _battleTicket.Sequence);
             }
             catch (Exception error) { Debug.LogException(error); }
         }
@@ -271,6 +283,7 @@ public class GameManager : MonoBehaviour
             Debug.LogError("[GameManager] 전투 골드/정수 지급 설정 누락");
             return Array.Empty<ResultReward>();
         }
+        if (EconomyGateway.Enabled) return SettleOnServer(player, config, catalog, progress);
         int gold = config.Gold(progress), essence = config.Essence(progress);
         var amounts = new System.Collections.Generic.List<RewardAmount>(2);
         if (gold > 0) amounts.Add(new RewardAmount { RewardId = GoldRewardId, Amount = gold });
@@ -298,9 +311,42 @@ public class GameManager : MonoBehaviour
         };
     }
 
+    /// <summary>
+    /// 서버 경제: 서버가 출격 ID로 한 번 정산한다. 결과 화면은 서버와 같은 식(차트 단가 × 진행량 × (1 + 강화 보너스), 마지막에 한 번 내림)으로
+    /// 계산한 값을 보여 주고, 잔고는 서버 응답의 스냅샷으로 바뀐다. 서버는 모드별 상한을 넘는 진행량을 상한까지만 인정한다.
+    /// </summary>
+    private ResultReward[] SettleOnServer(PlayerDataController player, BattleCurrencyRewardConfig config, RewardCatalog catalog, decimal progress)
+    {
+        if (string.IsNullOrEmpty(_eventRunKey) || _recordMode == null) return Array.Empty<ResultReward>();
+        decimal reported = decimal.Round(Math.Max(0m, progress), 6);
+        decimal goldPerBoss = (decimal)GGD.BackendCharts.OutgameBalance.Number(GGD.BackendCharts.OutgameBalance.BattleGoldPerBoss, config.GoldPerBoss);
+        decimal essencePerBoss = (decimal)GGD.BackendCharts.OutgameBalance.Number(GGD.BackendCharts.OutgameBalance.BattleEssencePerBoss, config.EssencePerBoss);
+        int gold = ServerAmount(goldPerBoss * reported, (decimal)_research.Get(ResearchStat.BattleGoldGain));
+        int essence = ServerAmount(essencePerBoss * reported, (decimal)_research.Get(ResearchStat.BattleUpgradeTokenGain));
+        // 도달 라운드도 함께 보낸다. 서버가 NORMAL만 판당 상한까지 최고 기록(라운드 보상 판정)에 반영하고, 계정 EXP도 같은 커밋에서 지급한다.
+        EconomyGateway.QueueSettlement(player, _eventRunKey, _recordMode, reported, _resultSnapshot?.Round ?? 0);
+        _battleRewardRunId = _eventRunKey;
+        _battleGoldGained = gold;
+        _battleEssenceGained = essence;
+        _adBonusQueued = false;
+        if (gold <= 0 && essence <= 0) return Array.Empty<ResultReward>();
+        return new[]
+        {
+            new ResultReward(catalog.Find(GoldRewardId)?.Icon, gold),
+            new ResultReward(catalog.Find(EssenceRewardId)?.Icon, essence),
+        };
+    }
+
+    private static int ServerAmount(decimal baseAmount, decimal bonus)
+    {
+        decimal total = decimal.Floor(baseAmount * (1 + bonus));
+        return total <= 0 ? 0 : total >= int.MaxValue ? int.MaxValue : (int)total;
+    }
+
     private string _battleRewardRunId;
     private int _battleGoldGained;
     private int _battleEssenceGained;
+    private bool _adBonusQueued;
 
     /// <summary>Rejects advertisement rewards after logout, account replacement or a later run.</summary>
     public bool CanGrantAdBonusReward => _accountExperience != null && _accountExperience.CanGrantAdBonus;
@@ -316,6 +362,14 @@ public class GameManager : MonoBehaviour
         var catalog = Resources.Load<RewardCatalog>("RewardCatalog");
         if (!_resolver.TryResolve<PlayerDataController>(out var player)) player = Player.PlayerData;
         if (catalog == null || player?.Data == null) return null;
+        if (EconomyGateway.Enabled)
+        {
+            // 서버가 정산된 골드·정수를 출격 ID당 한 번 더 지급한다. 계정 경험치는 광고 2배에 넣지 않는다(2026-12-07 결정).
+            if (_adBonusQueued) return null;
+            _adBonusQueued = true;
+            EconomyGateway.QueueAdBonus(player, _battleRewardRunId);
+            return new[] { _battleGoldGained, _battleEssenceGained, 0 };
+        }
         var amounts = new System.Collections.Generic.List<RewardAmount>(2);
         if (_battleGoldGained > 0) amounts.Add(new RewardAmount { RewardId = GoldRewardId, Amount = _battleGoldGained });
         if (_battleEssenceGained > 0) amounts.Add(new RewardAmount { RewardId = EssenceRewardId, Amount = _battleEssenceGained });
