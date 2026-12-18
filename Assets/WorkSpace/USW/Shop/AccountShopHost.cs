@@ -206,10 +206,10 @@ namespace GaeGGUL.Shop.UI
                 && section is ShopSection.Gold or ShopSection.Essence or ShopSection.Daily)
             {
                 _buying = true;
-                Refresh();
                 bool agreed;
                 try
                 {
+                    Refresh();
                     agreed = await AppPopups.ConfirmAsync(L10n.Get("ui_title_notice"),
                         L10n.GetFormatted(product.CostCurrency == CurrencyType.Gold ? "shop_confirm_gold" : "shop_confirm_diamond", product.Price, product.Title, product.Amount));
                 }
@@ -299,12 +299,14 @@ namespace GaeGGUL.Shop.UI
                 if (granted && this != null) await ShowRewardAsync(product, settings);
                 return;
             }
-            _buying = true; Refresh();
-            Say(L10n.Get("shop_buying"));
+            _buying = true;
             bool localGranted = false;
-            var localBusy = AppPopups.Busy();
+            IDisposable localBusy = null;
             try
             {
+                Refresh();
+                Say(L10n.Get("shop_buying"));
+                localBusy = AppPopups.Busy();
                 bool success;
                 if (section == ShopSection.Gold || section == ShopSection.Essence)
                 {
@@ -342,7 +344,7 @@ namespace GaeGGUL.Shop.UI
                 Debug.LogWarning("Shop purchase failed: " + error.GetType().Name);
                 Say(L10n.Get("shop_result_reconnect"));
             }
-            finally { _buying = false; localBusy.Dispose(); if (this != null) Refresh(); }
+            finally { _buying = false; localBusy?.Dispose(); if (this != null) Refresh(); }
             if (localGranted && this != null) await ShowRewardAsync(product, settings);
         }
 
@@ -351,9 +353,8 @@ namespace GaeGGUL.Shop.UI
         {
             var balances = Player.PlayerData;
             _buying = true;
-            Refresh();
             bool fresh;
-            try { fresh = await EconomyGateway.RefreshSnapshotAsync(balances); }
+            try { Refresh(); fresh = await EconomyGateway.RefreshSnapshotAsync(balances); }
             finally { _buying = false; }
             if (this == null || !balances.OwnsSession(generation)) return false;
             if (!fresh || balances.Spend.HoldSnapshot || EconomyGateway.PackageImportPending) { Say(L10n.Get("shop_history_failed")); return false; }

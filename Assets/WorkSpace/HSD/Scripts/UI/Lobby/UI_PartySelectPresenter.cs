@@ -107,7 +107,8 @@ public class UI_PartySelectPresenter
         catch (System.Exception error)
         {
             Debug.LogWarning("출격 실패: " + error.Message);
-            _staminaPopup?.ShowMessage(L10n.Get("sortie_failed"));
+            // 전투 씬 준비 실패는 로비가 파괴된 뒤 올라온다(안내는 전투 씬이 한다). ?.는 파괴된 Unity 객체를 거르지 못한다.
+            if (_staminaPopup != null) _staminaPopup.ShowMessage(L10n.Get("sortie_failed"));
         }
         finally { _isProcessing = false; }
     }

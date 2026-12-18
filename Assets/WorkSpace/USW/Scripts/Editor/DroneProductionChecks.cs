@@ -58,7 +58,9 @@ public static class DroneProductionChecks
             beta.unitData.maxDroneCount.normal = 1; beta.unitData.maxDroneCount.rare = 2;
             beta.unitData.maxDroneCount.epic = 3; beta.unitData.maxDroneCount.legend = 4;
             beta.unitData.attackSpeed.legend = 1; beta.unitData.atk.legend = 10;
-            beta.currentTier = Tier.Legend; beta.Init(new UnitDependencies { SelectionCombat = manager.Effects, DroneEffects = manager.Effects, SelectionChanges = manager.Effects, CombatSettings = manager.CombatConfiguration });
+            beta.Init(new UnitDependencies { SelectionCombat = manager.Effects, DroneEffects = manager.Effects, SelectionChanges = manager.Effects, CombatSettings = manager.CombatConfiguration });
+            // 레벨 유닛은 Init에서 Normal·Lv1로 돌아가고 드론 수는 레벨을 따른다(Lv3 레어, Lv6 에픽, Lv9 전설 칸).
+            beta.currentTier = Tier.Legend; beta.SetBaseLevel(9);
             Set(beta, "_droneManager", drones); Set(beta, "<currentCell>k__BackingField", cell);
             beta.gameObject.SetActive(true); beta.PlaceForCheck();
             Check(beta.OwnedDroneCount == 4 && drones.DroneCount == 4, "Legend baseline four registered drones");
@@ -92,13 +94,15 @@ public static class DroneProductionChecks
             Check(beta.OwnedDroneCount == 0, "Removed owner unsubscribed");
             foreach (Tier tier in new[] { Tier.Normal, Tier.Rare, Tier.Epic, Tier.Legend })
             {
-                beta.currentTier = tier;
+                beta.currentTier = tier; beta.SetBaseLevel(Mathf.Max(1, (int)tier * 3));
                 Check(beta.CombatDroneCapacity == beta.unitData.maxDroneCount.Get(tier) + (tier >= Tier.Epic ? 1 : 0), "Capacity tier " + tier);
             }
             var gamma = Component<Drone_Gamman>(); gamma.unitData = Asset<UnitData>(); gamma.unitData.maxDroneCount.epic = 1;
-            gamma.currentTier = Tier.Epic; gamma.Init(new UnitDependencies { SelectionCombat = manager.Effects, DroneEffects = manager.Effects, SelectionChanges = manager.Effects, CombatSettings = manager.CombatConfiguration });
-            var delta = Component<Drone_Deltan>(); delta.unitData = gamma.unitData; delta.currentTier = Tier.Epic;
+            gamma.Init(new UnitDependencies { SelectionCombat = manager.Effects, DroneEffects = manager.Effects, SelectionChanges = manager.Effects, CombatSettings = manager.CombatConfiguration });
+            gamma.currentTier = Tier.Epic; gamma.SetBaseLevel(6);
+            var delta = Component<Drone_Deltan>(); delta.unitData = gamma.unitData;
             delta.Init(new UnitDependencies { SelectionCombat = manager.Effects, DroneEffects = manager.Effects, SelectionChanges = manager.Effects, CombatSettings = manager.CombatConfiguration });
+            delta.currentTier = Tier.Epic; delta.SetBaseLevel(6);
             Check(gamma.CombatDroneCapacity == 2 && delta.CombatDroneCapacity == 2, "Gamman and Deltan epic two drones");
             Check(!typeof(DroneSpawnerBase).IsAssignableFrom(typeof(Drone_Zeltan)), "Zeltan excluded from spawn extension");
             Debug.Log($"[DroneProductionChecks] PASS {_passed} assertions.");
