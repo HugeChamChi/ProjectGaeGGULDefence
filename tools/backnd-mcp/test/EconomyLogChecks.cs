@@ -54,6 +54,14 @@ internal static class EconomyLogChecks
             "Battle entry stamina alone is not logged");
         Check(await Commit(new EconomyPlan("ads", "remove_ads_restore", "ads", UnlockRemoveAds: true)) == "committed" && logs.Count == 5
             && (int)Changes()["removeAds"] == 1, "Remove-ads is logged");
+        var settleLog = EconomyLog.Describe(new EconomyState { Owner = "x", Revision = 1, Upgrades = "{}", Characters = "{}" },
+            new EconomyState { Owner = "x", Revision = 2, Gold = 70, Upgrades = "{}", Characters = "{}" },
+            new EconomyPlan("settle", BattleRun.Settle, "settle", Gold: 70),
+            new EconomyOperation { Key = "settle", Action = BattleRun.Settle,
+                Result = "{\"gold\":70,\"essence\":0,\"progress\":10,\"reported\":25.5,\"elapsedSeconds\":125}" });
+        Check((decimal)settleLog["result"]["reported"] == 25.5m && (long)settleLog["result"]["elapsedSeconds"] == 125,
+            "A battle settlement log carries its settled result so cheats can be reviewed");
+        Check(logs[^1]["result"] == null, "Other actions do not copy their ledger result into the log");
 
         var before = new EconomyState { Owner = "x", Revision = 1, Gold = 100, Upgrades = "{\"tree\":{\"a\":1},\"$batch\":\"old\"}", Characters = "{}" };
         var after = new EconomyState { Owner = "x", Revision = 2, Gold = 40, Upgrades = "{\"tree\":{\"a\":3,\"b\":1},\"$batch\":\"new\"}", Characters = "{\"unit:1000\":{\"level\":2}}" };

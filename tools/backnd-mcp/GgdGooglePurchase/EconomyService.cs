@@ -354,6 +354,21 @@ internal sealed class EconomyService(IEconomyStore store, Action<JObject> log = 
         return existing == null ? Status("retry") : await ReplayAsync(existing, owner, action, fingerprint);
     }
 
+    /// <summary>
+    /// 재화를 바꾸지 않는 표시 행(하루 1회 확인 문, 복구 자리)을 키가 없을 때만 넣는다. 이 호출이 넣었으면 true.
+    /// 키가 이미 있거나 DB 결과를 알 수 없으면 false이므로, 호출자는 행을 다시 읽어 판단한다. 원장 열은 NOT NULL이라 빈 값을 쓰지 않는다.
+    /// </summary>
+    internal async Task<bool> TryInsertMarkerAsync(string owner, string key, string action, string fingerprint, string outcome)
+    {
+        var marker = new EconomyOperation
+        {
+            Key = key, Owner = owner, Action = action, InputHash = fingerprint, Outcome = outcome, Result = "{}",
+            CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
+        };
+        try { return await store.TryInsertOperation(marker); }
+        catch (DatabaseException) { return false; }
+    }
+
     internal async Task<JObject> ReplayAsync(EconomyOperation operation, string owner, string action, string fingerprint)
     {
         if (operation.Owner != owner || operation.Action != action || operation.InputHash != fingerprint)

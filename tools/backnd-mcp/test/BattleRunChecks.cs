@@ -243,6 +243,34 @@ internal static class BattleRunChecks
         Check(AccountProgression.Snapshot(null)["level"].Value<int>() == 1 && AccountProgression.Snapshot("{}")["bestRoundNormal"].Value<int>() == 0,
             "Missing accountprogress reads as level 1, EXP 0, no record");
 
+        // 탐지 근거: 진행량은 앱 보고값이라 서버가 막을 수 없다. 출격 확정부터 정산까지 걸린 시간과 상한을 넘은 보고값을 원장 결과에 남긴다.
+        const string spy = "detect-account";
+        await service.CommitAsync(spy, EconomyAccountOpening.MakeDevOpenPlan(spy), allowNewAccount: true);
+        Task<DateTimeOffset> EntryAt(string runId) => Task.FromResult(DateTimeOffset.Parse(
+            store.Operations[EconomyService.HashParts(BattleRun.Entry, spy, runId)].CommittedAt, null, System.Globalization.DateTimeStyles.RoundtripKind));
+        Task<JObject> SettleAt(string runId, string progress, DateTimeOffset? now) =>
+            BattleRun.SettleAsync(service, spy, new JObject { ["runId"] = runId, ["mode"] = "NORMAL", ["progress"] = progress }, "DEV", runtime, Charts, now);
+        string over = Guid.NewGuid().ToString("N");
+        await Reserve(over, start, spy);
+        var overAt = await EntryAt(over);
+        var overCap = await SettleAt(over, "25.5", overAt.AddSeconds(125.7));
+        Check((string)overCap["status"] == "committed" && (decimal)overCap["result"]["progress"] == 10m && (decimal)overCap["result"]["reported"] == 25.5m
+            && (long)overCap["result"]["elapsedSeconds"] == 125, "An over-cap report keeps the reported value and the seconds since the entry commit");
+        var overCapReplay = await SettleAt(over, "25.5", overAt.AddHours(3));
+        Check((long)overCapReplay["result"]["elapsedSeconds"] == 125 && (decimal)overCapReplay["result"]["reported"] == 25.5m,
+            "A replay returns the recorded evidence, not a new measurement");
+        var overAd = await Ad(over, spy);
+        Check((int)overAd["result"]["gold"] == (int)overCap["result"]["gold"] && (int)overAd["result"]["essence"] == (int)overCap["result"]["essence"],
+            "The advertisement bonus still repeats only the settled amounts");
+        string under = Guid.NewGuid().ToString("N");
+        await Reserve(under, start, spy);
+        var underResult = await SettleAt(under, "4", (await EntryAt(under)).AddSeconds(-30));
+        Check(underResult["result"]["reported"] == null && (long)underResult["result"]["elapsedSeconds"] == 0,
+            "An in-cap report records no reported value; a clock behind the entry counts as zero seconds");
+        string noClock = Guid.NewGuid().ToString("N");
+        await Reserve(noClock, start, spy);
+        Check((await SettleAt(noClock, "1", null))["result"]["elapsedSeconds"] == null, "Without a request time no elapsed value is invented");
+
         Console.WriteLine($"PASS {passed} battle run checks");
     }
 

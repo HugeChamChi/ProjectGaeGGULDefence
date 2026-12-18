@@ -36,7 +36,8 @@ public static class ShopLiveChecks
             var init = Backend.Initialize(); Check(init.IsSuccess(), "SDK initialization");
             if (!Backend.IsLogin)
             {
-                var login = Backend.BMember.CustomLogin("testuser", "testpass");
+                var login = Backend.BMember.CustomLogin(Environment.GetEnvironmentVariable("GGD_EDITOR_LOGIN_ID") ?? "",
+                    Environment.GetEnvironmentVariable("GGD_EDITOR_LOGIN_PASSWORD") ?? "");
                 Check(login.IsSuccess(), "existing Editor test account login");
             }
             await Chart.InitializeAsync();

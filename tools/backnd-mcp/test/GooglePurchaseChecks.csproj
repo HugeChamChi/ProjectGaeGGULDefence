@@ -16,6 +16,7 @@
     <Compile Include="MailClaimChecks.cs" />
     <Compile Include="MissionClaimChecks.cs" />
     <Compile Include="RefundChecks.cs" />
+    <Compile Include="RemoveAdsRestoreChecks.cs" />
     <Compile Include="PackageMigrationChecks.cs" />
     <Compile Include="EconomyLogChecks.cs" />
     <Compile Include="QueueRetryChecks.cs" />
