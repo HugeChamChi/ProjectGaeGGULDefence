@@ -1,385 +1,413 @@
 ﻿Key,ko,en,ja
-card_9101_brief,베탕이 {seconds}초마다 자폭 드론 {count}기를 추가 발사합니다.,,
-card_9101_desc,베탕 한 마리당 {seconds}초마다 자폭 드론 {count}기를 추가 발사합니다. 여러 마리를 배치하면 각각 발사합니다.,,
-card_9101_name,만나서 반가워!,,
-card_9102_brief,전투 드론의 공격 속도가 {value}% 증가합니다.,,
-card_9102_desc,소유 유닛과 관계없이 모든 전투 드론의 공격 속도가 {value}% 증가합니다.,,
-card_9102_name,다 쏴 제껴버려!!!!,,
-card_9103_brief,일정 시간마다 전장에 있는 베탕의 전투 드론 수만큼 자폭 드론을 추가 발사합니다. (최대 {count}기),,
-card_9103_desc,{seconds}초마다 전장에 있는 베탕의 전투 드론 수만큼 자폭 드론을 추가 발사합니다. (최대 {count}기),,
-card_9103_name,슈슝 콰광!!!!!,,
-card_9104_brief,전장에 있는 전투 드론 수에 따라 감망의 해킹 추가 피해가 증가합니다.,,
-card_9104_desc,전장에 있는 전투 드론 1기당 감망의 해킹 추가 피해가 {value}% 증가합니다.,,
-card_9104_name,주파수 동조,,
-card_9105_brief,액티브 스킬로 보스의 해킹 스택을 모두 소모해 기폭합니다.,,
-card_9105_desc,"액티브 스킬 사용 시, 보스의 해킹 스택을 모두 소모해 스택 1개당 스킬 피해가 {value}% 증가합니다.",,
-card_9105_name,긴급 교신,,
-card_9106_brief,젤탕의 식량 생산량이 증가합니다.,,
-card_9106_desc,"젤탕의 식량 생산량이 {value}% 증가하고, 생산한 식량을 {seconds}초마다 한 번에 지급합니다.",,
-card_9106_name,에어프라이기,,
-card_9107_brief,델탕의 해킹 스택 생산량이 증가합니다.,,
-card_9107_desc,델탕이 해킹 스킬로 부여하는 해킹 스택이 {Count}개 증가합니다.,,
-card_9107_name,넹?,,
-card_9108_brief,델탕이 일정 확률로 해킹 스택을 {count}배 생산합니다.,,
-card_9108_desc,델탕이 해킹 스택 생산 시 {value}% 확률로 해당 생산량이 {count}배가 됩니다.,,
-card_9108_name,넹 !,,
-card_9109_brief,델탕의 기본 해킹 충전 횟수를 바꾸고 생산량을 늘립니다.,,
-card_9109_desc,"델탕의 기본 해킹 충전에 필요한 공격 횟수가 {count}로 바뀌고, 해킹 스택 생산량이 {value}배가 됩니다. 레벨 효과의 필요 공격 횟수 감소는 별도로 적용됩니다.",,
-card_9109_name,넹...,,
-card_9110_brief,액티브 스킬의 쿨타임이 감소합니다.,,
-card_9110_desc,액티브 스킬의 쿨타임이 {value}% 감소합니다.,,
-card_9110_name,위대한 지도자,,
-card_9111_brief,액티브 스킬을 최대 {count}회까지 충전해 보관합니다.,,
-card_9111_desc,액티브 스킬을 1회씩 충전해 최대 {count}회까지 보관할 수 있습니다. 사용 시 1회분을 소모합니다.,,
-card_9111_name,전술적 프로토콜,,
-card_9112_brief,젤탕의 식량 생산량이 증가합니다.,,
-card_9112_desc,젤탕의 식량 생산량이 {value}% 증가합니다.,,
-card_9112_name,냉동 보관,,
-card_9113_brief,젤탕이 배치되어 있으면 웨이브 클리어 시 추가 식량을 획득합니다.,,
-card_9113_desc,젤탕이 배치되어 있으면 웨이브 클리어 시 현재 보유 식량의 {value}%를 추가로 획득합니다.,,
-card_9113_name,정기 점검,,
-card_9114_brief,액티브 스킬의 피해량이 증가합니다.,,
-card_9114_desc,액티브 스킬의 피해량이 {value}배가 됩니다.,,
-card_9114_name,황금 모노클,,
-card_9115_brief,각 베탕은 자신의 자폭 드론이 폭발하면 스킬 쿨타임이 감소합니다.,,
-card_9115_desc,각 베탕은 자신의 자폭 드론이 폭발할 때마다 남은 스킬 쿨타임이 {seconds}초 감소합니다.,,
-card_9115_name,수리 키트,,
-card_9116_brief,다음 선택지가 레전더리 등급으로 고정됩니다.,,
-card_9116_desc,다음 선택지가 레전더리 등급으로 고정됩니다.,,
-card_9116_name,오류코드 0x00,,
-card_9117_brief,"강화 비용이 할인되고, 이미 사용한 강화 비용 일부를 돌려받습니다.",,
-card_9117_desc,"강화 비용이 {value}% 감소하며, 획득 시 이미 강화에 사용한 식량의 {refund}%를 돌려받습니다.",,
-card_9117_name,"새 상품, 뜯지 않음.",,
-card_9118_brief,현재 선택지를 다시 뽑습니다.,,
-card_9118_desc,현재 선택지를 다시 뽑습니다.,,
-card_9118_name,계약 무효,,
-card_9119_brief,합성 시 일정 확률로 무작위 기본 레벨 1 유닛이 추가 소환됩니다.,,
-card_9119_desc,합성 시 {value}% 확률로 무작위 기본 레벨 1 유닛 1기가 추가 소환됩니다.,,
-card_9119_name,지원 요청 바람,,
-card_9120_brief,에픽 이상 베탕·감망·델탕의 전투 드론 수가 증가합니다.,,
-card_9120_desc,에픽 이상 베탕·감망·델탕에게 전투 드론을 {count}기 추가합니다. 임시 등급 상승에는 적용되지 않습니다.,,
-card_9120_name,드론 생성 공정,,
-card_9121_brief,델탕은 해킹 스택을 초과 생산하면 마나를 회복합니다.,,
-card_9121_desc,델탕은 해킹 스택을 초과 생산하면 마나를 {count} 회복합니다.,,
-card_9121_name,백도어,,
-card_9122_brief,자폭 드론이 폭발 피해 대신 해킹 스택을 쌓습니다.,,
-card_9122_desc,자폭 드론이 폭발 피해 대신 적중 시 해킹 스택을 {count}개 쌓습니다.,,
-card_9122_name,해킹 자폭,,
-card_9123_brief,보스 처치 시 남은 해킹 스택 일부를 다음 보스에게 넘깁니다.,,
-card_9123_desc,보스 처치 시 남은 해킹 스택의 {value}%를 다음 보스에게 넘깁니다.,,
-card_9123_name,포맷 실패,,
-card_9124_brief,델탕은 자신의 전투 드론이 공격하면 일정 확률로 마나를 추가 회복합니다.,,
-card_9124_desc,델탕은 자신의 전투 드론이 공격하면 {value}% 확률로 마나를 {count} 추가 회복합니다.,,
-card_9124_name,좀비 PC,,
-card_9125_brief,디시그망이 시간을 회복하면 해킹 스택을 쌓습니다.,,
-card_9125_desc,"디시그망이 남은 시간을 회복할 때마다, 해당 디시그망이 보스에게 해킹 스택 {count}개를 쌓습니다.",,
-card_9125_name,패킷 복구,,
-card_9126_brief,글리치를 일으킨 유닛이 자폭 드론을 발사합니다.,,
-card_9126_desc,"유닛이 글리치를 일으키면, 해당 유닛이 자기 공격력으로 자폭 드론 1기를 발사합니다.",,
-card_9126_name,오류 폭탄,,
-card_9127_brief,글리치가 발생할 때마다 이번 전투의 공격력이 증가합니다.,,
-card_9127_desc,"글리치가 발생할 때마다 모든 유닛의 공격력이 {value}% 증가합니다. 최대 {count}회까지 중첩되며, 전투가 끝날 때까지 유지됩니다.",,
-card_9127_name,기술 부채,,
-card_9128_brief,델탕이 상한을 넘겨 생산한 해킹 스택으로 피해를 줍니다.,,
-card_9128_desc,"델탕이 해킹 스택 상한을 넘겨 생산하면, 넘친 스택 1개당 그 델탕 공격력의 {coefficient}배 피해를 줍니다.",,
-card_9128_name,남은건 너줄게,,
-card_9129_brief,감망이 한 번에 소비할 수 있는 해킹 스택이 증가합니다.,,
-card_9129_desc,감망의 1회 최대 해킹 스택 소비량이 {consumption}%가 됩니다. 스택이 부족하면 남은 만큼만 소비합니다.,,
-card_9129_name,소켓 확장,,
-card_9130_brief,감망이 해킹 스택을 적게 소비하는 대신 스택당 피해가 증가합니다.,,
-card_9130_desc,"감망의 1회 최대 해킹 스택 소비량이 {consumption}%가 되고, 소비 스택으로 추가되는 피해가 {damage}배가 됩니다. 기본 스킬 피해는 유지됩니다.",,
-card_9130_name,경량화,,
-card_9131_brief,공유 해킹 스택 상한이 증가합니다.,,
-card_9131_desc,공유 해킹 스택 상한이 {capacity} 증가합니다.,,
-card_9131_name,외장 하드,,
-card_9132_brief,공유 해킹 스택 상한이 크게 증가하는 대신 베탕 공격력이 감소합니다.,,
-card_9132_desc,"공유 해킹 스택 상한이 {capacity} 증가하는 대신 베탕 공격력이 {penalty}% 감소합니다. 베탕의 일반 공격, 전투 드론과 자폭에 모두 적용됩니다.",,
-card_9132_name,데이터 센터,,
-card_9133_brief,"합성 시 {seconds}초를 소모하고, {value}% 확률로 기본 레벨이 1 더 올라갑니다.",,
-card_9133_desc,합성 시 {seconds}초를 소모하고 {value}% 확률로 유닛 레벨이 1 오릅니다.,,
-card_9133_name,이론적으로는...,,
-card_9134_brief,남은 시간이 더 빨리 줄어드는 대신 모든 유닛의 공격 속도가 증가합니다.,,
-card_9134_desc,"타이머가 {drain}% 빠르게 감소하고, 모든 유닛의 공격 속도가 {value}% 증가합니다.",,
-card_9134_name,오버쿨럭,,
-card_9135_brief,보스 처치 보상을 받은 뒤 시간을 지불하고 공격력이 영구 증가합니다.,,
-card_9135_desc,"보스 처치 보너스를 받으면 {seconds}초를 지불하고, 이번 전투 동안 본체와 드론 공격력이 {value}% 증가합니다. 성공할 때마다 더해서 쌓입니다.",,
-card_9135_name,정기 구독,,
-card_9136_brief,시간이 끝나면 마지막으로 현재 레벨을 유지한 채 공속 상한으로 전투합니다.,,
-card_9136_desc,남은 시간이 0이 되면 {seconds}초 동안 모든 유닛의 공격 속도를 최대치로 변경합니다. 그동안 다른 모든 효과는 적용되지 않습니다.,,
-card_9136_name,비상 전력,,
-card_9137_brief,넘친 해킹 스택을 시간을 써서 강한 과열 스택으로 바꿉니다.,,
-card_9137_desc,초과된 해킹 스택 {count}개마다 {seconds}초를 소모하여 일반 스택 1개를 과열로 바꿉니다.,,
-card_9137_name,다섯이었는데요,,
-card_9138_brief,베탕의 기본 스킬 자폭 발사 수가 증가합니다.,,
-card_9138_desc,베탕이 기본 스킬로 자폭 드론을 {value}기 더 발사합니다. 독립 주기 발사에는 적용되지 않습니다.,,
-card_9138_name,Ctrl C + V,,
-card_9139_brief,베탕이 자기 자폭 적중을 모아 다음 기본 스킬에 추가탄을 발사합니다.,,
-card_9139_desc,각 베탕이 자기 자폭 드론을 {value}회 적중시키면 다음 기본 스킬 1회에 {secondary}기를 추가합니다. 직접 피해와 해킹 적중을 포함하며 최대 1회분 저장합니다.,,
-card_9139_name,포인트 적립,,
-card_9140_brief,직접 자폭이 해킹 스택을 소량 소비해 강해집니다.,,
-card_9140_desc,직접 피해 자폭이 적중할 때 사용 가능한 해킹 스택을 최대 {value}개 소비합니다. 소비한 스택당 자기 피해가 {secondary}% 증가합니다. 감망 운반탄은 추가 소비하지 않습니다.,,
-card_9140_name,하나만 빌려갈게,,
-card_9141_brief,감망이 기존 기폭 대신 자폭 드론으로 공격을 전달합니다.,,
-card_9141_desc,감망이 스택을 예약하고 기존 기폭 대신 자폭 드론 1기로 같은 공격을 전달합니다. 적중 시 한 번 소비하며 취소되면 반환합니다. 해킹 자폭 전환은 적용되지 않습니다.,,
-card_9141_name,피싱 메일,,
-card_9142_brief,베탕의 기본 스킬 준비가 빨라집니다.,,
-card_9142_desc,베탕의 기본 스킬 준비 시간이 {value}배가 됩니다. 독립 주기 자폭 발사는 변하지 않습니다.,,
-card_9142_name,과회전 모터,,
-card_9143_brief,보스 패턴 차단에 성공하면 베탕마다 자폭 드론을 1기씩 발사합니다.,,
-card_9143_desc,액티브 스킬로 보스 패턴 파훼 시 배치된 베탕마다 자폭 드론을 1기씩 즉시 발사합니다.,,
-card_9143_name,이건 서비스,,
-card_9144_brief,직접 자폭이 강해지는 대신 베탕 기본 스킬 쿨타임이 길어집니다.,,
-card_9144_desc,"모든 직접 피해 자폭의 피해가 {value}배, 베탕 기본 스킬 쿨타임이 {secondary}배가 됩니다. 독립 주기 발사 간격은 변하지 않습니다.",,
-card_9144_name,불법개조,,
-card_9145_brief,자폭 적중으로 보스 방어력을 잠시 낮춥니다.,,
-card_9145_desc,자폭 적중 후 {secondary}초 동안 보스 방어력이 {value}% 감소합니다. 중첩 없이 시간을 갱신하며 아머브레이크와 함께 적용됩니다.,,
-card_9145_name,파열,,
-card_9146_brief,체력이 낮은 보스에게 직접 자폭 피해가 증가합니다.,,
-card_9146_desc,적중 시 보스 체력이 {value}% 이하이면 직접 자폭 피해가 {secondary}% 증가합니다.,,
-card_9146_name,약점 포착,,
-card_9147_brief,자폭 적중을 모아 식량을 얻습니다.,,
-card_9147_desc,직접 피해와 해킹 자폭을 합쳐 {value}회 적중할 때마다 식량 {secondary}을 얻습니다. 감망 운반탄을 포함하며 기체당 한 번만 집계합니다.,,
-card_9147_name,잔해 회수,,
-debuff_1001_aliases,화상,,
-debuff_1001_desc,"적중 시점의 보스 현재 HP를 기준으로 지속 피해를 줍니다. 당시 HP의 {SnapshotPercent}%를 {Duration}초에 걸쳐 나누어 주며, {TickInterval}초마다 발생하는 한 번의 피해는 최소 {MinTickDamage}입니다.",,
-debuff_1001_name,화상,,
+card_9101_brief,베탕이 {seconds}초마다 자폭 드론 {count}기를 추가 발사합니다.,Betan launches {count} extra Self-Destruct Drones every {seconds}s.,ベタンが{seconds}秒ごとに自爆ドローンを追加で{count}機発射します。
+card_9101_desc,베탕 한 마리당 {seconds}초마다 자폭 드론 {count}기를 추가 발사합니다. 여러 마리를 배치하면 각각 발사합니다.,Each Betan launches {count} extra Self-Destruct Drones every {seconds}s. Each deployed Betan fires independently.,ベタン1体につき{seconds}秒ごとに自爆ドローンを追加で{count}機発射します。複数配置するとそれぞれ発射します。
+card_9101_name,만나서 반가워!,Nice to Meet You!,はじめまして！
+card_9102_brief,전투 드론의 공격 속도가 {value}% 증가합니다.,Combat Drone attack speed +{value}%.,戦闘ドローンの攻撃速度が{value}%アップ。
+card_9102_desc,소유 유닛과 관계없이 모든 전투 드론의 공격 속도가 {value}% 증가합니다.,All Combat Drones gain {value}% attack speed regardless of their owner.,所有ユニットに関係なく、全戦闘ドローンの攻撃速度が{value}%アップ。
+card_9102_name,다 쏴 제껴버려!!!!,Let 'Em Have It!!!!,撃ちまくれ！！！！
+card_9103_brief,일정 시간마다 전장에 있는 베탕의 전투 드론 수만큼 자폭 드론을 추가 발사합니다. (최대 {count}기),Periodically launches an extra Self-Destruct Drone for each of Betan's Combat Drones on the field (max {count}).,一定時間ごとに戦場のベタンの戦闘ドローンと同じ数の自爆ドローンを追加発射します（最大{count}機）。
+card_9103_desc,{seconds}초마다 전장에 있는 베탕의 전투 드론 수만큼 자폭 드론을 추가 발사합니다. (최대 {count}기),"Every {seconds}s, launches an extra Self-Destruct Drone for each of Betan's Combat Drones on the field (max {count}).",{seconds}秒ごとに戦場のベタンの戦闘ドローンと同じ数の自爆ドローンを追加発射します（最大{count}機）。
+card_9103_name,슈슝 콰광!!!!!,"Whoosh, BOOM!!!!!",シュバッ、ドカーン！！！！！
+card_9104_brief,전장에 있는 전투 드론 수에 따라 감망의 해킹 추가 피해가 증가합니다.,Gamman deals more bonus Hacking damage with more Combat Drones on the field.,戦場の戦闘ドローンが多いほどガンマンのハッキング追加ダメージが増加します。
+card_9104_desc,전장에 있는 전투 드론 1기당 감망의 해킹 추가 피해가 {value}% 증가합니다.,Gamman gains {value}% bonus Hacking damage per Combat Drone on the field.,戦場の戦闘ドローン1機につきガンマンのハッキング追加ダメージが{value}%増加します。
+card_9104_name,주파수 동조,Frequency Sync,周波数同期
+card_9105_brief,액티브 스킬로 보스의 해킹 스택을 모두 소모해 기폭합니다.,The Active Skill consumes all Hacking stacks on the Boss for Detonation.,アクティブスキルでボスのハッキングスタックをすべて消費して起爆します。
+card_9105_desc,"액티브 스킬 사용 시, 보스의 해킹 스택을 모두 소모해 스택 1개당 스킬 피해가 {value}% 증가합니다.","The Active Skill consumes all Hacking stacks on the Boss, boosting skill damage by {value}% per stack.",アクティブスキル使用時にボスのハッキングスタックをすべて消費し、1スタックにつきスキルダメージが{value}%増加します。
+card_9105_name,긴급 교신,Emergency Comms,緊急通信
+card_9106_brief,젤탕의 식량 생산량이 증가합니다.,Zeltan produces more Food.,ゼルタンの食料生産量が増加します。
+card_9106_desc,"젤탕의 식량 생산량이 {value}% 증가하고, 생산한 식량을 {seconds}초마다 한 번에 지급합니다.",Zeltan produces {value}% more Food and delivers it in batches every {seconds}s.,ゼルタンの食料生産量が{value}%増加し、{seconds}秒ごとにまとめて支給されます。
+card_9106_name,에어프라이기,Air Fryer,エアフライヤー
+card_9107_brief,델탕의 해킹 스택 생산량이 증가합니다.,Deltan generates more Hacking stacks.,デルタンのハッキングスタック生成量が増加します。
+card_9107_desc,델탕이 해킹 스킬로 부여하는 해킹 스택이 {Count}개 증가합니다.,Deltan's Hacking skill adds {Count} more Hacking stacks.,デルタンのハッキングスキルが付与するハッキングスタックが{Count}個増加します。
+card_9107_name,넹?,Yep?,はーい？
+card_9108_brief,델탕이 일정 확률로 해킹 스택을 {count}배 생산합니다.,Deltan has a chance to generate ×{count} Hacking stacks.,デルタンが一定確率でハッキングスタックを{count}倍生成します。
+card_9108_desc,델탕이 해킹 스택 생산 시 {value}% 확률로 해당 생산량이 {count}배가 됩니다.,"Each time Deltan generates Hacking stacks, there's a {value}% chance to multiply the amount by {count}.",デルタンがハッキングスタックを生成する時、{value}%の確率で生成量が{count}倍になります。
+card_9108_name,넹 !,Yep!,はーい！
+card_9109_brief,델탕의 기본 해킹 충전 횟수를 바꾸고 생산량을 늘립니다.,Changes Deltan's base Hacking charge requirement and boosts output.,デルタンのハッキングの基本チャージ回数を変更し、生成量を増やします。
+card_9109_desc,"델탕의 기본 해킹 충전에 필요한 공격 횟수가 {count}로 바뀌고, 해킹 스택 생산량이 {value}배가 됩니다. 레벨 효과의 필요 공격 횟수 감소는 별도로 적용됩니다.",Deltan's base Hacking charge takes {count} attacks and stack output becomes ×{value}. Level effects reduce the required attacks separately.,デルタンのハッキングの基本チャージに必要な攻撃回数が{count}回になり、ハッキングスタック生成量が{value}倍になります。レベル効果による必要攻撃回数の減少は別途適用されます。
+card_9109_name,넹...,Yep...,はーい…
+card_9110_brief,액티브 스킬의 쿨타임이 감소합니다.,Reduces Active Skill cooldown.,アクティブスキルのクールタイムを短縮します。
+card_9110_desc,액티브 스킬의 쿨타임이 {value}% 감소합니다.,Reduces Active Skill cooldown by {value}%.,アクティブスキルのクールタイムを{value}%短縮します。
+card_9110_name,위대한 지도자,Great Leader,偉大な指導者
+card_9111_brief,액티브 스킬을 최대 {count}회까지 충전해 보관합니다.,Stores up to {count} Active Skill charges.,アクティブスキルを最大{count}回分ストックします。
+card_9111_desc,액티브 스킬을 1회씩 충전해 최대 {count}회까지 보관할 수 있습니다. 사용 시 1회분을 소모합니다.,"The Active Skill recharges one use at a time, up to {count}. Each use spends one charge.",アクティブスキルを1回分ずつ最大{count}回分までチャージできます。使用時に1回分消費します。
+card_9111_name,전술적 프로토콜,Tactical Protocol,戦術プロトコル
+card_9112_brief,젤탕의 식량 생산량이 증가합니다.,Zeltan produces more Food.,ゼルタンの食料生産量が増加します。
+card_9112_desc,젤탕의 식량 생산량이 {value}% 증가합니다.,Zeltan produces {value}% more Food.,ゼルタンの食料生産量が{value}%増加します。
+card_9112_name,냉동 보관,Cold Storage,冷凍保存
+card_9113_brief,젤탕이 배치되어 있으면 웨이브 클리어 시 추가 식량을 획득합니다.,Clear a Wave with Zeltan deployed to gain extra Food.,ゼルタンを配置中にウェーブをクリアすると追加で食料を獲得します。
+card_9113_desc,젤탕이 배치되어 있으면 웨이브 클리어 시 현재 보유 식량의 {value}%를 추가로 획득합니다.,Clear a Wave with Zeltan deployed to gain extra Food equal to {value}% of your current Food.,ゼルタンを配置中にウェーブをクリアすると、所持食料の{value}%を追加で獲得します。
+card_9113_name,정기 점검,Routine Maintenance,定期点検
+card_9114_brief,액티브 스킬의 피해량이 증가합니다.,Boosts Active Skill damage.,アクティブスキルのダメージが増加します。
+card_9114_desc,액티브 스킬의 피해량이 {value}배가 됩니다.,Multiplies Active Skill damage by {value}.,アクティブスキルのダメージが{value}倍になります。
+card_9114_name,황금 모노클,Golden Monocle,黄金のモノクル
+card_9115_brief,각 베탕은 자신의 자폭 드론이 폭발하면 스킬 쿨타임이 감소합니다.,Each Betan's skill cooldown drops when its own Self-Destruct Drone explodes.,各ベタンは自身の自爆ドローンが爆発するとスキルクールタイムが短縮されます。
+card_9115_desc,각 베탕은 자신의 자폭 드론이 폭발할 때마다 남은 스킬 쿨타임이 {seconds}초 감소합니다.,Each Betan's remaining skill cooldown drops by {seconds}s whenever its own Self-Destruct Drone explodes.,各ベタンは自身の自爆ドローンが爆発するたびにスキルの残りクールタイムが{seconds}秒短縮されます。
+card_9115_name,수리 키트,Repair Kit,修理キット
+card_9116_brief,다음 선택지가 레전더리 등급으로 고정됩니다.,Your next choice is guaranteed Legendary.,次の選択肢はレジェンド確定です。
+card_9116_desc,다음 선택지가 레전더리 등급으로 고정됩니다.,Your next choice is guaranteed Legendary.,次の選択肢はレジェンド確定です。
+card_9116_name,오류코드 0x00,Error Code 0x00,エラーコード 0x00
+card_9117_brief,"강화 비용이 할인되고, 이미 사용한 강화 비용 일부를 돌려받습니다.",Discounts Upgrades and refunds part of past Upgrade costs.,強化費用が割引され、支払い済みの強化費用の一部が戻ります。
+card_9117_desc,"강화 비용이 {value}% 감소하며, 획득 시 이미 강화에 사용한 식량의 {refund}%를 돌려받습니다.",Reduces Upgrade costs by {value}% and immediately refunds {refund}% of Food already spent on Upgrades.,強化費用が{value}%減少し、獲得時に強化に使った食料の{refund}%が戻ります。
+card_9117_name,"새 상품, 뜯지 않음.","Brand New, Unopened.",新品、未開封。
+card_9118_brief,현재 선택지를 다시 뽑습니다.,Reroll the current choices.,現在の選択肢を引き直します。
+card_9118_desc,현재 선택지를 다시 뽑습니다.,Reroll the current choices.,現在の選択肢を引き直します。
+card_9118_name,계약 무효,Contract Void,契約無効
+card_9119_brief,합성 시 일정 확률로 무작위 기본 레벨 1 유닛이 추가 소환됩니다.,Each Merge may summon an extra random unit at base Lv.1.,合成時に一定確率で基本レベル1のランダムなユニットを追加召喚します。
+card_9119_desc,합성 시 {value}% 확률로 무작위 기본 레벨 1 유닛 1기가 추가 소환됩니다.,Each Merge has a {value}% chance to summon one extra random unit at base Lv.1.,合成時に{value}%の確率で基本レベル1のランダムなユニットを1体追加召喚します。
+card_9119_name,지원 요청 바람,Requesting Backup,応援求む
+card_9120_brief,에픽 이상 베탕·감망·델탕의 전투 드론 수가 증가합니다.,"Epic or higher Betan, Gamman, and Deltan gain more Combat Drones.",エピック以上のベタン・ガンマン・デルタンの戦闘ドローンが増えます。
+card_9120_desc,에픽 이상 베탕·감망·델탕에게 전투 드론을 {count}기 추가합니다. 임시 등급 상승에는 적용되지 않습니다.,"Epic or higher Betan, Gamman, and Deltan gain {count} extra Combat Drones each. Temporary rarity boosts don't count.",エピック以上のベタン・ガンマン・デルタンに戦闘ドローンを{count}機ずつ追加します。一時的なレアリティ上昇は対象外です。
+card_9120_name,드론 생성 공정,Drone Assembly Line,ドローン製造ライン
+card_9121_brief,델탕은 해킹 스택을 초과 생산하면 마나를 회복합니다.,Deltan recovers Mana when Hacking stacks overflow.,デルタンが上限を超えてハッキングスタックを生成するとマナを回復します。
+card_9121_desc,델탕은 해킹 스택을 초과 생산하면 마나를 {count} 회복합니다.,Deltan recovers {count} Mana when Hacking stacks overflow.,デルタンが上限を超えてハッキングスタックを生成するとマナを{count}回復します。
+card_9121_name,백도어,Backdoor,バックドア
+card_9122_brief,자폭 드론이 폭발 피해 대신 해킹 스택을 쌓습니다.,Self-Destruct Drones apply Hacking stacks instead of explosion damage.,自爆ドローンが爆発ダメージの代わりにハッキングスタックを付与します。
+card_9122_desc,자폭 드론이 폭발 피해 대신 적중 시 해킹 스택을 {count}개 쌓습니다.,Self-Destruct Drones apply {count} Hacking stacks on hit instead of explosion damage.,自爆ドローンが爆発ダメージの代わりに命中時にハッキングを{count}スタック付与します。
+card_9122_name,해킹 자폭,Hacking Self-Destruct,ハッキング自爆
+card_9123_brief,보스 처치 시 남은 해킹 스택 일부를 다음 보스에게 넘깁니다.,Transfer some remaining Hacking stacks to the next Boss on defeat.,ボス撃破時に残ったハッキングスタックの一部を次のボスに引き継ぎます。
+card_9123_desc,보스 처치 시 남은 해킹 스택의 {value}%를 다음 보스에게 넘깁니다.,Transfer {value}% of remaining Hacking stacks to the next Boss on defeat.,ボス撃破時に残ったハッキングスタックの{value}%を次のボスに引き継ぎます。
+card_9123_name,포맷 실패,Format Failed,フォーマット失敗
+card_9124_brief,델탕은 자신의 전투 드론이 공격하면 일정 확률로 마나를 추가 회복합니다.,Deltan may recover extra Mana when its Combat Drone attacks.,デルタンは自身の戦闘ドローンの攻撃時に一定確率でマナを追加回復します。
+card_9124_desc,델탕은 자신의 전투 드론이 공격하면 {value}% 확률로 마나를 {count} 추가 회복합니다.,"When Deltan's Combat Drone attacks, Deltan has a {value}% chance to recover {count} extra Mana.",デルタンは自身の戦闘ドローンの攻撃時に{value}%の確率でマナを追加で{count}回復します。
+card_9124_name,좀비 PC,Zombie PC,ゾンビPC
+card_9125_brief,디시그망이 시간을 회복하면 해킹 스택을 쌓습니다.,Disigman adds Hacking stacks when restoring time.,ディシグマンが時間を回復するとハッキングスタックを付与します。
+card_9125_desc,"디시그망이 남은 시간을 회복할 때마다, 해당 디시그망이 보스에게 해킹 스택 {count}개를 쌓습니다.","Whenever Disigman restores time, that Disigman adds {count} Hacking stacks to the Boss.",残り時間を回復するたびに、そのディシグマンがボスにハッキングを{count}スタック付与します。
+card_9125_name,패킷 복구,Packet Recovery,パケット復旧
+card_9126_brief,글리치를 일으킨 유닛이 자폭 드론을 발사합니다.,Units that trigger a Glitch launch a Self-Destruct Drone.,グリッチを起こしたユニットが自爆ドローンを発射します。
+card_9126_desc,"유닛이 글리치를 일으키면, 해당 유닛이 자기 공격력으로 자폭 드론 1기를 발사합니다.","When a unit triggers a Glitch, it launches one Self-Destruct Drone using its own ATK.",グリッチを起こしたユニットが自身の攻撃力で自爆ドローンを1機発射します。
+card_9126_name,오류 폭탄,Error Bomb,エラー爆弾
+card_9127_brief,글리치가 발생할 때마다 이번 전투의 공격력이 증가합니다.,Each Glitch boosts ATK for this battle.,グリッチのたびに今回の戦闘中の攻撃力が上がります。
+card_9127_desc,"글리치가 발생할 때마다 모든 유닛의 공격력이 {value}% 증가합니다. 최대 {count}회까지 중첩되며, 전투가 끝날 때까지 유지됩니다.",Each Glitch boosts all units' ATK by {value}%. Stacks up to {count} times and lasts until battle ends.,グリッチのたびに全ユニットの攻撃力が{value}%増加します。最大{count}回まで重複し、戦闘終了まで続きます。
+card_9127_name,기술 부채,Technical Debt,技術的負債
+card_9128_brief,델탕이 상한을 넘겨 생산한 해킹 스택으로 피해를 줍니다.,Deltan deals damage with excess Hacking stacks.,デルタンが上限を超えて生成したハッキングスタックでダメージを与えます。
+card_9128_desc,"델탕이 해킹 스택 상한을 넘겨 생산하면, 넘친 스택 1개당 그 델탕 공격력의 {coefficient}배 피해를 줍니다.",Each excess Hacking stack Deltan generates deals damage equal to {coefficient} times that Deltan's ATK.,デルタンが上限を超えて生成したハッキングスタック1個につき、そのデルタンの攻撃力の{coefficient}倍のダメージを与えます。
+card_9128_name,남은건 너줄게,Keep the Change,残りはあげる
+card_9129_brief,감망이 한 번에 소비할 수 있는 해킹 스택이 증가합니다.,Gamman can consume more Hacking stacks at once.,ガンマンが一度に消費できるハッキングスタックが増えます。
+card_9129_desc,감망의 1회 최대 해킹 스택 소비량이 {consumption}%가 됩니다. 스택이 부족하면 남은 만큼만 소비합니다.,"Gamman's Hacking stack limit per use becomes {consumption}% of normal. If fewer remain, only those are consumed.",ガンマンの1回のハッキングスタック消費上限が通常の{consumption}%になります。不足時は残りだけ消費します。
+card_9129_name,소켓 확장,Socket Expansion,ソケット拡張
+card_9130_brief,감망이 해킹 스택을 적게 소비하는 대신 스택당 피해가 증가합니다.,Gamman consumes fewer Hacking stacks for more damage per stack.,ガンマンのハッキングスタック消費量が減る代わりに、1スタックあたりのダメージが増加します。
+card_9130_desc,"감망의 1회 최대 해킹 스택 소비량이 {consumption}%가 되고, 소비 스택으로 추가되는 피해가 {damage}배가 됩니다. 기본 스킬 피해는 유지됩니다.",Gamman's Hacking stack limit per use becomes {consumption}% of normal. Damage from consumed stacks is multiplied by {damage}. Base skill damage stays the same.,ガンマンの1回のハッキングスタック消費上限が通常の{consumption}%になり、消費スタックによる追加ダメージが{damage}倍になります。基本スキルダメージは変わりません。
+card_9130_name,경량화,Lightweight,軽量化
+card_9131_brief,공유 해킹 스택 상한이 증가합니다.,Raises the shared Hacking stack cap.,ハッキングスタックの共有上限が増加します。
+card_9131_desc,공유 해킹 스택 상한이 {capacity} 증가합니다.,Raises the shared Hacking stack cap by {capacity}.,ハッキングスタックの共有上限が{capacity}増加します。
+card_9131_name,외장 하드,External Drive,外付けHDD
+card_9132_brief,공유 해킹 스택 상한이 크게 증가하는 대신 베탕 공격력이 감소합니다.,Greatly raises the shared Hacking stack cap but lowers Betan's ATK.,ハッキングスタックの共有上限が大幅に増える代わりにベタンの攻撃力が下がります。
+card_9132_desc,"공유 해킹 스택 상한이 {capacity} 증가하는 대신 베탕 공격력이 {penalty}% 감소합니다. 베탕의 일반 공격, 전투 드론과 자폭에 모두 적용됩니다.","Raises the shared Hacking stack cap by {capacity} but lowers Betan's ATK by {penalty}%. Affects Betan's basic attacks, Combat Drones, and self-destructs.",ハッキングスタックの共有上限が{capacity}増える代わりにベタンの攻撃力が{penalty}%低下します。ベタンの通常攻撃、戦闘ドローン、自爆すべてに適用されます。
+card_9132_name,데이터 센터,Data Center,データセンター
+card_9133_brief,"합성 시 {seconds}초를 소모하고, {value}% 확률로 기본 레벨이 1 더 올라갑니다.",Each Merge costs {seconds}s and has a {value}% chance to grant an extra base level.,合成時に{seconds}秒消費し、{value}%の確率で基本レベルがさらに1上がります。
+card_9133_desc,합성 시 {seconds}초를 소모하고 {value}% 확률로 유닛 레벨이 1 오릅니다.,Each Merge costs {seconds}s and has a {value}% chance to raise unit level by 1.,合成時に{seconds}秒消費し、{value}%の確率でユニットレベルが1上がります。
+card_9133_name,이론적으로는...,In Theory...,理論上は…
+card_9134_brief,남은 시간이 더 빨리 줄어드는 대신 모든 유닛의 공격 속도가 증가합니다.,"Time runs out faster, but all units attack faster.",残り時間が早く減る代わりに全ユニットの攻撃速度が上がります。
+card_9134_desc,"타이머가 {drain}% 빠르게 감소하고, 모든 유닛의 공격 속도가 {value}% 증가합니다.",The timer runs {drain}% faster and all units gain {value}% attack speed.,タイマーの減りが{drain}%早くなり、全ユニットの攻撃速度が{value}%上がります。
+card_9134_name,오버쿨럭,Overcough,オーバーゴホック
+card_9135_brief,보스 처치 보상을 받은 뒤 시간을 지불하고 공격력이 영구 증가합니다.,Spend time after a Boss reward for a lasting ATK boost.,ボス撃破報酬の獲得後に時間を支払い、攻撃力が永続的に上がります。
+card_9135_desc,"보스 처치 보너스를 받으면 {seconds}초를 지불하고, 이번 전투 동안 본체와 드론 공격력이 {value}% 증가합니다. 성공할 때마다 더해서 쌓입니다.",Each Boss kill bonus costs {seconds}s and boosts unit and drone ATK by {value}% for the rest of the battle. Bonuses stack additively.,ボス撃破ボーナス獲得時に{seconds}秒を支払い、今回の戦闘中、本体とドローンの攻撃力が{value}%増加します。成功するたびに加算されます。
+card_9135_name,정기 구독,Subscription,定期購読
+card_9136_brief,시간이 끝나면 마지막으로 현재 레벨을 유지한 채 공속 상한으로 전투합니다.,"When time runs out, fight once more at current levels and max attack speed.",時間切れになると現在のレベルのまま最大攻撃速度で最後の戦いに挑みます。
+card_9136_desc,남은 시간이 0이 되면 {seconds}초 동안 모든 유닛의 공격 속도를 최대치로 변경합니다. 그동안 다른 모든 효과는 적용되지 않습니다.,"At 0 time, all units attack at maximum speed for {seconds}s. All other effects are disabled during this time.",残り時間が0になると{seconds}秒間、全ユニットの攻撃速度が最大になります。その間、他の効果はすべて無効です。
+card_9136_name,비상 전력,Emergency Power,非常電源
+card_9137_brief,넘친 해킹 스택을 시간을 써서 강한 과열 스택으로 바꿉니다.,Spend time to turn Hacking overflow into powerful Overheat stacks.,時間を使って余ったハッキングスタックを強力なオーバーヒートスタックに変えます。
+card_9137_desc,초과된 해킹 스택 {count}개마다 {seconds}초를 소모하여 일반 스택 1개를 과열로 바꿉니다.,"For every {count} excess Hacking stacks, spend {seconds}s to convert one normal stack to Overheat.",余ったハッキングスタック{count}個ごとに{seconds}秒消費し、通常スタック1個をオーバーヒートに変えます。
+card_9137_name,다섯이었는데요,But There Were Five,5個あったのに
+card_9138_brief,베탕의 기본 스킬 자폭 발사 수가 증가합니다.,Betan's base skill launches more Self-Destruct Drones.,ベタンの基本スキルで発射する自爆ドローンが増えます。
+card_9138_desc,베탕이 기본 스킬로 자폭 드론을 {value}기 더 발사합니다. 독립 주기 발사에는 적용되지 않습니다.,Betan's base skill launches {value} extra Self-Destruct Drones. Separate periodic launches are unaffected.,ベタンの基本スキルで自爆ドローンを追加で{value}機発射します。独立した定期発射には適用されません。
+card_9138_name,Ctrl C + V,Ctrl C + V,Ctrl C + V
+card_9139_brief,베탕이 자기 자폭 적중을 모아 다음 기본 스킬에 추가탄을 발사합니다.,Betan builds up self-destruct hits to fire extra shots on its next base skill.,ベタンが自身の自爆命中回数をため、次の基本スキルで追加弾を発射します。
+card_9139_desc,각 베탕이 자기 자폭 드론을 {value}회 적중시키면 다음 기본 스킬 1회에 {secondary}기를 추가합니다. 직접 피해와 해킹 적중을 포함하며 최대 1회분 저장합니다.,"After {value} hits by its own Self-Destruct Drones, each Betan launches {secondary} extra drones on its next base skill. Direct damage and Hacking hits count. Stores one bonus use at most.",各ベタンは自身の自爆ドローンが{value}回命中すると次の基本スキル1回に{secondary}機追加します。直接ダメージとハッキングの命中が対象で、最大1回分ストックできます。
+card_9139_name,포인트 적립,Reward Points,ポイント還元
+card_9140_brief,직접 자폭이 해킹 스택을 소량 소비해 강해집니다.,Direct self-destructs consume a few Hacking stacks for extra damage.,直接自爆が少量のハッキングスタックを消費して強くなります。
+card_9140_desc,직접 피해 자폭이 적중할 때 사용 가능한 해킹 스택을 최대 {value}개 소비합니다. 소비한 스택당 자기 피해가 {secondary}% 증가합니다. 감망 운반탄은 추가 소비하지 않습니다.,"On hit, direct self-destructs consume up to {value} available Hacking stacks, gaining {secondary}% damage per stack consumed. Gamman's carrier drones consume no extra stacks.",直接ダメージを与える自爆が命中時に使用可能なハッキングスタックを最大{value}個消費し、1個につき自身のダメージが{secondary}%増加します。ガンマンの運搬弾は追加消費しません。
+card_9140_name,하나만 빌려갈게,Just Borrowing One,ひとつだけ借りるね
+card_9141_brief,감망이 기존 기폭 대신 자폭 드론으로 공격을 전달합니다.,Gamman delivers its attack via a Self-Destruct Drone instead of the usual Detonation.,ガンマンが通常の起爆の代わりに自爆ドローンで攻撃を届けます。
+card_9141_desc,감망이 스택을 예약하고 기존 기폭 대신 자폭 드론 1기로 같은 공격을 전달합니다. 적중 시 한 번 소비하며 취소되면 반환합니다. 해킹 자폭 전환은 적용되지 않습니다.,Gamman reserves stacks and delivers the same attack via one Self-Destruct Drone instead of Detonation. Stacks are consumed once on hit or returned on cancellation. Hacking Self-Destruct conversion doesn't apply.,ガンマンがスタックを予約し、起爆の代わりに自爆ドローン1機で同じ攻撃を届けます。命中時に一度だけ消費し、中止時は返却します。ハッキング自爆への変換は対象外です。
+card_9141_name,피싱 메일,Phishing Mail,フィッシングメール
+card_9142_brief,베탕의 기본 스킬 준비가 빨라집니다.,Betan's base skill charges faster.,ベタンの基本スキルの準備が早くなります。
+card_9142_desc,베탕의 기본 스킬 준비 시간이 {value}배가 됩니다. 독립 주기 자폭 발사는 변하지 않습니다.,Betan's base skill charge time becomes ×{value}. Separate periodic self-destruct launches are unaffected.,ベタンの基本スキルの準備時間が{value}倍になります。独立した定期自爆発射は変わりません。
+card_9142_name,과회전 모터,Overdrive Motor,過回転モーター
+card_9143_brief,보스 패턴 차단에 성공하면 베탕마다 자폭 드론을 1기씩 발사합니다.,Block a Boss move to launch one Self-Destruct Drone per Betan.,ボスの技を阻止するとベタン1体につき自爆ドローンを1機発射します。
+card_9143_desc,액티브 스킬로 보스 패턴 파훼 시 배치된 베탕마다 자폭 드론을 1기씩 즉시 발사합니다.,Block a Boss move with the Active Skill to instantly launch one Self-Destruct Drone per deployed Betan.,アクティブスキルでボスの技を阻止すると、配置中のベタン1体につき自爆ドローンを即座に1機発射します。
+card_9143_name,이건 서비스,On the House,これはおまけ
+card_9144_brief,직접 자폭이 강해지는 대신 베탕 기본 스킬 쿨타임이 길어집니다.,"Direct self-destructs hit harder, but Betan's base skill cooldown increases.",直接自爆が強くなる代わりにベタンの基本スキルのクールタイムが延びます。
+card_9144_desc,"모든 직접 피해 자폭의 피해가 {value}배, 베탕 기본 스킬 쿨타임이 {secondary}배가 됩니다. 독립 주기 발사 간격은 변하지 않습니다.",All direct self-destruct damage becomes ×{value} and Betan's base skill cooldown becomes ×{secondary}. Separate periodic launch intervals are unchanged.,すべての直接自爆ダメージが{value}倍、ベタンの基本スキルのクールタイムが{secondary}倍になります。独立した定期発射の間隔は変わりません。
+card_9144_name,불법개조,Illegal Mods,違法改造
+card_9145_brief,자폭 적중으로 보스 방어력을 잠시 낮춥니다.,Self-destruct hits briefly lower Boss DEF.,自爆命中時にボスの防御力を一時的に下げます。
+card_9145_desc,자폭 적중 후 {secondary}초 동안 보스 방어력이 {value}% 감소합니다. 중첩 없이 시간을 갱신하며 아머브레이크와 함께 적용됩니다.,Self-destruct hits lower Boss DEF by {value}% for {secondary}s. Repeat hits refresh the duration without stacking. Works alongside Armor Break.,自爆命中後{secondary}秒間、ボスの防御力が{value}%低下します。重複せず時間を更新し、アーマーブレイクと併用できます。
+card_9145_name,파열,Rupture,破裂
+card_9146_brief,체력이 낮은 보스에게 직접 자폭 피해가 증가합니다.,Direct self-destructs deal more damage to low-HP Bosses.,HPが少ないボスへの直接自爆ダメージが増加します。
+card_9146_desc,적중 시 보스 체력이 {value}% 이하이면 직접 자폭 피해가 {secondary}% 증가합니다.,Direct self-destruct damage rises by {secondary}% if Boss HP is at or below {value}% on hit.,命中時にボスのHPが{value}%以下なら直接自爆ダメージが{secondary}%増加します。
+card_9146_name,약점 포착,Weak Spot Spotted,弱点発見
+card_9147_brief,자폭 적중을 모아 식량을 얻습니다.,Rack up self-destruct hits to earn Food.,自爆の命中回数をためて食料を獲得します。
+card_9147_desc,직접 피해와 해킹 자폭을 합쳐 {value}회 적중할 때마다 식량 {secondary}을 얻습니다. 감망 운반탄을 포함하며 기체당 한 번만 집계합니다.,Gain {secondary} Food every {value} combined direct and Hacking self-destruct hits. Includes Gamman's carrier drones. Each drone counts once.,直接自爆とハッキング自爆が合計{value}回命中するたびに食料を{secondary}獲得します。ガンマンの運搬弾も含み、1機につき1回だけ数えます。
+card_9147_name,잔해 회수,Salvage,残骸回収
+debuff_1001_aliases,화상,Burn,火傷
+debuff_1001_desc,"적중 시점의 보스 현재 HP를 기준으로 지속 피해를 줍니다. 당시 HP의 {SnapshotPercent}%를 {Duration}초에 걸쳐 나누어 주며, {TickInterval}초마다 발생하는 한 번의 피해는 최소 {MinTickDamage}입니다.",Deals {SnapshotPercent}% of the Boss's current HP at impact over {Duration}s. Each tick occurs every {TickInterval}s and deals at least {MinTickDamage} damage.,命中時点のボスの現在HPの{SnapshotPercent}%を{Duration}秒かけて分割して与えます。{TickInterval}秒ごとに発生するダメージは1回につき最低{MinTickDamage}です。
+debuff_1001_name,화상,Burn,火傷
 debuff_1001_rules,"지속: {Duration}초
 중첩: 최대 {MaxStacks}
 다시 부여하면 남은 시간과 HP 기준이 새 부여로 교체되며, 다음 피해 시점은 유지됩니다.
-방어 효과와 아머브레이크의 영향을 받지 않습니다.",,
-debuff_1001_short,화상,,
-debuff_1002_aliases,아머브레이크|아머 브레이크|방어 감소,,
-debuff_1002_desc,중첩이 쌓일수록 보스의 방어 효과가 약해져 일반 피해가 더 잘 들어갑니다. 실제 피해 증가량은 보스의 방어력에 따라 달라집니다.,,
-debuff_1002_name,아머브레이크,,
+방어 효과와 아머브레이크의 영향을 받지 않습니다.","Duration: {Duration}s
+Max stacks: {MaxStacks}
+Reapplying resets the duration and HP basis but keeps the next tick timing.
+Unaffected by defense or Armor Break.","持続：{Duration}秒
+最大スタック：{MaxStacks}
+再付与で残り時間と基準HPが更新されます。次のダメージ発生時刻は変わりません。
+防御効果とアーマーブレイクの影響を受けません。"
+debuff_1001_short,화상,Burn,火傷
+debuff_1002_aliases,아머브레이크|아머 브레이크|방어 감소,Armor Break|DEF Down,アーマーブレイク|防御力低下
+debuff_1002_desc,중첩이 쌓일수록 보스의 방어 효과가 약해져 일반 피해가 더 잘 들어갑니다. 실제 피해 증가량은 보스의 방어력에 따라 달라집니다.,"Each stack weakens the Boss's defenses, letting more regular damage through. The actual increase depends on Boss DEF.",スタックが増えるほどボスの防御効果が弱まり、通常ダメージが通りやすくなります。実際の増加量はボスの防御力によって変わります。
+debuff_1002_name,아머브레이크,Armor Break,アーマーブレイク
 debuff_1002_rules,"중첩: 최대 {MaxStacks}
 지속: 해당 보스가 살아 있는 동안
-화상 피해에는 적용되지 않습니다.",,
-debuff_1002_short,방어 약화,,
-debuff_1003_aliases,받는 피해 증가|받피증,,
-debuff_1003_desc,보스가 받는 일반 피해를 기본 {DamageIncreasePercent}% 증가시킵니다. 부여자의 강화 효과에 따라 추가 증가량이나 방어력 감소가 함께 적용될 수 있습니다.,,
-debuff_1003_name,받는 피해 증가,,
+화상 피해에는 적용되지 않습니다.","Max stacks: {MaxStacks}
+Duration: Until this Boss dies
+Doesn't affect Burn damage.","最大スタック：{MaxStacks}
+持続：対象のボスが生きている間
+火傷ダメージには適用されません。"
+debuff_1002_short,방어 약화,DEF Down,防御力低下
+debuff_1003_aliases,받는 피해 증가|받피증,Increased Damage Taken|DMG Taken Up,被ダメージ増加|被ダメ増
+debuff_1003_desc,보스가 받는 일반 피해를 기본 {DamageIncreasePercent}% 증가시킵니다. 부여자의 강화 효과에 따라 추가 증가량이나 방어력 감소가 함께 적용될 수 있습니다.,Increases regular damage taken by the Boss by {DamageIncreasePercent}% at base. The source's Upgrades may further increase damage or lower DEF.,ボスの通常被ダメージが基本で{DamageIncreasePercent}%増加します。付与者の強化効果により、さらに増加したり防御力が低下したりします。
+debuff_1003_name,받는 피해 증가,Increased Damage Taken,被ダメージ増加
 debuff_1003_rules,"지속: {Duration}초
 중첩: 최대 {MaxStacks}
 다시 부여하면 효과와 남은 시간이 새 부여로 교체됩니다.
-화상 피해에는 적용되지 않습니다.",,
-debuff_1003_short,받피증,,
-penalty_choice_reduction,좁아진 선택,,
-penalty_exp_reduction,더딘 성장,,
-penalty_p_atk_down,공격력 감소,,
-penalty_p_atk_speed_down,공격속도 감소,,
-penalty_p_boss_def_up,보스 방어 증가,,
-penalty_p_boss_hp_up,보스 HP 증가,,
-penalty_permanent_cell_seal,봉인된 자리,,
-shop_1001_name,일일 무료 골드,,
-shop_1002_name,일일 골드 후보 1,,
-shop_1003_name,일일 골드 후보 2,,
-shop_1004_name,일일 골드 후보 3,,
-shop_1005_name,일일 골드 후보 4,,
-shop_1006_name,일일 골드 후보 5,,
-shop_1007_name,일일 골드 후보 6,,
-shop_1008_name,일일 골드 후보 7,,
-shop_1009_name,일일 골드 후보 8,,
-shop_2001_name,주간 무료 골드,,
-shop_2002_name,주간 골드 후보 1,,
-shop_2003_name,주간 골드 후보 2,,
-shop_2004_name,주간 골드 후보 3,,
-shop_2005_name,주간 골드 후보 4,,
-shop_2006_name,주간 골드 후보 5,,
-shop_2007_name,주간 골드 후보 6,,
-shop_2008_name,주간 골드 후보 7,,
-shop_2009_name,주간 골드 후보 8,,
-shop_3001_name,골드 교환 1,,
-shop_3002_name,골드 교환 2,,
-shop_3003_name,골드 교환 3,,
-shop_4001_name,다이아 100,,
-shop_4002_name,다이아 550,,
-shop_4003_name,다이아 1200,,
-shop_4004_name,다이아 6500,,
-term_chief_skill_aliases,액티브 스킬|족장 스킬|알팡 액티브|집결 사격|족장 스킬사용,,
-term_chief_skill_brief,버튼을 눌러 드론을 모아 일제 사격합니다. 보스의 패턴을 끊을수 있습니다.,,
-term_chief_skill_detail,참여 드론이 많을수록 피해가 커집니다. 보스의 패턴을 끊을 수 있습니다.,,
-term_chief_skill_kind,족장,,
-term_chief_skill_name,액티브 스킬,,
-term_combat_drone_aliases,전투 드론|전투드론,,
-term_combat_drone_brief,유닛 곁에서 보스를 공격하는 드론입니다.,,
-term_combat_drone_detail,일반 공격을 반복하고 액티브 스킬에 참여합니다. 자폭 드론은 개수에 포함하지 않습니다.,,
-term_combat_drone_kind,규칙,,
-term_combat_drone_name,전투 드론,,
-term_detonation_aliases,기폭,,
-term_detonation_brief,해킹 스택을 소비해 피해를 주는 공격입니다.,,
-term_detonation_detail,소비량이 많을수록 추가 피해가 커집니다. 스택이 없어도 기본 피해를 줍니다.,,
-term_detonation_kind,규칙,,
-term_detonation_name,기폭,,
-term_food_aliases,식량,,
-term_food_brief,유닛 출격과 강화에 쓰는 재화입니다.,,
-term_food_detail,"유닛과 전투 드론이 생산하며, 생산량은 현재 효과에 따라 달라집니다.",,
-term_food_kind,규칙,,
-term_food_name,식량,,
-term_hack_stack_aliases,해킹 시스템|해킹 스택|해킹스택|해킹|해킹 스킬|해킹스킬,,
-term_hack_stack_brief,보스에게 스택을 쌓아 기폭 피해를 높입니다.,,
-term_hack_stack_detail,같은 보스의 스택을 공유하며 최대 {capacity}개까지 쌓습니다. 기폭 시 소비한 스택만큼 추가 피해를 줍니다.,,
-term_hack_stack_kind,자원,,
-term_hack_stack_name,해킹,,
-term_mana_aliases,마나,,
-term_mana_brief,스킬 사용에 필요한 충전량입니다.,,
-term_mana_detail,"일반 공격으로 모으며, 완충 후 스킬을 쓰면 비워집니다.",,
-term_mana_kind,규칙,,
-term_mana_name,마나,,
-term_merge_aliases,합성,,
-term_merge_brief,같은 기본 레벨의 유닛 둘을 합쳐 기본 레벨을 1 올립니다.,,
-term_merge_detail,같은 종류와 같은 기본 레벨끼리 합성합니다. 토템 임시 레벨은 제외하며 기본 레벨은 최대 15입니다.,,
-term_merge_kind,규칙,,
-term_merge_name,합성,,
-term_overheat_aliases,과열,,
-term_overheat_brief,감망 피해가 일반 해킹 스택의 {weight}배인 해킹 스택입니다.,,
-term_overheat_detail,"일반 스택처럼 1칸을 차지하지만, 감망 피해에서는 일반 해킹 스택 {weight}개로 계산합니다.",,
-term_overheat_kind,자원,,
-term_overheat_name,과열,,
-term_self_destruct_drone_aliases,자폭 드론|자폭드론,,
-term_self_destruct_drone_brief,보스에게 돌진해 폭발하는 드론입니다.,,
-term_self_destruct_drone_detail,기본 피해는 소유 유닛 공격력 ×{coefficient}를 기준으로 계산합니다. 폭탄마다 치명타를 따로 판정합니다.,,
-term_self_destruct_drone_kind,유닛,,
-term_self_destruct_drone_name,자폭 드론,,
-term_skill_charge_aliases,해킹 충전량|스킬 쿨타임|스킬 충전,,
-term_skill_charge_brief,다음 스킬을 쓸 때까지 채우는 게이지입니다.,,
-term_skill_charge_detail,유닛에 따라 시간이나 공격 횟수로 채웁니다.,,
-term_skill_charge_kind,규칙,,
-term_skill_charge_name,스킬 쿨타임,,
-term_time_manipulation_aliases,시간조작|시간 조작|시간 소비|시간 회복|글리치,,
-term_time_manipulation_brief,시간을 회복하거나 소모해 추가 효과를 얻습니다.,,
-term_time_manipulation_detail,"회복은 남은 시간을 늘리고, 소비는 시간을 지불해 효과를 얻습니다. 자연 감소는 소비에 포함하지 않습니다.",,
-term_time_manipulation_kind,규칙,,
-term_time_manipulation_name,글리치,,
-term_upgrade_aliases,강화,,
-term_upgrade_brief,식량으로 해당 유닛 종류를 강화합니다.,,
-term_upgrade_detail,공격력과 공격 속도 등을 올리며 다음 비용은 현재 강화 단계에 따릅니다.,,
-term_upgrade_kind,규칙,,
-term_upgrade_name,강화,,
-totem_2001_name,전방 +2,,
-totem_2002_name,전방 +3,,
-totem_2003_name,양옆 +2,,
-totem_2004_name,양옆 +3,,
-totem_2005_name,대각 +2,,
-totem_2006_name,대각 +3,,
-totem_2007_name,기사 +2,,
-totem_2008_name,기사 +3,,
-totem_2009_name,직선 +2,,
-totem_2010_name,직선 +3,,
-totem_2011_name,전열 +2,,
-totem_2012_name,전열 +3,,
-totem_2013_name,모서리 +2,,
-totem_2014_name,모서리 +3,,
-totem_2015_name,삼각 +2,,
-totem_2016_name,삼각 +3,,
-totem_2017_name,십자 +2,,
-totem_2018_name,십자 +3,,
-totem_2019_name,쌍대각 +2,,
-totem_2020_name,쌍대각 +3,,
-totem_2021_name,엑스 +2,,
-totem_2022_name,엑스 +3,,
-totem_2023_name,도약 +2,,
-totem_2024_name,도약 +3,,
+화상 피해에는 적용되지 않습니다.","Duration: {Duration}s
+Max stacks: {MaxStacks}
+Reapplying replaces the effect and resets the duration.
+Doesn't affect Burn damage.","持続：{Duration}秒
+最大スタック：{MaxStacks}
+再付与で効果と残り時間が更新されます。
+火傷ダメージには適用されません。"
+debuff_1003_short,받피증,DMG Taken Up,被ダメ増
+penalty_choice_reduction,좁아진 선택,Fewer Choices,選択肢減少
+penalty_exp_reduction,더딘 성장,Slow Growth,成長鈍化
+penalty_p_atk_down,공격력 감소,ATK Down,攻撃力低下
+penalty_p_atk_speed_down,공격속도 감소,Attack Speed Down,攻撃速度低下
+penalty_p_boss_def_up,보스 방어 증가,Boss DEF Up,ボス防御力アップ
+penalty_p_boss_hp_up,보스 HP 증가,Boss HP Up,ボスHPアップ
+penalty_permanent_cell_seal,봉인된 자리,Sealed Tile,封印されたマス
+shop_1001_name,일일 무료 골드,Free Daily Gold,デイリー無料ゴールド
+shop_1002_name,일일 골드 후보 1,Daily Gold Option 1,デイリーゴールド候補1
+shop_1003_name,일일 골드 후보 2,Daily Gold Option 2,デイリーゴールド候補2
+shop_1004_name,일일 골드 후보 3,Daily Gold Option 3,デイリーゴールド候補3
+shop_1005_name,일일 골드 후보 4,Daily Gold Option 4,デイリーゴールド候補4
+shop_1006_name,일일 골드 후보 5,Daily Gold Option 5,デイリーゴールド候補5
+shop_1007_name,일일 골드 후보 6,Daily Gold Option 6,デイリーゴールド候補6
+shop_1008_name,일일 골드 후보 7,Daily Gold Option 7,デイリーゴールド候補7
+shop_1009_name,일일 골드 후보 8,Daily Gold Option 8,デイリーゴールド候補8
+shop_2001_name,주간 무료 골드,Free Weekly Gold,ウィークリー無料ゴールド
+shop_2002_name,주간 골드 후보 1,Weekly Gold Option 1,ウィークリーゴールド候補1
+shop_2003_name,주간 골드 후보 2,Weekly Gold Option 2,ウィークリーゴールド候補2
+shop_2004_name,주간 골드 후보 3,Weekly Gold Option 3,ウィークリーゴールド候補3
+shop_2005_name,주간 골드 후보 4,Weekly Gold Option 4,ウィークリーゴールド候補4
+shop_2006_name,주간 골드 후보 5,Weekly Gold Option 5,ウィークリーゴールド候補5
+shop_2007_name,주간 골드 후보 6,Weekly Gold Option 6,ウィークリーゴールド候補6
+shop_2008_name,주간 골드 후보 7,Weekly Gold Option 7,ウィークリーゴールド候補7
+shop_2009_name,주간 골드 후보 8,Weekly Gold Option 8,ウィークリーゴールド候補8
+shop_3001_name,골드 교환 1,Gold Exchange 1,ゴールド交換1
+shop_3002_name,골드 교환 2,Gold Exchange 2,ゴールド交換2
+shop_3003_name,골드 교환 3,Gold Exchange 3,ゴールド交換3
+shop_4001_name,다이아 100,100 Diamonds,ダイヤ100
+shop_4002_name,다이아 550,550 Diamonds,ダイヤ550
+shop_4003_name,다이아 1200,1200 Diamonds,ダイヤ1200
+shop_4004_name,다이아 6500,6500 Diamonds,ダイヤ6500
+term_chief_skill_aliases,액티브 스킬|족장 스킬|알팡 액티브|집결 사격|족장 스킬사용,Active Skill|Chief Skill|Rally Fire,アクティブスキル|族長スキル|集結射撃
+term_chief_skill_brief,버튼을 눌러 드론을 모아 일제 사격합니다. 보스의 패턴을 끊을수 있습니다.,Tap to gather drones and fire together. Can interrupt a Boss move.,タップでドローンを集めて一斉射撃します。ボスの技を阻止できます。
+term_chief_skill_detail,참여 드론이 많을수록 피해가 커집니다. 보스의 패턴을 끊을 수 있습니다.,More participating drones mean more damage. Can interrupt a Boss move.,参加するドローンが多いほどダメージが増えます。ボスの技を阻止できます。
+term_chief_skill_kind,족장,Chief,族長
+term_chief_skill_name,액티브 스킬,Active Skill,アクティブスキル
+term_combat_drone_aliases,전투 드론|전투드론,Combat Drone|Combat Drones,戦闘ドローン
+term_combat_drone_brief,유닛 곁에서 보스를 공격하는 드론입니다.,A drone that attacks the Boss alongside its unit.,ユニットのそばでボスを攻撃するドローンです。
+term_combat_drone_detail,일반 공격을 반복하고 액티브 스킬에 참여합니다. 자폭 드론은 개수에 포함하지 않습니다.,Repeats basic attacks and joins the Active Skill. Self-Destruct Drones don't count toward the total.,通常攻撃を繰り返し、アクティブスキルに参加します。自爆ドローンは機数に含みません。
+term_combat_drone_kind,규칙,Rules,ルール
+term_combat_drone_name,전투 드론,Combat Drone,戦闘ドローン
+term_detonation_aliases,기폭,Detonation,起爆
+term_detonation_brief,해킹 스택을 소비해 피해를 주는 공격입니다.,An attack that consumes Hacking stacks to deal damage.,ハッキングスタックを消費してダメージを与える攻撃です。
+term_detonation_detail,소비량이 많을수록 추가 피해가 커집니다. 스택이 없어도 기본 피해를 줍니다.,Consuming more stacks adds more damage. Deals base damage even with no stacks.,消費するスタックが多いほど追加ダメージが増えます。スタックがなくても基本ダメージを与えます。
+term_detonation_kind,규칙,Rules,ルール
+term_detonation_name,기폭,Detonation,起爆
+term_food_aliases,식량,Food,食料
+term_food_brief,유닛 출격과 강화에 쓰는 재화입니다.,Currency used for unit Sorties and Upgrades.,ユニットの出撃と強化に使う通貨です。
+term_food_detail,"유닛과 전투 드론이 생산하며, 생산량은 현재 효과에 따라 달라집니다.",Units and Combat Drones produce it. Output depends on active effects.,ユニットと戦闘ドローンが生産し、生産量は現在の効果によって変わります。
+term_food_kind,규칙,Rules,ルール
+term_food_name,식량,Food,食料
+term_hack_stack_aliases,해킹 시스템|해킹 스택|해킹스택|해킹|해킹 스킬|해킹스킬,Hacking stacks|Hacking stack|Hacking skill|Hacking,ハッキングスタック|ハッキングスキル|ハッキング
+term_hack_stack_brief,보스에게 스택을 쌓아 기폭 피해를 높입니다.,Build stacks on the Boss to boost Detonation damage.,ボスにスタックをためて起爆ダメージを増やします。
+term_hack_stack_detail,같은 보스의 스택을 공유하며 최대 {capacity}개까지 쌓습니다. 기폭 시 소비한 스택만큼 추가 피해를 줍니다.,"Stacks are shared on the same Boss, up to {capacity}. Detonation deals extra damage based on stacks consumed.",同じボスのスタックを共有し、最大{capacity}個までたまります。起爆時に消費したスタックに応じて追加ダメージを与えます。
+term_hack_stack_kind,자원,Resource,資源
+term_hack_stack_name,해킹,Hacking,ハッキング
+term_mana_aliases,마나,Mana,マナ
+term_mana_brief,스킬 사용에 필요한 충전량입니다.,Charge needed to use a skill.,スキルの使用に必要なチャージ量です。
+term_mana_detail,"일반 공격으로 모으며, 완충 후 스킬을 쓰면 비워집니다.",Basic attacks fill it. Using the skill at full charge empties it.,通常攻撃でたまり、満タンになるとスキル使用で空になります。
+term_mana_kind,규칙,Rules,ルール
+term_mana_name,마나,Mana,マナ
+term_merge_aliases,합성,Merge,合成
+term_merge_brief,같은 기본 레벨의 유닛 둘을 합쳐 기본 레벨을 1 올립니다.,Combine two units of the same base level to raise the base level by 1.,基本レベルが同じユニット2体を合わせて基本レベルを1上げます。
+term_merge_detail,같은 종류와 같은 기본 레벨끼리 합성합니다. 토템 임시 레벨은 제외하며 기본 레벨은 최대 15입니다.,Merge units of the same type and base level. Temporary Totem levels don't count. Max base level is 15.,同じ種類で基本レベルが同じユニットを合成します。トーテムの一時レベルは除き、基本レベルは最大15です。
+term_merge_kind,규칙,Rules,ルール
+term_merge_name,합성,Merge,合成
+term_overheat_aliases,과열,Overheat,オーバーヒート
+term_overheat_brief,감망 피해가 일반 해킹 스택의 {weight}배인 해킹 스택입니다.,A Hacking stack that deals {weight} times the normal stack damage for Gamman.,ガンマンのダメージが通常のハッキングスタックの{weight}倍になるハッキングスタックです。
+term_overheat_detail,"일반 스택처럼 1칸을 차지하지만, 감망 피해에서는 일반 해킹 스택 {weight}개로 계산합니다.",Takes one slot like a normal stack but counts as {weight} normal Hacking stacks for Gamman's damage.,通常と同じく1枠を使いますが、ガンマンのダメージ計算では通常のハッキングスタック{weight}個分になります。
+term_overheat_kind,자원,Resource,資源
+term_overheat_name,과열,Overheat,オーバーヒート
+term_self_destruct_drone_aliases,자폭 드론|자폭드론,Self-Destruct Drone|Self-Destruct Drones,自爆ドローン
+term_self_destruct_drone_brief,보스에게 돌진해 폭발하는 드론입니다.,A drone that rushes the Boss and explodes.,ボスに突撃して爆発するドローンです。
+term_self_destruct_drone_detail,기본 피해는 소유 유닛 공격력 ×{coefficient}를 기준으로 계산합니다. 폭탄마다 치명타를 따로 판정합니다.,Base damage uses the owner's ATK ×{coefficient}. Each bomb rolls for a crit separately.,基本ダメージは所有ユニットの攻撃力×{coefficient}を基に計算します。クリティカルは爆弾ごとに判定します。
+term_self_destruct_drone_kind,유닛,Unit,ユニット
+term_self_destruct_drone_name,자폭 드론,Self-Destruct Drone,自爆ドローン
+term_skill_charge_aliases,해킹 충전량|스킬 쿨타임|스킬 충전,Hacking charge|skill cooldown|Skill Cooldown|Skill Charge|skill charge,ハッキングの基本チャージ|スキルクールタイム|スキルチャージ
+term_skill_charge_brief,다음 스킬을 쓸 때까지 채우는 게이지입니다.,The gauge that fills before your next skill.,次のスキル使用までにためるゲージです。
+term_skill_charge_detail,유닛에 따라 시간이나 공격 횟수로 채웁니다.,"Fills over time or with attacks, depending on the unit.",ユニットに応じて時間経過や攻撃回数でたまります。
+term_skill_charge_kind,규칙,Rules,ルール
+term_skill_charge_name,스킬 쿨타임,Skill Cooldown,スキルクールタイム
+term_time_manipulation_aliases,시간조작|시간 조작|시간 소비|시간 회복|글리치,restores time|restoring time|Spend time|spend time|Glitch,時間を消費|時間を回復|時間回復|グリッチ
+term_time_manipulation_brief,시간을 회복하거나 소모해 추가 효과를 얻습니다.,Restore or spend time to gain extra effects.,時間を回復または消費して追加効果を得ます。
+term_time_manipulation_detail,"회복은 남은 시간을 늘리고, 소비는 시간을 지불해 효과를 얻습니다. 자연 감소는 소비에 포함하지 않습니다.",Restoring time extends the timer. Spending time buys effects. Normal countdown doesn't count as spending.,回復で残り時間が増え、消費で時間を支払って効果を得ます。自然減少は消費に含まれません。
+term_time_manipulation_kind,규칙,Rules,ルール
+term_time_manipulation_name,글리치,Glitch,グリッチ
+term_upgrade_aliases,강화,Upgrade|Upgrades,強化
+term_upgrade_brief,식량으로 해당 유닛 종류를 강화합니다.,Spend Food to Upgrade that unit type.,食料を使ってその種類のユニットを強化します。
+term_upgrade_detail,공격력과 공격 속도 등을 올리며 다음 비용은 현재 강화 단계에 따릅니다.,"Boosts ATK, attack speed, and more. The next cost depends on the current Upgrade tier.",攻撃力や攻撃速度などが上がります。次の費用は現在の強化段階で決まります。
+term_upgrade_kind,규칙,Rules,ルール
+term_upgrade_name,강화,Upgrade,強化
+totem_2001_name,전방 +2,Forward +2,前方 +2
+totem_2002_name,전방 +3,Forward +3,前方 +3
+totem_2003_name,양옆 +2,Sides +2,両側 +2
+totem_2004_name,양옆 +3,Sides +3,両側 +3
+totem_2005_name,대각 +2,Diagonal +2,斜め +2
+totem_2006_name,대각 +3,Diagonal +3,斜め +3
+totem_2007_name,기사 +2,Knight +2,ナイト +2
+totem_2008_name,기사 +3,Knight +3,ナイト +3
+totem_2009_name,직선 +2,Line +2,直線 +2
+totem_2010_name,직선 +3,Line +3,直線 +3
+totem_2011_name,전열 +2,Front Row +2,前列 +2
+totem_2012_name,전열 +3,Front Row +3,前列 +3
+totem_2013_name,모서리 +2,Corners +2,四隅 +2
+totem_2014_name,모서리 +3,Corners +3,四隅 +3
+totem_2015_name,삼각 +2,Triangle +2,三角 +2
+totem_2016_name,삼각 +3,Triangle +3,三角 +3
+totem_2017_name,십자 +2,Cross +2,十字 +2
+totem_2018_name,십자 +3,Cross +3,十字 +3
+totem_2019_name,쌍대각 +2,Twin Diagonals +2,双対角 +2
+totem_2020_name,쌍대각 +3,Twin Diagonals +3,双対角 +3
+totem_2021_name,엑스 +2,X +2,X +2
+totem_2022_name,엑스 +3,X +3,X +3
+totem_2023_name,도약 +2,Leap +2,跳躍 +2
+totem_2024_name,도약 +3,Leap +3,跳躍 +3
 totem_level2_desc,"범위 안 유닛 레벨 [+2]
-90도 회전 · 합산 · 최대 15",,
+90도 회전 · 합산 · 최대 15","Unit level in range [+2]
+90° rotation · Stacks · Max 15","範囲内のユニットレベル [+2]
+90度回転・加算・最大15"
 totem_level2_detail,"범위 안 유닛 레벨 [+2]
 90도 회전 · 합산 · 최대 15
-범위를 벗어나면 레벨과 미달 해금 효과가 즉시 복구됩니다.",,
+범위를 벗어나면 레벨과 미달 해금 효과가 즉시 복구됩니다.","Unit level in range [+2]
+90° rotation · Stacks · Max 15
+Leaving range immediately reverts levels and removes effects whose requirements are no longer met.","範囲内のユニットレベル [+2]
+90度回転・加算・最大15
+範囲を出るとレベルがすぐに戻り、条件を満たさなくなった効果も解除されます。"
 totem_level3_desc,"범위 안 유닛 레벨 [+3]
-90도 회전 · 합산 · 최대 15",,
+90도 회전 · 합산 · 최대 15","Unit level in range [+3]
+90° rotation · Stacks · Max 15","範囲内のユニットレベル [+3]
+90度回転・加算・最大15"
 totem_level3_detail,"범위 안 유닛 레벨 [+3]
 90도 회전 · 합산 · 최대 15
-범위를 벗어나면 레벨과 미달 해금 효과가 즉시 복구됩니다.",,
-totemlevel_betan_12,기본 스킬 3번마다 자폭 드론 1기 추가,,
-totemlevel_betan_15,공격력 +20%,,
-totemlevel_betan_3,공격력 +10%,,
-totemlevel_betan_6,자폭 피해 +10%,,
-totemlevel_betan_9,스킬 쿨타임 -15%,,
-totemlevel_deltan_12,보유 해킹 스택 1개당 피해 +0.5%,,
-totemlevel_deltan_15,공격속도 +10%,,
-totemlevel_deltan_3,공격속도 +5%,,
-totemlevel_deltan_6,해킹 최대 스택 +5 (델탕끼리 합산),,
-totemlevel_deltan_9,공격력 +15%,,
-totemlevel_disigman_12,스킬 충전에 필요한 일반 공격 -1회,,
-totemlevel_disigman_15,공격력 +30%,,
-totemlevel_disigman_3,공격속도 +10%,,
-totemlevel_disigman_6,스킬 3번마다 1번 더 연속 발동,,
-totemlevel_disigman_9,공격속도 +10%,,
-totemlevel_gamman_12,기폭에 드는 해킹 스택 3개 절약 (피해는 그대로),,
-totemlevel_gamman_15,기폭 쿨타임 -20%,,
-totemlevel_gamman_3,기폭 피해 +10%,,
-totemlevel_gamman_6,기폭 쿨타임 -10%,,
-totemlevel_gamman_9,기폭 피해 +20%,,
-totemlevel_zeltan_12,10초마다 50% 확률로 5초 동안 식량 생산량 2배,,
-totemlevel_zeltan_15,식량 생산량 +20%,,
-totemlevel_zeltan_3,식량 생산량 +10%,,
-totemlevel_zeltan_6,보스 처치 시 5초 생산분 식량 지급,,
-totemlevel_zeltan_9,식량 생산 속도 +10%,,
-tutorial_step_bossentrance,첫 전투를 시작해요.,,
-tutorial_step_conversion,변환석을 얻었어요.,,
-tutorial_step_deercurse,유닛을 5번 터치해서 저주를 풀어 주세요!,,
-tutorial_step_earthquaketelegraph,보스가 공격을 준비해요! 빛나는 칸이 공격이 예고된 칸이에요.,,
-tutorial_step_experiencegauge,적에게 피해를 주면 경험치가 쌓여요. 가득 차면 선택지를 얻을 수 있어요.,,
-tutorial_step_finalbattle,이제 보스를 물리쳐 주세요!,,
-tutorial_step_firstsummon,식량을 써서 유닛을 소환할 수 있어요.,,
-tutorial_step_levelup,세 선택지 중 하나를 골라 더 강해질 수 있어요.,,
-tutorial_step_merge,"같은 종류, 같은 레벨의 베탕을 합성하면 레벨이 1 올라요.",,
-tutorial_step_movetotem,유닛이 효과를 받을 수 있게 토템을 옮겨 보세요.,,
-tutorial_step_observecombat,유닛이 자동으로 공격해요.,,
-tutorial_step_openinventory,획득한 토템을 바로 배치해 볼까요?,,
-tutorial_step_openupgrade,아직 힘이 부족해요. 강화가 필요하겠어요.,,
-tutorial_step_placetotem,토템은 끌어서 배치할 수 있어요.,,
-tutorial_step_rotatetotem,토템을 길게 누른 뒤 끌어서 회전시켜 보세요!,,
-tutorial_step_secondwave,보스를 물리치고 다음 보스가 등장하면 제한 시간이 다시 채워져요.,,
-tutorial_step_timelimit,보스가 나타났어요! 제한 시간 안에 보스를 물리쳐야 해요.,,
-tutorial_step_totemchoice,토템은 유닛의 레벨을 올려 줘요. 전방 +2 토템을 골라 주세요!,,
-tutorial_step_upgradeslots,베탕을 강화해서 더 강하게 만들어 보세요.,,
-unit_1000_desc,일반공격으로 충전한 마나를 소비해 보스에게 해킹 스택을 쌓습니다.,,
-unit_1000_name,델탕,,
-unit_1000_skill,해킹,,
-unit_1000_skill_desc,일반공격으로 충전한 마나를 소비해 보스에게 해킹 스택을 쌓습니다.,,
-unit_1004_desc,전장에 있는 전투 드론 수에 비례해 식량을 생산합니다.,,
-unit_1004_name,젤탕,,
-unit_1004_skill,식량 생산,,
-unit_1008_desc,"기본 피해를 주고, 남은 해킹 스택을 등급별 한도까지 소비해 추가 피해를 줍니다.",,
-unit_1008_name,감망,,
-unit_1008_skill,해킹 기폭,,
-unit_1008_skill_desc,"기본 피해를 주고, 남은 해킹 스택을 등급별 한도까지 소비해 추가 피해를 줍니다.",,
-unit_1012_desc,자폭 드론 1기를 보스에게 날려보내 피해를 입힙니다.,,
-unit_1012_name,베탕,,
-unit_1012_skill,폭발은 예술이야,,
-unit_1100_desc,드론 없이 본체가 직접 사격하는 시간 회복 딜러. 스킬 수치는 전용 설정을 사용합니다.,,
-unit_1100_name,디시그망,,
-unit_1100_skill,시간 탈환,,
-unit_1100_skill_desc,본체 공격으로 완충하면 강한 한 발과 즉시 시간 회복. 정보창은 현재 설정을 표시합니다.,,
-unit_991004_desc,노말 등급 유닛과 서로 드래그하여 합성하면 랜덤 레어 유닛이 됩니다.,,
-unit_991004_name,메타몽,,
-unit_bonus_alphan_lv12,[족장스킬] 사용 시 전체 유닛 {공격속도효과},,
-unit_bonus_alphan_lv15,집결 적중 시 {chiefDamageTaken.Duration}초간 보스가 받는 피해 +{chiefDamageTaken.Value}%,,
-unit_bonus_alphan_lv3,[족장스킬] 쿨타임 -{chiefCooldown.Value}%,,
-unit_bonus_alphan_lv6,전투 시작 시 [족장스킬] {chiefStartsReady.Value}회 충전 완료,,
-unit_bonus_alphan_lv9,전체 유닛 공격력 +{chiefGlobalAttack.Value}%,,
-unit_bonus_betan_lv12,매 {cycle.Every}번째 기본 [자폭드론] 충전시간 -{cycle.ChargeReductionPercent}%,,
-unit_bonus_betan_lv15,일반공격·자폭 치명타 피해 +{criticalDamage.Value}%,,
-unit_bonus_betan_lv3,공격력 +{attack.Value}%,,
-unit_bonus_betan_lv6,매 {cycle.Every}번째 기본 [자폭드론] 피해 +{cycle.DamageBonusPercent}%,,
-unit_bonus_betan_lv9,일반공격 속도 +{basicAttackFrequency.Value}%,,
-unit_bonus_deltan_lv12,스킬 사용 시 [해킹] 추가 생산량 증가,,
-unit_bonus_deltan_lv15,[해킹] 스킬 사용 후 {hackingPostSpeed.Duration}초간 자신의 공격속도 +{hackingPostSpeed.Value}%,,
-unit_bonus_deltan_lv3,공격속도 +{basicAttackFrequency.Value}%,,
-unit_bonus_deltan_lv6,스킬 충전 필요 공격 횟수 -{chargeAttackReduction.Value},,
-unit_bonus_deltan_lv9,공유 [해킹] 최대 스택 +{hackingCapacity.Value},,
-unit_bonus_disigman_lv12,시간 회복량 +{timeRecovery.Value}%,,
-unit_bonus_disigman_lv15,일반공격 피해 +{basicDamage.Value}%,,
-unit_bonus_disigman_lv3,공격력 +{attack.Value}%,,
-unit_bonus_disigman_lv6,시간 회복 후 다음 정규 일반공격 피해 +{recoveryNextBasic.Value}%,,
-unit_bonus_disigman_lv9,공격속도 +{basicAttackFrequency.Value}%,,
-unit_bonus_gamman_lv12,[해킹] 추가 소모 한도 증가,,
-unit_bonus_gamman_lv15,치명타 확률 +{criticalChance.Value}%,,
-unit_bonus_gamman_lv3,공격력 +{attack.Value}%,,
-unit_bonus_gamman_lv6,[해킹] 스택 부분 피해 +{hackingStackDamage.Value}%,,
-unit_bonus_gamman_lv9,스킬 쿨타임 -{skillCooldownReduction.Value}%,,
-unit_bonus_zeltan_lv12,매 5번째 자체 식량 생산량 {foodFifthMultiplier.Value}배,,
-unit_bonus_zeltan_lv15,매 5번째 자체 식량 생산량 {foodFifthMultiplier.Value}배로 교체,,
-unit_bonus_zeltan_lv3,자체 식량 생산속도 +{foodSpeed.Value}%,,
-unit_bonus_zeltan_lv6,보스 처치 시 자체 식량 {bossFoodSeconds.Value}초분 지급,,
-unit_bonus_zeltan_lv9,자체 식량 생산량 +{foodProduction.Value}%,,
+범위를 벗어나면 레벨과 미달 해금 효과가 즉시 복구됩니다.","Unit level in range [+3]
+90° rotation · Stacks · Max 15
+Leaving range immediately reverts levels and removes effects whose requirements are no longer met.","範囲内のユニットレベル [+3]
+90度回転・加算・最大15
+範囲を出るとレベルがすぐに戻り、条件を満たさなくなった効果も解除されます。"
+totemlevel_betan_12,기본 스킬 3번마다 자폭 드론 1기 추가,+1 Self-Destruct Drone every 3 base skill uses,基本スキル3回ごとに自爆ドローンを1機追加
+totemlevel_betan_15,공격력 +20%,ATK +20%,攻撃力 +20%
+totemlevel_betan_3,공격력 +10%,ATK +10%,攻撃力 +10%
+totemlevel_betan_6,자폭 피해 +10%,Self-Destruct Damage +10%,自爆ダメージ +10%
+totemlevel_betan_9,스킬 쿨타임 -15%,Skill Cooldown -15%,スキルクールタイム -15%
+totemlevel_deltan_12,보유 해킹 스택 1개당 피해 +0.5%,Damage +0.5% per current Hacking stack,現在のハッキングスタック1個につきダメージ +0.5%
+totemlevel_deltan_15,공격속도 +10%,Attack Speed +10%,攻撃速度 +10%
+totemlevel_deltan_3,공격속도 +5%,Attack Speed +5%,攻撃速度 +5%
+totemlevel_deltan_6,해킹 최대 스택 +5 (델탕끼리 합산),Max Hacking stacks +5 (stacks across Deltans),ハッキング上限 +5スタック（デルタン同士で加算）
+totemlevel_deltan_9,공격력 +15%,ATK +15%,攻撃力 +15%
+totemlevel_disigman_12,스킬 충전에 필요한 일반 공격 -1회,1 fewer basic attack needed for Skill Charge,スキルチャージに必要な通常攻撃 -1回
+totemlevel_disigman_15,공격력 +30%,ATK +30%,攻撃力 +30%
+totemlevel_disigman_3,공격속도 +10%,Attack Speed +10%,攻撃速度 +10%
+totemlevel_disigman_6,스킬 3번마다 1번 더 연속 발동,Every 3rd skill triggers again immediately,スキル3回ごとにもう1回連続発動
+totemlevel_disigman_9,공격속도 +10%,Attack Speed +10%,攻撃速度 +10%
+totemlevel_gamman_12,기폭에 드는 해킹 스택 3개 절약 (피해는 그대로),Detonation costs 3 fewer Hacking stacks (same damage),起爆に必要なハッキングスタックを3個節約（ダメージは同じ）
+totemlevel_gamman_15,기폭 쿨타임 -20%,Detonation cooldown -20%,起爆クールタイム -20%
+totemlevel_gamman_3,기폭 피해 +10%,Detonation damage +10%,起爆ダメージ +10%
+totemlevel_gamman_6,기폭 쿨타임 -10%,Detonation cooldown -10%,起爆クールタイム -10%
+totemlevel_gamman_9,기폭 피해 +20%,Detonation damage +20%,起爆ダメージ +20%
+totemlevel_zeltan_12,10초마다 50% 확률로 5초 동안 식량 생산량 2배,"Every 10s, 50% chance to double Food output for 5s",10秒ごとに50%の確率で5秒間食料生産量が2倍
+totemlevel_zeltan_15,식량 생산량 +20%,Food output +20%,食料生産量 +20%
+totemlevel_zeltan_3,식량 생산량 +10%,Food output +10%,食料生産量 +10%
+totemlevel_zeltan_6,보스 처치 시 5초 생산분 식량 지급,Gain 5s of Food production on Boss defeat,ボス撃破時に5秒分の食料を獲得
+totemlevel_zeltan_9,식량 생산 속도 +10%,Food production speed +10%,食料生産速度 +10%
+tutorial_step_bossentrance,첫 전투를 시작해요.,Let's start your first battle!,最初の戦闘を始めよう！
+tutorial_step_conversion,변환석을 얻었어요.,You got a Conversion Stone.,変換石を手に入れたよ。
+tutorial_step_deercurse,유닛을 5번 터치해서 저주를 풀어 주세요!,Tap the unit 5 times to break the curse!,ユニットを5回タップして呪いを解こう！
+tutorial_step_earthquaketelegraph,보스가 공격을 준비해요! 빛나는 칸이 공격이 예고된 칸이에요.,The Boss is about to attack! Glowing tiles are the targets.,ボスが攻撃を準備中！光るマスが狙われているよ。
+tutorial_step_experiencegauge,적에게 피해를 주면 경험치가 쌓여요. 가득 차면 선택지를 얻을 수 있어요.,Deal damage to earn EXP. Fill the bar to get choices.,敵にダメージを与えると経験値がたまるよ。満タンになると選択肢が出るよ。
+tutorial_step_finalbattle,이제 보스를 물리쳐 주세요!,Now defeat the Boss!,さあ、ボスを倒そう！
+tutorial_step_firstsummon,식량을 써서 유닛을 소환할 수 있어요.,Spend Food to summon units.,食料を使ってユニットを召喚できるよ。
+tutorial_step_levelup,세 선택지 중 하나를 골라 더 강해질 수 있어요.,Pick one of three options to get stronger.,3つの選択肢から1つ選んで強くなろう。
+tutorial_step_merge,"같은 종류, 같은 레벨의 베탕을 합성하면 레벨이 1 올라요.",Merge two Betans of the same type and level to gain 1 level.,同じ種類、同じレベルのベタンを合成するとレベルが1上がるよ。
+tutorial_step_movetotem,유닛이 효과를 받을 수 있게 토템을 옮겨 보세요.,Move the Totem so its effect reaches the unit.,ユニットに効果が届くようにトーテムを動かそう。
+tutorial_step_observecombat,유닛이 자동으로 공격해요.,Units attack automatically.,ユニットは自動で攻撃するよ。
+tutorial_step_openinventory,획득한 토템을 바로 배치해 볼까요?,Let's place your new Totem now!,手に入れたトーテムをさっそく配置しよう！
+tutorial_step_openupgrade,아직 힘이 부족해요. 강화가 필요하겠어요.,Still a little weak. Time for an Upgrade!,まだ力が足りないね。強化しよう！
+tutorial_step_placetotem,토템은 끌어서 배치할 수 있어요.,Drag a Totem to place it.,トーテムはドラッグで配置できるよ。
+tutorial_step_rotatetotem,토템을 길게 누른 뒤 끌어서 회전시켜 보세요!,"Hold the Totem, then drag to rotate it!",トーテムを長押ししてからドラッグで回転させよう！
+tutorial_step_secondwave,보스를 물리치고 다음 보스가 등장하면 제한 시간이 다시 채워져요.,The timer resets when you defeat the Boss and the next one appears.,ボスを倒して次のボスが現れると、制限時間がリセットされるよ。
+tutorial_step_timelimit,보스가 나타났어요! 제한 시간 안에 보스를 물리쳐야 해요.,A Boss appeared! Defeat it before time runs out.,ボスが現れたよ！時間内に倒そう。
+tutorial_step_totemchoice,토템은 유닛의 레벨을 올려 줘요. 전방 +2 토템을 골라 주세요!,Totems raise unit levels. Pick the Forward +2 Totem!,トーテムはユニットのレベルを上げるよ。前方 +2 のトーテムを選ぼう！
+tutorial_step_upgradeslots,베탕을 강화해서 더 강하게 만들어 보세요.,Upgrade Betan to make it stronger.,ベタンを強化してもっと強くしよう。
+unit_1000_desc,일반공격으로 충전한 마나를 소비해 보스에게 해킹 스택을 쌓습니다.,Spends Mana charged by basic attacks to apply Hacking stacks to the Boss.,通常攻撃でためたマナを消費してボスにハッキングスタックを付与します。
+unit_1000_name,델탕,Deltan,デルタン
+unit_1000_skill,해킹,Hacking,ハッキング
+unit_1000_skill_desc,일반공격으로 충전한 마나를 소비해 보스에게 해킹 스택을 쌓습니다.,Spends Mana charged by basic attacks to apply Hacking stacks to the Boss.,通常攻撃でためたマナを消費してボスにハッキングスタックを付与します。
+unit_1004_desc,전장에 있는 전투 드론 수에 비례해 식량을 생산합니다.,Produces Food based on the number of Combat Drones on the field.,戦場の戦闘ドローンの数に比例して食料を生産します。
+unit_1004_name,젤탕,Zeltan,ゼルタン
+unit_1004_skill,식량 생산,Food Production,食料生産
+unit_1008_desc,"기본 피해를 주고, 남은 해킹 스택을 등급별 한도까지 소비해 추가 피해를 줍니다.","Deals base damage, then consumes remaining Hacking stacks up to the rarity limit for bonus damage.",基本ダメージを与え、残ったハッキングスタックをレアリティ別の上限まで消費して追加ダメージを与えます。
+unit_1008_name,감망,Gamman,ガンマン
+unit_1008_skill,해킹 기폭,Hacking Detonation,ハッキング起爆
+unit_1008_skill_desc,"기본 피해를 주고, 남은 해킹 스택을 등급별 한도까지 소비해 추가 피해를 줍니다.","Deals base damage, then consumes remaining Hacking stacks up to the rarity limit for bonus damage.",基本ダメージを与え、残ったハッキングスタックをレアリティ別の上限まで消費して追加ダメージを与えます。
+unit_1012_desc,자폭 드론 1기를 보스에게 날려보내 피해를 입힙니다.,Sends one Self-Destruct Drone to damage the Boss.,ボスに自爆ドローンを1機飛ばしてダメージを与えます。
+unit_1012_name,베탕,Betan,ベタン
+unit_1012_skill,폭발은 예술이야,Explosions Are Art,爆発は芸術だ
+unit_1100_desc,드론 없이 본체가 직접 사격하는 시간 회복 딜러. 스킬 수치는 전용 설정을 사용합니다.,A time-restoring damage dealer that fires directly without drones. Skill values use dedicated settings.,ドローンを使わず本体が直接射撃する時間回復アタッカー。スキル数値は専用設定を使います。
+unit_1100_name,디시그망,Disigman,ディシグマン
+unit_1100_skill,시간 탈환,Time Reclaimed,時間奪還
+unit_1100_skill_desc,본체 공격으로 완충하면 강한 한 발과 즉시 시간 회복. 정보창은 현재 설정을 표시합니다.,"At full charge from its own attacks, fires a powerful shot and instantly restores time. The info panel shows current settings.",本体の攻撃でフルチャージすると強力な一撃を放ち、即座に時間を回復します。情報画面には現在の設定を表示します。
+unit_991004_desc,노말 등급 유닛과 서로 드래그하여 합성하면 랜덤 레어 유닛이 됩니다.,Drag this unit onto a Normal unit or vice versa to Merge into a random Rare unit.,ノーマルユニットとどちらかをもう一方にドラッグして合成すると、ランダムなレアユニットになります。
+unit_991004_name,메타몽,Copycat,コピーキャット
+unit_bonus_alphan_lv12,[족장스킬] 사용 시 전체 유닛 {공격속도효과},"On [족장스킬] use, all units gain {공격속도효과}",[족장스킬]使用時、全ユニットに{공격속도효과}
+unit_bonus_alphan_lv15,집결 적중 시 {chiefDamageTaken.Duration}초간 보스가 받는 피해 +{chiefDamageTaken.Value}%,"On Rally hit, Boss damage taken +{chiefDamageTaken.Value}% for {chiefDamageTaken.Duration}s",集結命中時、{chiefDamageTaken.Duration}秒間ボスの被ダメージ +{chiefDamageTaken.Value}%
+unit_bonus_alphan_lv3,[족장스킬] 쿨타임 -{chiefCooldown.Value}%,[족장스킬] cooldown -{chiefCooldown.Value}%,[족장스킬]クールタイム -{chiefCooldown.Value}%
+unit_bonus_alphan_lv6,전투 시작 시 [족장스킬] {chiefStartsReady.Value}회 충전 완료,Start battle with {chiefStartsReady.Value} charges of [족장스킬],戦闘開始時に[족장스킬]を{chiefStartsReady.Value}回分チャージ済み
+unit_bonus_alphan_lv9,전체 유닛 공격력 +{chiefGlobalAttack.Value}%,All units' ATK +{chiefGlobalAttack.Value}%,全ユニットの攻撃力 +{chiefGlobalAttack.Value}%
+unit_bonus_betan_lv12,매 {cycle.Every}번째 기본 [자폭드론] 충전시간 -{cycle.ChargeReductionPercent}%,"Every {cycle.Every} base [자폭드론] launches, charge time -{cycle.ChargeReductionPercent}%",基本[자폭드론]の{cycle.Every}回ごとにチャージ時間 -{cycle.ChargeReductionPercent}%
+unit_bonus_betan_lv15,일반공격·자폭 치명타 피해 +{criticalDamage.Value}%,Basic attack and self-destruct crit damage +{criticalDamage.Value}%,通常攻撃・自爆のクリティカルダメージ +{criticalDamage.Value}%
+unit_bonus_betan_lv3,공격력 +{attack.Value}%,ATK +{attack.Value}%,攻撃力 +{attack.Value}%
+unit_bonus_betan_lv6,매 {cycle.Every}번째 기본 [자폭드론] 피해 +{cycle.DamageBonusPercent}%,"Every {cycle.Every} base [자폭드론] launches, damage +{cycle.DamageBonusPercent}%",基本[자폭드론]の{cycle.Every}回ごとにダメージ +{cycle.DamageBonusPercent}%
+unit_bonus_betan_lv9,일반공격 속도 +{basicAttackFrequency.Value}%,Basic attack speed +{basicAttackFrequency.Value}%,通常攻撃速度 +{basicAttackFrequency.Value}%
+unit_bonus_deltan_lv12,스킬 사용 시 [해킹] 추가 생산량 증가,Increases [해킹] Extra Output on skill use,スキル使用時に[해킹]の追加生産量が増加
+unit_bonus_deltan_lv15,[해킹] 스킬 사용 후 {hackingPostSpeed.Duration}초간 자신의 공격속도 +{hackingPostSpeed.Value}%,Own attack speed +{hackingPostSpeed.Value}% for {hackingPostSpeed.Duration}s after using the [해킹] skill,[해킹]スキル使用後{hackingPostSpeed.Duration}秒間、自身の攻撃速度 +{hackingPostSpeed.Value}%
+unit_bonus_deltan_lv3,공격속도 +{basicAttackFrequency.Value}%,Attack speed +{basicAttackFrequency.Value}%,攻撃速度 +{basicAttackFrequency.Value}%
+unit_bonus_deltan_lv6,스킬 충전 필요 공격 횟수 -{chargeAttackReduction.Value},Attacks needed for Skill Charge -{chargeAttackReduction.Value},スキルチャージに必要な攻撃回数 -{chargeAttackReduction.Value}
+unit_bonus_deltan_lv9,공유 [해킹] 최대 스택 +{hackingCapacity.Value},Shared [해킹] stack cap +{hackingCapacity.Value},共有[해킹]スタック上限 +{hackingCapacity.Value}
+unit_bonus_disigman_lv12,시간 회복량 +{timeRecovery.Value}%,Time restored +{timeRecovery.Value}%,時間回復量 +{timeRecovery.Value}%
+unit_bonus_disigman_lv15,일반공격 피해 +{basicDamage.Value}%,Basic attack damage +{basicDamage.Value}%,通常攻撃ダメージ +{basicDamage.Value}%
+unit_bonus_disigman_lv3,공격력 +{attack.Value}%,ATK +{attack.Value}%,攻撃力 +{attack.Value}%
+unit_bonus_disigman_lv6,시간 회복 후 다음 정규 일반공격 피해 +{recoveryNextBasic.Value}%,Next regular basic attack damage after restoring time +{recoveryNextBasic.Value}%,時間回復後の次の通常攻撃ダメージ +{recoveryNextBasic.Value}%
+unit_bonus_disigman_lv9,공격속도 +{basicAttackFrequency.Value}%,Attack speed +{basicAttackFrequency.Value}%,攻撃速度 +{basicAttackFrequency.Value}%
+unit_bonus_gamman_lv12,[해킹] 추가 소모 한도 증가,Raises [해킹] Extra Spend Limit,[해킹]追加消費上限が増加
+unit_bonus_gamman_lv15,치명타 확률 +{criticalChance.Value}%,Crit chance +{criticalChance.Value}%,クリティカル率 +{criticalChance.Value}%
+unit_bonus_gamman_lv3,공격력 +{attack.Value}%,ATK +{attack.Value}%,攻撃力 +{attack.Value}%
+unit_bonus_gamman_lv6,[해킹] 스택 부분 피해 +{hackingStackDamage.Value}%,Damage from [해킹] stacks +{hackingStackDamage.Value}%,[해킹]スタック分のダメージ +{hackingStackDamage.Value}%
+unit_bonus_gamman_lv9,스킬 쿨타임 -{skillCooldownReduction.Value}%,Skill cooldown -{skillCooldownReduction.Value}%,スキルクールタイム -{skillCooldownReduction.Value}%
+unit_bonus_zeltan_lv12,매 5번째 자체 식량 생산량 {foodFifthMultiplier.Value}배,"Every 5th Food production cycle, own output ×{foodFifthMultiplier.Value}",自身の食料生産5回ごとに生産量が{foodFifthMultiplier.Value}倍
+unit_bonus_zeltan_lv15,매 5번째 자체 식량 생산량 {foodFifthMultiplier.Value}배로 교체,Replaces own output multiplier every 5th Food cycle with ×{foodFifthMultiplier.Value},自身の食料生産5回ごとの倍率を{foodFifthMultiplier.Value}倍に変更
+unit_bonus_zeltan_lv3,자체 식량 생산속도 +{foodSpeed.Value}%,Own Food production speed +{foodSpeed.Value}%,自身の食料生産速度 +{foodSpeed.Value}%
+unit_bonus_zeltan_lv6,보스 처치 시 자체 식량 {bossFoodSeconds.Value}초분 지급,"On Boss defeat, gain {bossFoodSeconds.Value}s of this unit's Food output",ボス撃破時に自身の{bossFoodSeconds.Value}秒分の食料を獲得
+unit_bonus_zeltan_lv9,자체 식량 생산량 +{foodProduction.Value}%,Own Food output +{foodProduction.Value}%,自身の食料生産量 +{foodProduction.Value}%

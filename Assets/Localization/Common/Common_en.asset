@@ -34,6 +34,2895 @@ MonoBehaviour:
     m_Localized: Network Error.
     m_Metadata:
       m_Items: []
+  - m_Id: 59277683882713088
+    m_Localized: Delete Account
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877252046848
+    m_Localized: Log Out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627648
+    m_Localized: Quit Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155712
+    m_Localized: Save Again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155713
+    m_Localized: Use Server Save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627649
+    m_Localized: Account changed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627650
+    m_Localized: Member ID copied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627651
+    m_Localized: Deletion requested. Please quit the game.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627652
+    m_Localized: You can delete your account on Android.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627653
+    m_Localized: Account changed. Reopen this window to check.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627654
+    m_Localized: 'Your account, currencies, units, and progress will be deleted.
+      You can''t cancel this request.
+
+
+      Deletion may take up to an hour. Continue?'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627655
+    m_Localized: Deletion requested. It may take up to an hour. Please quit the game.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627656
+    m_Localized: "Requesting deletion\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627657
+    m_Localized: 'Deletion requested. It may take up to an hour.
+
+      Please quit
+      the game. You''ll start with a new account next time.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627658
+    m_Localized: Couldn't confirm deletion. Check your connection and try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627659
+    m_Localized: Waiting for confirmation. Please stay on this screen until it arrives.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627660
+    m_Localized: A Google account is already linked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627661
+    m_Localized: Check your Google link status on Android.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627662
+    m_Localized: Google authentication failed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627663
+    m_Localized: This Google account is linked to another game account.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627664
+    m_Localized: Link Google
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627665
+    m_Localized: Google account linked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627666
+    m_Localized: Couldn't link account. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627667
+    m_Localized: Check the link status again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627668
+    m_Localized: Google Linked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627669
+    m_Localized: "Linking Google\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627670
+    m_Localized: Google linking isn't ready yet. (Play Games setup required)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627671
+    m_Localized: Google account selection is unavailable here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627672
+    m_Localized: Default Group (Unassigned)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627673
+    m_Localized: Check link details
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627674
+    m_Localized: Check the link status first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627675
+    m_Localized: Couldn't load account info.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627676
+    m_Localized: Couldn't get account info. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627677
+    m_Localized: Account check is taking too long. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627678
+    m_Localized: Checking account info.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627679
+    m_Localized: Logging out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627680
+    m_Localized: "Logging out\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627681
+    m_Localized: Login required
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627682
+    m_Localized: Please log in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627683
+    m_Localized: Login required.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627684
+    m_Localized: Log out? Tap again to return to the login screen.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627685
+    m_Localized: Couldn't log out. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627686
+    m_Localized: Couldn't finish logging out. Restart the app.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627687
+    m_Localized: Guests need to link Google before logging out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627688
+    m_Localized: Check the data being saved and try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155714
+    m_Localized: Member ID
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627689
+    m_Localized: Check required
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627690
+    m_Localized: No save conflicts.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627691
+    m_Localized: Unlinked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155715
+    m_Localized: Push Notifications
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627692
+    m_Localized: Push notifications enabled.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627693
+    m_Localized: Push notifications disabled.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627694
+    m_Localized: Saved.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155716
+    m_Localized: Link Account
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155717
+    m_Localized: Notifications
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627695
+    m_Localized: Server save applied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627696
+    m_Localized: Save conflict with another device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627697
+    m_Localized: 'Save status: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155718
+    m_Localized: Account
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627698
+    m_Localized: Discard local changes and use the server save? Tap again to apply.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627699
+    m_Localized: Loading account info. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627700
+    m_Localized: Reward already claimed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627701
+    m_Localized: Couldn't check Attendance reward settings.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627702
+    m_Localized: Tap today's reward (Day {0}) to claim it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627703
+    m_Localized: 'Day {0} reward received: {1}!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627704
+    m_Localized: "Day {0} reward received: {1}. Retrying server save\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627705
+    m_Localized: Today's Attendance reward already claimed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627706
+    m_Localized: "Claiming reward\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627707
+    m_Localized: The claim period has ended.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330758262784
+    m_Localized: Attendance rewards are granted immediately. Claim Day 7 to restart
+      at Day 1.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627708
+    m_Localized: Attendance paused. Couldn't verify the server date.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627709
+    m_Localized: Day {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627710
+    m_Localized: Checked in today  Next in {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627711
+    m_Localized: Earned Attendance rewards are granted as soon as you claim them.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627712
+    m_Localized: Tap a completed day to claim your Attendance reward.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627713
+    m_Localized: Checking mission progress on the server.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627714
+    m_Localized: No linked Attendance mission.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627715
+    m_Localized: Mission requirements not yet met.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627716
+    m_Localized: Day {0} reward isn't available yet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627717
+    m_Localized: Checking Attendance rewards on the server.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627718
+    m_Localized: Couldn't verify server time. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627719
+    m_Localized: Checking server time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788736
+    m_Localized: 7-Day Attendance Rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155719
+    m_Localized: Sortie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155720
+    m_Localized: Totem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155721
+    m_Localized: Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627720
+    m_Localized: Couldn't start battle. Try another Sortie.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627721
+    m_Localized: Couldn't load battle settings. Try another Sortie.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912257183744
+    m_Localized: HACK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627722
+    m_Localized: 'Reserved: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627723
+    m_Localized: No Stamina reserved for this Sortie. Try again from the Lobby.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627724
+    m_Localized: Sacrifice -{0:0.#}s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627725
+    m_Localized: Battle ended.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627726
+    m_Localized: Battle setup failed. Check your login and battle settings, then
+      try another Sortie.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627727
+    m_Localized: Preparing for battle.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627728
+    m_Localized: Couldn't set up the Sortie. Reconnect.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627729
+    m_Localized: Couldn't save the Sortie start data. Check your connection and try
+      again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155722
+    m_Localized: Best Round
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627730
+    m_Localized: Check Save & Retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155723
+    m_Localized: Formation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627731
+    m_Localized: Choose Chief & Deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627732
+    m_Localized: Reach Round {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627733
+    m_Localized: Get Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627734
+    m_Localized: "Couldn't load rewards \xB7 Reopen tab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627735
+    m_Localized: "Couldn't check rewards \xB7 Reopen tab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627736
+    m_Localized: "Reward check timed out \xB7 Reopen tab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627737
+    m_Localized: Round {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155724
+    m_Localized: Start Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912320098304
+    m_Localized: WAVE {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627738
+    m_Localized: Sign in with Google
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627739
+    m_Localized: Play as Guest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627740
+    m_Localized: Reconnect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627741
+    m_Localized: Update
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627742
+    m_Localized: Unstable server connection. Tap Confirm to return to the title screen
+      and reconnect.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627743
+    m_Localized: Server Connection Error
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627744
+    m_Localized: Couldn't load. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627745
+    m_Localized: "Loading Lobby\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627746
+    m_Localized: "Checking account\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627747
+    m_Localized: Choose how to start.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627748
+    m_Localized: Disconnected because this account signed in on another device.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627749
+    m_Localized: The server hasn't confirmed your spending yet. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627750
+    m_Localized: Couldn't confirm spending on the server. Tap Confirm to reload server
+      data and return to the Lobby.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627751
+    m_Localized: Couldn't load server data. Tap Confirm to retry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627752
+    m_Localized: Currency Sync Error
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627753
+    m_Localized: "Loading tutorial\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627754
+    m_Localized: A new version is available. Please update.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125251526656
+    m_Localized: Time Left +{0}s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246912
+    m_Localized: Time Left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246913
+    m_Localized: +{0}s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246914
+    m_Localized: Boss Defeated!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788737
+    m_Localized: Sell 0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355669336064
+    m_Localized: Alphan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667712
+    m_Localized: Frog_Warrior
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627755
+    m_Localized: Boss Kill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627756
+    m_Localized: Boss Kill {0} +{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627757
+    m_Localized: Convert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627758
+    m_Localized: No units to convert.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627759
+    m_Localized: Can't convert now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627760
+    m_Localized: Units on sealed tiles can't be converted.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627761
+    m_Localized: Not enough Conversion Stones.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627762
+    m_Localized: Bound units can't be converted.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627763
+    m_Localized: This unit can't be converted.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627764
+    m_Localized: Quick Kill {0} +{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627765
+    m_Localized: Loading account data.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627766
+    m_Localized: Coupon already used on this account.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627767
+    m_Localized: Check the Coupon code format.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627768
+    m_Localized: Processing Coupon.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627769
+    m_Localized: Account changed. Check reward status on the original account.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627770
+    m_Localized: Enter a Coupon code.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627771
+    m_Localized: 'Coupons used on this account: {0}
+
+      The server checks validity
+      dates, eligibility, and reuse limits.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627772
+    m_Localized: Finish logging in and checking your balance, then try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627773
+    m_Localized: Check reward status on the original account.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627774
+    m_Localized: Preparing Coupon rewards on the server.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627775
+    m_Localized: Response saved for {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627776
+    m_Localized: Coupon redemption needs verification. Send your Member ID and Coupon
+      to support.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627777
+    m_Localized: Couldn't verify redemption. Check your history and contact support.
+      We won't retry automatically.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627778
+    m_Localized: Coupon redeemed, Gold +{0}, Dia +{1}, Stamina +{2}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627779
+    m_Localized: Reward on hold. Check your account and balance.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627780
+    m_Localized: Couldn't verify Coupon reward format. Contact support.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627781
+    m_Localized: Coupon redeemed. Reward save pending. Tap again to retry saving
+      only.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627782
+    m_Localized: Finish saving your balance first, then try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627783
+    m_Localized: This Coupon has reached its redemption limit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627784
+    m_Localized: Check the Coupon code or requirements.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627785
+    m_Localized: Coupon already used or submitted twice.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627786
+    m_Localized: Check your login or Coupon eligibility.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627787
+    m_Localized: Too many requests. Check redemption status shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627788
+    m_Localized: Coupon unavailable. Check the code, dates, and prior use.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627789
+    m_Localized: The server couldn't verify redemption. Check reward status shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627790
+    m_Localized: Saved Coupon result needs verification. Contact support.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627791
+    m_Localized: Diamonds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788738
+    m_Localized: Essence
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627792
+    m_Localized: Gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627793
+    m_Localized: Stamina
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246915
+    m_Localized: Total Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912324292608
+    m_Localized: DPS {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246916
+    m_Localized: DPS in Final {0}s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246917
+    m_Localized: DPS over Last {0}s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246918
+    m_Localized: No damage recorded yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246919
+    m_Localized: "\u2039 Swipe to return to controls \u203A"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246920
+    m_Localized: "\u2039 Swipe for damage chart \u203A"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246921
+    m_Localized: Damage Chart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246922
+    m_Localized: Final Damage Share
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246923
+    m_Localized: Damage Share
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246924
+    m_Localized: Total {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246925
+    m_Localized: '{0} units combined'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627794
+    m_Localized: '
+
+
+      Effect trigger
+
+      {0}: Apply {1} stacks'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627795
+    m_Localized: When a unit in range attempts a basic attack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627796
+    m_Localized: On projectile hit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627797
+    m_Localized: On skill activation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627798
+    m_Localized: Active Skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155725
+    m_Localized: <b>All Units</b>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627799
+    m_Localized: Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627800
+    m_Localized: "Tap to gather Combat Drones in the center and fire at the Boss
+      together.\n\nBase damage: Combined ATK of participating drones \xD7 {0:0.##}\nBase
+      cooldown: {1:0.#}s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627801
+    m_Localized: Attack Speed Boost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627802
+    m_Localized: All units gain {1:0.##}% attack speed for {0:0.##}s.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627803
+    m_Localized: Extra Hacking Spend Limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627804
+    m_Localized: Extra Hacking Output
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627805
+    m_Localized: 'Normal +{0:0.##} / Rare +{1:0.##}
+
+      Epic +{2:0.##} / Legendary
+      +{3:0.##}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59340077237526528
+    m_Localized: Extra Spend Limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59340077292052480
+    m_Localized: Extra Output
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627806
+    m_Localized: <b>Owned {0} / {1}</b>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155726
+    m_Localized: <b>Owned Only</b>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627807
+    m_Localized: Reconnect to Check Save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627808
+    m_Localized: Reconnect Required
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627809
+    m_Localized: ATK   {0:0.#}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627810
+    m_Localized: Attack Speed   {0:0.0}/s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627811
+    m_Localized: "Attack Speed   {0:0.0} \u2192 <color=#91E6A6>{1}</color> <size=23>/s</size>"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627812
+    m_Localized: Food Output   {0:0.#}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627813
+    m_Localized: Drone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627814
+    m_Localized: Level Bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627815
+    m_Localized: Skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155727
+    m_Localized: Stats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59340077292052481
+    m_Localized: Self-Destruct Drone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59340077292052482
+    m_Localized: Chief Skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59340077292052483
+    m_Localized: Hacking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627816
+    m_Localized: Unit Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627817
+    m_Localized: Team ATK   +{0:0}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627818
+    m_Localized: All Stats   +{0:0}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627819
+    m_Localized: All Unit Stats +{0:0}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627820
+    m_Localized: Unit Ability
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627821
+    m_Localized: Unowned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627822
+    m_Localized: <b>Not Owned</b>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627823
+    m_Localized: Details
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627824
+    m_Localized: Brief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627825
+    m_Localized: Checking a previous purchase. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627826
+    m_Localized: Checking Purchase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627827
+    m_Localized: Price Unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627828
+    m_Localized: Product Unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627829
+    m_Localized: Payment Pending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627830
+    m_Localized: Couldn't confirm spending. Check your connection and retry payment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627831
+    m_Localized: Product Setup Error
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627832
+    m_Localized: Store Connection Failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627833
+    m_Localized: Connecting to Store
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627834
+    m_Localized: Device Test Required
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627835
+    m_Localized: Product Lookup Failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627836
+    m_Localized: Checking Price
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627837
+    m_Localized: Store Setup Failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627838
+    m_Localized: Product Response Received
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627839
+    m_Localized: Awaiting Store Setup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627840
+    m_Localized: Awaiting Login
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667713
+    m_Localized: Diamonds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627841
+    m_Localized: Back to Choices
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627842
+    m_Localized: View Field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627843
+    m_Localized: Loading Battlefield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627844
+    m_Localized: Checking Battle Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627845
+    m_Localized: Preparing Battle Data
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627846
+    m_Localized: Checking Data
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627847
+    m_Localized: Loading Lobby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627848
+    m_Localized: Preparing Lobby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683945627849
+    m_Localized: Preparing Sortie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821952
+    m_Localized: Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821953
+    m_Localized: Loading Audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821954
+    m_Localized: Mail already claimed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821955
+    m_Localized: Couldn't check expiry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821956
+    m_Localized: Check the Mail reward settings.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821957
+    m_Localized: Check your currency limits.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821958
+    m_Localized: Your inbox is empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821959
+    m_Localized: Check Required
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821960
+    m_Localized: Claim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155728
+    m_Localized: Claim All
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821961
+    m_Localized: Expired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821962
+    m_Localized: Couldn't finish claiming. Rechecking Mail status.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821963
+    m_Localized: Reward Claimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821964
+    m_Localized: Claimed {0} messages
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821965
+    m_Localized: '{0} claimed. Check remaining claims.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821966
+    m_Localized: "Claiming rewards\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821967
+    m_Localized: This Mail has expired.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821968
+    m_Localized: No Expiry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821969
+    m_Localized: Expired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821970
+    m_Localized: '{0}, Read'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821971
+    m_Localized: Check Expiry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821972
+    m_Localized: Until {0:MM.dd HH:mm}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821973
+    m_Localized: Contact support to verify a previous claim.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821974
+    m_Localized: Capacity reached. Use some first, then try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821975
+    m_Localized: Couldn't load Mail.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821976
+    m_Localized: Log in and check your balance first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821977
+    m_Localized: No rewards attached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821978
+    m_Localized: Mail not found.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821979
+    m_Localized: No Mail to claim.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821980
+    m_Localized: Couldn't check some Mail. We'll retry shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821981
+    m_Localized: Contact support to verify some Mail claims.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821982
+    m_Localized: Preparing to claim this Mail.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821983
+    m_Localized: Checking claims. Confirmed rewards save automatically.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821984
+    m_Localized: Contact support to verify this Mail claim.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821985
+    m_Localized: Couldn't verify claim. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821986
+    m_Localized: Reward settings need verification.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912324292609
+    m_Localized: Dia
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912324292610
+    m_Localized: Gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821987
+    m_Localized: Unlock Unit ({0})
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821988
+    m_Localized: Check Rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821989
+    m_Localized: Finish saving your balance first, then try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155729
+    m_Localized: Inbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821990
+    m_Localized: Waiting for connection. We'll retry shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155730
+    m_Localized: Attendance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155731
+    m_Localized: Coupon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155732
+    m_Localized: Notices
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155733
+    m_Localized: 'Both modes use Stamina
+
+      and share a best score with Normal
+      Mode.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155734
+    m_Localized: Normal Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155735
+    m_Localized: Select Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155736
+    m_Localized: Test Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155737
+    m_Localized: Battle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155738
+    m_Localized: Character Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155739
+    m_Localized: Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155740
+    m_Localized: Still locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155741
+    m_Localized: Shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155742
+    m_Localized: Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821991
+    m_Localized: Account changed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821992
+    m_Localized: Contains invalid characters.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821993
+    m_Localized: Checking changes. Please wait.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821994
+    m_Localized: Nickname changed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821995
+    m_Localized: Nickname changed. Retrying display info save.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821996
+    m_Localized: "Changing\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821997
+    m_Localized: Checking changes. Reopen your profile shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821998
+    m_Localized: Couldn't make changes. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949821999
+    m_Localized: "Enter {0}\u2013{1} characters."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822000
+    m_Localized: Load account info first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822001
+    m_Localized: No spaces at the start or end of your nickname.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822002
+    m_Localized: Nickname unavailable.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155743
+    m_Localized: Enter nickname
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822003
+    m_Localized: That's your current nickname.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822004
+    m_Localized: Nickname already taken.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155744
+    m_Localized: Set Nickname
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822005
+    m_Localized: Couldn't verify changes. Reopen your profile.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788739
+    m_Localized: Daily Attendance reward unclaimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788740
+    m_Localized: Stamina full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788741
+    m_Localized: GaeGGUL Defense
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822006
+    m_Localized: Stamina recovery and Attendance reward alerts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822007
+    m_Localized: Game Alerts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246926
+    m_Localized: "\xD7100M"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59284125310246927
+    m_Localized: "\xD710K"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667714
+    m_Localized: Drone Deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667715
+    m_Localized: Farmer Deck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822008
+    m_Localized: Choose your next Ascension Penalty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822009
+    m_Localized: '{0} -{1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822010
+    m_Localized: '{0} -{1}%'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822011
+    m_Localized: '{0:0} fewer Level Up and Totem reward options'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155745
+    m_Localized: Something ominous is in the air
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822012
+    m_Localized: The chosen Penalty starts next Round
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822013
+    m_Localized: Permanently seal {0:0} random tiles and disable their occupants
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155746
+    m_Localized: Penalty!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822014
+    m_Localized: Unit ATK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822015
+    m_Localized: Unit Attack Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822016
+    m_Localized: Boss DEF
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822017
+    m_Localized: Boss HP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822018
+    m_Localized: EXP Gain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822019
+    m_Localized: '{0} change (amount TBD)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822020
+    m_Localized: '{0} +{1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822021
+    m_Localized: '{0} +{1}%'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155747
+    m_Localized: Highest Round
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155748
+    m_Localized: Change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822022
+    m_Localized: Couldn't save. Tap Change to retry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155749
+    m_Localized: Edit Profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822023
+    m_Localized: Changed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822024
+    m_Localized: Default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822025
+    m_Localized: Player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822026
+    m_Localized: User
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155750
+    m_Localized: EXP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667716
+    m_Localized: Default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667717
+    m_Localized: Default 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667718
+    m_Localized: Frame 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667719
+    m_Localized: Frame 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667720
+    m_Localized: Default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667721
+    m_Localized: Default 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667722
+    m_Localized: Red Dot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667723
+    m_Localized: Dot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822027
+    m_Localized: Nickname copied.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912328486912
+    m_Localized: PID
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155751
+    m_Localized: Records
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822028
+    m_Localized: Reload your profile.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155752
+    m_Localized: Frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155753
+    m_Localized: Profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822029
+    m_Localized: Unowned Frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822030
+    m_Localized: Unowned Profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822031
+    m_Localized: You don't own this yet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822032
+    m_Localized: Couldn't load records. Retry available.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822033
+    m_Localized: Loading Records
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822034
+    m_Localized: Log in to view records
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822035
+    m_Localized: Saving Records
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822036
+    m_Localized: Record Save Pending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822037
+    m_Localized: Record save pending. Retrying on reconnect.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788742
+    m_Localized: Change Selection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788743
+    m_Localized: Locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788744
+    m_Localized: Max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788745
+    m_Localized: Recommended Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788746
+    m_Localized: Upgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788747
+    m_Localized: Tier {0}, Total Upgrades {1}/{2}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788748
+    m_Localized: Tier {0} Unlocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822038
+    m_Localized: Gold {0:N0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822039
+    m_Localized: Couldn't load Upgrade info.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822040
+    m_Localized: "Loading Upgrade info\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788749
+    m_Localized: Not enough Gold.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788750
+    m_Localized: Upgrade {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822041
+    m_Localized: Preview
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822042
+    m_Localized: Recommended
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822043
+    m_Localized: Save failed. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788751
+    m_Localized: ATK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788752
+    m_Localized: Attack Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788753
+    m_Localized: Gold from Battle Rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788754
+    m_Localized: Upgrade Stones from Battle Rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788755
+    m_Localized: Boss Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788756
+    m_Localized: Crit Chance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788757
+    m_Localized: Crit Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788758
+    m_Localized: Food Production
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788759
+    m_Localized: Skill Cooldown Reduction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788760
+    m_Localized: Skill Damage Boost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788761
+    m_Localized: Starting Food
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788762
+    m_Localized: Totem Effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822044
+    m_Localized: Permanent Upgrades
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788763
+    m_Localized: '{0} Lv.{1}   {2}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822045
+    m_Localized: Account EXP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822046
+    m_Localized: HP down {0}%, {1}% left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822047
+    m_Localized: '{0}% left'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155754
+    m_Localized: More Rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155755
+    m_Localized: Retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155756
+    m_Localized: Run Build
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822048
+    m_Localized: "Connecting\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822049
+    m_Localized: Battle Over
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155757
+    m_Localized: Last Boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912328486913
+    m_Localized: LAST BOSS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822050
+    m_Localized: New Record!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155758
+    m_Localized: No effects selected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877319155759
+    m_Localized: Round Reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822051
+    m_Localized: Reconnect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822052
+    m_Localized: Battle Record
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822053
+    m_Localized: 'Round Reached  {0}
+
+      Bosses Defeated  {1}
+
+      Time Survived 
+      {2:00}:{3:00}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822054
+    m_Localized: Rewards Earned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822055
+    m_Localized: Preparing Rewards
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822056
+    m_Localized: To Lobby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912328486914
+    m_Localized: Wave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822057
+    m_Localized: Victory!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822058
+    m_Localized: Save conflict. Check server save.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822059
+    m_Localized: Save conflict. Changes kept. Reconnect to check.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822060
+    m_Localized: Save failed. Changes kept.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822061
+    m_Localized: Saving
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822062
+    m_Localized: Couldn't load balance. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822063
+    m_Localized: Loading Balance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822064
+    m_Localized: Log in to view balance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822065
+    m_Localized: Reconnect and check the server save first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822066
+    m_Localized: Refresh failed. Showing last known value.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822067
+    m_Localized: Awaiting Save Retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822068
+    m_Localized: "Saving\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822069
+    m_Localized: Awaiting save confirmation. Retrying on reconnect.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822070
+    m_Localized: Reconnect to verify the Upgrade save.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822071
+    m_Localized: Save Pending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822072
+    m_Localized: All Units
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822073
+    m_Localized: Applies once on pickup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350016
+    m_Localized: Apply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822074
+    m_Localized: Chief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822075
+    m_Localized: "<size=140%>{0}</size>  <color=#B8B5E6>Chief</color>\nBase cooldown:
+      {1:0.#}s\nBase damage: Combined ATK of participating drones \xD7{2:0.##}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822076
+    m_Localized: '{0} (Chief)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822077
+    m_Localized: <size=140%>{0}</size>  <color=#B8B5E6>Chief</color>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350017
+    m_Localized: Your level-up picks appear here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822078
+    m_Localized: " \xB7 Instant Effect"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822079
+    m_Localized: <color=#{0}>Rare {1}</color>  <color=#{2}>Epic {3}</color>  <color=#{4}>Legendary
+      {5}</color>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822080
+    m_Localized: Choices Taken <color=#{0}>{1}</color>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350018
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350019
+    m_Localized: To Lobby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350020
+    m_Localized: Damage Numbers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350021
+    m_Localized: Frame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822081
+    m_Localized: Language  {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822082
+    m_Localized: Language changed. Applies to screens with translations available.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822083
+    m_Localized: Loading language data.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822084
+    m_Localized: No Language Data
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822085
+    m_Localized: No additional languages available yet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822086
+    m_Localized: Loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822087
+    m_Localized: 'End the current game
+
+      and return to {0}?'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822088
+    m_Localized: Notifications disabled in device settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822089
+    m_Localized: Device notifications allowed, game alerts OFF
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822090
+    m_Localized: Device notifications allowed, Stamina and Attendance alerts ON
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822091
+    m_Localized: Graphics  {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822092
+    m_Localized: 'Your current game will end.
+
+      {0} the game?'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822093
+    m_Localized: Restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350022
+    m_Localized: Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350023
+    m_Localized: Sound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350024
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350025
+    m_Localized: Vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822094
+    m_Localized: "Loading ad\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822095
+    m_Localized: Watch the full ad to claim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822096
+    m_Localized: Preparing Payment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822097
+    m_Localized: Remove Ads
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822098
+    m_Localized: Remove Ads {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822099
+    m_Localized: Ads Removed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822100
+    m_Localized: "\xD7{0:N0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822101
+    m_Localized: Quantity TBD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822102
+    m_Localized: Restore Purchases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822103
+    m_Localized: Purchase failed. Check your balance.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822104
+    m_Localized: "Checking purchase\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822105
+    m_Localized: Unavailable now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822106
+    m_Localized: Unavailable now. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822107
+    m_Localized: "Loading updated product info\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822108
+    m_Localized: Couldn't load product info.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822109
+    m_Localized: Loading product info.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822110
+    m_Localized: 'Spend {0} Diamonds
+
+      on {1} {2}?
+
+      Confirm purchase?'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822111
+    m_Localized: 'Spend {0} Gold
+
+      on {1} {2}?
+
+      Confirm purchase?'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822112
+    m_Localized: Checking shop date.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822113
+    m_Localized: Free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822114
+    m_Localized: Couldn't check purchase history. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822115
+    m_Localized: Not enough currency.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822116
+    m_Localized: Not enough currency
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822117
+    m_Localized: Daily purchase limit reached.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822118
+    m_Localized: Not enough Diamonds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822119
+    m_Localized: Not enough Gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822120
+    m_Localized: Check the new product requirements.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822121
+    m_Localized: Pack already purchased.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822122
+    m_Localized: Checking Delivery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822123
+    m_Localized: "Delivery Pending \xB7 Restore Purchases"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822124
+    m_Localized: Coming soon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822125
+    m_Localized: Previous purchase verified. Select the new item again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822126
+    m_Localized: Still checking your previous purchase.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822127
+    m_Localized: Preparing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822128
+    m_Localized: Price TBD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822129
+    m_Localized: "Checking purchase history\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822130
+    m_Localized: Reconnect to verify your purchase.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822131
+    m_Localized: Couldn't verify purchase. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822132
+    m_Localized: "Purchase pending \xB7 Retry with the same item"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350026
+    m_Localized: Currency
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350027
+    m_Localized: Daily Deals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822133
+    m_Localized: Purchased
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822134
+    m_Localized: Update the app and try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822135
+    m_Localized: Couldn't load server balance. Check your connection.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822136
+    m_Localized: Couldn't load server balance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822137
+    m_Localized: Couldn't load battle settings. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822138
+    m_Localized: Check Sortie cost settings.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822139
+    m_Localized: Sortie failed. Your reserved Sortie will be used on retry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822140
+    m_Localized: 'Not enough Stamina. Have: {0} / Need: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822141
+    m_Localized: Couldn't restart. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822142
+    m_Localized: Restart after save confirmation. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822143
+    m_Localized: Saving Sortie status. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822144
+    m_Localized: Couldn't prepare scene transition.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822145
+    m_Localized: Couldn't prepare Sortie screen.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822146
+    m_Localized: '{0}
+
+      Sortie available after save confirmation.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822147
+    m_Localized: Place units once the game starts.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822148
+    m_Localized: Finish choosing before placing units.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822149
+    m_Localized: No space left.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822150
+    m_Localized: Not enough Food.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822151
+    m_Localized: Couldn't load refill info.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822152
+    m_Localized: 'Stamina
+
+      {0} / {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822153
+    m_Localized: 'Not enough Stamina!
+
+      Have: {0} / Need: {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822154
+    m_Localized: Loading Stamina info.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822155
+    m_Localized: Not enough Diamonds.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822156
+    m_Localized: 'Previous refill verified.
+
+      Stamina {0} / {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822157
+    m_Localized: '{0} Diamonds for +{1} Stamina'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822158
+    m_Localized: 'Spend {0} Diamonds
+
+      to restore
+
+      {1} Stamina?'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822159
+    m_Localized: Insufficient Diamonds or refill unavailable.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822160
+    m_Localized: Can't refill now. Check your balance and connection.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822161
+    m_Localized: 'Couldn''t verify refill.
+
+      Tap again to check the same refill.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822162
+    m_Localized: '{0}
+
+      Tap again to retry saving only.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822163
+    m_Localized: Couldn't load server balance.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667724
+    m_Localized: DEF
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667725
+    m_Localized: ATK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667726
+    m_Localized: Can't Attack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667727
+    m_Localized: Attack Speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667728
+    m_Localized: Burn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667729
+    m_Localized: Crit Chance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667730
+    m_Localized: Crit Damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667731
+    m_Localized: Damage Taken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667732
+    m_Localized: Food Production
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667733
+    m_Localized: Skill Charge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822164
+    m_Localized: Tap outside to close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822165
+    m_Localized: "Base explosion damage = Betan's ATK \xD7{0} (Normal/Rare/Epic/Legendary)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822166
+    m_Localized: Each Disigman skill use restores {0}s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822167
+    m_Localized: "Base Rally damage = Combined ATK of participating drones \xD7{0},
+      base cooldown {1}s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822168
+    m_Localized: Max {0} per Boss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822169
+    m_Localized: Other Terms on This Card
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822170
+    m_Localized: Epic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822171
+    m_Localized: Legendary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822172
+    m_Localized: Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822173
+    m_Localized: Rare
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822174
+    m_Localized: '{0}d {1}h {2}m'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822175
+    m_Localized: '{0}h {1}m'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822176
+    m_Localized: '{0}h {1}m {2}s'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822177
+    m_Localized: '{0:0.#}m'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822178
+    m_Localized: '{0}m'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822179
+    m_Localized: '{0:0.#}s'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822180
+    m_Localized: '{0:F1}s'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822181
+    m_Localized: Connection failed. Tap to retry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822182
+    m_Localized: "Logging in\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912336875520
+    m_Localized: Lv {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822183
+    m_Localized: No Level Effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822184
+    m_Localized: Deployed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350028
+    m_Localized: Delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822185
+    m_Localized: In Storage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822186
+    m_Localized: Totem Bag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822187
+    m_Localized: Unit level in range <color=#2f9a25>{0}</color>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822188
+    m_Localized: ATK +{0:0.#}%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822189
+    m_Localized: Produces {1:0.#} Food every {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822190
+    m_Localized: Place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822191
+    m_Localized: "Range expands to {0}\xD7{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822192
+    m_Localized: ATK +<color=#FFD700>{0:0}%</color>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822193
+    m_Localized: Attack Speed +<color=#FFD700>{0:0}%</color>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822194
+    m_Localized: Crit Chance +<color=#FFD700>{0:0}%</color>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822195
+    m_Localized: Crit Damage +<color=#FFD700>{0:0}%</color>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822196
+    m_Localized: Food production interval -<color=#FFD700>{0:0}%</color>
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822197
+    m_Localized: Next Food in {0:0}s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822198
+    m_Localized: Next Upgrade in {0:0}s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788764
+    m_Localized: Area of Effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788765
+    m_Localized: Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822199
+    m_Localized: Effect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788766
+    m_Localized: Field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788767
+    m_Localized: No Range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788768
+    m_Localized: Totem Position
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788769
+    m_Localized: Confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822200
+    m_Localized: 'Couldn''t load Totem rewards.
+
+      Tap to retry.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59333330812788770
+    m_Localized: Swipe to compare
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822201
+    m_Localized: Totem sold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822202
+    m_Localized: Return to the choices when you're done.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822203
+    m_Localized: The Boss is about to attack! Glowing tiles are the targets.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822204
+    m_Localized: The Boss is making a move! Watch for quake warnings on the Boss
+      and field.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667734
+    m_Localized: "Now tap <color=#FF9D32>\u201CYep?\u201D</color> to pick it."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667735
+    m_Localized: 'Tap the highlighted term to see what it means.
+
+      Close the
+      window when you''re done.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350029
+    m_Localized: 'Tutorial Complete!
+
+      To Lobby'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822205
+    m_Localized: Tap Gamman and use a Conversion Stone to turn it into another unit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822206
+    m_Localized: Curse lifted!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822207
+    m_Localized: Tap the unit 5 times to break the curse!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822208
+    m_Localized: The Boss cursed your unit and bound it!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822209
+    m_Localized: Couldn't continue the tutorial. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822210
+    m_Localized: Something went wrong during the tutorial.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667736
+    m_Localized: Now defeat the Boss!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822211
+    m_Localized: Couldn't finish the tutorial. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822212
+    m_Localized: You got a Conversion Stone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822213
+    m_Localized: Try the highlighted area
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822214
+    m_Localized: Tap to continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667737
+    m_Localized: 'Swipe left on the buttons at the bottom.
+
+      You''ll see a live
+      damage chart.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667738
+    m_Localized: 'The portraits and bars show how much damage each unit dealt.
+
+      They
+      update live during battle.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667739
+    m_Localized: 'Now swipe right
+
+      to return to Sortie, Upgrade, Active Skill,
+      and Totem.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667740
+    m_Localized: 'Battle info is all here in this menu.
+
+      Tap the menu button.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667741
+    m_Localized: Open the menu again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667742
+    m_Localized: Now tap Choices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667743
+    m_Localized: 'Your level-up picks appear here.
+
+      The face in the corner
+      shows which unit gets the effect.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667744
+    m_Localized: 'Adjust sound and vibration in Settings here.
+
+      Settings are
+      disabled during the tutorial.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822215
+    m_Localized: Nice! Your Active Skill blocked the Boss's quake!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667745
+    m_Localized: 'Wait {0}s before using it again.
+
+      Choose when to block a
+      dangerous move or go on the attack.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667746
+    m_Localized: 'Your Active Skill can do more than block.
+
+      Rally Fire brings
+      drones together to deal heavy damage to the Boss.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822216
+    m_Localized: Nice! You're stronger now!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822217
+    m_Localized: The timer resets when you defeat the Boss and the next one appears.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667747
+    m_Localized: The Lv.3 effect is active too. Even stronger!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59336355719667748
+    m_Localized: Base Lv.2 plus 2 from the Totem makes Lv.4.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822218
+    m_Localized: Tap View Field to check placement and levels.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350030
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350031
+    m_Localized: No
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822219
+    m_Localized: Retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350032
+    m_Localized: Rotate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350033
+    m_Localized: Sell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350034
+    m_Localized: Yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069824
+    m_Localized: Lv.{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069825
+    m_Localized: Lv.{0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069826
+    m_Localized: MAX
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069827
+    m_Localized: '{0}  Lv.{1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069828
+    m_Localized: OFF
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069829
+    m_Localized: ON
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350035
+    m_Localized: Preparing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822220
+    m_Localized: Notifications
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822221
+    m_Localized: Rewards Earned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59279877323350036
+    m_Localized: Tap to close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822222
+    m_Localized: "{0:0.##}/s \u2192 <color=#69C875>{1}</color>"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822223
+    m_Localized: Self-Destruct Drones add {0} Hacking stacks to the Boss.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822224
+    m_Localized: Self-Destruct Drones add {0} Hacking stacks on hitting the Boss
+      instead of dealing explosion damage. This affects both base and extra launches
+      and triggers Repair Kit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822225
+    m_Localized: Charges in {0} attacks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822226
+    m_Localized: Every {0} basic attacks, fires a powerful shot and restores {1:0.##}s.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822227
+    m_Localized: "Every {0} basic attacks by the unit itself, fires a shot for ATK
+      \xD7{1:0.##} and instantly restores {2:0.##}s. Creates no drones."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822228
+    m_Localized: "\xD7{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822229
+    m_Localized: '{0:0.##}/s'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822230
+    m_Localized: Hacking Detonation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822231
+    m_Localized: Consumes up to {0} Hacking stacks for a powerful attack.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822232
+    m_Localized: 'Base damage multiplier: {0:0.##} + {1:0.##} per stack consumed.
+      Uses up to {2} stacks, or as many as remain. Attacks even at 0 stacks.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822233
+    m_Localized: Hacking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822234
+    m_Localized: Every {0} drone attacks generate {1} Hacking stacks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822235
+    m_Localized: 'Uses the Hacking skill every {0} basic attacks by this unit''s
+      drones. Next: {1} stacks. Shared Boss cap: {2}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822236
+    m_Localized: Base {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822237
+    m_Localized: Base {0} + Totem {1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822238
+    m_Localized: Passive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822239
+    m_Localized: /s
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822240
+    m_Localized: " (Self-Destruct ATK \xD7{0:0.##})"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59407912341069830
+    m_Localized: '{0} Lv.{1} / {2} ({3})'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822241
+    m_Localized: Produces {0} Food per second plus {1} more per second for each Combat
+      Drone on the field. Multiple Zeltans stack.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822242
+    m_Localized: 'ATK +{0:0.##}%
+
+      Attack Speed +{1:0.##}%'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822243
+    m_Localized: 'Per drone
+
+      +{0:0.##}/s
+
+      Max {1} tiers'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822244
+    m_Localized: Account changed. Reopen the Coupon page with your current account.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822245
+    m_Localized: Couldn't load account info. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822246
+    m_Localized: Couldn't open browser. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822247
+    m_Localized: Check Coupon claim status on the server first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822248
+    m_Localized: Check the result on the website. If successful, claim your gift
+      in your inbox.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822249
+    m_Localized: Checking Mail. Please wait.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822250
+    m_Localized: Checking Mail. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822251
+    m_Localized: Account changed. Check your current account's inbox.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822252
+    m_Localized: Coupon Mail found. Also check the result on the website.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822253
+    m_Localized: Couldn't check Mail. Open your inbox to retry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822254
+    m_Localized: Log in to check Mail.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822255
+    m_Localized: Mail check interrupted. Open your inbox to retry.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822256
+    m_Localized: Log in to redeem your Coupon.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822257
+    m_Localized: Opening Coupon page.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822258
+    m_Localized: Preparing Coupon page. Try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822259
+    m_Localized: 'Previous Coupon: {0}
+
+      {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59277683949822260
+    m_Localized: Couldn't check Coupon claim status. Try again shortly.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

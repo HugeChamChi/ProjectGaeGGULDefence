@@ -245,10 +245,13 @@ function withoutParentheses(text) {
 }
 
 // Unity YAML의 문자열 값. unfold는 긴 문자열이 접힌 줄을 한 줄로 편다.
+// 작은따옴표 값의 빈 줄(= 줄바꿈)은 \u0001로 남겨 한 줄을 유지하고 yamlText가 되돌린다(영어처럼 ASCII만 있는 여러 줄 값).
 const yamlText = value => value.startsWith('"') ? JSON.parse(value.replace(/\\x([0-9A-Fa-f]{2})/g, '\\u00$1').replaceAll('\\0', '\\u0000').replaceAll('\\e', '\\u001b'))
-  : value.startsWith("'") ? value.slice(1, -1).replaceAll("''", "'") : value;
+  : value.startsWith("'") ? value.slice(1, -1).replaceAll("''", "'").replaceAll('\u0001', '\n') : value;
 const unfold = yaml => yaml.replace(/: "(?:[^"\\]|\\[\s\S])*"/g, value => value.replace(/\\\n\s*/g, '').replace(/\n\s*/g, ' '))
-  .replace(/: '(?:[^']|'')*'/g, value => value.replace(/\n\n\s*/g, '\u0001').replace(/\n\s*/g, ' ').replaceAll('\u0001', '\n'))
+  // 줄 끝 공백은 지우지 않는다. Unity는 공백 하나를 줄바꿈으로 바꾸고 앞 공백을 줄 끝에 남긴다(표준 YAML 접기와 다름).
+  .replace(/: '(?:[^']|'')*'/g, value => value.replace(/\n((?:[ \t]*\n)+)[ \t]*/g, (_, blanks) => '\u0001'.repeat(blanks.split('\n').length - 1))
+    .replace(/\n[ \t]*/g, ' '))
   .replace(/^( *)(m_(?:Localized|text): [^"'\n][^\n]*)((?:\n\1 {2,}[^\n]+)+)/gm, (_, indent, first, rest) => indent + first + rest.replace(/\n\s*/g, ' '));
 const guidOf = file => /guid: (\w+)/.exec(read(`${file}.meta`))[1];
 const filesWith = (text, ...patterns) => spawnSync('git', ['-c', 'core.quotepath=false', 'grep', '-l', '--untracked', '-F', text, '--', ...patterns], { cwd: root, encoding: 'utf8' })
