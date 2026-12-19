@@ -145,7 +145,7 @@ test('the login limit counts silence, so slow answers in a row still finish', ()
   assert.match(core, /finally \{ timer\.Dispose\(\); _operation = null; \}/);
   // 인증 응답, 로그인 완료, 계정 데이터 단계, 서버 펑션 응답이 각각 다시 세게 한다.
   assert.equal(core.match(/RestartLimit\(\);/g).length, 7);
-  assert.match(core, /if \(!await exists\.Task[^\n]*\n\s*RestartLimit\(\);/);
+  assert.match(core, /var found = await exists\.Task[^\n]*\n\s*RestartLimit\(\);/);
   assert.match(core, /var response = await login\.Task\.AttachExternalCancellation\(token\);\s*RestartLimit\(\);/);
   // 계정을 비운 뒤 도착한 응답이 끝난 시도의 해제된 제한을 건드리지 않는다.
   assert.match(player.slice(player.indexOf('public static void ClearAll')), /_initializingOwner = null; _onInitializationStep = null;/);
@@ -155,6 +155,26 @@ test('the login limit counts silence, so slow answers in a row still finish', ()
   // 로그인에서 기다리는 응답에 더 짧은 제한이 남아 있으면 늦은 응답이 다시 실패가 된다.
   const login = player.slice(player.indexOf('public static UniTask InitializeAsync'), player.indexOf('public static void ClearAll'));
   assert.doesNotMatch(login + core, /FromSeconds\(\d+\)/);
+});
+
+test('a remembered Google login that cannot be restored silently asks for the account', () => {
+  const boot = read('../../../Assets/WorkSpace/HSD/Scripts/CoreSystem/AppInitialization.cs');
+  const remembered = boot.slice(boot.indexOf('else if (identityLogin)'), boot.indexOf('else if (GoogleAccountAuth.PrefersGoogleLogin)'));
+  // 화면 없는 인증은 NoCredential로 끝나면 재시도해도 같다. 실패하거나 게임 계정이 없으면 계정 선택창으로 한 번만 더 받는다.
+  assert.match(remembered, /for \(bool pick = recoveringSwitch \|\| restoredSession; ; pick = true\)/);
+  assert.match(remembered, /RequestIdTokenAsync\(pick, token\)/);
+  assert.match(remembered, /if \(linked \|\| pick\) break;/);
+  // 다른 계정의 세션이 남아 있으면 그대로 쓰지 않는다. 그대로 쓰면 재시도가 계속 계정 불일치로 끝난다.
+  assert.match(remembered, /if \(restoredSession && IsRememberedOwner\) login\.TrySetResult\(restored\);/);
+  assert.match(boot, /IsRememberedOwner =>\s*string\.IsNullOrEmpty\(GoogleAccountAuth\.IdentityOwner\) \|\| GoogleAccountAuth\.IdentityOwner == Backend\.UserInDate;/);
+  // 통신·서버·점검 오류는 계정 문제가 아니다. 선택창을 띄우지 않고 응답 사유로 끝낸다(요금 규칙 R3).
+  assert.match(boot, /IsSessionGone\(BackendReturnObject response\) =>\s*response\.StatusCode == 410\s*\|\| response\.StatusCode == 401 && !response\.IsMaintenanceError\(\)\s*\|\| response\.StatusCode == 400 && !response\.IsClientRequestFailError\(\);/);
+  assert.ok(remembered.indexOf('if (!IsSessionGone(restored)) throw') > 0 && remembered.indexOf('if (!IsSessionGone(restored)) throw') < remembered.indexOf('RequestIdTokenAsync'));
+  assert.match(remembered, /linked = found\.StatusCode == 200;\s*if \(!linked && found\.StatusCode != 204\) throw/);
+  // 계정 확인 없이 로그인하거나 새 게스트를 만들지 않는다.
+  assert.ok(remembered.indexOf('if (!linked) throw') > 0 && remembered.indexOf('if (!linked) throw') < remembered.indexOf('AuthorizeFederation'));
+  assert.doesNotMatch(remembered, /GuestLogin/);
+  assert.match(boot, /if \(!recoveringSwitch && !IsRememberedOwner\)\s*throw/);
 });
 
 test('a cancelled round reward load cannot overwrite the newer result', () => {
