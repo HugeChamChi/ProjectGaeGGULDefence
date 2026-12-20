@@ -65,6 +65,21 @@ internal static class QueueRetryChecks
         gate.Reset();
         Check(gate.CanSend("settle:r", 1000), "The parked settlement is sent again after the next reload");
 
+        // 이전 펑션은 목록에 없는 round_reward_claim을 단건으로 받는다: 순서는 지키고 앞뒤 묶음은 그대로 묶는다.
+        var old = new[] { "buy_exchange", "attendance_claim" };
+        Check(SpendSendPlan.Take(new[] { "buy_exchange", "attendance_claim", "round_reward_claim", "buy_exchange" }, old, 30) == 2,
+            "A batch stops before an action the server does not batch");
+        Check(SpendSendPlan.Take(new[] { "round_reward_claim", "round_reward_claim", "buy_exchange" }, old, 30) == 1,
+            "An unbatched action is sent alone");
+        Check(SpendSendPlan.Take(new[] { "round_reward_claim", "buy_exchange" }, new[] { "buy_exchange", "round_reward_claim" }, 30) == 2,
+            "A listed action joins the batch");
+        Check(SpendSendPlan.Take(new[] { "buy_exchange", "buy_exchange", "buy_exchange" }, old, 2) == 2 && SpendSendPlan.Take(Array.Empty<string>(), old, 30) == 0,
+            "The batch size is capped and an empty queue sends nothing");
+        Check(SpendSendPlan.IsFinalRefusal("round_not_reached") && SpendSendPlan.IsFinalRefusal("reward_not_found")
+            && SpendSendPlan.IsFinalRefusal("mission_not_complete")
+            && !SpendSendPlan.IsFinalRefusal("retry") && !SpendSendPlan.IsFinalRefusal("catalog_unavailable") && !SpendSendPlan.IsFinalRefusal(null)
+            && !SpendSendPlan.IsFinalRefusal("committed"), "Only final answers drop a single claim");
+
         Console.WriteLine($"PASS {passed} queue retry checks");
         return Task.CompletedTask;
     }

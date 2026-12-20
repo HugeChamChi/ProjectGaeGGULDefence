@@ -377,7 +377,8 @@ internal static class EconomyGateway
         }
         LastSnapshotStatus = response == null ? "no_response: " + DiamondPurchaseService.LastInvokeError : (string)response["status"] ?? "no_status";
         if ((string)response?["status"] != "ready" || !balances.OwnsSession(generation)) return false;
-        balances.Spend.SetSupported((int?)response["spendBatchVersion"] == 1, (int?)response["spendBatchAttendance"] == 1);
+        balances.Spend.SetSupported((int?)response["spendBatchVersion"] == 1, (int?)response["spendBatchAttendance"] == 1,
+            response["spendBatchActions"] as JArray);
         ResearchUpgradeQueue.CharactersSupported = (int?)response["upgradeBatchCharacters"] == 1;
         PackageImportPending = (int?)response["packageImportPending"] == 1;
         if (!balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) { LastSnapshotStatus = "apply_failed"; return false; }
@@ -398,22 +399,9 @@ internal static class EconomyGateway
             && balances.ApplyRoundRewardClaims(generation, result["claimed"] as JArray) ? status : "retry";
     }
 
-    /// <summary>라운드 보상 수령. 자연키(보상 키)라 같은 키 재시도는 한 번만 지급된다.</summary>
-    internal static async UniTask<string> ClaimRoundRewardAsync(PlayerDataController balances, string rewardKey)
-    {
-        if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return "account_not_ready";
-        int generation = balances.SessionGeneration;
-        var request = Request("round_reward_claim");
-        request.Add("rewardKey", rewardKey);
-        request.Add("requestId", DiamondPurchaseService.AccountHash("round_reward_claim:" + Backend.UserInDate + ":" + rewardKey).Substring(0, 32));
-        var result = await DiamondPurchaseService.InvokeServerAsync(request);
-        if (!balances.OwnsSession(generation)) return "retry";
-        string status = (string)result?["status"] ?? "retry";
-        if (status != "committed") return status;
-        if (!balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)) return "retry";
-        balances.MarkRoundRewardClaimed(generation, rewardKey);
-        return status;
-    }
+    /// <summary>계정·보상 키 해시라 단건·묶음 전송과 재시도, 이전 앱의 수령이 모두 같은 요청 ID를 쓴다.</summary>
+    internal static string RoundRewardRequestId(string rewardKey) => DiamondPurchaseService.AccountHash(
+        "round_reward_claim:" + Backend.UserInDate + ":" + rewardKey).Substring(0, 32);
 
     /// <summary>이벤트 미션·퀘스트: 서버 진행·수령 대상 ID·수령 여부를 받는다(조회도 서버 방문으로 출석 진행을 기록한다).</summary>
     internal static async UniTask<string> LoadMissionStatusAsync(PlayerDataController balances)

@@ -16,7 +16,7 @@ var units = new (string Name, string Summary, Func<Task> Run)[]
     ("character-upgrade", "character_upgrade 단건, 비용 차트 해석, 보유권 지급", CharacterUpgradeChecks.RunAsync),
     ("battle-run", "출격 예약·정산·광고 보너스·스태미나 충전", BattleRunChecks.RunAsync),
     ("round-reward", "라운드 도달 보상 상태·수령", RoundRewardClaimChecks.RunAsync),
-    ("spend-batch", "spend_batch: 상점·스태미나·출격·출석 소비 묶음", SpendBatchChecks.RunAsync),
+    ("spend-batch", "spend_batch: 상점·스태미나·출격·출석·라운드 보상·미션 묶음", SpendBatchChecks.RunAsync),
     ("mail-coupon", "관리자 우편·웹 쿠폰 목록·수령", MailClaimChecks.RunAsync),
     ("mission-claim", "미션 진행 기록·수령", MissionClaimChecks.RunAsync),
     ("refund", "환불 목록 조회·지급분 회수·하루 1회 확인 문", RefundChecks.RunAsync),
@@ -24,7 +24,7 @@ var units = new (string Name, string Summary, Func<Task> Run)[]
     ("package-migration", "전환 전 패키지 구매 기록을 서버 한도로 이관", PackageMigrationChecks.RunAsync),
     ("economy-log", "확정된 지급·차감의 게임 로그 내용과 1회 기록", EconomyLogChecks.RunAsync),
     ("operation-retention", "원장 보존: 날짜 표시 행만 만료, 하루 1회 정리", OperationRetentionChecks.RunAsync),
-    ("queue-retry", "클라이언트 대기열 재시도 상한(EconomyRetryGate)", QueueRetryChecks.RunAsync),
+    ("queue-retry", "클라이언트 대기열 재시도 상한(EconomyRetryGate)과 소비 전송 판정(SpendSendPlan)", QueueRetryChecks.RunAsync),
     ("upgrade-projection", "강화 대기열 화면 표시(UpgradeProjection)", UpgradeProjectionChecks.RunAsync),
 };
 

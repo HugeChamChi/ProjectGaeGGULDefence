@@ -293,7 +293,7 @@ public sealed class LobbyBattleView : MonoBehaviour
         PlaceRound(bubble, round, BubbleOffset, BubbleSize);
         BubblePart("BodyOutline", bubble, BubbleOutline, BubbleSize + Vector2.one * BubbleBorder * 2f);
         var fill = BubblePart("BodyFill", bubble, BubbleFill, BubbleSize);
-        var icon = Image("RewardIcon", bubble, reward.Currency == "Diamond" ? _diamondIcon : _goldIcon, Color.white);
+        var icon = Image("RewardIcon", bubble, RewardIcon(reward), Color.white);
         icon.preserveAspect = true;
         Center(icon.rectTransform, new Vector2(0f, 16f), new Vector2(76f, 76f));
         var amount = Text("Amount", bubble, reward.Amount.ToString("N0"), _labelFont, 26f, BubbleOutline);
@@ -315,6 +315,8 @@ public sealed class LobbyBattleView : MonoBehaviour
     }
 
     public int RewardCount => _rewardBubbles.Count;
+
+    public Sprite RewardIcon(RoundReachRewards.Definition reward) => reward.Currency == "Diamond" ? _diamondIcon : _goldIcon;
 
     /// <summary>도달 보상 말풍선을 새 목록으로 다시 만든다.</summary>
     public void BuildRewards(IReadOnlyList<RoundReachRewards.Definition> rewards)

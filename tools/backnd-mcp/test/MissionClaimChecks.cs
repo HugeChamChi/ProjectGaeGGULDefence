@@ -246,6 +246,20 @@ internal static class MissionClaimChecks
         Check(MissionClaim.Parse(events, many) == null && MissionClaim.Parse(events, closedMany) != null
             && MissionClaim.Parse(events, missions) != null, "Open missions that could exceed the 4,000-byte column are refused");
 
+        // spend_batch runs the same handler: refused below target, then paid once even when the batch is sent again.
+        const string batcher = "mission-batch";
+        await service.CommitAsync(batcher, EconomyAccountOpening.MakeDevOpenPlan(batcher), allowNewAccount: true);
+        await Visit(Kst("2026-12-08T12:30:00"), batcher);
+        Task<JObject> Batch(string target, string requestId) => SpendBatch.ApplyAsync(service, batcher, new JObject { ["items"] = new JArray(new JObject
+            { ["operation"] = MissionClaim.Action, ["claimTargetId"] = target, ["requestId"] = requestId }) }, "DEV", Kst("2026-12-08T13:00:00"), Charts, runtime: runtime);
+        var early = await Batch("ev1/att3/Event", Guid.NewGuid().ToString("N"));
+        Check((string)early["status"] == "rejected" && (string)early["reason"] == "mission_not_complete", "A batched mission below target is a final refusal");
+        int batchDiamond = (await store.ReadState(batcher)).Diamond;
+        string batchId = Guid.NewGuid().ToString("N");
+        Check((string)(await Batch("ev2/att_ev2/Event", batchId))["status"] == "committed"
+            && (string)(await Batch("ev2/att_ev2/Event", batchId))["status"] == "committed"
+            && (await store.ReadState(batcher)).Diamond == batchDiamond + 5, "A batched mission is paid once");
+
         Console.WriteLine($"PASS {passed} mission claim checks");
     }
 

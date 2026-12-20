@@ -7,6 +7,18 @@
 - DEV 펑션은 모든 인증 계정을 받는다. `testAccountInDate` 확인(`account_not_allowed`)을 제거했다. owner는 호출자 인증에서만 정해진다.
 - 기존 유저는 모두 테스트 계정이라 G4 이관은 하지 않는다. LIVE는 출격·정산(P0) 완료 후 LIVE 테이블 생성, 실결제 경로 활성화, `live_disabled`·`allowAutoOpenInDev` 해제를 한 번에 진행한다.
 
+## 2026-12-20 라운드 도달 보상 즉시 수령, 배포 없이 대기열에 추가하는 구조
+
+- 결정(사용자, 2026-12-20): 도달 보상 수령을 화면에 먼저 반영하고 대기열로 확정한다(2026-12-08의 "라운드 보상은 바꾸지 않는다"를 대체). 기능을 즉시 표시로 바꿀 때마다 펑션을 배포하지 않게 한다. 수령하면 보상 획득창(`AppPopups.ShowRewardsAsync`)을 띄운다.
+- 전송 규칙(`SpendSendPlan`): `SpendQueue`는 서버가 묶음으로 받는 행동만 `spend_batch`로 묶고, 나머지는 **이미 배포된 단건 행동**을 같은 필드로 하나씩 보낸다. 순서는 유지한다. 그래서 배포된 행동을 대기열에 넣는 일은 앱 빌드만으로 끝난다. 항목의 필드는 단건 요청과 같아야 하고, 단건의 최종 거절 사유를 `SpendSendPlan.IsFinalRefusal`에 더한다.
+- 지금 DEV 펑션(2026-12-08 이후)에는 `round_reward_claim`이 단건으로 나간다. 보상 키당 계정에 한 번뿐이라 호출 수 증가는 작다(R12 예외 사유).
+- 서버(미배포, 다음 배포에 포함): `economy_snapshot`이 `spendBatchActions`(묶음으로 받는 행동 목록)를 보내고, `spend_batch`가 `round_reward_claim`·`mission_claim`도 기존 핸들러로 받는다. 배포되면 같은 앱이 자동으로 묶어 보낸다. 스키마 변경은 없다. 우편·쿠폰(즉시 확정)과 정산·강화(별도 대기열)는 넣지 않는다.
+- 서버 배포가 여전히 필요한 경우: 서버가 검증해야 할 새 지급 조건·보상 종류를 만들 때. 보상 수량·라운드는 차트만 바꾼다.
+- 클라이언트: `SpendQueue.ClaimRoundReward`가 재화를 투영하고, `IsServerRoundRewardClaimed`는 확정 목록과 저널의 모든 대기 항목(결과를 모르는 전송 포함)을 함께 본다. 확정되면 투영을 지우기 전에 키를 확정 목록에 넣는다. 확정 목록은 세션 동안 늘기만 해서, 확정 전에 읽은 `round_reward_status` 응답이 늦게 와도 받은 보상이 다시 열리지 않는다. `reward_not_found`로 거절되면 다음 조회에서 차트를 새로 받는다.
+- 서버 경제가 아닌 실행(에디터)은 재화와 수령 기록을 로컬 저널에 남기고 주기 저장(5~10분)으로 보낸다.
+- 운영 주의: 유저가 보상을 누르고 확정되기 전에 `RoundRewards` 차트를 적용 해제하거나 잘못된 행을 올리면, 서버가 `catalog_unavailable`을 답하는 동안 그 계정은 전송이 멈춰 로비에 들어가지 못한다(상점·스태미나 차트와 같은 성질). 차트는 항상 정상 파일로 교체한다.
+- 남은 일: 새 앱 빌드로 기기에서 즉시 표시·60초 뒤 확정·재로그인 후 수령 상태를 확인한다(배포 불필요). 배포 뒤에는 `spendBatchActions` 응답을 확인한다.
+
 ## 2026-12-18 원장 보존 1단계 (미배포)
 
 `economyoperation`이 행동마다 쌓이는 문제(뒤끝 요금 규칙 R4)의 1단계. 설계 검토는 Codex(gpt-6.3-astra, read-only)가 했다.
@@ -193,7 +205,7 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 - `battle_settle`: 요청에 선택 필드 `round`(정수 1~1,000,000)를 더했다. `round`가 있으면 입력 해시에 넣고, 없는 구형 대기열 요청은 기존 해시 그대로 재생된다. 서버는 `Account.RequiredExperience`(`|` 구분)·`Account.WinBossExperience`·`Account.LoseBossExperience`(`DEV_/LIVE_OutgameBalance`)로 EXP = floor(상한 적용 진행량 × 보스당 EXP)를 계산한다. 승패 계수가 다르면 서버가 승패를 검증하지 않으므로 작은 값을 쓴다(현재 둘 다 100). 레벨은 커밋 시점 상태로 다시 계산하며(리비전 경합 재시도 포함) 원장 `result`에 실제 지급 EXP `exp`와 정산 후 `level`, 기록한 `round`를 남긴다. 최고 라운드는 NORMAL이고 런타임 `battleMaxRound`가 있을 때만 min(round, 상한)으로 갱신한다. 곡선·계수 키가 없으면 `catalog_unavailable`(재시도).
 - `round_reward_claim(rewardKey, requestId)`: `DEV_/LIVE_RoundRewards`에서 요구 라운드·재화·수량을 읽고 커밋 시점의 `bestRoundNormal`과 비교한다. 자연키 `HashParts("round_reward_claim", owner, rewardKey)`, 요청 ID는 출석처럼 계정·키로 만든 값을 `BindClaimRequestAsync`로 묶는다. 미달은 `round_not_reached`로 자연키를 소비하지 않는다. 차트를 바꿔도 같은 키는 다시 받지 못한다. 런타임 `battleMaxRound`가 없으면 신규 수령은 `round_reward_not_configured`(이미 커밋한 수령은 재생).
 - `round_reward_status`: 서버 최고 기록, 현재 차트 키 중 수령한 키(원장 자연키 조회), 스냅샷을 돌려준다. 수령 목록용 열은 두지 않았다.
-- 클라이언트: `GameManager.SettleOnServer`가 결과 라운드를 `EconomyGateway.QueueSettlement`에 넘기고 대기열 항목 `Round`로 저장한다. `AccountExperienceRun.Finish`가 서버와 같은 식으로 결과 화면 EXP 예상치를 만들고, `TryApplyAccountExperience`는 보호 빌드에서 영수증만 남기고 레벨을 바꾸지 않는다. 레벨·EXP·MaxExp는 `ApplyEconomySnapshot`의 `accountProgress`를 `RefreshUI`가 표시하며(MaxExp는 적용 곡선), 보호 빌드는 레거시 정규화를 건너뛴다. 로비 `LobbyBattleView`는 차트를 읽은 뒤 `round_reward_status`를 받아 서버 기록·수령 여부로 표시하고, 수령은 `PlayerDataController.ClaimRoundRewardAsync` → `EconomyGateway.ClaimRoundRewardAsync`다. 결과 화면 금액·EXP는 기존 골드와 같이 예상치이며 실제 반영은 응답 스냅샷이다(상한 초과 판은 서버 값이 작다).
+- 클라이언트: `GameManager.SettleOnServer`가 결과 라운드를 `EconomyGateway.QueueSettlement`에 넘기고 대기열 항목 `Round`로 저장한다. `AccountExperienceRun.Finish`가 서버와 같은 식으로 결과 화면 EXP 예상치를 만들고, `TryApplyAccountExperience`는 보호 빌드에서 영수증만 남기고 레벨을 바꾸지 않는다. 레벨·EXP·MaxExp는 `ApplyEconomySnapshot`의 `accountProgress`를 `RefreshUI`가 표시하며(MaxExp는 적용 곡선), 보호 빌드는 레거시 정규화를 건너뛴다. 로비 `LobbyBattleView`는 차트를 읽은 뒤 `round_reward_status`를 받아 서버 기록·수령 여부로 표시하고, 수령은 `PlayerDataController.ClaimRoundRewardAsync` → `EconomyGateway.ClaimRoundRewardAsync`다(2026-12-20에 `ClaimRoundReward` → `SpendQueue`로 대체). 결과 화면 금액·EXP는 기존 골드와 같이 예상치이며 실제 반영은 응답 스냅샷이다(상한 초과 판은 서버 값이 작다).
 - 검사: `.NET` `BattleRunChecks`(EXP 내림·다단계 상승·만렙 절삭·HARD 격리·라운드 상한·구형 원장 재생·다른 run 동시 정산 누적·응답 유실 1회 반영·광고 보너스 EXP 제외), 신규 `RoundRewardClaimChecks`(미달 시 키 미소비, HARD 격리, 1회 지급, 응답 유실·재로그인 재생, 동시 수령, 차트 변경 후 재수령 방지, 미설정 차단).
 - 2026-12-08 DEV 배포됨(`round_reward_status` `ready` 응답 확인, 기기 확인은 남음). 배포 순서: ① DEV 콘솔에 `dev_economystate.accountprogress`(string, null 허용)를 먼저 추가(`node tools/backnd-mcp/db-table.mjs add-columns --env DEV`), ② `purchase-runtime.DEV.local.json`에 `battleMaxRound`(예 `{"NORMAL":<값>,"HARD":<값>}`, 판당 상한은 기획 결정) 추가, ③ 펑션 배포(OTP), ④ `DEV_RoundRewards` 적용 확인, ⑤ DEV Android에서 정산 후 프로필 레벨·로비 보상 수령·재로그인 대조. LIVE는 같은 순서.
 

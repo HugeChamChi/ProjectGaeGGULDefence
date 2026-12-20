@@ -19,10 +19,7 @@ public sealed class LobbyBattlePresenter
     private PlayerDataController _playerData;
     private RoundReachRewards.Definition[] _rewards = Array.Empty<RoundReachRewards.Definition>();
     private CancellationTokenSource _rewardLoad;
-    private bool _claimingReward;
     private bool _rewardsReady;
-    // 수령 응답을 못 받으면 서버가 이미 확정했을 수 있다. 다음에 열 때 상태를 다시 받는다.
-    private bool _reloadRewards;
     // 실패 안내만 담는다. 조회 중에는 문구를 띄우지 않고, 서버 설정 전이면 말풍선이 잠긴 채 사유만 로그에 남는다.
     private string _rewardStatus = "";
     private float _nextRecordRetry;
@@ -47,7 +44,7 @@ public sealed class LobbyBattlePresenter
         _playerData = Player.PlayerData;
         if (_playerData != null) _playerData.OnUpdateUI += RefreshStamina;
         // RefreshStamina보다 먼저 시작해야 세션 변경 시 두 번 조회하지 않는다.
-        if (!_rewardsReady || _reloadRewards || Time.unscaledTime - _rewardsLoadedAt >= StateCacheSeconds
+        if (!_rewardsReady || Time.unscaledTime - _rewardsLoadedAt >= StateCacheSeconds
             || EconomyGateway.Enabled && _playerData?.HasServerRoundRewardClaims != true) LoadRewardsAsync().Forget();
         RefreshStamina(_playerData?.Data);
     }
@@ -128,16 +125,14 @@ public sealed class LobbyBattlePresenter
                 : _playerData?.Data?.RoundRewardClaims?.Contains(reward.RewardKey) == true;
             bool ready = _rewardsReady && _playerData?.IsReady == true && best >= reward.Round
                 && (!server || _playerData.HasServerRoundRewardClaims);
-            _view.ShowRewardState(i, claimed, ready, !claimed && ready && !_claimingReward,
-                claimed ? (!server && _playerData.IsDirty ? L10n.Get("save_waiting") : "")
-                : ready ? "" : L10n.GetFormatted("battle_tab_reach_round", reward.Round));
+            _view.ShowRewardState(i, claimed, ready, !claimed && ready,
+                claimed || ready ? "" : L10n.GetFormatted("battle_tab_reach_round", reward.Round));
         }
     }
 
     private async UniTaskVoid LoadRewardsAsync()
     {
         _rewardsReady = false;
-        _reloadRewards = false;
         _rewardsLoadedAt = Time.unscaledTime;
         _rewardStatus = "";
         RefreshRecord();
@@ -186,26 +181,10 @@ public sealed class LobbyBattlePresenter
     /// <summary>말풍선을 눌렀다.</summary>
     public void ClaimReward(int index)
     {
-        if (index >= 0 && index < _rewards.Length) ClaimRewardAsync(_rewards[index]).Forget();
-    }
-
-    private async UniTaskVoid ClaimRewardAsync(RoundReachRewards.Definition reward)
-    {
-        if (_claimingReward || _playerData == null) return;
-        _claimingReward = true; RefreshRewards();
-        bool saved = false;
-        try { saved = await _playerData.ClaimRoundRewardAsync(reward); }
-        catch (Exception error) { Debug.LogWarning("[RoundRewards] " + error.Message); }
-        finally
-        {
-            _claimingReward = false;
-            if (!saved) _reloadRewards = true;
-            if (_view != null)
-            {
-                RefreshRewards();
-                int index = Array.IndexOf(_rewards, reward);
-                if (!saved && index >= 0) _view.ShowRewardMessage(index, L10n.Get("battle_tab_claim_retry"));
-            }
-        }
+        if (index < 0 || index >= _rewards.Length || _playerData == null) return;
+        var reward = _rewards[index];
+        if (_playerData.ClaimRoundReward(reward))
+            AppPopups.ShowRewardsAsync(new[] { (_view.RewardIcon(reward), reward.Amount) }).Forget();
+        else _view.ShowRewardMessage(index, L10n.Get("battle_tab_claim_retry"));
     }
 }

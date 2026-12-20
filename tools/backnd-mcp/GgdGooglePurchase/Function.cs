@@ -152,7 +152,7 @@ public class BFunc
                 return await CharacterUpgrade.ApplyAsync(economy, owner, request, environment, ResearchUpgrade.ReadChart);
             if (operation == SpendBatch.Action)
                 return await SpendBatch.ApplyAsync(economy, owner, request, environment, requestTime, ResearchUpgrade.ReadChart,
-                    attendanceRewards: Attendance.ParseRewards(runtime["attendanceRewards"]));
+                    attendanceRewards: Attendance.ParseRewards(runtime["attendanceRewards"]), runtime: runtime);
             if (operation == BattleRun.Entry)
                 return await BattleRun.ReserveAsync(economy, owner, request, environment, requestTime, ResearchUpgrade.ReadChart);
             if (operation == BattleRun.Settle)
@@ -182,6 +182,7 @@ public class BFunc
             {
                 snapshot["spendBatchVersion"] = 1;
                 snapshot["spendBatchAttendance"] = 1; // 출석 수령도 spend_batch 항목으로 받는다(2026-12-08).
+                snapshot["spendBatchActions"] = new JArray(SpendBatch.Actions); // 목록에 없는 행동은 앱이 단건으로 보낸다(2026-12-20).
                 snapshot["upgradeBatchCharacters"] = 1; // 캐릭터 강화도 upgrade_batch 단계로 받는다(2026-12-14).
                 // 이관이 끝나지 않은 계정은 한도가 비어 보이므로 앱이 패키지 결제를 시작하지 않는다.
                 if (!LegacyPackages.IsDone(snapshot["snapshot"]?["packageCounts"] as JObject)) snapshot["packageImportPending"] = 1;

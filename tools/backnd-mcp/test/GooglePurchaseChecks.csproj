@@ -23,6 +23,7 @@
     <Compile Include="QueueRetryChecks.cs" />
     <Compile Include="UpgradeProjectionChecks.cs" />
     <Compile Include="../../../Assets/WorkSpace/HSD/Scripts/CoreSystem/EconomyRetryGate.cs" />
+    <Compile Include="../../../Assets/WorkSpace/HSD/Scripts/CoreSystem/SpendSendPlan.cs" />
     <Compile Include="../../../Assets/WorkSpace/HSD/Scripts/Research/UpgradeProjection.cs" />
     <ProjectReference Include="../GgdGooglePurchase/BackendFunction.csproj" />
     <Reference Include="Backend"><HintPath>../GgdGooglePurchase/dll/Backend.dll</HintPath></Reference>

@@ -27,12 +27,14 @@ public class PlayerDataController : IDisposable, Global.IClearable
     internal IEnumerable<KeyValuePair<string, int>> CharacterLevels => _displayCharacterLevels;
     // accountProgress: 서버가 battle_settle에서 정산한 계정 레벨·EXP와 NORMAL 최고 라운드. 구형 서버 응답에는 없다(null).
     private (int Level, int Exp, int BestRoundNormal)? _economyAccountProgress;
-    private HashSet<string> _serverRoundRewardClaims;
+    // 수령은 취소되지 않으므로 세션 동안 늘기만 한다. 묶음 확정이 조회보다 먼저 끝나거나 확정 전 조회 응답이 늦게 와도 받은 보상이 다시 열리지 않는다.
+    private readonly HashSet<string> _serverRoundRewardClaims = new(StringComparer.Ordinal);
     /// <summary>서버 경제 빌드의 라운드 보상 판정 기록. 서버 기록이 없으면 null.</summary>
     internal int? ServerBestRoundNormal => _economyAccountProgress?.BestRoundNormal;
     /// <summary>round_reward_status를 받은 뒤에만 수령 여부를 안다(세션이 바뀌면 다시 조회).</summary>
-    internal bool HasServerRoundRewardClaims => _serverRoundRewardClaims != null;
-    internal bool IsServerRoundRewardClaimed(string key) => _serverRoundRewardClaims?.Contains(key) == true;
+    internal bool HasServerRoundRewardClaims { get; private set; }
+    /// <summary>서버가 확정한 수령과 확정을 기다리는 수령.</summary>
+    internal bool IsServerRoundRewardClaimed(string key) => _serverRoundRewardClaims.Contains(key) || Spend.HasRoundReward(key);
     // mission_status: 미션 키별 서버 수령 대상 ID·진행·수령 여부. 받기 전에는 null.
     private Dictionary<string, (string TargetId, double Progress, bool Claimed)> _serverMissions;
     internal bool HasServerMissions => _serverMissions != null;
@@ -150,7 +152,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     {
         EconomyGateway.Retry.Reset();
         _generation++; _characterPurchase = false; _economySnapshot = null; _economyUpgrades = null; _economyUpgradeBatch = null; _economyCharacterLevels = new(); _displayCharacterLevels = new();
-        _economyAccountProgress = null; _serverRoundRewardClaims = null; _serverMissions = null;
+        _economyAccountProgress = null; _serverRoundRewardClaims.Clear(); HasServerRoundRewardClaims = false; _serverMissions = null;
         _economyShopDay = null; _economyShopPurchases = null; _economyPackageCounts = null;
         _deferredSpendSnapshot = null;
         ServerAttendanceRewards = null;
@@ -352,9 +354,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
     internal bool ApplyRoundRewardClaims(int generation, JArray claimed)
     {
         if (!OwnsSession(generation) || claimed == null) return false;
-        var keys = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var key in claimed) if (key.Type == JTokenType.String) keys.Add((string)key);
-        _serverRoundRewardClaims = keys;
+        foreach (var key in claimed) if (key.Type == JTokenType.String) _serverRoundRewardClaims.Add((string)key);
+        HasServerRoundRewardClaims = true;
         return true;
     }
 
@@ -381,7 +382,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
 
     internal void MarkRoundRewardClaimed(int generation, string key)
     {
-        if (OwnsSession(generation)) (_serverRoundRewardClaims ??= new HashSet<string>(StringComparer.Ordinal)).Add(key);
+        if (OwnsSession(generation)) _serverRoundRewardClaims.Add(key);
     }
 
     // characters: {"unit:1000":{"level":3}}. 모르는 필드는 무시하고, level이 없으면 1레벨.
@@ -1051,14 +1052,15 @@ public class PlayerDataController : IDisposable, Global.IClearable
         if ((long)existing + count < 0 || (long)existing + count > int.MaxValue) return;
         AddPurchasedUnit(_data, id, count); SaveAndRefresh();
     }
-    public async UniTask<bool> ClaimRoundRewardAsync(RoundReachRewards.Definition reward)
+    /// <summary>화면에 먼저 반영하고 서버 확정은 대기열이나 주기 저장에 맡긴다(비용 규칙 R5·R12). 받았으면 true.</summary>
+    public bool ClaimRoundReward(RoundReachRewards.Definition reward)
     {
-        if (EconomyGateway.Enabled)
-            return IsReady && reward != null && await EconomyGateway.ClaimRoundRewardAsync(this, reward.RewardKey) == "committed";
-        if (!IsReady || !Player.RoundRecords.OwnsAccount || Player.RoundRecords.Account != _account) return false;
+        if (!IsReady || reward == null) return false;
+        if (EconomyGateway.Enabled) return Spend.ClaimRoundReward(reward);
+        if (!Player.RoundRecords.OwnsAccount || Player.RoundRecords.Account != _account) return false;
         if (!RoundReachRewards.Apply(_data, reward, Player.RoundRecords.GetConfirmedBest("NORMAL"))) return false;
-        SaveAndRefresh();
-        return await TrySaveAsync();
+        SaveAndRefresh(); // 재화와 수령 기록을 함께 로컬에 남긴다.
+        return true;
     }
     public async UniTask<bool> GrantRewardAsync(RewardCatalog catalog, string grantId, RewardAmount[] rewards)
     {

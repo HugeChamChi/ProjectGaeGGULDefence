@@ -16,6 +16,7 @@ internal sealed class SpendQueue
     private const int MaxItems = 30;
     private const double FlushSeconds = 60;
     internal const string AttendanceClaim = "attendance_claim";
+    internal const string RoundRewardClaim = "round_reward_claim";
     private const string LegacyWallet = "legacy_wallet";
     private readonly PlayerDataController _balances;
     private Session _session;
@@ -25,7 +26,7 @@ internal sealed class SpendQueue
     [Serializable]
     internal sealed class Item
     {
-        public string Operation, Id, Day, Quote, Mode;
+        public string Operation, Id, Day, Quote, Mode, RewardKey;
         public int OfferId, Diamond, Gold, Essence, Stamina, Cost, Amount, Claim;
         public long StaminaAt;
         public bool LegacyEntry;
@@ -47,6 +48,7 @@ internal sealed class SpendQueue
                     item["claimNumber"] = Claim;
                     item["day"] = Day;
                 }
+                else if (Operation == RoundRewardClaim) item["rewardKey"] = RewardKey;
                 else if (Operation == "stamina_refill")
                 {
                     item["expectedCost"] = Cost;
@@ -77,6 +79,8 @@ internal sealed class SpendQueue
         internal readonly int Generation;
         internal readonly Journal Journal;
         internal bool Supported, AttendanceSupported, ProjectsInFlight, TriedRestore;
+        // 서버가 spend_batch로 받는 행동. 처음 다섯은 목록(spendBatchActions)을 보내지 않는 이전 펑션도 받는다.
+        internal readonly HashSet<string> Batched = new() { "buy_exchange", "buy_daily", "stamina_refill", "entry_reserve", AttendanceClaim };
         internal double NextFlush;
         internal UniTaskCompletionSource<string> Flush;
 
@@ -102,11 +106,12 @@ internal sealed class SpendQueue
         }
     }
 
-    internal void SetSupported(bool supported, bool attendance)
+    internal void SetSupported(bool supported, bool attendance, JArray actions)
     {
         if (Current is not { } session) return;
         session.Supported |= supported;
         session.AttendanceSupported |= supported && attendance;
+        if (actions != null) session.Batched.UnionWith(actions.Values<string>());
     }
 
     internal bool Enabled => Current is { } session && (session.Supported || HasWork(session)
@@ -132,6 +137,10 @@ internal sealed class SpendQueue
             foreach (var item in session.Journal.Queued) yield return item;
         }
     }
+
+    /// <summary>전송 결과를 아직 모르는 수령도 포함한다. 잔액 투영이 멈춰도 누른 보상이 다시 열리지 않는다.</summary>
+    internal bool HasRoundReward(string key) => Current is { } session && session.Journal.InFlight.Concat(session.Journal.Queued)
+        .Any(item => item.Operation == RoundRewardClaim && item.RewardKey == key);
 
     private bool CanQueue(Session session) => session != null && session.Supported && _balances.HasEconomySnapshot
         && string.IsNullOrEmpty(session.Journal.Rejection)
@@ -190,6 +199,23 @@ internal sealed class SpendQueue
             return "economy_limit";
         Enqueue(session, item);
         return "queued";
+    }
+
+    /// <summary>Shows a reached-round reward and queues the claim. The server re-judges the round and amount from its own record and chart.</summary>
+    internal bool ClaimRoundReward(RoundReachRewards.Definition reward)
+    {
+        var session = Current;
+        if (!CanQueue(session) || !_balances.HasServerRoundRewardClaims || _balances.IsServerRoundRewardClaimed(reward.RewardKey)
+            || _balances.ServerBestRoundNormal is not int best || best < reward.Round) return false;
+        var item = new Item
+        {
+            Operation = RoundRewardClaim, Id = EconomyGateway.RoundRewardRequestId(reward.RewardKey), RewardKey = reward.RewardKey,
+            Gold = reward.Currency == "Gold" ? reward.Amount : 0, Diamond = reward.Currency == "Diamond" ? reward.Amount : 0
+        };
+        var data = _balances.Data;
+        if ((long)data.Diamond + item.Diamond > int.MaxValue || (long)data.Gold + item.Gold > int.MaxValue) return false;
+        Enqueue(session, item);
+        return true;
     }
 
     internal bool Refill(int cost, int amount)
@@ -312,7 +338,7 @@ internal sealed class SpendQueue
                 if (journal.InFlight.Count == 0)
                 {
                     if (journal.Queued.Count == 0) { outcome = "committed"; return; }
-                    int count = Math.Min(MaxItems, journal.Queued.Count);
+                    int count = SpendSendPlan.Take(journal.Queued.ConvertAll(item => item.Operation), session.Batched, MaxItems);
                     journal.InFlight = journal.Queued.GetRange(0, count);
                     journal.Queued.RemoveRange(0, count);
                     session.ProjectsInFlight = true;
@@ -321,8 +347,12 @@ internal sealed class SpendQueue
                 string batch = "spend:" + journal.InFlight[0].Id;
                 if (!EconomyGateway.Retry.CanSend(batch, Time.realtimeSinceStartupAsDouble)) return;
                 sendId = batch;
-                var request = EconomyGateway.Request("spend_batch");
-                request.Add("items", new JArray(journal.InFlight.Select(item => item.Request())).ToString(Formatting.None));
+                bool alone = journal.InFlight.Count == 1 && !session.Batched.Contains(journal.InFlight[0].Operation);
+                var request = EconomyGateway.Request(alone ? journal.InFlight[0].Operation : "spend_batch");
+                if (alone)
+                    foreach (var field in journal.InFlight[0].Request().Properties().Where(field => field.Name != "operation"))
+                        request.Add(field.Name, ((JValue)field.Value).Value);
+                else request.Add("items", new JArray(journal.InFlight.Select(item => item.Request())).ToString(Formatting.None));
                 var response = await DiamondPurchaseService.InvokeServerAsync(request);
                 if (Current != session) return;
                 string status = (string)response?["status"];
@@ -330,10 +360,11 @@ internal sealed class SpendQueue
                 if (status == "committed")
                 {
                     if (!_balances.ApplyEconomySnapshot(session.Generation, snapshot, fromSpendBatch: true)) return;
+                    MarkRoundRewards(session, journal.InFlight.Count);
                     journal.InFlight.Clear();
                 }
                 // A closed function or a malformed batch never commits on retry: drop the queue and reload like a rejection.
-                else if (EconomyGateway.IsClosed(status) || status == "invalid_request"
+                else if (EconomyGateway.IsClosed(status) || status == "invalid_request" || alone && SpendSendPlan.IsFinalRefusal(status)
                     || status == "rejected" && (int?)response["index"] is int at && at >= 0 && at < journal.InFlight.Count)
                 {
                     int index = status == "rejected" ? (int)response["index"] : 0;
@@ -343,11 +374,14 @@ internal sealed class SpendQueue
                         EconomyGateway.ForgetEntry(entry.Id);
                         // An already-started scene transition still needs its in-memory run ID until GameManager consumes it.
                     }
+                    MarkRoundRewards(session, index); // 거절된 항목 앞은 이미 확정됐다.
                     journal.Rejection = (string)response["reason"] ?? status;
                     journal.InFlight.Clear();
                     journal.Queued.Clear();
                     if (snapshot != null) _balances.ApplyEconomySnapshot(session.Generation, snapshot, fromSpendBatch: true);
                     if (journal.Rejection == "offer_changed") Table.Shop.Catalog.Invalidate();
+                    // 차트에서 빠진 보상이 재로드 뒤 다시 열리지 않게 새 차트를 받는다.
+                    if (journal.Rejection == "reward_not_found") GGD.BackendCharts.BackendChartReader.RequestRefresh();
                     outcome = "rejected";
                 }
                 else return;
@@ -366,6 +400,13 @@ internal sealed class SpendQueue
             session.Flush = null;
             completion.TrySetResult(outcome);
         }
+    }
+
+    // 스냅샷에는 수령 목록이 없으므로, 투영을 지우기 전에 확정된 보상 키를 남긴다.
+    private void MarkRoundRewards(Session session, int count)
+    {
+        foreach (var item in session.Journal.InFlight.Take(count))
+            if (item.Operation == RoundRewardClaim) _balances.MarkRoundRewardClaimed(session.Generation, item.RewardKey);
     }
 
     internal void CompleteReload(string owner)

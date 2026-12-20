@@ -176,6 +176,52 @@ internal static class SpendBatchChecks
                 new JObject { ["items"] = new JArray(Claim(4, Attendance.Day(afterReset))).ToString(Formatting.None) }, "DEV", afterReset,
                 _ => chart))["reason"] == "attendance_not_configured", "Batch attendance needs the server reward table");
 
+        // Round rewards use the server's NORMAL record and chart amount inside the same batch order.
+        const string climber = "spend-round-account";
+        await economy.CommitAsync(climber, new EconomyPlan("open-spend-round", "open", "open", Diamond: 21), allowNewAccount: true);
+        (await store.ReadState(climber)).AccountProgress = "{\"bestRoundNormal\":10}";
+        var roundChart = new JArray(
+            new JObject { ["RewardKey"] = "r10", ["Round"] = "10", ["Currency"] = "Gold", ["Amount"] = "100" },
+            new JObject { ["RewardKey"] = "r20", ["Round"] = "20", ["Currency"] = "Diamond", ["Amount"] = "30" });
+        var roundRuntime = new JObject { ["battleMaxRound"] = new JObject { ["NORMAL"] = 100 } };
+        Task<JObject> SendRound(JArray items, JObject config, bool haveRounds = true) => SpendBatch.ApplyAsync(economy, climber,
+            new JObject { ["items"] = items.ToString(Formatting.None) }, "DEV", now,
+            name => haveRounds && name == "DEV_RoundRewards" ? roundChart : null,
+            (_, isDaily) => isDaily ? new() { [daily.Id] = daily } : new() { [exchange.Id] = exchange }, runtime: config);
+        static JObject Round(string key, string requestId = null) => new()
+        {
+            ["operation"] = RoundReward.Claim, ["requestId"] = requestId ?? NewId(), ["rewardKey"] = key
+        };
+        var roundFirst = new JArray(Round("r10"), Shop(daily));
+        var climbed = await SendRound(roundFirst, roundRuntime);
+        Check(Status(climbed) == "committed" && (int)climbed["snapshot"]["gold"] == 0 && (int)climbed["snapshot"]["essence"] == 3,
+            "A round reward's gold pays for the next item in the same batch");
+        long roundRevision = (long)climbed["snapshot"]["revision"];
+        Check((long)(await SendRound(roundFirst, roundRuntime))["snapshot"]["revision"] == roundRevision
+            && Status(await SendRound(new JArray(Round("r10")), roundRuntime)) == "committed"
+            && (await store.ReadState(climber)).Gold == 0, "Resending the batch or claiming from a second device pays the key once");
+        Check(Status(await RoundReward.ClaimAsync(economy, climber,
+                new JObject { ["rewardKey"] = "r10", ["requestId"] = (string)roundFirst[0]["requestId"] }, "DEV", roundRuntime, _ => roundChart))
+            == "committed" && (await store.ReadState(climber)).Gold == 0, "The single path replays a batch claim with the same request ID");
+        string earlyId = NewId();
+        var early = await SendRound(new JArray(Round("r20", earlyId), Shop(exchange)), roundRuntime);
+        Check(Status(early) == "rejected" && (int)early["index"] == 0 && (string)early["reason"] == "round_not_reached"
+            && (int)early["snapshot"]["diamond"] == 21 && (int)early["snapshot"]["gold"] == 0,
+            "An unreached round is refused and stops an affordable suffix");
+        (await store.ReadState(climber)).AccountProgress = "{\"bestRoundNormal\":20}";
+        var partial = await SendRound(new JArray(Round("r20", earlyId), Shop(daily)), roundRuntime);
+        Check(Status(partial) == "rejected" && (int)partial["index"] == 1 && (int)partial["snapshot"]["diamond"] == 51,
+            "The refused reward is claimable after reaching the round, and stays committed when a later item is refused");
+        Check((string)(await SendRound(new JArray(Round("missing")), roundRuntime))["reason"] == "reward_not_found"
+            && (string)(await SendRound(new JArray(Round("r30")), new JObject()))["reason"] == "round_reward_not_configured"
+            && (string)(await SendRound(new JArray(new JObject { ["operation"] = RoundReward.Claim, ["requestId"] = NewId() }), roundRuntime))["reason"]
+                == "invalid_request", "Unknown, unconfigured and malformed round claims are final refusals");
+        var unread = new JArray(Round("r5"));
+        roundChart.Add(new JObject { ["RewardKey"] = "r5", ["Round"] = "5", ["Currency"] = "Gold", ["Amount"] = "7" });
+        Check(Status(await SendRound(unread, roundRuntime, haveRounds: false)) == "retry" && (await store.ReadState(climber)).Gold == 0
+            && Status(await SendRound(unread, roundRuntime)) == "committed" && (await store.ReadState(climber)).Gold == 7,
+            "A claim sent while the reward chart is unavailable commits on the retry");
+
         Console.WriteLine($"Spend batch checks passed: {passed}");
     }
 }

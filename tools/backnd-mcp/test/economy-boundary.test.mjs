@@ -186,7 +186,38 @@ test('a cancelled round reward load cannot overwrite the newer result', () => {
   assert.match(load, /LoadRoundRewardStatusAsync\(player, token\)/);
   // 응답을 잔액·수령 목록에 반영하기 전에 취소 여부를 본다.
   const gateway = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/EconomyGateway.cs');
-  const status = gateway.slice(gateway.indexOf('LoadRoundRewardStatusAsync(PlayerDataController'), gateway.indexOf('ClaimRoundRewardAsync(PlayerDataController'));
+  const status = gateway.slice(gateway.indexOf('LoadRoundRewardStatusAsync(PlayerDataController'), gateway.indexOf('string RoundRewardRequestId'));
   assert.ok(status.indexOf('token.IsCancellationRequested') > 0);
   assert.ok(status.indexOf('token.IsCancellationRequested') < status.indexOf('ApplyEconomySnapshot'));
+});
+
+test('round rewards show at once and commit with the spend batch', () => {
+  const unity = relative => read('../../../Assets/WorkSpace/' + relative);
+  assert.match(read('Function.cs'), /snapshot\["spendBatchActions"\] = new JArray\(SpendBatch\.Actions\);/);
+  const gateway = unity('USW/Scripts/OutGame/EconomyGateway.cs');
+  assert.match(gateway, /response\["spendBatchActions"\] as JArray\)/);
+  const player = unity('USW/Scripts/OutGame/PlayerDataController.cs');
+  const claim = player.slice(player.indexOf('public bool ClaimRoundReward('), player.indexOf('UniTask<bool> GrantRewardAsync'));
+  // 어느 경로도 서버 응답이나 저장을 기다리지 않는다(R5).
+  assert.match(claim, /if \(EconomyGateway\.Enabled\) return Spend\.ClaimRoundReward\(reward\);/);
+  assert.doesNotMatch(claim, /await|SaveAsync\(/);
+  // 대기 중인 수령도 받은 것으로 보이고, 투영을 지우기 전에 확정 키를 남긴다(거절된 묶음은 앞부분만).
+  assert.match(player, /_serverRoundRewardClaims\.Contains\(key\) \|\| Spend\.HasRoundReward\(key\)/);
+  const queue = unity('USW/Scripts/OutGame/SpendQueue.cs');
+  // 전송 결과를 모르는 InFlight도 포함해야 재시작 뒤 같은 보상이 다시 열려 보이지 않는다.
+  assert.match(queue, /HasRoundReward\(string key\) =>[^;]*Journal\.InFlight\.Concat\(session\.Journal\.Queued\)/);
+  assert.match(queue, /journal\.Rejection == "reward_not_found"\) GGD\.BackendCharts\.BackendChartReader\.RequestRefresh\(\);/);
+  assert.match(queue, /MarkRoundRewards\(session, journal\.InFlight\.Count\);\s*journal\.InFlight\.Clear\(\);/);
+  const rejected = queue.slice(queue.indexOf('int index = status == "rejected"'), queue.indexOf('outcome = "rejected";'));
+  assert.ok(rejected.indexOf('MarkRoundRewards(session, index);') > 0);
+  assert.ok(rejected.indexOf('MarkRoundRewards(session, index);') < rejected.indexOf('journal.InFlight.Clear();'));
+  // 늦은 조회 응답이 확정된 수령을 지우지 않는다: 수령 목록은 세션이 바뀔 때만 비운다.
+  assert.match(player, /readonly HashSet<string> _serverRoundRewardClaims/);
+  assert.equal(player.match(/_serverRoundRewardClaims\.Clear\(\)/g).length, 1);
+  // 묶음을 지원하지 않는 배포된 펑션에는 같은 행동을 단건으로 보낸다. 판정은 cs:queue-retry가 검사한다.
+  assert.match(queue, /SpendSendPlan\.Take\(journal\.Queued\.ConvertAll\(item => item\.Operation\), session\.Batched, MaxItems\)/);
+  assert.match(queue, /EconomyGateway\.Request\(alone \? journal\.InFlight\[0\]\.Operation : "spend_batch"\)/);
+  assert.match(queue, /alone && SpendSendPlan\.IsFinalRefusal\(status\)/);
+  // 받은 뒤에는 보상 획득창을 띄운다.
+  assert.match(unity('HSD/Scripts/UI/Lobby/LobbyBattlePresenter.cs'), /if \(_playerData\.ClaimRoundReward\(reward\)\)\s*AppPopups\.ShowRewardsAsync\(/);
 });
