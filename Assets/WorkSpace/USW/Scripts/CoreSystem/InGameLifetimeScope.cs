@@ -113,6 +113,10 @@ public class InGameLifetimeScope : LifetimeScope
         SceneComponentRegistration.RegisterOptional<HSD.InGameDebug.UI_IngameDebugPanel>(builder, gameObject.scene);
         SceneComponentRegistration.RegisterOptional<HSD.InGameDebug.UI_OpenDebugButton>(builder, gameObject.scene);
         SceneComponentRegistration.RegisterOptional<HSD.UI.Upgrade.UI_UpgradePanel>(builder, gameObject.scene);
+        var upgradeDisplay = Resources.Load<HSD.UI.Upgrade.UpgradeDisplaySettings>("Data/UpgradeDisplaySettings");
+        if (upgradeDisplay == null) throw new System.InvalidOperationException("UpgradeDisplaySettings is required.");
+        builder.RegisterInstance(upgradeDisplay);
+        builder.RegisterEntryPoint<HSD.UI.Upgrade.UpgradePresenter>(Lifetime.Scoped).AsSelf();
         SceneComponentRegistration.RegisterOptional<EnchantButtonOpener>(builder, gameObject.scene);
         SceneComponentRegistration.RegisterOptional<IngameHudMenu>(builder, gameObject.scene);
         builder.RegisterComponentInHierarchy<CurrencyFloaterManager>();

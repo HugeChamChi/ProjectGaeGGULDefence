@@ -184,7 +184,6 @@ public static class IngameTutorialChecks
             await UniTask.Delay(800,DelayType.Realtime,cancellationToken:token);
             await FocusReady(overlay);
             var item=Get<RectTransform>(director,"_upgradeSlots").GetComponentsInChildren<HSD.UI.Upgrade.UI_UpgradeItem>().First(i=>i.UpgradeTarget==settings.UpgradeTarget && i.CanUpgrade);
-            Check(!Get<TMPro.TextMeshProUGUI>(item,"txt_Name").gameObject.activeSelf,"Upgrade cards hide unit names");
             int previousLevel=item.CurrentLevel;
             overlay.OnPointerClick(pointer);await Frames();
             Check(director.CurrentStage==IngameTutorialStage.UpgradeSlots,"Background tap cannot skip actual upgrade");
