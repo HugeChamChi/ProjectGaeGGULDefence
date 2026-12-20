@@ -366,7 +366,15 @@ internal static class EconomyGateway
         // 보낸 순간 표시해 겹친 요청이 중복으로 붙이지 않는다. 실패해도 서버가 그날 첫 방문에 다시 확인한다.
         if (_refundCheckedGeneration != generation) { _refundCheckedGeneration = generation; request.Add("refundCheck", 1); }
         // 로그인의 첫 스냅샷은 환불·이전 구매·방문 확인까지 겹쳐 가장 느리고, 응답을 버리면 로그인이 실패한다. 이후에는 버튼이 기다리므로 짧게 둔다.
-        var response = await DiamondPurchaseService.InvokeServerAsync(request, balances.HasEconomySnapshot ? 15 : AppInitialization.SlowResponseSeconds);
+        bool first = !balances.HasEconomySnapshot;
+        var response = await DiamondPurchaseService.InvokeServerAsync(request, first ? AppInitialization.SlowResponseSeconds : 15);
+        // 쉬던 펑션은 첫 응답에 7초쯤 걸린다. 그날 첫 방문 처리까지 겹치면 펑션 실행 제한 10초에 끊긴다.
+        // 같은 조회를 한 번만 더 보낸다. 그때는 펑션이 깨어 있고, 앞에서 끝낸 처리는 원장에 남아 되풀이되지 않는다.
+        if (first && EconomyRetryGate.CanRepeatRead((string)response?["status"], DiamondPurchaseService.LastInvokeError) && !Retry.Halted && Backend.IsLogin && balances.OwnsSession(generation))
+        {
+            Debug.LogWarning("[Economy] 첫 스냅샷 재시도: " + (response == null ? DiamondPurchaseService.LastInvokeError : "retry"));
+            response = await DiamondPurchaseService.InvokeServerAsync(Request("economy_snapshot"), AppInitialization.SlowResponseSeconds);
+        }
         LastSnapshotStatus = response == null ? "no_response: " + DiamondPurchaseService.LastInvokeError : (string)response["status"] ?? "no_status";
         if ((string)response?["status"] != "ready" || !balances.OwnsSession(generation)) return false;
         balances.Spend.SetSupported((int?)response["spendBatchVersion"] == 1, (int?)response["spendBatchAttendance"] == 1);

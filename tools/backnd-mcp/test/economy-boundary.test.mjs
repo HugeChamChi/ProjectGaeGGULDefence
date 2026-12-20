@@ -108,9 +108,11 @@ test('login reads accept a slow response while purchases, claims and ordinary sa
   assert.match(unity('HSD/Scripts/IAP/IAPManager.cs'), /"no_response: timeout_15s"/);
 
   const gateway = unity('USW/Scripts/OutGame/EconomyGateway.cs');
-  assert.match(gateway, /InvokeServerAsync\(request, balances\.HasEconomySnapshot \? 15 : AppInitialization\.SlowResponseSeconds\)/);
+  assert.match(gateway, /InvokeServerAsync\(request, first \? AppInitialization\.SlowResponseSeconds : 15\)/);
+  // 로그인 첫 스냅샷은 멈춘 대기열이 없을 때 한 번만 더 보낸다(반복문 금지, 뒤끝 요금 규칙 R3).
+  assert.match(gateway, /if \(first && EconomyRetryGate\.CanRepeatRead\([^\n]*!Retry\.Halted[^\n]*OwnsSession\(generation\)\)\s*\{[^}]*InvokeServerAsync\(Request\("economy_snapshot"\), AppInitialization\.SlowResponseSeconds\);\s*\}/);
   assert.match(gateway, /InvokeServerAsync\(Request\("round_reward_status"\), AppInitialization\.SlowResponseSeconds\)/);
-  assert.equal(gateway.match(/SlowResponseSeconds/g).length, 2);
+  assert.equal(gateway.match(/SlowResponseSeconds/g).length, 3);
 
   for (const file of ['USW/Scripts/OutGame/AccountDocument.cs', 'USW/Scripts/PeriodData/PeriodDataManager.cs', 'USW/Scripts/OutGame/PlayerDataController.cs'])
     assert.match(unity(file), /CancelAfterSlim\(TimeSpan\.FromSeconds\(AppInitialization\.SlowResponseSeconds\)/, file);

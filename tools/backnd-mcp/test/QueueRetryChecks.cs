@@ -44,6 +44,11 @@ internal static class QueueRetryChecks
         gate.Failed("settle:r", 60, 60);
         Check(gate.Halted, "Another request's success does not clear this request's failure");
 
+        Check(EconomyRetryGate.CanRepeatRead(null, "408 Request Timeout") && EconomyRetryGate.CanRepeatRead("retry", "timeout_45s"), "A failed or retry login read is sent once more");
+        Check(!EconomyRetryGate.CanRepeatRead("ready", null) && !EconomyRetryGate.CanRepeatRead("client_update_required", null) && !EconomyRetryGate.CanRepeatRead("account_required", null),
+            "A final login answer is not sent again");
+        Check(!EconomyRetryGate.CanRepeatRead(null, "timeout_45s"), "A login read that used the whole wait is not sent again");
+
         gate = new EconomyRetryGate();
         gate.Halt();
         Check(gate.Halted && !gate.CanSend("upgrade:a", 0), "Maintenance stops sending without counting");

@@ -52,6 +52,11 @@ internal sealed class EconomyRetryGate
         foreach (string id in _parked) _failures.Remove(id);
     }
 
+    /// <summary>로그인 첫 조회를 한 번 더 보낼 실패인지. 서버가 retry를 답했거나 호출이 오류로 끝났을 때만이다.
+    /// 다른 status는 다시 보내도 같고, 기다림 한도를 다 쓴 실패(timeout_)는 안내가 더 늦어지기만 한다.</summary>
+    internal static bool CanRepeatRead(string status, string invokeError) =>
+        status == "retry" || status == null && invokeError?.StartsWith("timeout_", StringComparison.Ordinal) != true;
+
     /// <summary>계정 데이터를 비우거나 새로 받을 때.</summary>
     internal void Reset()
     {
