@@ -180,9 +180,9 @@ test('a remembered Google login that cannot be restored silently asks for the ac
 });
 
 test('a cancelled round reward load cannot overwrite the newer result', () => {
-  const view = read('../../../Assets/WorkSpace/USW/Scripts/UI/LobbyUI/LobbyBattleView.cs');
-  const load = view.slice(view.indexOf('private async UniTaskVoid LoadRewardsAsync'), view.indexOf('private async UniTaskVoid ClaimRewardAsync'));
-  assert.match(load, /catch \(System\.Exception error\) \{\s*if \(source != _rewardLoad\) return;/);
+  const presenter = read('../../../Assets/WorkSpace/HSD/Scripts/UI/Lobby/LobbyBattlePresenter.cs');
+  const load = presenter.slice(presenter.indexOf('private async UniTaskVoid LoadRewardsAsync'), presenter.indexOf('private async UniTaskVoid ClaimRewardAsync'));
+  assert.match(load, /catch \(Exception error\) \{\s*if \(source != _rewardLoad\) return;/);
   assert.match(load, /LoadRoundRewardStatusAsync\(player, token\)/);
   // 응답을 잔액·수령 목록에 반영하기 전에 취소 여부를 본다.
   const gateway = read('../../../Assets/WorkSpace/USW/Scripts/OutGame/EconomyGateway.cs');

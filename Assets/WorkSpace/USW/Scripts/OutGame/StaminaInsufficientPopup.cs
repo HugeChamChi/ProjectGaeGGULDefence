@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using DG.Tweening;
-using Cysharp.Threading.Tasks;
 
+/// <summary>스태미나 안내·충전 창(MVP의 V). 값과 충전은 StaminaRefillPresenter가 맡는다.</summary>
 public class StaminaInsufficientPopup : MonoBehaviour
 {
     [Header("UI")]
@@ -19,6 +19,9 @@ public class StaminaInsufficientPopup : MonoBehaviour
     [SerializeField] private StaminaConfig _staminaConfig;
 
     private Tween _visibilityTween;
+    private StaminaRefillPresenter _presenterValue;
+    // 꺼진 채 놓인 팝업은 Awake 전에 열릴 수 있다.
+    private StaminaRefillPresenter _presenter => _presenterValue ??= new StaminaRefillPresenter(this, _staminaConfig);
 
     private void Awake()
     {
@@ -29,10 +32,9 @@ public class StaminaInsufficientPopup : MonoBehaviour
             _backgroundButton.onClick.AddListener(Hide);
 
         if (_refillButton != null)
-            _refillButton.onClick.AddListener(OnRefillClicked);
+            _refillButton.onClick.AddListener(_presenter.Refill);
 
-        if (_refillButtonText != null && _staminaConfig != null)
-            _refillButtonText.text = L10n.GetFormatted("stamina_refill_button", _staminaConfig.CurrentDiamondCostForRefill, _staminaConfig.CurrentRefillAmount);
+        _presenter.ShowPrice();
 
         _popupPanel.SetActive(false);
     }
@@ -47,7 +49,7 @@ public class StaminaInsufficientPopup : MonoBehaviour
             _backgroundButton.onClick.RemoveListener(Hide);
 
         if (_refillButton != null)
-            _refillButton.onClick.RemoveListener(OnRefillClicked);
+            _refillButton.onClick.RemoveListener(_presenter.Refill);
     }
 
     /// <summary>
@@ -55,9 +57,7 @@ public class StaminaInsufficientPopup : MonoBehaviour
     /// </summary>
     public void Show(int currentStamina, int requiredStamina)
     {
-        if (_messageText != null)
-            _messageText.text = L10n.GetFormatted("stamina_insufficient", currentStamina, requiredStamina);
-
+        SetMessage(L10n.GetFormatted("stamina_insufficient", currentStamina, requiredStamina));
         Open();
     }
 
@@ -67,16 +67,13 @@ public class StaminaInsufficientPopup : MonoBehaviour
     public void ShowStatus()
     {
         gameObject.SetActive(true);
-        RefreshStatusMessage();
+        _presenter.RefreshStatus();
         Open();
     }
 
-    private void RefreshStatusMessage()
-    {
-        if (_messageText == null) return;
-        if (Player.PlayerData?.Data == null) { _messageText.text = L10n.Get("stamina_loading"); return; }
-        _messageText.text = L10n.GetFormatted("stamina_current", Player.PlayerData.Data.Stamina, Player.PlayerData.Data.MaxStamina);
-    }
+    public void SetMessage(string message) { if (_messageText != null) _messageText.text = message; }
+    public void SetRefillLabel(string label) { if (_refillButtonText != null) _refillButtonText.text = label; }
+    public void SetRefillEnabled(bool enabled) { if (_refillButton != null) _refillButton.interactable = enabled; }
 
     private void Open()
     {
@@ -95,82 +92,6 @@ public class StaminaInsufficientPopup : MonoBehaviour
             .OnComplete(() => _popupPanel.SetActive(false));
     }
 
-    private void OnRefillClicked()
-    {
-        RefillAsync().Forget();
-    }
-    private bool _refilling;
-    private async UniTaskVoid RefillAsync()
-    {
-        if (_refilling || _staminaConfig == null) return;
-        _refilling = true;
-        if (_refillButton != null) _refillButton.interactable = false;
-        try
-        {
-            var player = Player.PlayerData;
-            int generation = player.SessionGeneration;
-            int cost = _staminaConfig.CurrentDiamondCostForRefill;
-            int amount = _staminaConfig.CurrentRefillAmount;
-            bool batch = player.Spend.Enabled;
-            // A retry confirms the previous snapshot; it must not charge for another refill.
-            // 서버 경제: 응답을 못 받은 충전이 남아 있으면 새로 사지 않고 그 충전부터 확인한다.
-            bool retry = !batch && (EconomyGateway.Enabled ? EconomyGateway.HasPendingRefill : player.IsDirty);
-            if (!retry)
-            {
-                if (player.IsReady && player.Data.Diamond < cost) { ShowMessage(L10n.Get("stamina_no_diamond")); return; }
-                if (!await AppPopups.ConfirmAsync(L10n.Get("ui_title_notice"),
-                        L10n.GetFormatted("stamina_refill_confirm", cost, amount)) || this == null) return;
-            }
-            if (!player.OwnsSession(generation)) return;
-            if (batch)
-            {
-                if (!player.Spend.Refill(cost, amount))
-                { ShowMessage(L10n.Get("stamina_refill_unavailable")); return; }
-                RefreshStatusMessage();
-                await AppPopups.ShowRewardsAsync(new[] { (AppPopups.StaminaIcon, amount) });
-                return;
-            }
-            int gained;
-            using (AppPopups.Busy())
-            {
-                if (EconomyGateway.Enabled)
-                {
-                    // 서버가 차트 가격으로 다이아를 차감하고 스태미나를 더한다. 같은 요청 ID로 재시도하므로 두 번 차감되지 않는다.
-                    var (status, stamina) = await EconomyGateway.RefillStaminaAsync(player);
-                    if (this == null) return;
-                    if (status != "committed")
-                    {
-                        ShowMessage(status switch
-                        {
-                            "insufficient_balance" => L10n.Get("stamina_no_diamond"),
-                            "account_not_ready" => L10n.Get("stamina_wallet_failed"),
-                            "catalog_unavailable" => L10n.Get("stamina_catalog_failed"),
-                            _ => L10n.Get("stamina_result_unknown")
-                        });
-                        return;
-                    }
-                    if (retry)
-                    {
-                        ShowMessage(L10n.GetFormatted("stamina_previous_done", player.Data.Stamina, player.Data.MaxStamina));
-                        return;
-                    }
-                    gained = stamina;
-                }
-                else
-                {
-                    if (!retry && !player.TryRefillStamina(_staminaConfig))
-                    { ShowMessage(player.IsReady ? L10n.Get("stamina_refill_rejected") : player.SaveStatus); return; }
-                    bool saved = await player.TrySaveAsync();
-                    if (this == null) return;
-                    if (!saved) { ShowMessage(L10n.GetFormatted("stamina_save_retry", player.SaveStatus)); return; }
-                    gained = retry ? 0 : _staminaConfig.CurrentRefillAmount;
-                }
-            }
-            RefreshStatusMessage();
-            if (gained > 0) await AppPopups.ShowRewardsAsync(new[] { (AppPopups.StaminaIcon, gained) });
-        }
-        finally { _refilling = false; if (this != null && _refillButton != null) _refillButton.interactable = true; }
-    }
     /// <summary>Displays a recoverable loading/save/entry failure through the existing popup.</summary>
-    public void ShowMessage(string message) { if (_messageText != null) _messageText.text = message; Open(); }
+    public void ShowMessage(string message) { SetMessage(message); Open(); }
 }

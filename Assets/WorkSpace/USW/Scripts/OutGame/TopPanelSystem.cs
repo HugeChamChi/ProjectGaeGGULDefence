@@ -1,9 +1,8 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-using BackEnd;
-using Cysharp.Threading.Tasks;
 
+/// <summary>로비 상단바(MVP의 V). 계정 값과 저장은 TopPanelPresenter가 맡는다.</summary>
 public class TopPanelSystem : MonoBehaviour
 {
     [Header("TopPanel UI Elements")]
@@ -20,34 +19,29 @@ public class TopPanelSystem : MonoBehaviour
     [SerializeField] private PlayerProfilePopup _profilePopup;
     [SerializeField] private Button          _playerProfileButton;
 
+    private TopPanelPresenter _presenter;
+
+    private void Awake() => _presenter = new TopPanelPresenter(this);
+
     private void Start()
     {
-        if (_playerNicknameText != null)
-            _playerNicknameText.text = Backend.UserNickName ?? L10n.Get("profile_default_user");
-
-        if (Player.PlayerData != null)
-        {
-            Player.PlayerData.OnUpdateUI             += UpdateTopPanelUI;
-            Player.PlayerData.OnStaminaRecoveryTimer += UpdateStaminaTimer;
-
-            if (Player.PlayerData.Data != null)
-                UpdateTopPanelUI(Player.PlayerData.Data);
-        }
+        _presenter.Connect();
 
         if (_playerProfileButton != null)
-            _playerProfileButton.onClick.AddListener(ShowPlayerProfilePopup);
+            _playerProfileButton.onClick.AddListener(_presenter.OpenProfile);
     }
 
     private void OnDestroy()
     {
-        if (Player.PlayerData != null)
-        {
-            Player.PlayerData.OnUpdateUI             -= UpdateTopPanelUI;
-            Player.PlayerData.OnStaminaRecoveryTimer -= UpdateStaminaTimer;
-        }
+        _presenter.Disconnect();
 
         if (_playerProfileButton != null)
-            _playerProfileButton.onClick.RemoveListener(ShowPlayerProfilePopup);
+            _playerProfileButton.onClick.RemoveListener(_presenter.OpenProfile);
+    }
+
+    public void SetNickname(string nickname)
+    {
+        if (_playerNicknameText != null) _playerNicknameText.text = nickname;
     }
 
     public void UpdateTopPanelUI(PlayerData playerData)
@@ -105,19 +99,15 @@ public class TopPanelSystem : MonoBehaviour
         return amount.ToString();
     }
 
-    private void ShowPlayerProfilePopup()
+    public void ShowProfile(PlayerData data)
     {
-        if (_playerProfilePopup == null || _profilePopup == null || Player.PlayerData == null)
-            return;
+        if (_playerProfilePopup == null || _profilePopup == null) return;
 
-        _profilePopup.Init(Player.PlayerData.Data);
+        _profilePopup.Init(data);
         _profilePopup.EnableDataBind(true);
         _playerProfilePopup.SetActive(true);
     }
-    private void OnApplicationPause(bool paused)
-    {
-        Player.SetApplicationPaused(paused);
-    }
+    private void OnApplicationPause(bool paused) => _presenter.SetPaused(paused);
 
-    private void OnApplicationQuit() => Player.UpdateDirtyDataAsync().Forget();
+    private void OnApplicationQuit() => _presenter.SaveBeforeQuit();
 }
