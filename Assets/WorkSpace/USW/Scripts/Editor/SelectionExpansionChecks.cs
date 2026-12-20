@@ -194,10 +194,10 @@ public static class SelectionExpansionChecks
         description.font = TMPro.TMP_Settings.defaultFontAsset;
         Set(prefab, "descriptionText", description);
         Set(ui, "_descriptionSettings", new DescriptionDisplaySettings());
-        var timer = Component<TimerController>(); var grid = Component<GridManager>();
+        var grid = Component<GridManager>();
         Set(grid, "_grid", new GridCell[0, 0]);
         var game = Component<GameManager>(); Set(game, "<CurrentState>k__BackingField", GameManager.GameState.LevelUp);
-        Set(ui, "_levelUpManager", manager); Set(ui, "_timerManager", timer); Set(ui, "_gridManager", grid); Set(ui, "_gameManager", game); Set(ui, "_timeScale", new TimeScaleService());
+        var presenter = new LevelUpPresenter(manager, grid, game, new TimeScaleService(), null); presenter.Bind(ui); Set(ui, "_presenter", presenter);
         Set(ui, "obj", ui.gameObject); Set(ui, "cardContainer", Component<Transform>().transform); Set(ui, "cardPrefab", prefab);
         var label = Component<TMPro.TextMeshProUGUI>(); Set(ui, "selectionTimerText", label); Set(ui, "selectionSeconds", 30f);
         var selected = Component<LevelUpCardUI>(); selected.Setup(contract, null); Set(ui, "_selectedCard", selected);

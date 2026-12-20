@@ -546,7 +546,7 @@ public static class IngameTutorialChecks
                 await UniTask.Delay(800,DelayType.Realtime,cancellationToken:token);
                 Check(acquired.IsOpen && acquired.ItemCount==1+settings.GrantedChoices.Length && acquired.Selected!=null && settings.GrantedChoices.Contains(acquired.Selected.Card),"Tutorial menu displays its actually acquired level-up choices");
                 time.Release(optionsFixture);
-                Check(time.Current==0 && time.IsRequesting(acquired),"Tutorial selection inventory owns its gameplay pause");
+                Check(time.Current==0 && time.IsRequesting(Get<SelectionInventoryPresenter>(acquired,"_presenter")),"Tutorial selection inventory owns its gameplay pause");
                 await Snapshot("08-acquired-options");
                 ClickButton(Get<Button>(acquired,"_closeButton"));
                 await UniTask.Delay(250,DelayType.Realtime,cancellationToken:token);

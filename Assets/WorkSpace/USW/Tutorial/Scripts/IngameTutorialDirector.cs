@@ -62,6 +62,7 @@ namespace GaeGGUL.Tutorial
         [Inject] private AppLoadingScreen _loadingScreen;
         [Inject] private TimerController _timer;
         [Inject] private UIManager _ui;
+        [Inject] private BattleResultPresenter _result;
         [Inject] private LevelUpManager _levelUp;
         [SerializeField] private Button _completeButton;
         [SerializeField] private GameObject _completionPanel;
@@ -101,7 +102,7 @@ namespace GaeGGUL.Tutorial
 
         private void Start()
         {
-            _ui.ConfigureResultNavigation(ReturnToLobby, false, true);
+            _result.ConfigureNavigation(ReturnToLobby, false, true);
             if (_completionPanel != null) _completionPanel.SetActive(false);
             if (_completeButton != null)
             {

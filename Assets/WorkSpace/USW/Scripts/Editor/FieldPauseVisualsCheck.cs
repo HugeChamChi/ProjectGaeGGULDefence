@@ -65,7 +65,7 @@ public static class FieldPauseVisualsCheck
     private static UniTask Real(float seconds, CancellationToken token) =>
         UniTask.Delay(TimeSpan.FromSeconds(seconds), DelayType.Realtime, cancellationToken: token);
     private static void OpenLevel(GameManager game) => Call(game, "HandleLevelUp");
-    private static void CloseLevel(LevelUpUI ui) => Call(ui, "Hide");
+    private static void CloseLevel(LevelUpUI ui) => Get<LevelUpPresenter>(ui, "_presenter").Finish();
     private static void CloseReward(TotemRewardUI ui) => Call(ui, "CloseAsync", Get<CancellationTokenSource>(ui, "_selectionCts").Token);
     private static List<UnitBase> Units(GridManager grid) => grid.GetOccupiedCells().Select(c => c.OccupyingUnit).Where(u => u != null).ToList();
     private static void StopAutomaticAttacks(GridManager grid)
@@ -146,7 +146,7 @@ public static class FieldPauseVisualsCheck
             reward.Show(null);
             Check(Time.timeScale == 0f, "R2 new reward inherits existing freeze immediately");
             await Real(1.5f, token);
-            Check(Get<bool>(reward, "_isOpen"), "actual reward selection opened");
+            Check(reward.IsOpen, "actual reward selection opened");
             CloseLevel(level);
             float timerBefore = timer.RemainingTime;
             await Real(.7f, token);
@@ -271,7 +271,7 @@ public static class FieldPauseVisualsCheck
             Check(game.CurrentState == GameManager.GameState.Playing && !level.gameObject.activeInHierarchy,
                 "D3 reward and level selection do not overlap");
             await Real(1.4f, token);
-            Check(rewardCount == 1 && Get<bool>(reward, "_isOpen"), "D3 reward is neither duplicated nor lost");
+            Check(rewardCount == 1 && reward.IsOpen, "D3 reward is neither duplicated nor lost");
             reward.CancelPendingRewards();
             exp.DeferLevelUps = true;
             OpenLevel(game);

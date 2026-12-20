@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
+using VContainer;
 
 namespace HSD.UI.Setting
 {
@@ -72,11 +73,13 @@ namespace HSD.UI.Setting
         public SettingsGameBindings AuthoredBindings => _authoredBindings;
 
         [VContainer.Inject]
-        public void Construct(AudioManager audioManager, GamePresentationSettings settings, SceneChangeManager scenes)
+        public void Construct(AudioManager audioManager, GamePresentationSettings settings, SceneChangeManager scenes, VContainer.IObjectResolver resolver = null)
         {
             _settingsAudioManager = audioManager;
             _presentationSettings = settings;
-            _presenter.Configure(audioManager, settings, scenes);
+            BattleResultPresenter battle = null;
+            resolver?.TryResolve(out battle); // 로비에는 없다.
+            _presenter.Configure(audioManager, settings, scenes, battle);
         }
 
         protected override void Awake()

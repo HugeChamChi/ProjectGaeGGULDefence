@@ -14,6 +14,7 @@ namespace HSD.UI.Setting
         private AudioManager _audioManager;
         private GamePresentationSettings _settings;
         private SceneChangeManager _scenes;
+        private BattleResultPresenter _battle;
         private bool _navigationStarted;
 
         private readonly ISettingsView _view;
@@ -24,12 +25,13 @@ namespace HSD.UI.Setting
             _audioManager = audioManager;
         }
 
-        /// <summary>Awake에서 바인딩한 Presenter에 DI로 받은 서비스를 연결한다.</summary>
-        public void Configure(AudioManager audioManager, GamePresentationSettings settings, SceneChangeManager scenes)
+        /// <summary>Awake에서 바인딩한 Presenter에 DI로 받은 서비스를 연결한다. battle은 전투 씬에만 있다.</summary>
+        public void Configure(AudioManager audioManager, GamePresentationSettings settings, SceneChangeManager scenes, BattleResultPresenter battle)
         {
             _audioManager = audioManager;
             _settings = settings;
             _scenes = scenes;
+            _battle = battle;
         }
 
         public void RefreshUI()
@@ -82,7 +84,7 @@ namespace HSD.UI.Setting
                 if (scene == "IngameScene" || scene == "HardIngameScene")
                 {
                     if (!_navigationStarted && _scenes?.IsTransitioning != true)
-                        UnityEngine.Object.FindFirstObjectByType<UIManager>()?.RequestBattleRestart();
+                        _battle?.RequestRestart();
                 }
                 else
                     NavigateAsync(scene).Forget();
@@ -94,7 +96,7 @@ namespace HSD.UI.Setting
             // View를 통해 로컬 확인 팝업 호출
             _view.ShowConfirm(L10n.Get("ui_title_notice"), L10n.GetFormatted("settings_lobby_confirm", L10n.Get("ui_title_lobby").ToColor(Color.yellow)), () =>
             {
-                if (UnityEngine.Object.FindFirstObjectByType<UIManager>()?.IsBattleNavigationBusy == true)
+                if (_battle?.IsNavigationBusy == true)
                     return;
                 NavigateAsync("LobbyScene").Forget();
             });

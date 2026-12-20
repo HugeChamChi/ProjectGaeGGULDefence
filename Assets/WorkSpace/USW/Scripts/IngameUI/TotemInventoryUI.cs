@@ -6,14 +6,10 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using VContainer;
 
-/// <summary>Bottom-docked inventory drawer with drag-to-cell placement.</summary>
+/// <summary>Bottom-docked inventory drawer with drag-to-cell placement. Contents and placement rules come from TotemInventoryPresenter.</summary>
 public sealed class TotemInventoryUI : MonoBehaviour
 {
-    [Inject] private TotemInventory _inventory;
-    [Inject] private TotemSpawner _totemSpawner;
-    [Inject] private TimerController _vaultTimer;
-    [Inject] private GridManager _gridManager;
-    [Inject] private WorldInteractionSettings _interactionSettings;
+    private TotemInventoryPresenter _presenter;
     [SerializeField] private GameObject _panel;
     [SerializeField] private Button _toggleButton;
     [SerializeField] private TotemInventorySlotUI[] _slots;
@@ -37,6 +33,7 @@ public sealed class TotemInventoryUI : MonoBehaviour
     private int _pointerId;
     private bool _placing;
     private bool _closing;
+    private bool _bound;
     private int _panelTransitionVersion;
     private TotemBase _fieldDragTotem;
     private bool _openedForFieldDrag;
@@ -62,7 +59,7 @@ public sealed class TotemInventoryUI : MonoBehaviour
     /// <summary>Called by a slot on a plain tap; ignored while a drag or placement is in progress.</summary>
     public void NotifySlotTapped(int index)
     {
-        if (!IsDraggingOrPlacing && index >= 0 && index < _inventory.Items.Count) OnSlotTapped?.Invoke(index);
+        if (!IsDraggingOrPlacing && index >= 0 && index < _presenter.Count) OnSlotTapped?.Invoke(index);
     }
     private GameObject _previewHost;
     private TotemBase _placementPreview;
@@ -70,13 +67,14 @@ public sealed class TotemInventoryUI : MonoBehaviour
     private GridCell _hoverCell;
     private readonly System.Collections.Generic.List<RaycastResult> _raycastResults = new System.Collections.Generic.List<RaycastResult>();
 
+    [Inject]
+    public void Construct(TotemInventoryPresenter presenter) => _presenter = presenter;
+
     private void Start()
     {
-        if (_vaultTimer != null) _vaultTimer.OnTimeVaultChanged += OnTimeVaultChanged;
         _camera = Camera.main;
         _panelGroup = _panel.GetComponent<CanvasGroup>();
         if (_panelGroup == null) _panelGroup = _panel.AddComponent<CanvasGroup>();
-        _inventory.OnChanged += Refresh;
         _toggleButton.onClick.AddListener(Toggle);
         if (_closeButton != null) _closeButton.onClick.AddListener(CloseInventory);
         if (_backgroundCloseButton != null)
@@ -92,14 +90,12 @@ public sealed class TotemInventoryUI : MonoBehaviour
         }
         _panel.SetActive(false);
         _dragImage.gameObject.SetActive(false);
-        // Sephiria-style bag above the drawer (user decision 2026-11-17, outputs/totem-bag-ingame-20261117/RESULT.md).
-        TotemBagController.Attach(this, _inventory, _gridManager, _background != null ? _background : (RectTransform)_panel.transform);
-        Refresh();
+        _bound = true;
+        _presenter.Bind(this, _background != null ? _background : (RectTransform)_panel.transform);
     }
     private void OnDestroy()
     {
-        if (_vaultTimer != null) _vaultTimer.OnTimeVaultChanged -= OnTimeVaultChanged;
-        if (_inventory != null) _inventory.OnChanged -= Refresh;
+        if (_bound) _presenter.Unbind();
         if (_toggleButton != null) _toggleButton.onClick.RemoveListener(Toggle);
         if (_closeButton != null) _closeButton.onClick.RemoveListener(CloseInventory);
         if (_backgroundCloseButton != null) _backgroundCloseButton.onClick.RemoveListener(CloseInventory);
@@ -130,9 +126,9 @@ public sealed class TotemInventoryUI : MonoBehaviour
         if (_panel.activeSelf) CloseInventory();
         else OpenInventory();
     }
-    private void OnTimeVaultChanged(bool active)
+    /// <summary>끌던 것을 취소하고 연출 없이 서랍을 닫는다.</summary>
+    public void CloseImmediately()
     {
-        if (!active) return;
         CancelDrag(keepOpen:false);
         EndFieldDrag(_fieldDragTotem);
         _panelTransitionVersion++;
@@ -144,7 +140,7 @@ public sealed class TotemInventoryUI : MonoBehaviour
 
     private void OpenInventory()
     {
-        if (_vaultTimer?.TimeVaultActive == true) return;
+        if (_presenter?.CanOpen == false) return;
         _panelTransitionVersion++;
         _closing = false;
         _panelAnim?.Stop();
@@ -219,29 +215,22 @@ public sealed class TotemInventoryUI : MonoBehaviour
         catch (OperationCanceledException) { }
         finally { if (version == _panelTransitionVersion) _closing = false; }
     }
-    private void Refresh()
+    public int SlotCount => _slots.Length;
+    // Hierarchy order is reversed: oldest item stays rightmost.
+    public void ShowSlot(int index, TotemData data, Sprite sprite)
     {
-        // Hierarchy order is reversed: oldest item stays rightmost.
-        for (int i = 0; i < _slots.Length; i++)
-        {
-            bool used = i < _inventory.Items.Count;
-            _slots[i].gameObject.SetActive(used);
-            if (used)
-            {
-                var data = _inventory.Items[i];
-                int rotation = _inventory.GetRotationStep(i);
-                var sprites = data.rotationSprites;
-                var sprite = sprites != null && rotation < sprites.Length && sprites[rotation] != null
-                    ? sprites[rotation] : data.DisplaySprite;
-                _slots[i].Bind(this, i, data, sprite);
-            }
-        }
-        if (_countText != null) _countText.text = $"{_inventory.Items.Count}/{_inventory.Capacity}";
+        _slots[index].gameObject.SetActive(true);
+        _slots[index].Bind(this, index, data, sprite);
+    }
+    public void HideSlot(int index) => _slots[index].gameObject.SetActive(false);
+    public void SetCount(int count, int capacity)
+    {
+        if (_countText != null) _countText.text = $"{count}/{capacity}";
     }
     /// <summary>Starts a UI drag without removing the stored item.</summary>
     public void BeginDrag(int index, Sprite sprite, PointerEventData pointer)
     {
-        if (_placing || _closing || _fieldDragTotem != null || _dragIndex >= 0 || index < 0 || index >= _inventory.Items.Count) return;
+        if (_placing || _closing || _fieldDragTotem != null || _dragIndex >= 0 || index < 0 || index >= _presenter.Count) return;
         _dragIndex = index; _pointerId = pointer.pointerId;
         // Keep the drawer visible and the slot active so UGUI retains the pointer.
         // Guided placement keeps its existing hide-on-drag behavior.
@@ -251,16 +240,12 @@ public sealed class TotemInventoryUI : MonoBehaviour
         // Backdrop is a sibling, not under _panelGroup, so it needs its own raycast pass-through.
         if (_backgroundCloseButton != null) _backgroundCloseButton.gameObject.SetActive(false);
         BagController?.HideForStoredDrag();
-        _gridManager.ClearTotemRangePreview();
-        var data = _inventory.Items[index];
+        _presenter.ClearRange();
         _previewHost = new GameObject("TotemPlacementPreview");
         _previewHost.transform.SetParent(transform, false);
         _previewHost.SetActive(false);
-        if (data.prefab != null)
-            _placementPreview = Instantiate(data.prefab, _previewHost.transform).GetComponent<TotemBase>();
-        else
-            _placementPreview = _previewHost.AddComponent<GenericBuffTotem>();
-        _placementSilhouette = _totemSpawner.CreatePlacementSilhouette(data, sprite);
+        _placementPreview = _presenter.CreatePlacementPreview(index, _previewHost);
+        _placementSilhouette = _presenter.CreatePlacementSilhouette(index, sprite);
         _dragImage.sprite = sprite;
         _dragImage.gameObject.SetActive(true);
         Drag(pointer);
@@ -275,14 +260,12 @@ public sealed class TotemInventoryUI : MonoBehaviour
         if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, pointer.position, uiCamera, out var point))
             _dragImage.rectTransform.anchoredPosition = point;
         var cell = GetDropCell(pointer);
-        if (cell != null && !_inventory.CanPlaceAt(_dragIndex, cell)) cell = null;
+        if (cell != null && !_presenter.CanPlaceAt(_dragIndex, cell)) cell = null;
         if (cell != _hoverCell)
         {
             _hoverCell = cell;
             ShowPlacementSilhouette(cell);
-            if (cell != null && _placementPreview != null)
-                _placementPreview.PreviewPlacement(_inventory.Items[_dragIndex], cell, _gridManager, _inventory.GetRotationStep(_dragIndex));
-            else _gridManager.ClearTotemRangePreview();
+            _presenter.ShowRange(_dragIndex, cell, _placementPreview);
         }
     }
     private void ShowPlacementSilhouette(GridCell cell)
@@ -305,7 +288,7 @@ public sealed class TotemInventoryUI : MonoBehaviour
             if (Input.GetTouch(i).fingerId == pointer.pointerId && Input.GetTouch(i).phase == TouchPhase.Canceled) { CancelDrag(); return; }
         int index = _dragIndex;
         var target = GetDropCell(pointer);
-        bool canPlace = _inventory.CanPlaceAt(index, target);
+        bool canPlace = _presenter.CanPlaceAt(index, target);
         CancelDrag(keepOpen: !canPlace || AllowClose);
         if (!canPlace) return;
         PlaceAsync(index, target).Forget();
@@ -335,16 +318,13 @@ public sealed class TotemInventoryUI : MonoBehaviour
             var cell = hit.collider.GetComponent<GridCell>();
             if (cell != null) { target = cell; break; }
         }
-        return target != null ? target : _gridManager != null && _interactionSettings != null
-            ? _gridManager.FindInteractionCell(ray.GetPoint(distance), _interactionSettings.DropToleranceWorld(_camera)) : null;
+        return target != null ? target : _presenter.FindNearbyCell(ray.GetPoint(distance), _camera);
     }
 
     /// <summary>Opens the existing drawer as a recall target while a placed totem is moved.</summary>
     public bool BeginFieldDrag(TotemBase totem)
     {
-        if (_vaultTimer?.TimeVaultActive == true) return false;
-        if (_inventory == null || _inventory.CanPlace != null || totem == null || !totem.IsPlaced
-            || !AllowClose || IsDraggingOrPlacing || !isActiveAndEnabled) return false;
+        if (_presenter == null || !_presenter.CanRecall(totem) || !AllowClose || IsDraggingOrPlacing || !isActiveAndEnabled) return false;
         _fieldDragTotem = totem;
         _openedForFieldDrag = !IsOpen || _closing;
         if (!IsOpen || _closing) OpenInventory();
@@ -377,7 +357,7 @@ public sealed class TotemInventoryUI : MonoBehaviour
         }
         _fieldDragTotem = null;
         _openedForFieldDrag = false;
-        recalled = _inventory.TryRecall(totem);
+        recalled = _presenter.TryRecall(totem);
         // Keep the drawer visible after success or a full-storage rejection, so an exchange can follow.
         return true;
     }
@@ -395,7 +375,7 @@ public sealed class TotemInventoryUI : MonoBehaviour
     {
         _placing = true;
         bool placed = false;
-        try { placed = await _inventory.TryPlaceAsync(index, cell, this.GetCancellationTokenOnDestroy()); }
+        try { placed = await _presenter.PlaceAsync(index, cell, this.GetCancellationTokenOnDestroy()); }
         catch (OperationCanceledException) { }
         catch (Exception exception) { Debug.LogException(exception, this); }
         finally
@@ -412,7 +392,7 @@ public sealed class TotemInventoryUI : MonoBehaviour
     {
         if (_dragIndex >= 0)
         {
-            _gridManager?.ClearTotemRangePreview();
+            _presenter.ClearRange();
             _panel.SetActive(keepOpen);
             if (_backgroundCloseButton != null) _backgroundCloseButton.gameObject.SetActive(keepOpen);
             _panelGroup.alpha = 1f;

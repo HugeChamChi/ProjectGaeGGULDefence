@@ -20,18 +20,15 @@ using UnityEngine.UI;
 //
 // ─ Inspector 연결 ─────────────────────────────────────
 //   cardContainer, cardPrefab, selectionTimerText 연결 필요
+//
+// 카드 뽑기·적용·전투 정지는 LevelUpPresenter가 맡고 여기서는 카드와 연출, 선택 타이머만 다룬다.
 // ════════════════════════════════════════════════════════
 public class LevelUpUI : MonoBehaviour
 {
-    [Inject] private LevelUpManager _levelUpManager;
-    [Inject] private TimerController _timerManager;
-    [Inject] private GridManager _gridManager;
-    [Inject] private GameManager _gameManager;
-    [Inject] private TimeScaleService _timeScale;
-    [Inject] private FieldPauseVisuals _fieldPause;
-    [Inject] private DescriptionDisplaySettings _descriptionSettings;
-    [Inject] private DescriptionTermCatalog _descriptionCatalog;
-    [Inject] private DebuffInfoPresenter _descriptionDebuffs;
+    private LevelUpPresenter _presenter;
+    private DescriptionDisplaySettings _descriptionSettings;
+    private DescriptionTermCatalog _descriptionCatalog;
+    private DebuffInfoPresenter _descriptionDebuffs;
     private IDescriptionTermResolver _descriptionResolver;
     private IDescriptionPopup _descriptionPopup;
     private Toggle _descriptionToggle;
@@ -62,8 +59,6 @@ public class LevelUpUI : MonoBehaviour
     [SerializeField] private bool _disableSelectionTimer;
     [SerializeField] private GaeGGUL.Tutorial.IngameTutorialSettings _tutorialSettings;
 
-    private const int ChoiceCount = 3;
-
     private readonly List<LevelUpCardUI> _spawnedCards = new();
     private          LevelUpCardUI       _selectedCard;
     private          CancellationTokenSource _selectionCts;
@@ -74,8 +69,7 @@ public class LevelUpUI : MonoBehaviour
     private LevelUpPeekHighlighter _peek;
     private LevelUpTimeDirector _time;
     private CanvasGroup _panelGroup;
-    private bool _isRerolling;
-    private bool _ownsPause;
+    private LayoutGroup _cardLayout;
     private bool _closingNormally;
     /// <summary>True after the choice entrance animation permits selection.</summary>
     public bool IsReadyForSelection { get; private set; }
@@ -87,6 +81,20 @@ public class LevelUpUI : MonoBehaviour
     public bool RequireUnitPreview { get; set; }
     /// <summary>Hides the "필드 보기" footer while a tutorial explanation owns the choice screen.</summary>
     public bool HideFieldViewFooter { get; set; }
+
+    /// <summary>튜토리얼 고정 카드. 없으면 뽑기로 정한다.</summary>
+    public GaeGGUL.Tutorial.IngameTutorialSettings TutorialSettings => _tutorialSettings;
+    /// <summary>슬로우모션 연출. 없으면 즉시 멈추고 즉시 재개한다.</summary>
+    public LevelUpTimeDirector TimeDirector => _time;
+
+    [Inject]
+    public void Construct(LevelUpPresenter presenter, DescriptionDisplaySettings descriptionSettings,
+        DescriptionTermCatalog descriptionCatalog, DebuffInfoPresenter descriptionDebuffs)
+    {
+        _presenter = presenter; _descriptionSettings = descriptionSettings;
+        _descriptionCatalog = descriptionCatalog; _descriptionDebuffs = descriptionDebuffs;
+        _presenter.Bind(this);
+    }
 
     private void Awake()
     {
@@ -105,85 +113,48 @@ public class LevelUpUI : MonoBehaviour
 
     // ── 열기 ───────────────────────────────────────────────────
 
-    public void Show()
+    /// <summary>새 카드를 뽑아 선택 화면을 연다.</summary>
+    public void Show() => _presenter.Show();
+
+    /// <summary>새 카드를 올리기 전에 이전 카드와 타이머를 정리한다.</summary>
+    public void BeginOpening()
     {
-        if (_gameManager?.IsFinished == true) return;
         Opening?.Invoke();
         IsReadyForSelection = false;
         StopSelectionTimer();
-        var layout = cardContainer.GetComponent<LayoutGroup>();
-        if (layout != null) layout.enabled = true;
+        _cardLayout = cardContainer.GetComponent<LayoutGroup>();
+        if (_cardLayout != null) _cardLayout.enabled = true;
 
         ClearCards();
         _selectedCard = null;
+    }
 
-        var choices = _tutorialSettings != null
-            ? new List<LevelUpData>(_tutorialSettings.LevelUpChoices)
-            : _levelUpManager.GetRandomChoices(ChoiceCount);
-        if (_tutorialSettings == null && RequireUnitPreview && choices.Count > 0)
+    /// <summary>뽑힌 카드를 만들고 화면을 켠다.</summary>
+    public void ShowCards(IReadOnlyList<LevelUpData> choices, IReadOnlyList<DescriptionSnapshot> descriptions, bool[] recommended, bool fromGauge)
+    {
+        for (int i = 0; i < choices.Count; i++)
         {
-            var targets = new List<UnitBase>();
-            bool HasUnits(LevelUpData data) => LevelUpFeedbackTargets.Resolve(data, _gridManager, targets) == LevelUpFeedbackDestination.Units;
-            if (!choices.Any(HasUnits))
-            {
-                var preview = _levelUpManager.LevelUpPool.FirstOrDefault(c => c != null && c.IsOffered &&
-                    !_levelUpManager.ChosenIds.Contains(c.chooseId) && HasUnits(c));
-                if (preview != null) choices[0] = preview;
-            }
-        }
-        if (choices.Count == 0)
-        {
-            // 풀 소진/설정 누락 시 빈 패널에서 게임이 정지하지 않도록 선택 단계를 마친다.
-            Hide();
-            return;
-        }
-        foreach (var data in choices)
-        {
+            var data = choices[i];
             var card = Instantiate(cardPrefab, cardContainer);
             card.ConfigurePeek(_peekthrough);
             EnsureDescriptions(card.DescriptionText);
-            var snapshot = new ChoiceDescriptionAdapter(data, _levelUpManager).Capture();
-            _descriptions.Add(card, snapshot);
-            card.Setup(data, OnCardClicked, FormatDescription(snapshot, data));
+            _descriptions.Add(card, descriptions[i]);
+            card.Setup(data, OnCardClicked, FormatDescription(descriptions[i], data));
             card.ConfigureDescription(id => OpenDescriptionTerm(card, id), () => !IsReadyForSelection || DescriptionBlocksInput || FieldPreviewBlocksInput ||
                 _spawnedCards.Any(other => other != null && other != card && other.HasActivePress));
+            if (i < recommended.Length) card.SetRecommended(recommended[i]);
             _spawnedCards.Add(card);
         }
-        // 튜토리얼은 고정 카드라 추천 배지를 붙이지 않는다.
-        if (_tutorialSettings == null)
-        {
-            var recommended = _levelUpManager.GetRecommendations(choices);
-            for (int i = 0; i < _spawnedCards.Count && i < recommended.Length; i++)
-                _spawnedCards[i].SetRecommended(recommended[i]);
-        }
 
-        bool fromGauge = !_isRerolling;
-        _isRerolling = false;
         if (_reveal != null) _reveal.Prepare(_spawnedCards, _panelGroup, fromGauge);
 
         obj.SetActive(true);
         gameObject.SetActive(true);
         _fieldView?.BeginSession();
-
-        bool freezeImmediately = _ownsPause || _fieldPause?.MustFreezeImmediately == true;
-        _ownsPause = true;
-        _fieldPause?.HoldAttacks(this);
-
-        // 게이지 레벨업이면 유예 → 슬로우모션으로 서서히 멈춘 뒤 화면만 살린다(대기 모션·이펙트).
-        if (_time != null && fromGauge && !freezeImmediately)
-            _time.SlowDownTime(PauseField);
-        else
-        {
-            if (_time != null) _time.PauseNow();
-            else _timeScale.Pause(this);
-            PauseField();
-        }
-
-        OpenAsync(layout, fromGauge).Forget();
     }
 
-    /// <summary>완전히 멈춘 뒤: 화면(대기 모션·드론·보스 대기·이펙트)은 실제 시간으로 유지.</summary>
-    private void PauseField() => _fieldPause?.Enter(this);
+    /// <summary>등장 연출을 시작한다. 끝나면 고를 수 있다.</summary>
+    public void PlayOpening(bool fromGauge) => OpenAsync(_cardLayout, fromGauge).Forget();
 
     /// <summary>레이아웃 확정 → 등장 연출 → 입력 허용 → 선택 타이머 순으로 진행한다.</summary>
     private async UniTaskVoid OpenAsync(LayoutGroup layout, bool fromGauge)
@@ -249,7 +220,7 @@ public class LevelUpUI : MonoBehaviour
         SetCardsInteractable(cards, false);
 
         // 리롤 카드는 곧바로 새 카드가 나오므로 패널을 닫지 않는다.
-        bool reroll = _levelUpManager.RequestsReroll(selected.GetData());
+        bool reroll = _presenter.RequestsReroll(selected.GetData());
         try
         {
             await _select.PlayAsync(selected, cards, reroll ? null : _panelGroup, !reroll, token);
@@ -264,18 +235,7 @@ public class LevelUpUI : MonoBehaviour
     {
         if (_selectedCard == null) return;
 
-        var data = _selectedCard.GetData();
-        var result = _levelUpManager.TryApplyChoice(data);
-        if (result == SelectionApplyResult.Rejected || result == SelectionApplyResult.Queued) return;
-
-        if (result == SelectionApplyResult.Reroll)
-        {
-            _isRerolling = true; // 리롤은 게이지 버스트 없이 카드만 다시 등장한다.
-            Show();
-            return;
-        }
-
-        Hide();
+        _presenter.Confirm(_selectedCard.GetData());
     }
 
     // ── 선택 타이머 ────────────────────────────────────────────
@@ -346,21 +306,13 @@ public class LevelUpUI : MonoBehaviour
         StopSelectionTimer();
         IsReadyForSelection = false;
         _fieldView?.EndSession(false);
-        if (!_ownsPause) return;
-        _ownsPause = false;
-        _time?.CancelAndRelease();
-        _timeScale?.Release(this);
-        _fieldPause?.Exit(this, _gameManager?.IsFinished != true);
-        if (_gameManager != null && _gameManager.CurrentState == GameManager.GameState.LevelUp)
-            _gameManager.OnLevelUpChoiceMade();
+        _presenter?.ReleasePause();
     }
 
     // ── 닫기 ───────────────────────────────────────────────────
-    public void somethingthat()
-    {
-        Hide();
-    }
-    private void Hide()
+
+    /// <summary>카드를 치우고 화면을 끈다. 전투 재개는 LevelUpPresenter가 정한다.</summary>
+    public void CloseCards()
     {
         IsReadyForSelection = false;
         StopSelectionTimer();
@@ -370,20 +322,10 @@ public class LevelUpUI : MonoBehaviour
         _closingNormally = true;
         try { obj.SetActive(false); gameObject.SetActive(false); }
         finally { _closingNormally = false; }
-
-        // 연쇄 레벨업 여부를 먼저 확인 — FlushPendingLevelUp이 새 Show()를 열 수 있음
-        _gameManager.OnLevelUpChoiceMade();
-
-        // 새 레벨업 패널이 열리지 않았을 때만 루프 재개
-        if (_gameManager.CurrentState != GameManager.GameState.LevelUp)
-        {
-            _fieldView?.EndSession(true);
-            _ownsPause = false;
-            _fieldPause?.Exit(this);
-            if (_time != null) _time.SpeedUpTime();
-            else _timeScale.Release(this);
-        }
     }
+
+    /// <summary>선택을 마쳐 필드 보기를 끝낸다.</summary>
+    public void EndFieldSession() => _fieldView?.EndSession(true);
 
     // ── 유틸 ───────────────────────────────────────────────────
 

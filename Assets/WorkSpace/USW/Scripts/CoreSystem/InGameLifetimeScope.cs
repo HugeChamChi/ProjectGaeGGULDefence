@@ -59,6 +59,7 @@ public class InGameLifetimeScope : LifetimeScope
         builder.RegisterComponentInHierarchy<TotemRotationUI>();
         builder.RegisterEntryPoint<TotemHoldFeedback>(Lifetime.Scoped).AsSelf(); // 토템 홀드 게이지 + 슬로우
         builder.Register<TotemDragRangePreview>(Lifetime.Scoped); // 토템 이동 중 범위 미리보기
+        builder.Register<TotemInventoryPresenter>(Lifetime.Scoped);
         builder.RegisterComponentInHierarchy<TotemInventoryUI>();
         builder.RegisterComponentInHierarchy<TotemBuffManager>();
         var buffVisualSettings = Resources.Load<UnitBuffVisualSettings>("UnitBuffVisualSettings");
@@ -86,10 +87,14 @@ public class InGameLifetimeScope : LifetimeScope
         builder.Register<SelectionDescriptionFormatter>(Lifetime.Scoped);
         builder.Register<SelectionCommandExecutor>(Lifetime.Scoped);
         builder.RegisterComponentInHierarchy<LevelUpManager>();
+        builder.Register<LevelUpPresenter>(Lifetime.Scoped);
+        builder.Register<TotemRewardPresenter>(Lifetime.Scoped);
 
         SceneComponentRegistration.RegisterOptional<HSD.InGameDebug.UI_DebugChoiceInfoPopup>(builder, gameObject.scene);
         SceneComponentRegistration.RegisterOptional<HSD.InGameDebug.UI_DebugTotemPopup>(builder, gameObject.scene);
         builder.RegisterComponentInHierarchy<UIManager>();
+        builder.RegisterEntryPoint<BattleHudPresenter>(Lifetime.Scoped);
+        builder.RegisterEntryPoint<BattleResultPresenter>(Lifetime.Scoped).AsSelf();
         var damageChartSettings = Resources.Load<DamageChartLabSettings>("DamageChartSettings");
         bool isDamageChartLab = false;
         foreach (var sceneRoot in gameObject.scene.GetRootGameObjects())
@@ -104,6 +109,7 @@ public class InGameLifetimeScope : LifetimeScope
         builder.Register<ConversionService>(Lifetime.Scoped);
         builder.RegisterEntryPoint<ConversionBinding>();
         SceneComponentRegistration.RegisterOptional<IngameDamageChart>(builder, gameObject.scene);
+        builder.Register<SelectionInventoryPresenter>(Lifetime.Scoped);
         SceneComponentRegistration.RegisterOptional<SelectionInventoryUI>(builder, gameObject.scene);
         DamageChartLab.RegisterServices(builder, gameObject.scene); // 독립 딜표 비교 씬에서만 등록
         SceneComponentRegistration.RegisterOptional<SealedGridShaderLab>(builder, gameObject.scene); // 독립 봉인 셰이더 실험실에서만 존재

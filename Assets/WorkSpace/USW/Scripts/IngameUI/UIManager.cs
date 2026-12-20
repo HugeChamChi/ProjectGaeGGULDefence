@@ -2,23 +2,24 @@ using AssetKits.ParticleImage;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using UnityEngine.AddressableAssets;
-using Cysharp.Threading.Tasks;
 
 // ════════════════════════════════════════════════════════
-// UIManager — InGameSingleton 교체 + Manager 접근 통일
+// UIManager — 전투 HUD와 결과 화면을 그린다(MVP의 V).
+// 값과 버튼 처리는 BattleHudPresenter, BattleResultPresenter가 맡는다.
 // ════════════════════════════════════════════════════════
 public class UIManager : MonoBehaviour
 {
-    [VContainer.Inject] private UnitSpawner _unitSpawner;
-    [VContainer.Inject] private GameManager _gameManager;
-    [VContainer.Inject] private TimerController _timerController;
-    [VContainer.Inject] private CurrencyManager _currencyManager;
-    [VContainer.Inject] private TimeScaleService _timeScale;
-    private DroneManager _droneManager;
-    [VContainer.Inject] private VContainer.IObjectResolver _resolver;
+    /// <summary>소환 버튼을 눌렀다.</summary>
+    public event System.Action SummonPressed;
+    /// <summary>시작 버튼을 눌렀다.</summary>
+    public event System.Action StartPressed;
+    /// <summary>결과 화면을 여는 순간. 전투를 멈추는 데 쓴다.</summary>
+    public event System.Action ResultShown;
+    public event System.Action RetryRequested;
+    public event System.Action HomeRequested;
+    public event System.Action DamageChartRequested;
+    public event System.Action AdRewardRequested;
 
     [Header("Buttons")]
     [SerializeField] private Button summonButton;
@@ -78,20 +79,24 @@ public class UIManager : MonoBehaviour
     private GameObject _endInputShield;
     private bool _resultShown;
     private HackingHud _hackingHud;
-    private bool _navigationStarted;
-    private System.Action _resultHomeRequested;
-    private ResultScreenData _resultData;
     private CenterToast _navigationToast;
 
-    /// <summary>Uses scene-specific lobby preparation without replacing the shared battle result.
-    /// lobbyInAdSlot은 보상 더 받기 칸 자리에 로비로 버튼을 둔다.</summary>
-    public void ConfigureResultNavigation(System.Action homeRequested, bool allowRetry = true, bool lobbyInAdSlot = false)
+    /// <summary>결과 화면에 넘긴 전투 기록.</summary>
+    public ResultScreenData ResultData { get; private set; }
+    /// <summary>결과 화면에 실제로 표시한 지급량.</summary>
+    public ResultReward[] ShownRewards => _resultScreen != null ? _resultScreen.ShownRewards : null;
+    /// <summary>결과 화면이 놓인 캔버스. 딜표를 그 위에 띄운다.</summary>
+    public Canvas ResultCanvas => _resultScreen != null ? _resultScreen.GetComponentInParent<Canvas>(true) : null;
+
+    /// <summary>다시하기를 보일지, 보상 더 받기 칸 자리에 로비로 버튼을 둘지.</summary>
+    public void SetResultOptions(bool allowRetry, bool lobbyInAdSlot)
     {
-        _resultHomeRequested = homeRequested;
         _resultScreen?.SetRetryAvailable(allowRetry);
         _resultScreen?.SetLobbyInAdSlot(lobbyInAdSlot);
     }
 
+    public void SetAdIcon(Sprite icon) => _resultScreen?.SetAdIcon(icon);
+    public void SetAdRewardBusy(bool busy) => _resultScreen?.SetAdRewardBusy(busy);
     /// <summary>Updates result navigation while its scene prepares or retries a lobby connection.</summary>
     public void SetResultNavigationBusy(bool busy, bool failed = false) => _resultScreen?.SetNavigationBusy(busy, failed);
 
@@ -109,31 +114,16 @@ public class UIManager : MonoBehaviour
 
     private void Start()
     {
-        // DroneManager → BossManager → UIManager 순환을 피하도록 기존 Start 시점에만 조회한다.
-        VContainer.IObjectResolverExtensions.TryResolve(_resolver, out _droneManager);
-        if (_droneManager != null && _bossHpBar != null)
-        {
-            _hackingHud = gameObject.AddComponent<HackingHud>();
-            _hackingHud.Initialize(_droneManager.Hacking, _bossHpBar);
-        }
-
         if (summonButton != null)
         {
-            summonButton.onClick.AddListener(_unitSpawner.OnSpawnButtonPressed);
+            summonButton.onClick.AddListener(() => SummonPressed?.Invoke());
             // 연타 체감을 위해 누르는 순간 소환한다. 씬 저작은 바꾸지 않는다.
             if (summonButton.GetComponent<PressToClickButton>() == null)
                 summonButton.gameObject.AddComponent<PressToClickButton>();
         }
 
         if (startButton != null)
-            startButton.onClick.AddListener(_gameManager.OnStartButtonPressed);
-
-        // 결과 화면의 '보상 더 받기'를 누르자마자 보이도록 전투 시작 때 광고를 미리 받아 둔다.
-        if (Player.PlayerData?.IsReady == true && !Player.PlayerData.HasRemoveAds)
-        {
-            var adSettings = Resources.Load<BattleCurrencyRewardConfig>(BattleCurrencyRewardConfig.ResourcePath)?.ShopSettings;
-            if (adSettings != null) GaeGGUL.Shop.ShopAds.Preload(adSettings.RewardedAdUnitIdAndroid);
-        }
+            startButton.onClick.AddListener(() => StartPressed?.Invoke());
 
         if (timerText != null)
         {
@@ -141,23 +131,12 @@ public class UIManager : MonoBehaviour
             _timerTextBaseFontSize = timerText.fontSize;
             _timerTextBaseFontStyle = timerText.fontStyle;
             _timerTextBaseAutoSize = timerText.enableAutoSizing;
-            _timerController.OnTimerTick += t => UpdateTimerUI(t, false);
         }
         if (currencyText != null)
         {
             _currencyTextRect = currencyText.rectTransform;
             _currencyTextBaseScale = _currencyTextRect.localScale;
             _currencyTextBaseColor = currencyText.color;
-            _displayedCurrency = Mathf.FloorToInt(_currencyManager.Currency);
-            currencyText.text = _displayedCurrency.ToString();
-            _currencyManager.OnCurrencyChanged += UpdateCurrencyDisplay;
-        }
-
-        // 소환 비용 텍스트 초기값 + 변경 구독
-        if (spawnCostText != null)
-        {
-            spawnCostText.text = $"{(int)_unitSpawner.CurrentCost}";
-            _unitSpawner.OnCostChanged += cost => spawnCostText.text = $"{(int)cost}";
         }
 
         if (currentLineSlider != null)
@@ -181,22 +160,40 @@ public class UIManager : MonoBehaviour
         }
 
         if (retryButton != null)
-            retryButton.onClick.AddListener(OnRetryButtonPressed);
+            retryButton.onClick.AddListener(RaiseRetry);
 
         if (homeButton != null)
-            homeButton.onClick.AddListener(OnHomeButtonPressed);
+            homeButton.onClick.AddListener(RaiseHome);
 
         if (resultPanel != null)
             resultPanel.SetActive(false);
         if (_resultScreen != null)
         {
             _resultScreen.gameObject.SetActive(false);
-            _resultScreen.RetryRequested += OnRetryButtonPressed;
-            _resultScreen.HomeRequested += OnHomeButtonPressed;
-            _resultScreen.DamageChartRequested += OnResultDamageChartRequested;
-            _resultScreen.AdRewardRequested += OnResultAdRewardRequested;
-            _resultScreen.SetAdIcon(Resources.Load<BattleCurrencyRewardConfig>(BattleCurrencyRewardConfig.ResourcePath)?.ShopSettings?.AdIcon);
+            _resultScreen.RetryRequested += RaiseRetry;
+            _resultScreen.HomeRequested += RaiseHome;
+            _resultScreen.DamageChartRequested += RaiseDamageChart;
+            _resultScreen.AdRewardRequested += RaiseAdReward;
         }
+    }
+
+    private void RaiseRetry() => RetryRequested?.Invoke();
+    private void RaiseHome() => HomeRequested?.Invoke();
+    private void RaiseDamageChart() => DamageChartRequested?.Invoke();
+    private void RaiseAdReward() => AdRewardRequested?.Invoke();
+
+    /// <summary>보스 체력바에 해킹 스택 링을 붙인다. 드론을 쓰는 전투에서만 부른다.</summary>
+    public void AttachHackingHud(DroneHackingRuntime hacking)
+    {
+        if (_bossHpBar == null) return;
+        _hackingHud = gameObject.AddComponent<HackingHud>();
+        _hackingHud.Initialize(hacking, _bossHpBar);
+    }
+
+    /// <summary>다음 소환 비용.</summary>
+    public void SetSpawnCost(float cost)
+    {
+        if (spawnCostText != null) spawnCostText.text = $"{(int)cost}";
     }
 
     /// <summary>새 보스의 체력과 줄 수를 설정하고 이전 보스의 연출을 초기화한다.
@@ -314,13 +311,15 @@ public class UIManager : MonoBehaviour
         _displayedHp = current;
     }
 
-    private void UpdateCurrencyDisplay(float current)
+    /// <summary>보유 식량. animate가 거짓이면 연출 없이 바로 쓴다.</summary>
+    public void SetCurrency(float current, bool animate)
     {
         if (currencyText == null) return;
 
         int target = Mathf.FloorToInt(current);
-        if (target == _displayedCurrency)
+        if (!animate || target == _displayedCurrency)
         {
+            _displayedCurrency = target;
             currencyText.text = target.ToString();
             return;
         }
@@ -440,8 +439,8 @@ public class UIManager : MonoBehaviour
     {
         if (_resultShown) return;
         _resultShown = true;
-        _resultData = data;
-        _timeScale.Pause(this);
+        ResultData = data;
+        ResultShown?.Invoke();
         // 해킹 스택 링은 전투 HUD라 결과 화면 위에 남기지 않는다.
         _hackingHud?.Hide();
         if (_endInputShield != null) _endInputShield.SetActive(false);
@@ -459,180 +458,26 @@ public class UIManager : MonoBehaviour
         if (startPanel  != null) startPanel.SetActive(false);
     }
 
-    private void OnResultDamageChartRequested()
-    {
-        if (VContainer.IObjectResolverExtensions.TryResolve(_resolver, out IngameDamageChart chart))
-            chart.OpenFinal(_resultScreen.GetComponentInParent<Canvas>(true));
-    }
+    /// <summary>광고로 한 번 더 받은 보상을 결과 화면에 더한다.</summary>
+    public void ApplyAdBonus(int[] extra) => _resultScreen?.ApplyAdBonus(extra);
 
-    private bool _adRewardBusy;
-
-    private void OnResultAdRewardRequested() => WatchAdForBonusAsync().Forget();
-
-    /// <summary>보상 더 받기: 보상형 광고를 끝까지 보면(광고 제거 구매자는 바로) 골드와 정수를 한 번 더 받는다.</summary>
-    private async UniTaskVoid WatchAdForBonusAsync()
-    {
-        if (_adRewardBusy || _gameManager == null || _resultScreen == null) return;
-        string account = BackEnd.Backend.UserInDate;
-        if (string.IsNullOrEmpty(account) || Player.PlayerData?.IsReady != true || !_gameManager.CanGrantAdBonusReward) return;
-        _adRewardBusy = true;
-        _resultScreen.SetAdRewardBusy(true);
-        try
-        {
-            if (!Player.PlayerData.HasRemoveAds)
-            {
-                var settings = Resources.Load<BattleCurrencyRewardConfig>(BattleCurrencyRewardConfig.ResourcePath)?.ShopSettings;
-                bool watched = settings != null && await GaeGGUL.Shop.ShopAds.ShowAsync(settings.RewardedAdUnitIdAndroid,
-                    this.GetCancellationTokenOnDestroy());
-                if (!watched) return;
-            }
-            if (this == null || BackEnd.Backend.UserInDate != account || Player.PlayerData?.IsReady != true
-                || !_gameManager.CanGrantAdBonusReward) return;
-            _resultScreen.ApplyAdBonus(_gameManager.GrantAdBonusReward());
-        }
-        finally
-        {
-            _adRewardBusy = false;
-            if (this != null && _resultScreen != null) _resultScreen.SetAdRewardBusy(false);
-        }
-    }
-
-    private void OnRetryButtonPressed() => RequestBattleRestart();
-
-    public bool IsBattleNavigationBusy => _navigationStarted || _gameManager.IsSavingBattleStart;
-
-    public void RequestBattleRestart()
-    {
-        if (_navigationStarted) return;
-        if (_gameManager.IsSavingBattleStart)
-        {
-            ShowNavigationFailure(L10n.Get("sortie_saving"));
-            return;
-        }
-        RetryAsync().Forget();
-    }
-
-    private async UniTaskVoid RetryAsync()
-    {
-        _navigationStarted = true;
-        SetResultNavigationBusy(true);
-        bool loaded = false;
-        var token = this.GetCancellationTokenOnDestroy();
-        try
-        {
-            string scene = SceneManager.GetActiveScene().name;
-            bool paid = (scene == "IngameScene" || scene == "HardIngameScene") && !_gameManager.IsEditorPreview;
-            if (paid)
-            {
-                var config = RM.Load<StaminaConfig>("Data/StaminaConfig");
-                if (config == null || config.CurrentStageEntryCost <= 0)
-                    throw new System.InvalidOperationException("출격 비용 설정을 확인해 주세요.");
-                var balance = VContainer.IObjectResolverExtensions.Resolve<EndlessBalanceService>(_resolver);
-                var mode = VContainer.IObjectResolverExtensions.Resolve<WaveManager>(_resolver).EndlessMode;
-                await balance.PrepareEntryAsync(token, mode);
-                token.ThrowIfCancellationRequested();
-                var player = Player.PlayerData;
-                if (!await player.ReserveEntryAsync(config.CurrentStageEntryCost, scene == "HardIngameScene" ? "HARD" : "NORMAL"))
-                {
-                    ShowNavigationFailure(player.IsReady && string.IsNullOrEmpty(player.Data.PendingEntryId) && player.Data.Stamina < config.CurrentStageEntryCost
-                        ? L10n.GetFormatted("sortie_no_stamina", player.Data.Stamina, config.CurrentStageEntryCost)
-                        : L10n.Get("sortie_restart_wait_save"));
-                    return;
-                }
-                token.ThrowIfCancellationRequested();
-            }
-            // Keep the result pause until preflight and durable reservation have succeeded.
-            if (_gameManager.IsFinished) _gameManager.CancelEndPresentation();
-            if (paid)
-                await VContainer.IObjectResolverExtensions.Resolve<SceneChangeManager>(_resolver).TransitionToSceneAsync(scene);
-            else
-                await Addressables.LoadSceneAsync(scene).ToUniTask();
-            loaded = true;
-        }
-        catch (System.OperationCanceledException) { }
-        catch (System.Exception error)
-        {
-            Debug.LogWarning("다시하기 실패: " + error.Message);
-            if (this != null) ShowNavigationFailure(L10n.Get("sortie_restart_failed"));
-        }
-        finally
-        {
-            if (this != null && !loaded)
-            {
-                _navigationStarted = false;
-                SetResultNavigationBusy(false);
-            }
-        }
-    }
-
-    private void ShowNavigationFailure(string message)
+    /// <summary>다시하기나 이동이 막힌 이유를 알린다.</summary>
+    public void ShowWarning(string message)
     {
         if (_navigationToast == null)
             _navigationToast = FindFirstObjectByType<CenterToast>(FindObjectsInactive.Include);
         _navigationToast?.Show(message, CenterToastKind.Warning);
     }
 
-    private void OnHomeButtonPressed()
-    {
-        if (_navigationStarted) return;
-        if (_resultHomeRequested != null)
-        {
-            _resultHomeRequested();
-            return;
-        }
-        _navigationStarted = true;
-        HandOffRewardsToLobby();
-        _gameManager.CancelEndPresentation();
-        _timeScale.ReleaseAll();
-        // 결과창 → 로딩창 → 로비. 로비는 로딩창이 걷힌 뒤 받은 보상을 상단으로 날린다(LobbyRewardFlight).
-        if (VContainer.IObjectResolverExtensions.TryResolve(_resolver, out SceneChangeManager scenes))
-        {
-            VContainer.IObjectResolverExtensions.TryResolve(_resolver, out GlobalUIManager loading);
-            scenes.TransitionToSceneAsync("LobbyScene", afterLoad: () => HoldLobbyLoadingAsync(loading)).Forget();
-        }
-        else
-            Addressables.LoadSceneAsync("LobbyScene");
-    }
-
-    /// <summary>로비는 금방 불러와져 드론 4기 로딩창이 한순간만 보인다. 결과에서 돌아갈 때는 진행 바가 차오르는 동안 최소 시간 보여 준다.</summary>
-    private static async UniTask HoldLobbyLoadingAsync(GlobalUIManager loading)
-    {
-        const float holdSeconds = 1.4f;
-        var token = Application.exitCancellationToken;
-        for (float elapsed = 0f; elapsed < holdSeconds; elapsed += Time.unscaledDeltaTime)
-        {
-            loading?.ReportLoadingProgress(Mathf.Lerp(0.6f, 0.95f, elapsed / holdSeconds), L10n.Get("loading_lobby_preparing"));
-            await UniTask.Yield(PlayerLoopTiming.Update, token);
-        }
-    }
-
-    /// <summary>결과창에 표시한 실제 지급량(골드, 정수, 계정 경험치)을 로비 연출에 넘긴다.</summary>
-    private void HandOffRewardsToLobby()
-    {
-        var shown = _resultScreen != null ? _resultScreen.ShownRewards : null;
-        if (_resultData == null || shown == null || shown.Length == 0) { BattleRewardHandoff.Set(null); return; }
-        int currencyCount = _resultData.Rewards?.Length ?? 0;
-        var entries = new System.Collections.Generic.List<BattleRewardHandoff.Entry>(shown.Length);
-        for (int i = 0; i < shown.Length; i++)
-        {
-            // GameManager가 골드, 정수 순서로 채우고 결과창이 계정 경험치를 마지막에 붙인다.
-            var target = i >= currencyCount ? BattleRewardHandoff.Target.Experience
-                : i == 0 ? BattleRewardHandoff.Target.Gold : BattleRewardHandoff.Target.Essence;
-            entries.Add(new BattleRewardHandoff.Entry(target, shown[i].Icon, shown[i].Amount));
-        }
-        BattleRewardHandoff.Set(entries);
-    }
-
     private void OnDestroy()
     {
         if (_resultScreen != null)
         {
-            _resultScreen.RetryRequested -= OnRetryButtonPressed;
-            _resultScreen.HomeRequested -= OnHomeButtonPressed;
-            _resultScreen.DamageChartRequested -= OnResultDamageChartRequested;
-            _resultScreen.AdRewardRequested -= OnResultAdRewardRequested;
+            _resultScreen.RetryRequested -= RaiseRetry;
+            _resultScreen.HomeRequested -= RaiseHome;
+            _resultScreen.DamageChartRequested -= RaiseDamageChart;
+            _resultScreen.AdRewardRequested -= RaiseAdReward;
         }
         if (_endInputShield != null) Destroy(_endInputShield);
-        _timeScale?.Release(this);
     }
 }

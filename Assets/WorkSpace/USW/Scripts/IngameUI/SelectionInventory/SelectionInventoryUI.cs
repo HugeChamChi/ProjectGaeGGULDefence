@@ -11,7 +11,7 @@ using VContainer;
 /// ≡ 메뉴의 "선택지"로 여는 획득 선택지 보관함 (FxLab_SelectionInventory A안을 프리팹화).
 /// 4열 격자를 왼쪽 위부터 채우고, 칸 모서리 얼굴로 대상 유닛을 보여 준다. 칸을 누르면 아래 상세에 확정 설명이 나오고,
 /// 설명 속 용어는 레벨업 선택지와 같은 TermLinker/TermLinkTapTarget/TermPopup으로 눌러 볼 수 있다(영상 용어는 필름 재생).
-/// 대상 얼굴 칩을 누르면 씬의 유닛 정보창, 족장은 간이 카드를 띄운다. 열려 있는 동안 TimeScaleService로 게임을 멈춘다.
+/// 대상 얼굴 칩을 누르면 씬의 유닛 정보창, 족장은 간이 카드를 띄운다. 목록과 전투 정지는 SelectionInventoryPresenter가 맡는다.
 /// </summary>
 public sealed class SelectionInventoryUI : MonoBehaviour
 {
@@ -99,11 +99,9 @@ public sealed class SelectionInventoryUI : MonoBehaviour
     [SerializeField, Min(0.05f)] private float _fillMaxSeconds = 0.6f;
     [SerializeField, Min(0.01f)] private float _popSeconds = 0.3f;
 
-    [Inject] private LevelUpManager _levelUp;
-    [Inject] private TimerController _timeVaultTimer;
-    [Inject] private TimeScaleService _timeScale;
-    [Inject] private DescriptionDisplaySettings _descriptionSettings;
-    [Inject] private ChieftainSelection _chieftainSelection;
+    // 실험실 씬은 DI 없이 켜져 null이다.
+    private SelectionInventoryPresenter _presenter;
+    private DescriptionDisplaySettings _descriptionSettings;
 
     private readonly List<SelectionInventorySlot> _slots = new();
     private readonly List<Button> _chips = new();
@@ -113,7 +111,6 @@ public sealed class SelectionInventoryUI : MonoBehaviour
     private TermLinkTapTarget _descriptionTap;
     private SelectionInventoryItem _selected;
     private bool _initialized;
-    private bool _paused;
 
     /// <summary>창이 열려 있는지.</summary>
     public bool IsOpen => _window != null && _window.activeSelf;
@@ -126,6 +123,12 @@ public sealed class SelectionInventoryUI : MonoBehaviour
     /// <summary>현재 표시 중인 칸 수 (검증용, 빈칸 제외).</summary>
     public int ItemCount { get { int n = 0; foreach (var s in _slots) if (s.gameObject.activeSelf && s.Item != null) n++; return n; } }
 
+    [Inject]
+    public void Construct(SelectionInventoryPresenter presenter, DescriptionDisplaySettings descriptionSettings)
+    {
+        _presenter = presenter; _descriptionSettings = descriptionSettings;
+    }
+
     private void Start()
     {
         EnsureInitialized();
@@ -137,7 +140,7 @@ public sealed class SelectionInventoryUI : MonoBehaviour
         if (_menu != null) _menu.SelectionListRequested.RemoveListener(Open);
         if (_descriptionSettings != null) _descriptionSettings.Changed -= RefreshDescriptionMode;
         _termMode.OnChanged -= ChangeDescriptionMode;
-        ReleasePause();
+        _presenter?.ResumeGame();
     }
 
     private void OnDisable()
@@ -145,22 +148,22 @@ public sealed class SelectionInventoryUI : MonoBehaviour
         if (_window != null) DOTween.Kill(_window);
         _termPopup?.HideImmediately();
         if (_window != null) _window.SetActive(false);
-        ReleasePause();
+        _presenter?.ResumeGame();
     }
 
     /// <summary>이번 판에 획득한 선택지를 획득 순서대로 모아 연다.</summary>
-    public void Open() => Show(CollectAcquired());
+    public void Open() => Show(_presenter?.CollectAcquired() ?? Array.Empty<SelectionInventoryItem>());
 
     /// <summary>주어진 칸들로 연다 (실험실·검사용). 마지막 칸이 처음 선택된다.</summary>
     public void Show(IReadOnlyList<SelectionInventoryItem> items)
     {
-        if (_timeVaultTimer?.TimeVaultActive == true) return;
+        if (_presenter?.CanOpen == false) return;
         EnsureInitialized();
         _termPopup?.HideImmediately();
         _chiefCard.SetActive(false);
         DOTween.Kill(_window);
         _window.SetActive(true);
-        if (!_paused && _timeScale != null) { _timeScale.Pause(this); _paused = true; }
+        _presenter?.PauseGame();
 
         BuildSlots(items);
         _tally.text = Tally(items);
@@ -181,7 +184,7 @@ public sealed class SelectionInventoryUI : MonoBehaviour
         _windowGroup.DOFade(0f, _closeSeconds).SetUpdate(true).SetLink(_window).SetTarget(_window);
         _panel.DOScale(0.94f, _closeSeconds).SetEase(Ease.InCubic).SetUpdate(true).SetLink(_window).SetTarget(_window)
             .OnComplete(() => _window.SetActive(false));
-        ReleasePause();
+        _presenter?.ResumeGame();
     }
 
     // ── 준비 ─────────────────────────────────────────────────────────
@@ -212,18 +215,6 @@ public sealed class SelectionInventoryUI : MonoBehaviour
             _descriptionSettings.Changed += RefreshDescriptionMode;
             _termPopup.SiblingTapped += ShowTerm;
         }
-    }
-
-    private List<SelectionInventoryItem> CollectAcquired()
-    {
-        var items = new List<SelectionInventoryItem>();
-        if (_levelUp == null) return items;
-        var cards = new Dictionary<int, LevelUpData>();
-        foreach (var card in _levelUp.LevelUpPool) if (card != null) cards[card.chooseId] = card;
-        foreach (int id in _levelUp.ChosenIds)
-            if (cards.TryGetValue(id, out var card))
-                items.Add(new SelectionInventoryItem(card, _levelUp.GetChoiceDescriptionSnapshot(card)));
-        return items;
     }
 
     // ── 보관함 ───────────────────────────────────────────────────────
@@ -367,8 +358,11 @@ public sealed class SelectionInventoryUI : MonoBehaviour
         _chiefCard.transform.DOScale(1f, 0.22f).SetEase(Ease.OutBack, 2f).SetUpdate(true).SetLink(_chiefCard);
     }
 
-    private ChieftainData SelectedChief() => _chieftainSelection != null && _chieftainSelection.SelectedChieftain != null
-        ? _chieftainSelection.SelectedChieftain : _fallbackChief;
+    private ChieftainData SelectedChief()
+    {
+        var chief = _presenter?.SelectedChief;
+        return chief != null ? chief : _fallbackChief;
+    }
 
     // ── 용어 ─────────────────────────────────────────────────────────
 
@@ -422,13 +416,6 @@ public sealed class SelectionInventoryUI : MonoBehaviour
     }
 
     private string TitleText(int count) => L10n.GetFormatted("selection_title", Hex(_highlight), count);
-
-    private void ReleasePause()
-    {
-        if (!_paused) return;
-        _paused = false;
-        _timeScale?.Release(this);
-    }
 
     // ── 도우미 ───────────────────────────────────────────────────────
 

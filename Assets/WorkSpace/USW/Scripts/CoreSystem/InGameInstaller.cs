@@ -111,6 +111,7 @@ public class InGameInstaller : MonoBehaviour
         if (_waveManager == null) return;
 
         _waveManager.OnWaveChanged += OnWaveChanged;
+        OnWaveChanged(_waveManager.CurrentWave + 1);
     }
 
     private void OnWaveChanged(int waveNum)

@@ -1,11 +1,10 @@
 using UnityEngine;
-using VContainer;
 using UnityEngine.UI;
 using DG.Tweening;
 using GaeGGUL.Animation;
 
 /// <summary>
-/// 플레이어 경험치 바 UI. SummonButton 위에 시각 오버레이로 얹는 용도로도 쓸 수 있다
+/// 플레이어 경험치 바 UI. 값은 BattleHudPresenter가 넣는다. SummonButton 위에 시각 오버레이로 얹는 용도로도 쓸 수 있다
 /// (마스크/Fill 이미지의 Raycast Target을 꺼두면 버튼 클릭과 기능적으로 겹치지 않는다).
 ///
 /// Slider가 아니라 fillImage의 UI 채움 셰이더(LiquidWaveFill / SortieSmoothSurface)의 _Fill로 채워진다:
@@ -21,8 +20,6 @@ using GaeGGUL.Animation;
 /// </summary>
 public class ExpBarUI : MonoBehaviour
 {
-    [Inject] private ExpManager _expManager;
-
     [Header("마스킹 게이지 (아래→위)")]
     [Tooltip("아래쪽 정렬된 RectMask2D 컨테이너. 물결 셰이더가 채움을 담당하므로 항상 완전히 개방해 둔다.")]
     [SerializeField] private RectTransform maskRect;
@@ -71,11 +68,6 @@ public class ExpBarUI : MonoBehaviour
         }
 
         SetProgressImmediate(0f);
-
-        _expManager.OnExpChanged += OnExpChanged;
-        _expManager.OnLevelUp   += OnLevelUp;
-
-        Refresh();
     }
 
     private void Update()
@@ -87,32 +79,21 @@ public class ExpBarUI : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (_expManager != null)
-        {
-            _expManager.OnExpChanged -= OnExpChanged;
-            _expManager.OnLevelUp   -= OnLevelUp;
-        }
-
         if (_fillMaterial != null) Destroy(_fillMaterial);
     }
 
-    private void OnExpChanged(float _)
-    {
-        Refresh(levelUp: false);
-        ScaleAnimation();
-    }
+    /// <summary>다음 레벨까지의 진행도(0~1)로 부드럽게 채운다.</summary>
+    public void SetExp(float ratio) => Refresh(ratio, false);
 
-    private void OnLevelUp()
-    {
-        Refresh(levelUp: true);
-    }
+    /// <summary>끝까지 채운 뒤 새 레벨의 진행도로 다시 채운다.</summary>
+    public void PlayLevelUp(float ratio) => Refresh(ratio, true);
 
-    private void Refresh(bool levelUp = false)
+    /// <summary>경험치를 얻을 때 살짝 튀는 연출.</summary>
+    public void PlayGain() => ScaleAnimation();
+
+    private void Refresh(float target, bool levelUp)
     {
         if (maskRect == null) return;
-
-        float expToLevelUp = _expManager.ExpToLevelUp;
-        float target        = expToLevelUp > 0f ? _expManager.CurrentExp / expToLevelUp : 0f;
 
         maskRect.DOKill();
 

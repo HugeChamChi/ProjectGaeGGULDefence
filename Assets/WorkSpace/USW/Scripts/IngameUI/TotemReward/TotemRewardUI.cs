@@ -21,14 +21,12 @@ using GaeGGUL.UI.Totem;
 /// 인벤토리가 가득 차면 fallbackFood 만큼 식량으로 바뀐다 (안내는 튜토리얼 담당).
 /// 화면 요소는 처음 열 때 코드로 만든다 — 이 컴포넌트가 붙은 오브젝트에 Canvas가 있어야 한다.
 /// 모든 연출은 실제 시간(SetUpdate(true))으로 재생된다.
+/// 후보 뽑기·지급·전투 정지는 TotemRewardPresenter가 맡는다.
 /// </summary>
 [DefaultExecutionOrder(300)]
 public class TotemRewardUI : MonoBehaviour
 {
-    [VContainer.Inject] private ExpManager _expManager;
-    [Inject] private GameManager _gameManager;
     private const int ChoiceCount = 3;
-    [VContainer.Inject] private EndlessRunService _runPenalties;
     private const float TextBlockWidth = 0.55f;
     private const float DetailBlockWidth = 0.84f;
     private const float GrowthDetailFontScale = 0.8f;
@@ -57,13 +55,7 @@ public class TotemRewardUI : MonoBehaviour
     private static readonly Color TextDark = new Color(0.08f, 0.08f, 0.08f, 1f);
     private static readonly Color PanelDark = new Color(0f, 0f, 0f, 0.5f);
 
-    [Inject] private TimerController _timerManager;
-    [Inject] private TimeScaleService _timeScale;
-    [Inject] private GridManager _gridManager;
-    [Inject] private FieldPauseVisuals _fieldPause;
-    [Inject] private CurrencyManager _currencyManager;
-    [Inject] private TotemInventory _inventory;
-    [Inject] private WaveManager _waveManager;
+    private TotemRewardPresenter _presenter;
 
     [SerializeField] private TotemRewardSettings _settings;
     [SerializeField] private GaeGGUL.Tutorial.IngameTutorialSettings _tutorialSettings;
@@ -81,16 +73,16 @@ public class TotemRewardUI : MonoBehaviour
     /// <summary>띠 색을 등급 색으로 (다음에 열 때 반영).</summary>
     public bool UseTierColors { get; set; }
     /// <summary>보상 화면이 열려 있는지.</summary>
-    public bool IsOpen => _isOpen;
+    public bool IsOpen => _presenter?.IsOpen == true;
     /// <summary>Raised for every reward opening, including queued and tutorial rewards.</summary>
     public event Action Opening;
     /// <summary>True when the overview has finished its entrance.</summary>
-    public bool IsReadyForSelection => _isOpen && !_busy && _overview != null && _overview.gameObject.activeInHierarchy;
+    public bool IsReadyForSelection => IsOpen && !_busy && _overview != null && _overview.gameObject.activeInHierarchy;
     /// <summary>Overview target for a non-interactive tutorial highlight.</summary>
     public RectTransform ChoiceArea => _overview;
     public RectTransform RequiredChoiceArea => _bands[_choices.IndexOf(_tutorialSettings.RequiredTotem)].Icon.rectTransform;
     public RectTransform RequiredChoiceDescriptionArea => _bands[_choices.IndexOf(_tutorialSettings.RequiredTotem)].TextBlock;
-    public bool IsReadyForConfirmation => _isOpen && !_busy && _detail != null && _detail.gameObject.activeInHierarchy;
+    public bool IsReadyForConfirmation => IsOpen && !_busy && _detail != null && _detail.gameObject.activeInHierarchy;
     public RectTransform ConfirmationArea => _confirmationArea;
     /// <summary>Current settled detail, used by the tutorial's real swipe lesson.</summary>
     public TotemData DetailChoice => IsReadyForConfirmation ? _choices[_detailIndex] : null;
@@ -141,8 +133,6 @@ public class TotemRewardUI : MonoBehaviour
     }
 
     private readonly List<TotemData> _choices = new List<TotemData>();
-    private readonly HashSet<int> _chosenTotems = new HashSet<int>();
-    private readonly Queue<Action> _pending = new Queue<Action>();
     private readonly BandView[] _bands = new BandView[ChoiceCount];
     private readonly List<Image> _dots = new List<Image>();
 
@@ -168,19 +158,27 @@ public class TotemRewardUI : MonoBehaviour
     private UI_TotemRangeGrid _rangeGrid;
     private TextMeshProUGUI _swipeHint;
 
-    private Action _onChoiceMade;
-    private bool _isOpen;
     private bool _busy;
     private int _detailIndex = -1;
     private CancellationTokenSource _selectionCts;
     private readonly object _tweenOwner = new object();
     private RectTransform _retryPanel;
-    private bool _rewardGranted;
 
-    private void Start()
-    {
-        if (_waveManager != null) _waveManager.OnRunStopped += CancelPendingRewards;
-    }
+    /// <summary>연출과 배치 설정.</summary>
+    public TotemRewardSettings Settings => _settings;
+    /// <summary>씬에 연결된 보상 후보.</summary>
+    public TotemData[] AuthoredPool => _totemPool;
+    /// <summary>차트 값이 없을 때 대신 주는 식량.</summary>
+    public float FallbackFood => _fallbackFood;
+    /// <summary>튜토리얼 고정 후보. 없으면 null이고 뽑기로 정한다.</summary>
+    public List<TotemData> FixedChoices => HasRequiredChoice ? new List<TotemData>(_tutorialSettings.TotemChoices) : null;
+    /// <summary>연출이나 로딩 중이라 입력을 받지 않는지.</summary>
+    public bool IsBusy => _busy;
+    /// <summary>진행 중인 선택의 취소 토큰이 살아 있는지. 화면이 꺼지면 사라진다.</summary>
+    public bool HasSelection => _selectionCts != null;
+
+    [Inject]
+    public void Construct(TotemRewardPresenter presenter) => (_presenter = presenter).Bind(this);
 
     private void Awake()
     {
@@ -195,45 +193,34 @@ public class TotemRewardUI : MonoBehaviour
     // ── 열기 ───────────────────────────────────────────────────
 
     /// <summary>보상 선택을 연다. 이미 열려 있으면 닫힌 뒤 이어서 연다. 선택이 끝나면 onChoiceMade를 부른다.</summary>
-    public void Show(Action onChoiceMade)
+    public void Show(Action onChoiceMade) => _presenter.Show(onChoiceMade);
+
+    /// <summary>Cancel pending choices without granting rewards, resuming combat, or completing old callbacks.</summary>
+    public void CancelPendingRewards() => _presenter?.Cancel();
+
+    /// <summary>뽑힌 후보로 선택을 시작한다.</summary>
+    public CancellationToken BeginSelection(List<TotemData> choices)
     {
-        if (!isActiveAndEnabled || _gameManager == null || _gameManager.IsFinished) return;
-        if (_isOpen) { _pending.Enqueue(onChoiceMade); return; }
-        ShowAsync(onChoiceMade).Forget();
-    }
-
-    private async UniTaskVoid ShowAsync(Action onChoiceMade)
-    {
-        if (_settings == null)
-        {
-            Debug.LogError("[TotemRewardUI] TotemRewardSettings 미연결");
-            onChoiceMade?.Invoke();
-            return;
-        }
-
-        var choices = _tutorialSettings != null && _tutorialSettings.RequiredTotem != null && _tutorialSettings.RequiredTotem.IsLevelTotem
-            ? new List<TotemData>(_tutorialSettings.TotemChoices)
-            : TotemChoiceRoller.Roll(_totemPool, _chosenTotems, _runPenalties?.GetChoiceCount(ChoiceCount) ?? ChoiceCount);
-        if (choices.Count == 0)
-        {
-            Debug.LogWarning("[TotemRewardUI] 뽑을 토템이 없음");
-            onChoiceMade?.Invoke();
-            return;
-        }
-
-        _selectionCts = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
-        var token = _selectionCts.Token;
-        _isOpen = true;
+        var token = ResumeSelection();
         _busy = true;
-        _onChoiceMade = onChoiceMade;
-        _rewardGranted = false;
         _choices.Clear();
         _choices.AddRange(choices);
         Opening?.Invoke();
-        PauseGame(token);
-
-        await LoadChoicesAsync(token);
+        return token;
     }
+
+    /// <summary>화면이 꺼지며 끊긴 선택에 새 취소 토큰을 만든다.</summary>
+    public CancellationToken ResumeSelection()
+    {
+        _selectionCts = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
+        return _selectionCts.Token;
+    }
+
+    /// <summary>후보 에셋을 받아 화면을 채우고 등장시킨다.</summary>
+    public void LoadChoices() => LoadChoicesAsync(_selectionCts.Token).Forget();
+
+    /// <summary>걷어내는 연출을 재생하고 마친다.</summary>
+    public void PlayClose() => CloseAsync(_selectionCts.Token).Forget();
 
     private async UniTask LoadChoicesAsync(CancellationToken token)
     {
@@ -265,7 +252,7 @@ public class TotemRewardUI : MonoBehaviour
 
     private void ShowRetry()
     {
-        if (_gameManager == null || _gameManager.IsFinished) { CancelPendingRewards(); return; }
+        if (_presenter.RunFinished) { _presenter.Cancel(); return; }
         DOTween.Kill(_tweenOwner, false);
         if (_container != null) _container.gameObject.SetActive(false);
         if (_retryPanel == null)
@@ -274,7 +261,7 @@ public class TotemRewardUI : MonoBehaviour
             _retryPanel = backdrop.rectTransform;
             Stretch(_retryPanel);
             var button = backdrop.gameObject.AddComponent<Button>();
-            button.onClick.AddListener(RetryReward);
+            button.onClick.AddListener(() => _presenter.Retry());
             var label = NewText("RetryLabel", _retryPanel, UiTypography.BodySize, Color.white, TextAlignmentOptions.Center);
             Stretch(label.rectTransform);
             label.text = L10n.Get("totem_reward_failed");
@@ -282,19 +269,6 @@ public class TotemRewardUI : MonoBehaviour
         if (_rootGroup != null) { _rootGroup.alpha = 1f; _rootGroup.blocksRaycasts = true; }
         _retryPanel.SetAsLastSibling();
         _retryPanel.gameObject.SetActive(true);
-    }
-
-    private void RetryReward()
-    {
-        if (_busy || !_isOpen || !isActiveAndEnabled) return;
-        if (_gameManager == null || _gameManager.IsFinished) { CancelPendingRewards(); return; }
-        if (_selectionCts == null)
-        {
-            _selectionCts = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
-            PauseGame(_selectionCts.Token);
-        }
-        if (_rewardGranted) CloseAsync(_selectionCts.Token).Forget();
-        else LoadChoicesAsync(_selectionCts.Token).Forget();
     }
 
     // ── 연출 ───────────────────────────────────────────────────
@@ -369,7 +343,7 @@ public class TotemRewardUI : MonoBehaviour
 
     private void OnBandClicked(int slot)
     {
-        if (_busy || !_isOpen || slot < 0 || slot >= _choices.Count) return;
+        if (_busy || !IsOpen || slot < 0 || slot >= _choices.Count) return;
         if (HasRequiredChoice && _choices[slot] != _tutorialSettings.RequiredTotem) return;
         _bands[slot].Root.DOKill(true);
         _bands[slot].Icon.transform.DOKill(true);
@@ -422,7 +396,7 @@ public class TotemRewardUI : MonoBehaviour
 
     private void ToggleDescription(bool detailed)
     {
-        if (!_isOpen || _busy || _detailIndex < 0 || !_detail.gameObject.activeSelf)
+        if (!IsOpen || _busy || _detailIndex < 0 || !_detail.gameObject.activeSelf)
         {
             _descriptionToggle.SetIsOnWithoutNotify(_showDetailedDescription);
             return;
@@ -472,7 +446,7 @@ public class TotemRewardUI : MonoBehaviour
 
     private void OnDetailSwipe(int direction)
     {
-        if (!_isOpen || _busy || _detailIndex < 0 || _choices.Count < 2) return;
+        if (!IsOpen || _busy || _detailIndex < 0 || _choices.Count < 2) return;
         if (_swipeArea == null || !_swipeArea.SwipeEnabled) return;
         int next = (_detailIndex + direction + _choices.Count) % _choices.Count;
         SwitchDetailAsync(next, direction, _selectionCts.Token).Forget();
@@ -504,7 +478,7 @@ public class TotemRewardUI : MonoBehaviour
 
     private void BackToOverview()
     {
-        if (!_isOpen || _busy || _detail == null || !_detail.gameObject.activeSelf) return;
+        if (!IsOpen || _busy || _detail == null || !_detail.gameObject.activeSelf) return;
         if (HasRequiredChoice && !AllowTutorialBack) return;
         BackToOverviewAsync(_selectionCts.Token).Forget();
     }
@@ -550,20 +524,12 @@ public class TotemRewardUI : MonoBehaviour
 
     private void OnConfirmClicked()
     {
-        if (!isActiveAndEnabled || _selectionCts == null || _gameManager == null || _gameManager.IsFinished || !IsReadyForConfirmation) return;
-        if (!_isOpen || _busy || _detailIndex < 0 || _detailIndex >= _choices.Count) return;
+        if (!isActiveAndEnabled || _selectionCts == null || _presenter.RunFinished || !IsReadyForConfirmation) return;
+        if (_detailIndex < 0 || _detailIndex >= _choices.Count) return;
         if (HasRequiredChoice && (!AllowTutorialConfirmation || _choices[_detailIndex] != _tutorialSettings.RequiredTotem)) return;
         _busy = true; // Inventory listeners can synchronously reenter selection or stop the run.
         var token = _selectionCts.Token;
-        var data = _choices[_detailIndex];
-        _rewardGranted = true;
-        _chosenTotems.Add(data.totemId);
-        if (_inventory == null || !_inventory.TryAdd(data))
-        {
-            float food = GGD.BackendCharts.RunBalance.Number(GGD.BackendCharts.RunBalance.TotemFullInventoryFood, _fallbackFood);
-            Debug.Log($"[TotemRewardUI] 토템 인벤토리 가득 참 — 식량 {food} 지급");
-            _currencyManager?.AddCurrency(food);
-        }
+        _presenter.Grant(_choices[_detailIndex]);
         if (OwnsSelection(token)) CloseAsync(token).Forget();
     }
 
@@ -580,64 +546,19 @@ public class TotemRewardUI : MonoBehaviour
 
         _container.gameObject.SetActive(false);
         _detailIndex = -1;
-        _isOpen = false;
-        EndSelection();
-        ResumeGame();
-
-        var callback = _onChoiceMade;
-        _onChoiceMade = null;
-        callback?.Invoke();
-
-        if (!_isOpen && _pending.Count > 0) Show(_pending.Dequeue());
+        _presenter.Complete();
     }
 
-    // 새 공격(유닛·드론·보스 패턴)과 타이머는 즉시 멈추고, 이미 날아가던 투사체가 도착할 유예 뒤에 게임을 정지한다.
-    private void PauseGame(CancellationToken token)
+    /// <summary>고르던 화면을 치우고 처음 상태로 돌린다.</summary>
+    public void ResetSelection()
     {
-        bool freezeImmediately = _fieldPause?.MustFreezeImmediately == true;
-        _fieldPause?.HoldAttacks(this);
-        if (freezeImmediately)
-        {
-            _timeScale?.Pause(this);
-            _fieldPause?.Enter(this);
-            return;
-        }
-        FreezeAfterGraceAsync(token).Forget();
-    }
-
-    private async UniTaskVoid FreezeAfterGraceAsync(CancellationToken token)
-    {
-        float grace = _settings != null ? _settings.ProjectileGraceSeconds : 0f;
-        if (grace > 0f && await UniTask.Delay(TimeSpan.FromSeconds(grace), DelayType.UnscaledDeltaTime, cancellationToken: token)
-                .SuppressCancellationThrow()) return;
-        _timeScale?.Pause(this);
-        _fieldPause?.Enter(this); // 전투는 멈추고 화면(대기 모션·보스 대기·이펙트)은 살아 있게
-    }
-
-    private void ResumeGame()
-    {
-        // 토템 선택은 GameState.Playing을 유지한다. EXP 보류를 다음 선택으로 넘긴 뒤 기존 owner를 닫는다.
-        _expManager?.FlushPendingLevelUp();
-        _timeScale?.Release(this);
-        _fieldPause?.Exit(this);
-    }
-
-    /// <summary>Cancel pending choices without granting rewards, resuming combat, or completing old callbacks.</summary>
-    public void CancelPendingRewards()
-    {
-        _onChoiceMade = null;
-        _pending.Clear();
-        _isOpen = false;
         _busy = false;
         _detailIndex = -1;
         EndSelection();
         _choices.Clear();
-        _rewardGranted = false;
         if (_retryPanel != null) _retryPanel.gameObject.SetActive(false);
         if (_rootGroup != null) _rootGroup.blocksRaycasts = false;
         if (_container != null) _container.gameObject.SetActive(false);
-        _timeScale?.Release(this);
-        _fieldPause?.Exit(this, resumeCombat: false);
     }
 
     private bool OwnsSelection(CancellationToken token) => _selectionCts != null && _selectionCts.Token == token;
@@ -647,7 +568,8 @@ public class TotemRewardUI : MonoBehaviour
     private UniTask AwaitTween(Tween tween, CancellationToken token) => OwnTween(tween)
         .ToUniTask(TweenCancelBehaviour.KillAndCancelAwait, token);
 
-    private void EndSelection()
+    /// <summary>진행 중인 선택과 연출을 끊는다.</summary>
+    public void EndSelection()
     {
         var cts = _selectionCts;
         _selectionCts = null;
@@ -658,8 +580,9 @@ public class TotemRewardUI : MonoBehaviour
 
     private void OnDisable()
     {
-        if (!_isOpen || _gameManager == null || _gameManager.IsFinished)
-        { CancelPendingRewards(); return; }
+        if (_presenter == null) return;
+        if (!IsOpen || _presenter.RunFinished)
+        { _presenter.Cancel(); return; }
         // A temporary UI disable keeps the reward and pause ownership until re-enabled.
         EndSelection();
         _busy = false;
@@ -667,14 +590,10 @@ public class TotemRewardUI : MonoBehaviour
 
     private void OnEnable()
     {
-        if (_isOpen) RetryReward();
+        if (IsOpen) _presenter.Retry();
     }
 
-    private void OnDestroy()
-    {
-        if (_waveManager != null) _waveManager.OnRunStopped -= CancelPendingRewards;
-        CancelPendingRewards();
-    }
+    private void OnDestroy() => _presenter?.Unbind();
 
     // ── 화면 구성 (최초 1회) ───────────────────────────────────
 
@@ -813,7 +732,7 @@ public class TotemRewardUI : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (_overview == null || !_isOpen || _busy || _overviewSize == _overview.rect.size) return;
+        if (_overview == null || !IsOpen || _busy || _overviewSize == _overview.rect.size) return;
         LayoutOverview();
     }
 

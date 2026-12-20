@@ -1,5 +1,4 @@
 using UnityEngine;
-using VContainer;
 using TMPro;
 using GaeGGUL.Animation;
 using Cysharp.Threading.Tasks;
@@ -9,10 +8,9 @@ using Cysharp.Threading.Tasks;
 /// </summary>
 public class UI_WaveText : MonoBehaviour
 {
-    [Inject] private WaveManager _waveManager;
-
     private TMP_Text _text;
     private Anim_InOutBase _anim;
+    private int _wave = 1;
 
     private void Awake()
     {
@@ -22,21 +20,26 @@ public class UI_WaveText : MonoBehaviour
 
     private void OnEnable()
     {
-        UpdateWaveText();
+        Refresh();
     }
 
     private void Start()
     {
-        UpdateWaveText();
+        Refresh();
     }
 
-    public void UpdateWaveText(int? waveNum = null)
+    /// <summary>표시할 웨이브 번호. InGameInstaller가 시작할 때와 바뀔 때 넣는다.</summary>
+    public void UpdateWaveText(int waveNum)
+    {
+        _wave = waveNum;
+        Refresh();
+    }
+
+    private void Refresh()
     {
         if (_text == null) return;
-        
-        // 제공된 waveNum이 있으면 사용하고, 없으면 _waveManager에서 가져옴
-        int currentWave = waveNum ?? ((_waveManager != null) ? _waveManager.CurrentWave + 1 : 1);
-        _text.text = L10n.GetFormatted("battle_wave", currentWave);
+
+        _text.text = L10n.GetFormatted("battle_wave", _wave);
 
         if (_anim != null)
         {
