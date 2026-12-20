@@ -62,7 +62,6 @@ public sealed class IngameDamageChart : MonoBehaviour
     {
         if (_pager == null) { OpenAtSortingOrder(GameplaySortingOrder); return; }
         if (_finalPopup) AttachToHud();
-        _title.text = L10n.Get("damage_chart_title");
         _menu?.SetExpanded(false);
         _pager.SetChartVisible(true);
         Canvas.ForceUpdateCanvases();
@@ -88,7 +87,6 @@ public sealed class IngameDamageChart : MonoBehaviour
         _panel.offsetMin = _panel.offsetMax = Vector2.zero;
         ConfigureLayout(false);
         _canvasObject.GetComponent<Canvas>().sortingOrder = sortingOrder;
-        _title.text = L10n.Get(_ledger.IsFinalized ? "damage_chart_title_final" : "damage_chart_title_total");
         _canvasObject.SetActive(true);
         Canvas.ForceUpdateCanvases();
         Refresh();
@@ -97,7 +95,7 @@ public sealed class IngameDamageChart : MonoBehaviour
     private void AttachToHud()
     {
         _finalPopup = false;
-        _title.text = L10n.Get("damage_chart_title");
+        ApplyLabels();
         _panel.SetParent(_pager.GraphPage, false);
         _panel.anchorMin = Vector2.zero; _panel.anchorMax = Vector2.one;
         // Fill the whole HUD page; the swipe hint overlays the bottom edge.
@@ -155,8 +153,18 @@ public sealed class IngameDamageChart : MonoBehaviour
             if (row.Rect.gameObject.activeSelf) row.Tick(delta);
     }
 
+    // 화면은 한 번만 만든다. 전투 중 언어를 바꿔도 따라가도록 갱신마다 다시 읽는다.
+    private void ApplyLabels()
+    {
+        _title.text = L10n.Get(!_finalPopup ? "damage_chart_title"
+            : _ledger.IsFinalized ? "damage_chart_title_final" : "damage_chart_title_total");
+        _caption.text = L10n.Get("damage_chart_caption");
+        _empty.text = L10n.Get("damage_chart_empty");
+    }
+
     private void Refresh()
     {
+        ApplyLabels();
         _sorted.Clear();
         foreach (var entry in _ledger.Entries)
             if (entry.TotalDamage > 0m) _sorted.Add(entry);
@@ -221,9 +229,9 @@ public sealed class IngameDamageChart : MonoBehaviour
         panel.raycastTarget = true;
         _panel = panel.rectTransform;
         new DamageChartSkinView(panel, _ui).Apply(_style.PanelSprite, _style.FrameShapeSprite, _style.PanelColor);
-        _title = _ui.Text("ChartTitle", panel.transform, L10n.Get("damage_chart_title_total"), new Vector2(.05f,.92f), new Vector2(.78f,.98f),
+        _title = _ui.Text("ChartTitle", panel.transform, "", new Vector2(.05f,.92f), new Vector2(.78f,.98f),
             22f, _style.TextColor);
-        _caption = _ui.Text("DamageCaption", panel.transform, L10n.Get("damage_chart_caption"), new Vector2(.05f,.85f), new Vector2(.60f,.91f),
+        _caption = _ui.Text("DamageCaption", panel.transform, "", new Vector2(.05f,.85f), new Vector2(.60f,.91f),
             16f, _style.MutedColor);
         _total = _ui.Text("TotalDamage", panel.transform, "0", new Vector2(.05f,.77f), new Vector2(.61f,.86f),
             36f, _style.TextColor);
@@ -239,7 +247,7 @@ public sealed class IngameDamageChart : MonoBehaviour
         _content.pivot = new Vector2(.5f,1);
         scroll.viewport = _viewport; scroll.content = _content; scroll.horizontal = false;
         scroll.movementType = ScrollRect.MovementType.Clamped;
-        _empty = _ui.Text("NoDamage", _viewport, L10n.Get("damage_chart_empty"), new Vector2(.05f,.40f),
+        _empty = _ui.Text("NoDamage", _viewport, "", new Vector2(.05f,.40f),
             new Vector2(.95f,.60f), 21f, _style.MutedColor, TextAlignmentOptions.Center);
         Canvas.ForceUpdateCanvases();
         _canvasObject.SetActive(false);

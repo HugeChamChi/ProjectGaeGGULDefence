@@ -26,7 +26,6 @@ public sealed class LevelUpRunState
     private readonly Dictionary<int, SelectionCardSnapshot> _prepared = new();
     private readonly List<SelectionCardSnapshot> _active = new();
     private readonly List<SelectionCardSnapshot> _history = new();
-    private readonly List<SelectionResultRecord> _results = new();
     private readonly HashSet<int> _everAcquired = new();
     private readonly HashSet<int> _pendingLegendSources = new();
     private bool _started;
@@ -36,8 +35,6 @@ public sealed class LevelUpRunState
     public IReadOnlyList<SelectionCardSnapshot> Active { get; }
     /// <summary>제거 여부와 무관한 획득 이력.</summary>
     public IReadOnlyList<SelectionCardSnapshot> History { get; }
-    /// <summary>획득 당시 확정된 결과 표시 기록.</summary>
-    public IReadOnlyList<SelectionResultRecord> Results { get; }
     /// <summary>현재 활성 카드만으로 계산한 불변 효과 값.</summary>
     public SelectionEffectSnapshot Current { get; private set; }
     /// <summary>게임 설정의 기본 치명 확률을 받는다.</summary>
@@ -46,7 +43,6 @@ public sealed class LevelUpRunState
         _baseCritChance = baseCritChance;
         Active = _active.AsReadOnly();
         History = _history.AsReadOnly();
-        Results = _results.AsReadOnly();
         Current = SelectionEffectProjector.Project(_active, _baseCritChance, _baseCritDamageMultiplier);
     }
     /// <summary>첫 런 시작 전에 씬의 전투 설정을 연결한다. 진행 중인 런의 기본값은 변경하지 않는다.</summary>
@@ -66,7 +62,7 @@ public sealed class LevelUpRunState
         if (_started && RunId == runId) return false;
         RunId = runId; _started = true;
         GlitchAttackTriggers = 0; _glitchAttackBonus = 0; SacrificeAttackBonus = 0;
-        _prepared.Clear(); _active.Clear(); _history.Clear(); _results.Clear(); _everAcquired.Clear(); _pendingLegendSources.Clear();
+        _prepared.Clear(); _active.Clear(); _history.Clear(); _everAcquired.Clear(); _pendingLegendSources.Clear();
         Current = SelectionEffectProjector.Project(_active, _baseCritChance, _baseCritDamageMultiplier);
         return true;
     }
@@ -83,13 +79,12 @@ public sealed class LevelUpRunState
     /// <summary>제거 후에도 이번 런에서 획득했던 카드는 true다.</summary>
     public bool HasEverAcquired(int cardId) => _everAcquired.Contains(cardId);
     /// <summary>준비된 카드를 한 번만 획득한다. 계산 오류는 어떤 획득 기록도 남기지 않는다.</summary>
-    public bool TryAcquire(int cardId, string resultDescription = null)
+    public bool TryAcquire(int cardId)
     {
         RequireRun();
         if (_everAcquired.Contains(cardId) || !_prepared.TryGetValue(cardId, out var card)) return false;
         var candidate = new List<SelectionCardSnapshot>(_active) { card };
         var projected = SelectionEffectProjector.Project(candidate, _baseCritChance, _baseCritDamageMultiplier);
-        _results.Add(new SelectionResultRecord(card, resultDescription));
         _active.Add(card); _history.Add(card); _everAcquired.Add(cardId); Current = projected;
         if (card.HasCommand<GuaranteeLegendCommandDefinition>()) _pendingLegendSources.Add(cardId);
         return true;

@@ -40,7 +40,7 @@ public sealed class DamageContributionRowView : IDisposable
         _portrait.sprite=sample.Portrait!=null?sample.Portrait:entry.Portrait; _portrait.preserveAspect=true;
         _portrait.enabled=_portrait.sprite!=null;
         _rank=ui.Text("Rank",Rect,"1",Vector2.zero,Vector2.one,17f,Color.white);
-        _name=ui.Text("UnitName",Rect,string.IsNullOrEmpty(sample.DisplayNameOverride)?entry.DisplayName:sample.DisplayNameOverride,Vector2.zero,Vector2.one,20f,Color.white);
+        _name=ui.Text("UnitName",Rect,"",Vector2.zero,Vector2.one,20f,Color.white);
         _count=ui.Text("Count",Rect,"",Vector2.zero,Vector2.one,14f,Color.white);
         _damage=ui.Text("Damage",Rect,"0",Vector2.zero,Vector2.one,22f,Color.white,TextAlignmentOptions.Right);
         _share=ui.Text("Share",Rect,"0%",Vector2.zero,Vector2.one,15f,Color.white,TextAlignmentOptions.Right);
@@ -170,6 +170,8 @@ public sealed class DamageContributionRowView : IDisposable
     public void SetTargets(decimal damage,decimal dps,float share,float barRatio)
     {
         _targetDamage=(double)damage; _targetDps=(double)dps; _targetShare=share; _barTarget=barRatio;
+        // 행은 전투 내내 재사용한다. 전투 중 언어를 바꾸면 이름도 바뀌도록 갱신마다 읽는다.
+        _name.text=string.IsNullOrEmpty(_sample.DisplayNameOverride)?Entry.DisplayName:_sample.DisplayNameOverride;
         _count.text=L10n.GetFormatted("damage_chart_unit_count",Entry.UnitCount);
     }
 

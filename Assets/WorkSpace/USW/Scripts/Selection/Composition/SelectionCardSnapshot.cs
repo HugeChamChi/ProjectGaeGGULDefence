@@ -6,14 +6,16 @@ using UnityEngine;
 public sealed class SelectionCardSnapshot
 {
     private readonly SelectionCardDefinition _definition;
+    // 문구는 키로 들고 있다. 글자로 저장하면 전투 중 언어를 바꿔도 처음 본 언어로 남는다.
+    private readonly (string Key, string Source) _name, _description;
     /// <summary>저작 카드 식별자.</summary>
     public int CardId { get; }
     /// <summary>확정 시 아이콘 에셋 참조.</summary>
     public Sprite Icon { get; }
-    /// <summary>확정 시 카드 이름.</summary>
-    public string Name { get; }
-    /// <summary>확정 시 설명 템플릿. 실제 문구 생성은 별도 formatter 책임이다.</summary>
-    public string DescriptionTemplate { get; }
+    /// <summary>카드 이름. 지금 화면 언어로 읽는다.</summary>
+    public string Name => L10n.GetData(_name);
+    /// <summary>설명 템플릿. 지금 화면 언어로 읽는다. 실제 문구 생성은 별도 formatter 책임이다.</summary>
+    public string DescriptionTemplate => L10n.GetData(_description);
     /// <summary>동시 활성화가 금지된 기능 그룹의 읽기 전용 목록.</summary>
     public IReadOnlyList<string> ExclusiveGroups { get; }
     /// <summary>지속 효과 정의 수.</summary>
@@ -40,8 +42,8 @@ public sealed class SelectionCardSnapshot
         }
         CardId = card.chooseId;
         Icon = card.icon;
-        Name = card.DisplayName;
-        DescriptionTemplate = card.DisplayDescription;
+        _name = card.NameText;
+        _description = card.DescriptionText;
         ExclusiveGroups = _definition.ExclusiveGroups.AsReadOnly();
     }
     /// <summary>명령 타입 존재만 조회한다. 가변 설정이나 실행 권한은 반환하지 않는다.</summary>

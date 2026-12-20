@@ -106,15 +106,15 @@ public class LevelUpManager : MonoBehaviour
     /// <summary>선택 연출 전에 재추첨 여부를 조회한다.</summary>
     public bool RequestsReroll(LevelUpData card)
         => card != null && State.Prepare(card, UnityEngine.Random.Range).HasCommand<RerollChoicesCommandDefinition>();
-    /// <summary>획득 시 확정한 정의와 표시값으로 결과 화면 기록을 제공한다.</summary>
+    /// <summary>획득 시 확정한 수치를 지금 화면 언어로 적어 결과 화면 기록을 제공한다.</summary>
     public ResultBuildChoice[] GetResultChoices()
     {
-        var state = State;
-        var result = new ResultBuildChoice[state.Results.Count];
+        var history = State.History;
+        var result = new ResultBuildChoice[history.Count];
         for (int i=0;i<result.Length;i++)
         {
-            var card=state.Results[i];
-            result[i]=new ResultBuildChoice { Icon=card.Icon, Name=card.Name, Description=card.Description };
+            var card=history[i];
+            result[i]=new ResultBuildChoice { Icon=card.Icon, Name=card.Name, Description=GetFormatter().Format(card) };
         }
         return result;
     }
@@ -168,8 +168,8 @@ public class LevelUpManager : MonoBehaviour
         try
         {
             card=State.Prepare(data,UnityEngine.Random.Range);
-            string description=_formatter.Format(card);
-            if (!State.TryAcquire(card.CardId,description)) return SelectionApplyResult.Rejected;
+            _formatter.Format(card); // 설명을 만들 수 없는 카드는 획득 전에 거절한다.
+            if (!State.TryAcquire(card.CardId)) return SelectionApplyResult.Rejected;
         }
         catch (ArgumentException error) { Debug.LogError("[LevelUp] 선택 거절: "+error.Message,this); return SelectionApplyResult.Rejected; }
         CommitPersistentEffects();

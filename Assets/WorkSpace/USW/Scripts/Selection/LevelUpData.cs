@@ -33,8 +33,8 @@ public class LevelUpData : ScriptableObject, ILocalizedContent
     public string DisplayDescription => L10n.GetData(DescriptionText);
     /// <summary>화면에 보이는 간단한 설명. 수치 토큰은 남아 있다.</summary>
     public string DisplayBrief => L10n.GetData(BriefText);
-    private (string, string) NameText => ($"card_{chooseId}_name", chooseName);
-    private (string, string) DescriptionText => ($"card_{chooseId}_desc", description);
+    internal (string, string) NameText => ($"card_{chooseId}_name", chooseName);
+    internal (string, string) DescriptionText => ($"card_{chooseId}_desc", description);
     private (string, string) BriefText => ($"card_{chooseId}_brief", simpleDescription);
     public IEnumerable<(string Key, string Source)> LocalizedTexts => new[] { NameText, DescriptionText, BriefText };
     /// <summary>Authored glossary pointers for this choice; unrelated aliases are not linked.</summary>
