@@ -147,8 +147,9 @@ test('코드의 L10n 호출: 키가 Common.csv에 있고 값의 개수가 맞다
 // 게임 화면에 나오지 않는 글이 남아 있는 파일과 개수. 화면 문구는 여기에 넣지 말고 키로 만든다.
 const TEXT_IN_CODE = {
   'HSD/Scripts/CoreSystem/AppInitialization.cs': 3, // 로그인 예외. 개발 빌드만 이유를 보여 준다
-  'HSD/Scripts/CoreSystem/AppLoadingScreen.cs': 4, // 상점 테스트 빌드
+  'HSD/Scripts/CoreSystem/AppLoadingScreen.cs': 1, // 상점 테스트 빌드
   'HSD/Scripts/IAP/IAPManager.cs': 45, // 결제 진단 기록, 결제 시험 씬
+  'HSD/Scripts/UI/Boot/AppStartupPresenter.cs': 3, // 상점 테스트 빌드
   'USW/DeckUpgrade/DeckSelectorConcept.cs': 8,
   'USW/DeckUpgrade/DeckUpgradeBonusView.cs': 7, // 차트 문구에 든 표시
   'USW/Scripts/Boss,Enemy/BossManager.cs': 1,

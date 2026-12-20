@@ -94,6 +94,7 @@ public class RootLifetimeScope : LifetimeScope
         builder.Register<SceneChangeManager>(Lifetime.Singleton);
         if (_loadingScreenPrefab != null)
         {
+            builder.Register<AppStartupPresenter>(Lifetime.Singleton);
             builder.RegisterComponentInNewPrefab(_loadingScreenPrefab, Lifetime.Singleton).UnderTransform(transform);
             builder.RegisterBuildCallback(resolver => resolver.Resolve<AppLoadingScreen>());
         }
