@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 
 namespace HSD.UI.Setting
@@ -16,6 +18,7 @@ namespace HSD.UI.Setting
 
         [Header("Toggles & Buttons")]
         [SerializeField] protected Button btn_Language;
+        [SerializeField] protected Button btn_PreviousLanguage;
         [SerializeField] protected HSD.UI.Utils.UI_SlidingToggle toggle_DamageFloater;
         [SerializeField] protected HSD.UI.Utils.UI_SlidingToggle toggle_Vibration;
 
@@ -41,6 +44,7 @@ namespace HSD.UI.Setting
         private GGD.UI.Authoring.AuthoredUiView _authoredView;
         private SettingsGameBindings _authoredBindings;
         private bool _viewInitialized;
+        private Locale _openedLocale;
 #if UNITY_EDITOR
         private string _editorComparisonMode;
         /// <summary>Last editor comparison XML interpretation time; zero for baked and legacy views.</summary>
@@ -119,7 +123,8 @@ namespace HSD.UI.Setting
                 slot.Bind(_presenter.OnVolumeChanged, _presenter.OnMuteChanged);
             }
 
-            if (btn_Language != null) btn_Language.onClick.AddListener(_presenter.OnLanguageClicked);
+            if (btn_Language != null) btn_Language.onClick.AddListener(() => _presenter.OnLanguageClicked(1));
+            if (btn_PreviousLanguage != null) btn_PreviousLanguage.onClick.AddListener(() => _presenter.OnLanguageClicked(-1));
 
             // 슬라이딩 토글 초기화
             if (toggle_DamageFloater != null) toggle_DamageFloater.Init(true, _presenter.OnDamageFloaterChanged);
@@ -138,8 +143,20 @@ namespace HSD.UI.Setting
                 _authoredBindings.OnOpen();
             }
             _presenter.RefreshUI();
+            _openedLocale = LocalizationSettings.SelectedLocale;
             await base.OpenAsync();
         }
+
+        /// <summary>로비에서 언어를 바꾸고 닫으면 로비를 새 언어로 다시 연다. 전투 화면은 다음에 갱신되는 글자부터 바뀐다.</summary>
+        public override async UniTask CloseAsync()
+        {
+            await base.CloseAsync();
+            bool changed = _openedLocale != null && _openedLocale != LocalizationSettings.SelectedLocale;
+            _openedLocale = null;
+            if (changed && InLobby) _presenter.ReloadLobby();
+        }
+
+        private bool InLobby => GetComponentInParent<LobbySettingsPopup>(true) != null;
 
         // 구운 화면은 게시할 때마다 새로 만들어져 키를 직접 붙일 수 없다. 같은 경로에 있는 원본 프리팹 글자의 키를 옮긴다.
         private void LocalizeBaked(Transform baked)
@@ -156,7 +173,7 @@ namespace HSD.UI.Setting
         private void EnsureAuthoredView()
         {
             if (_authoredView != null) return;
-            var bindings = new SettingsGameBindings(_settingsAudioManager, _presentationSettings, _presenter, this, GetComponentInParent<LobbySettingsPopup>(true) == null);
+            var bindings = new SettingsGameBindings(_settingsAudioManager, _presentationSettings, _presenter, this, !InLobby);
             try
             {
                 GGD.UI.Authoring.AuthoredUiView candidate;

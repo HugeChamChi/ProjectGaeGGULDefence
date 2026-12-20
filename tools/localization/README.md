@@ -45,6 +45,10 @@
 
 ## 언어를 바꾸면
 
+처음에는 휴대폰 언어를 따르고(한국어·영어·일본어가 아니면 영어), 설정 화면의 `언어` 줄에서 고르면 그 언어를 기기에 저장한다(`DeviceSettingsService.StepLanguage`). 로비에서 바꾸면 설정을 닫을 때 로비를 다시 열어 모든 글자를 바꾼다.
+
 `LocalizedText`는 바로 바뀐다. 코드가 쓴 글자는 그 화면이 다음에 새로 그려질 때 바뀐다. 열린 채로 바로 바뀌어야 하면 `L10n.OnLocaleChanged`를 구독해 다시 그린다.
 
 설정 화면은 UI 제작 도구가 만든 화면(`Generated/UiAuthoring/Baked`)이라 키를 직접 붙일 수 없다. 원본 `InGame_Setting_Popup`의 같은 경로에 있는 글자에서 키를 가져온다. 오브젝트 이름이나 위치를 바꿔 게시하면 검사가 알려 준다.
+
+`언어` 줄은 12-20에 `Settings.asset` 안의 XML에 더해 구웠다. UI 제작 도구 원본(`Data/UI/Authoring`, git에 없음)을 가진 PC에서 그 전 원본을 다시 게시·설치하면 이 줄이 사라지고 4번 검사가 실패한다. 예전 폴더를 다른 곳으로 옮기고 `SettingsAuthoringExporter.Export`로 새로 뽑은 뒤 게시한다(`kit.xml`이 있으면 내보내기가 멈춘다).

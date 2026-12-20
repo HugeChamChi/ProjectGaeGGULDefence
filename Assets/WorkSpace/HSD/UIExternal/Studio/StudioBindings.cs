@@ -50,6 +50,7 @@ namespace GGD.UI.Authoring.Studio
             else if (key == "settings.setVibration") Set("settings.vibration", argument);
             else if (key == "settings.frame.previous" || key == "settings.frame.next")
             { Set("settings.frameRate", key.EndsWith("previous", StringComparison.Ordinal) ? 30f : 60f); Set("settings.frame.canPrevious", (float)Read("settings.frameRate") == 60); Set("settings.frame.canNext", (float)Read("settings.frameRate") == 30); }
+            else if (key == "settings.language.previous" || key == "settings.language.next") { }
             else if (key == "settings.close") Closed = true;
             else if (key == "settings.restart" || key == "settings.lobby")
             { if (!(bool)Read("context.ingame")) throw new InvalidOperationException("Unavailable in lobby fixture"); Commands.Add("MOCK CONFIRM REQUIRED: " + key); }

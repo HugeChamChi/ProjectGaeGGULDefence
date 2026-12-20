@@ -2807,6 +2807,14 @@ MonoBehaviour:
     m_Key: unit_info_title
     m_Metadata:
       m_Items: []
+  - m_Id: 60570568280236032
+    m_Key: settings_language_label
+    m_Metadata:
+      m_Items: []
+  - m_Id: 60570568334761984
+    m_Key: settings_language_name
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

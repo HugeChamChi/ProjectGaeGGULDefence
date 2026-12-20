@@ -2923,6 +2923,14 @@ MonoBehaviour:
     m_Localized: Couldn't check Coupon claim status. Try again shortly.
     m_Metadata:
       m_Items: []
+  - m_Id: 60570568280236032
+    m_Localized: Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 60570568334761984
+    m_Localized: English
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

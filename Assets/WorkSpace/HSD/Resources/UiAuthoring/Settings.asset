@@ -12,10 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2084f70ef4d0224a81e13f4f0942970, type: 3}
   m_Name: Settings
   m_EditorClassIdentifier: GGD.UI.Authoring::GGD.UI.Authoring.AuthoringAssets
-  ContentHash: d037f9f965bef18eab260eec6ae82694326005034aa6e5405261fffe2202b53e
-  SourceVersion: f7d34b1030a7487ea20feafaeec61edb
-  BakedScreen: {fileID: 2618266832912729420, guid: 74550a04a18422a4894a5debd1694b51,
+  ContentHash: c128f6911fa77899d3904d7260c96cf354de7e292a6182e0dd2df8c69cac1914
+  SourceVersion: c128f6911fa77899d3904d7260c96cf3
+  BakedScreen: {fileID: 6273779863639287564, guid: e3f47408cd89ff947a98e60393bd5d08,
     type: 3}
+  NativeSourceInstalled: 0
+  NativeSourceHash: 
   Fonts:
   - Key: KCC-Ganpan SDF
     Asset: {fileID: 11400000, guid: 8863727b6c787ba4a910762f78e8fd55, type: 2}
@@ -59,7 +61,7 @@ MonoBehaviour:
   - Path: kit.xml
     Xml: "<Kit schema=\"2\" runtime=\"2\" project=\"GaeGGULDefence\" id=\"fcc7ada06a480015d14402b94d049d61\">\r\n 
       <Document path=\"Screens/UI3030.xml\" />\r\n  <Document path=\"Prefabs/settings.soundRow.xml\"
-      />\r\n</Kit>\r\n\r\n\n"
+      />\r\n</Kit>\r\n\r\n\r\n\r\n\n"
   - Path: catalog.xml
     Xml: "<Catalog version=\"2\">\r\n  <State key=\"settings.master.volume\" type=\"number\"
       default=\"80\" min=\"0\" max=\"100\" />\r\n  <State key=\"settings.master.enabled\"
@@ -82,7 +84,8 @@ MonoBehaviour:
       type=\"bool\" />\r\n  <Command key=\"settings.close\" type=\"none\" />\r\n 
       <Command key=\"settings.restart\" type=\"none\" />\r\n  <Command key=\"settings.lobby\"
       type=\"none\" />\r\n  <Command key=\"settings.frame.previous\" type=\"none\"
-      />\r\n  <Command key=\"settings.frame.next\" type=\"none\" />\r\n</Catalog>\r\n\r\n\n"
+      />\r\n  <Command key=\"settings.frame.next\" type=\"none\" />\r\n<Command key=\"settings.language.previous\"
+      type=\"none\" /><Command key=\"settings.language.next\" type=\"none\" /></Catalog>\r\n\r\n\r\n\r\n\n"
   - Path: images.xml
     Xml: "<Images>\r\n  <Image atlas=\"UI3030\" key=\"SPR_UI1100_GearDecoration\"
       file=\"Images/fafb7409ba07daab5ddc122f18502cb4.png\" guid=\"7d2063ed649b4f94f84796d9b2d7ebf8\"
@@ -163,10 +166,10 @@ MonoBehaviour:
       guid=\"780f970aaf85b38479f3a5856adbaff4\" localId=\"21300000\" left=\"0\" bottom=\"0\"
       right=\"0\" top=\"0\" ppu=\"100\" pivotX=\"0.5\" pivotY=\"0.5\" filter=\"1\"
       sha256=\"e743d722c9403d54bc73ce6c085ae803ae3998ee8b8744dd2da96201892fb662\"
-      artPath=\"KHJ_Artwork/Setting/SPR_UI1100_LobbyButton_Nomal.png\" />\r\n</Images>\r\n\r\n\n"
+      artPath=\"KHJ_Artwork/Setting/SPR_UI1100_LobbyButton_Nomal.png\" />\r\n</Images>\r\n\r\n\r\n\r\n\n"
   - Path: fonts.xml
     Xml: "<Fonts>\r\n  <Font key=\"KCC-Ganpan SDF\" asset=\"Assets/Imports/Font/KCC-Ganpan
-      SDF.asset\" />\r\n</Fonts>\r\n\r\n\n"
+      SDF.asset\" />\r\n</Fonts>\r\n\r\n\r\n\r\n\n"
   - Path: Screens/UI3030.xml
     Xml: "\r\n<Screen canvas=\"own\" schema=\"2\" key=\"UI3030\" width=\"1080\" height=\"1920\"
       animation=\"cc914106c4984567de21fedc15c07961\">\r\n  <Element id=\"98b85b9bde2e4de6dc67026e8e3b2c0d\"
@@ -220,7 +223,7 @@ MonoBehaviour:
       <Image sprite=\"SPR_UI1100_interior\" color=\"#FFFFFFFF\" type=\"0\" preserveAspect=\"false\"
       raycast=\"false\" fillMethod=\"4\" fillAmount=\"1\" fillOrigin=\"0\" clockwise=\"true\"
       ppuMultiplier=\"1\" />\r\n        <Element id=\"edc08f0c2ed651d7eaf6e456791fa37b\"
-      name=\"Tab_Sound\" key=\"Tab_Sound\" x=\"-260.573975\" y=\"402.396454\" width=\"248.426041\"
+      name=\"Tab_Sound\" key=\"Tab_Sound\" x=\"-260.573975\" y=\"402.3965\" width=\"248.426041\"
       height=\"112.08284\" anchorMinX=\"0.5\" anchorMinY=\"0.5\" anchorMaxX=\"0.5\"
       anchorMaxY=\"0.5\" pivotX=\"0.5\" pivotY=\"0.5\" scaleX=\"1\" scaleY=\"1\"
       rotation=\"0\" active=\"true\">\r\n          <Image sprite=\"SPR_UI1100_Separatorline\"
@@ -248,14 +251,14 @@ MonoBehaviour:
       target=\"a8c28eccd57a7193ab70f22b1678e5c5\" property=\"name\" value=\"SFX_Row\"
       />\r\n          <Override target=\"a8c28eccd57a7193ab70f22b1678e5c5\" property=\"key\"
       value=\"SFX_Row\" />\r\n          <Override target=\"a8c28eccd57a7193ab70f22b1678e5c5\"
-      property=\"y\" value=\"133\" />\r\n          <Override target=\"a5f1863e743fe7c4ee25f88cc62274fc\"
+      property=\"y\" value=\"174\" />\r\n          <Override target=\"a5f1863e743fe7c4ee25f88cc62274fc\"
       property=\"x\" value=\"-305.7427\" />\r\n          <Override target=\"a5f1863e743fe7c4ee25f88cc62274fc\"
       property=\"y\" value=\"2.86472154\" />\r\n          <Override target=\"a5f1863e743fe7c4ee25f88cc62274fc\"
       property=\"width\" value=\"108.647217\" />\r\n          <Override target=\"a5f1863e743fe7c4ee25f88cc62274fc\"
       property=\"height\" value=\"108.647217\" />\r\n          <Override target=\"a5f1863e743fe7c4ee25f88cc62274fc\"
       property=\"Image.sprite\" value=\"SPR_UI1101_SoundeffectIcon_Nomal\" />\r\n       
       </Instance>\r\n        <Element id=\"4ef9fa5c799ed2649f87ba22fb71d777\" name=\"Tab_Game\"
-      key=\"Tab_Game\" x=\"-250.573959\" y=\"3.3964498\" width=\"248.426041\" height=\"112.08284\"
+      key=\"Tab_Game\" x=\"-250.573959\" y=\"60\" width=\"248.426041\" height=\"112.08284\"
       anchorMinX=\"0.5\" anchorMinY=\"0.5\" anchorMaxX=\"0.5\" anchorMaxY=\"0.5\"
       pivotX=\"0.5\" pivotY=\"0.5\" scaleX=\"1\" scaleY=\"1\" rotation=\"0\" active=\"true\">\r\n         
       <Image sprite=\"SPR_UI1100_Separatorline\" color=\"#FFFFFFFF\" type=\"0\" preserveAspect=\"false\"
@@ -270,7 +273,7 @@ MonoBehaviour:
       marginTop=\"0\" marginRight=\"0\" marginBottom=\"0\" outlineWidth=\"0.65\"
       outlineColor=\"#000000FF\" />\r\n          </Element>\r\n        </Element>\r\n       
       <Element id=\"16b38f6592d36355ac475fd0668b1ae9\" name=\"Vibration_Row\" key=\"Vibration_Row\"
-      x=\"0\" y=\"-131\" width=\"760\" height=\"110\" anchorMinX=\"0.5\" anchorMinY=\"0.5\"
+      x=\"0\" y=\"-54\" width=\"760\" height=\"110\" anchorMinX=\"0.5\" anchorMinY=\"0.5\"
       anchorMaxX=\"0.5\" anchorMaxY=\"0.5\" pivotX=\"0.5\" pivotY=\"0.5\" scaleX=\"1\"
       scaleY=\"1\" rotation=\"0\" active=\"true\">\r\n          <Element id=\"ab195fa6734096e859f20b8f3a74203f\"
       name=\"Icon\" key=\"Icon\" x=\"-302.870453\" y=\"3.30769253\" width=\"89.133606\"
@@ -341,7 +344,7 @@ MonoBehaviour:
       marginBottom=\"0\" outlineWidth=\"0.65\" outlineColor=\"#000000FF\" />\r\n             
       </Element>\r\n            </Element>\r\n          </Element>\r\n        </Element>\r\n       
       <Element id=\"33e69ba2c69ee9cd7fcaf4e1f2df2412\" name=\"DamageFloater_Row\"
-      key=\"DamageFloater_Row\" x=\"0\" y=\"-270\" width=\"760\" height=\"110\" anchorMinX=\"0.5\"
+      key=\"DamageFloater_Row\" x=\"0\" y=\"-168\" width=\"760\" height=\"110\" anchorMinX=\"0.5\"
       anchorMinY=\"0.5\" anchorMaxX=\"0.5\" anchorMaxY=\"0.5\" pivotX=\"0.5\" pivotY=\"0.5\"
       scaleX=\"1\" scaleY=\"1\" rotation=\"0\" active=\"true\">\r\n          <Element
       id=\"e62c2fdd026763c45ccdf1a67c5d0571\" name=\"Icon\" key=\"Icon\" x=\"-303.5653\"
@@ -412,7 +415,7 @@ MonoBehaviour:
       marginBottom=\"0\" outlineWidth=\"0.65\" outlineColor=\"#000000FF\" />\r\n             
       </Element>\r\n            </Element>\r\n          </Element>\r\n        </Element>\r\n       
       <Element id=\"f847915dcd98ded80d80e9aceb87a25d\" name=\"FrameRate_Row\" key=\"FrameRate_Row\"
-      x=\"0\" y=\"-392\" width=\"760\" height=\"110\" anchorMinX=\"0.5\" anchorMinY=\"0.5\"
+      x=\"0\" y=\"-282\" width=\"760\" height=\"110\" anchorMinX=\"0.5\" anchorMinY=\"0.5\"
       anchorMaxX=\"0.5\" anchorMaxY=\"0.5\" pivotX=\"0.5\" pivotY=\"0.5\" scaleX=\"1\"
       scaleY=\"1\" rotation=\"0\" active=\"true\">\r\n          <Element id=\"123160ac2004a6d752f432c8290882cc\"
       name=\"Label\" key=\"Label\" x=\"-280\" y=\"0\" width=\"200\" height=\"70\"
@@ -451,6 +454,46 @@ MonoBehaviour:
       <Button target=\"a4ab4d7e81c029b206fe643e750f2a00\" interactable=\"true\" transition=\"0\"
       normal=\"#FFFFFFFF\" highlighted=\"#F5F5F5FF\" pressed=\"#C8C8C8FF\" selected=\"#F5F5F5FF\"
       disabled=\"#C8C8C880\" command=\"settings.frame.next\" enabled=\"settings.frame.canNext\"
+      />\r\n          </Element>\r\n        </Element><Element id=\"b4912881e18c2a7369333c0080df4661\"
+      name=\"Language_Row\" key=\"Language_Row\" x=\"0\" y=\"-396\" width=\"760\"
+      height=\"110\" anchorMinX=\"0.5\" anchorMinY=\"0.5\" anchorMaxX=\"0.5\" anchorMaxY=\"0.5\"
+      pivotX=\"0.5\" pivotY=\"0.5\" scaleX=\"1\" scaleY=\"1\" rotation=\"0\" active=\"true\">\r\n         
+      <Element id=\"c4aaf1bd9bba5f95f85d61f78dfb0cb3\" name=\"Label\" key=\"Label\"
+      x=\"-280\" y=\"0\" width=\"200\" height=\"70\" anchorMinX=\"0.5\" anchorMinY=\"0.5\"
+      anchorMaxX=\"0.5\" anchorMaxY=\"0.5\" pivotX=\"0.5\" pivotY=\"0.5\" scaleX=\"1\"
+      scaleY=\"1\" rotation=\"0\" active=\"true\">\r\n            <Text font=\"KCC-Ganpan
+      SDF\" text=\"\uC5B8\uC5B4\" size=\"44\" color=\"#FFFFFFFF\" alignment=\"514\"
+      style=\"0\" autoSize=\"false\" minSize=\"18\" maxSize=\"72\" wrap=\"0\" overflow=\"0\"
+      rich=\"true\" raycast=\"false\" marginLeft=\"0\" marginTop=\"0\" marginRight=\"0\"
+      marginBottom=\"0\" outlineWidth=\"0.65\" outlineColor=\"#000000FF\" />\r\n         
+      </Element>\r\n          <Element id=\"63d90e1be1bbcc38c2d823bb3e4a19e1\" name=\"Prev\"
+      key=\"languagePrevious\" x=\"-104.8783\" y=\"0.06084656\" width=\"62.3068771\"
+      height=\"62.3068771\" anchorMinX=\"0.5\" anchorMinY=\"0.5\" anchorMaxX=\"0.5\"
+      anchorMaxY=\"0.5\" pivotX=\"0.5\" pivotY=\"0.5\" scaleX=\"1\" scaleY=\"1\"
+      rotation=\"0\" active=\"true\">\r\n            <Image sprite=\"SPR_UI1103_ArrowButton\"
+      color=\"#FFFFFFFF\" type=\"0\" preserveAspect=\"false\" raycast=\"true\" fillMethod=\"4\"
+      fillAmount=\"1\" fillOrigin=\"0\" clockwise=\"true\" ppuMultiplier=\"1\" />\r\n           
+      <Button target=\"63d90e1be1bbcc38c2d823bb3e4a19e1\" interactable=\"true\" transition=\"0\"
+      normal=\"#FFFFFFFF\" highlighted=\"#F5F5F5FF\" pressed=\"#C8C8C8FF\" selected=\"#F5F5F5FF\"
+      disabled=\"#C8C8C880\" command=\"settings.language.previous\" />\r\n         
+      </Element>\r\n          <Element id=\"2029677395631be46f6e83762c0e66f7\" name=\"Value\"
+      key=\"Value\" x=\"93\" y=\"0\" width=\"160\" height=\"70\" anchorMinX=\"0.5\"
+      anchorMinY=\"0.5\" anchorMaxX=\"0.5\" anchorMaxY=\"0.5\" pivotX=\"0.5\" pivotY=\"0.5\"
+      scaleX=\"1\" scaleY=\"1\" rotation=\"0\" active=\"true\">\r\n            <Text
+      font=\"KCC-Ganpan SDF\" text=\"\uD55C\uAD6D\uC5B4\" size=\"46\" color=\"#FFFFFFFF\"
+      alignment=\"514\" style=\"0\" autoSize=\"false\" minSize=\"18\" maxSize=\"72\"
+      wrap=\"0\" overflow=\"0\" rich=\"true\" raycast=\"false\" marginLeft=\"0\"
+      marginTop=\"0\" marginRight=\"0\" marginBottom=\"0\" outlineWidth=\"0.65\"
+      outlineColor=\"#000000FF\" />\r\n          </Element>\r\n          <Element
+      id=\"ecfa3559447b31d3e99b7825977bcabf\" name=\"Next\" key=\"languageNext\"
+      x=\"291.8783\" y=\"-0.06084656\" width=\"62.3068771\" height=\"62.3068771\"
+      anchorMinX=\"0.5\" anchorMinY=\"0.5\" anchorMaxX=\"0.5\" anchorMaxY=\"0.5\"
+      pivotX=\"0.5\" pivotY=\"0.5\" scaleX=\"-1\" scaleY=\"1\" rotation=\"0\" active=\"true\">\r\n           
+      <Image sprite=\"SPR_UI1103_ArrowButton\" color=\"#FFFFFFFF\" type=\"0\" preserveAspect=\"false\"
+      raycast=\"true\" fillMethod=\"4\" fillAmount=\"1\" fillOrigin=\"0\" clockwise=\"true\"
+      ppuMultiplier=\"1\" />\r\n            <Button target=\"ecfa3559447b31d3e99b7825977bcabf\"
+      interactable=\"true\" transition=\"0\" normal=\"#FFFFFFFF\" highlighted=\"#F5F5F5FF\"
+      pressed=\"#C8C8C8FF\" selected=\"#F5F5F5FF\" disabled=\"#C8C8C880\" command=\"settings.language.next\"
       />\r\n          </Element>\r\n        </Element>\r\n      </Element>\r\n     
       <Element id=\"c0166d2ca387096e078a5d907c66bbe8\" name=\"Back_Button\" key=\"closeButton\"
       x=\"-217\" y=\"-547\" width=\"355\" height=\"75\" anchorMinX=\"0.5\" anchorMinY=\"0.5\"
@@ -487,7 +530,7 @@ MonoBehaviour:
       wrap=\"0\" overflow=\"0\" rich=\"true\" raycast=\"false\" marginLeft=\"0\"
       marginTop=\"0\" marginRight=\"0\" marginBottom=\"0\" outlineWidth=\"0.65\"
       outlineColor=\"#000000FF\" />\r\n        </Element>\r\n      </Element>\r\n   
-      </Element>\r\n  </Element>\r\n</Screen>\r\n\n"
+      </Element>\r\n  </Element>\r\n</Screen>\r\n\r\n\r\n\n"
   - Path: Prefabs/settings.soundRow.xml
     Xml: "<Prefab schema=\"2\" key=\"settings.soundRow\" width=\"1080\" height=\"1920\">\r\n 
       <Parameters>\r\n    <Parameter key=\"volumeState\" default=\"settings.bgm.volume\"
@@ -495,7 +538,7 @@ MonoBehaviour:
       />\r\n    <Parameter key=\"enabledState\" default=\"settings.bgm.enabled\"
       />\r\n    <Parameter key=\"enabledCommand\" default=\"settings.bgm.setEnabled\"
       />\r\n  </Parameters>\r\n  <Element id=\"a8c28eccd57a7193ab70f22b1678e5c5\"
-      name=\"BGM_Row\" key=\"BGM_Row\" x=\"0\" y=\"277\" width=\"760\" height=\"110\"
+      name=\"BGM_Row\" key=\"BGM_Row\" x=\"0\" y=\"288\" width=\"760\" height=\"110\"
       anchorMinX=\"0.5\" anchorMinY=\"0.5\" anchorMaxX=\"0.5\" anchorMaxY=\"0.5\"
       pivotX=\"0.5\" pivotY=\"0.5\" scaleX=\"1\" scaleY=\"1\" rotation=\"0\" active=\"true\">\r\n   
       <Element id=\"a5f1863e743fe7c4ee25f88cc62274fc\" name=\"Icon\" key=\"Icon\"
@@ -585,4 +628,4 @@ MonoBehaviour:
       autoSize=\"false\" minSize=\"18\" maxSize=\"72\" wrap=\"0\" overflow=\"0\"
       rich=\"true\" raycast=\"false\" marginLeft=\"0\" marginTop=\"0\" marginRight=\"0\"
       marginBottom=\"0\" outlineWidth=\"0.65\" outlineColor=\"#000000FF\" />\r\n       
-      </Element>\r\n      </Element>\r\n    </Element>\r\n  </Element>\r\n</Prefab>\r\n\r\n\n"
+      </Element>\r\n      </Element>\r\n    </Element>\r\n  </Element>\r\n</Prefab>\r\n\r\n\r\n\r\n\n"

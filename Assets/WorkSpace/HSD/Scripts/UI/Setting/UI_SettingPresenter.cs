@@ -56,11 +56,10 @@ namespace HSD.UI.Setting
             _audioManager.SetMute(group, isMute);
         }
 
-        public void OnLanguageClicked()
-        {
-            // TODO: 언어 변경 로직 구현
-            Debug.Log("[TODO] Language Change Clicked");
-        }
+        public void OnLanguageClicked(int direction) => DeviceSettingsService.StepLanguage(direction);
+
+        /// <summary>바꾼 언어의 번역표를 받은 뒤 로비를 다시 연다. 코드가 쓴 글자는 화면을 새로 그려야 바뀐다.</summary>
+        public void ReloadLobby() => NavigateAsync("LobbyScene", L10n.InitializeAsync).Forget();
 
         public void OnDamageFloaterChanged(bool isOn)
         {
@@ -101,7 +100,7 @@ namespace HSD.UI.Setting
             });
         }
 
-        private async UniTaskVoid NavigateAsync(string scene)
+        private async UniTaskVoid NavigateAsync(string scene, Func<UniTask> beforeLoad = null)
         {
             if (_navigationStarted || _scenes?.IsTransitioning == true) return;
             if (_scenes == null)
@@ -110,7 +109,7 @@ namespace HSD.UI.Setting
                 return;
             }
             _navigationStarted = true;
-            try { await _scenes.TransitionToSceneAsync(scene); }
+            try { await _scenes.TransitionToSceneAsync(scene, beforeLoad); }
             catch (Exception error) { Debug.LogWarning("설정 창 씬 이동 실패: " + error.Message); }
             finally { _navigationStarted = false; }
         }

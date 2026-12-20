@@ -48,10 +48,18 @@ public sealed class DeviceSettingsService : IStartable, IDisposable
         if (!LocalizationSettings.InitializationOperation.IsDone) return L10n.Get("settings_language_loading");
         var locales = LocalizationSettings.AvailableLocales.Locales;
         if (locales.Count < 2) return L10n.Get("settings_language_only_one");
-        int next = (locales.IndexOf(LocalizationSettings.SelectedLocale) + 1) % locales.Count;
+        StepLanguage(1);
+        return L10n.Get("settings_language_changed");
+    }
+    /// <summary>언어를 한 칸 옮기고 기기에 저장한다. 고른 적이 없으면 휴대폰 언어를 따른다(Localization Settings의 SystemLocaleSelector).</summary>
+    public static void StepLanguage(int direction)
+    {
+        if (!LocalizationSettings.InitializationOperation.IsDone) return;
+        var locales = LocalizationSettings.AvailableLocales.Locales;
+        if (locales.Count < 2) return;
+        int next = (locales.IndexOf(LocalizationSettings.SelectedLocale) + direction + locales.Count) % locales.Count;
         LocalizationSettings.SelectedLocale = locales[next];
         PlayerPrefs.SetString(LocaleKey, locales[next].Identifier.Code); PlayerPrefs.Save();
-        return L10n.Get("settings_language_changed");
     }
     /// <summary>Stores consent and requests Android 13+ permission only after a user action.</summary>
     public void SetPushConsent(bool consent)
