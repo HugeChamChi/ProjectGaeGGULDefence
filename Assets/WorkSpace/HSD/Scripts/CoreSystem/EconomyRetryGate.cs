@@ -52,6 +52,11 @@ internal sealed class EconomyRetryGate
         foreach (string id in _parked) _failures.Remove(id);
     }
 
+    /// <summary>서버가 확정도 거절도 하지 않은 답. 같은 요청 ID로 다시 보낸다. committed와 이것을 뺀 명시적 답은 모두 최종 거절이다.
+    /// 거절 사유는 행동마다 늘어나므로 적지 않는다. 다시 보낼 답이 늘 때만 서버 SpendBatch.IsUnconfirmed와 함께 고친다.</summary>
+    internal static bool IsUnconfirmed(string status) =>
+        string.IsNullOrEmpty(status) || status is "retry" or "catalog_unavailable" or "account_not_ready" or "account_required";
+
     /// <summary>로그인 첫 조회를 한 번 더 보낼 실패인지. 서버가 retry를 답했거나 호출이 오류로 끝났을 때만이다.
     /// 다른 status는 다시 보내도 같고, 기다림 한도를 다 쓴 실패(timeout_)는 안내가 더 늦어지기만 한다.</summary>
     internal static bool CanRepeatRead(string status, string invokeError) =>

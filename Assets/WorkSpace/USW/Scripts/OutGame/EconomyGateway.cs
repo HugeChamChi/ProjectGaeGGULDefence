@@ -22,6 +22,7 @@ internal static class EconomyGateway
     internal static bool HasUnconfirmedWallet(PlayerDataController balances) => Enabled && !balances.Spend.NeedsReload
         && (balances.Spend.HasPending || ResearchUpgradeQueue.HasPending || Backend.IsLogin && HasLegacyWalletRequest(Backend.UserInDate));
 
+    // 이전 앱이 단건으로 보내고 결과를 모르는 교환. 새로 만들지 않고 남은 것만 확정한다(FlushLegacyWalletAsync).
     [Serializable]
     private sealed class PendingExchange
     {
@@ -92,6 +93,7 @@ internal static class EconomyGateway
         if (balances.OwnsSession(generation)) await FlushBattlesAsync(balances);
     }
 
+    /// <summary>이전 앱이 단건으로 보낸 뒤 결과를 모르는 교환·스태미나 충전을 저장된 요청 ID로 확정한다. 새 요청은 만들지 않는다.</summary>
     internal static async UniTask<bool> FlushLegacyWalletAsync(PlayerDataController balances)
     {
         int generation = balances.SessionGeneration;
@@ -99,17 +101,47 @@ internal static class EconomyGateway
         string key = PendingKey(owner);
         if (SignedPrefs.HasKey(key))
         {
-            var pending = ReadPending(key);
-            if (pending != null) await SubmitAsync(balances, generation, key, pending);
-            else { SignedPrefs.DeleteKey(key); PlayerPrefs.Save(); } // 읽을 수 없는 기록은 다시 보낼 수 없다.
+            Param request = null;
+            if (ReadPending(key) is { } pending)
+            {
+                request = Request(string.IsNullOrEmpty(pending.Day) ? "buy_exchange" : "buy_daily");
+                request.Add("offerId", pending.OfferId);
+                if (!string.IsNullOrEmpty(pending.Day)) request.Add("day", pending.Day);
+                request.Add("quote", pending.Quote);
+                request.Add("requestId", pending.RequestId);
+            }
+            await ConfirmLegacyAsync(balances, generation, key, request);
         }
         if (!balances.OwnsSession(generation)) return false;
-        if (balances.Spend.Enabled && HasPendingRefill)
+        key = RefillKey(owner);
+        if (SignedPrefs.HasKey(key))
         {
-            if (Guid.TryParseExact(SignedPrefs.GetString(RefillKey(owner)), "N", out _)) await RefillStaminaAsync(balances);
-            else { SignedPrefs.DeleteKey(RefillKey(owner)); PlayerPrefs.Save(); }
+            Param request = null;
+            string requestId = SignedPrefs.GetString(key);
+            if (Guid.TryParseExact(requestId, "N", out _))
+            {
+                request = Request("stamina_refill");
+                request.Add("requestId", requestId);
+            }
+            await ConfirmLegacyAsync(balances, generation, key, request);
         }
         return balances.OwnsSession(generation) && !HasLegacyWalletRequest(owner);
+    }
+
+    // request가 null이면 읽을 수 없는 기록이라 다시 보낼 수 없다. 확정되거나 최종 거절된 기록만 지운다.
+    private static async UniTask ConfirmLegacyAsync(PlayerDataController balances, int generation, string key, Param request)
+    {
+        if (request != null)
+        {
+            var response = await DiamondPurchaseService.InvokeServerAsync(request);
+            if (!balances.OwnsSession(generation)) return;
+            string status = (string)response?["status"];
+            if (EconomyRetryGate.IsUnconfirmed(status)) return;
+            if (status == "committed" && !balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return;
+            if (status == "offer_changed") Table.Shop.Catalog.Invalidate();
+        }
+        SignedPrefs.DeleteKey(key);
+        PlayerPrefs.Save();
     }
 
     [Serializable]
@@ -119,34 +151,6 @@ internal static class EconomyGateway
     }
 
     internal static string GetKeptEntry() => ReadEntry(EntryKey(Backend.UserInDate))?.RunId;
-
-    /// <summary>
-    /// Reserves one server run and its stamina. The run ID stays on the device until the battle starts,
-    /// so a lost response or app restart replays the same reservation instead of charging again.
-    /// </summary>
-    internal static async UniTask<(string Status, string RunId)> ReserveEntryAsync(PlayerDataController balances)
-    {
-        if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return ("account_not_ready", null);
-        int generation = balances.SessionGeneration;
-        string key = EntryKey(Backend.UserInDate);
-        var pending = SignedPrefs.HasKey(key) ? ReadEntry(key) : null;
-        if (pending == null)
-        {
-            pending = new PendingEntry { RunId = Guid.NewGuid().ToString("N") };
-            SignedPrefs.SetString(key, JsonUtility.ToJson(pending));
-            PlayerPrefs.Save();
-        }
-        var request = Request("entry_reserve");
-        request.Add("runId", pending.RunId);
-        var response = await DiamondPurchaseService.InvokeServerAsync(request);
-        if (!balances.OwnsSession(generation)) return ("retry", null);
-        string status = (string)response?["status"] ?? "retry";
-        if (status == "committed" && !balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return ("retry", null);
-        if (status is "insufficient_stamina" or "invalid_request" or "operation_conflict" or "run_finished") ForgetEntry(pending.RunId);
-        // The kept run was already played and settled: reserve a new one.
-        if (status == "run_finished") return await ReserveEntryAsync(balances);
-        return (status, status == "committed" ? pending.RunId : null);
-    }
 
     /// <summary>The battle started with this run; a later entry needs a new reservation.</summary>
     internal static void ForgetEntry(string runId)
@@ -399,9 +403,9 @@ internal static class EconomyGateway
             && balances.ApplyRoundRewardClaims(generation, result["claimed"] as JArray) ? status : "retry";
     }
 
-    /// <summary>계정·보상 키 해시라 단건·묶음 전송과 재시도, 이전 앱의 수령이 모두 같은 요청 ID를 쓴다.</summary>
-    internal static string RoundRewardRequestId(string rewardKey) => DiamondPurchaseService.AccountHash(
-        "round_reward_claim:" + Backend.UserInDate + ":" + rewardKey).Substring(0, 32);
+    /// <summary>계정·행동·보상 키 해시라 단건·묶음 전송과 재시도, 이전 앱의 수령이 모두 같은 요청 ID를 쓴다.</summary>
+    internal static string ClaimRequestId(string operation, string key) => DiamondPurchaseService.AccountHash(
+        operation + ":" + Backend.UserInDate + ":" + key).Substring(0, 32);
 
     /// <summary>이벤트 미션·퀘스트: 서버 진행·수령 대상 ID·수령 여부를 받는다(조회도 서버 방문으로 출석 진행을 기록한다).</summary>
     internal static async UniTask<string> LoadMissionStatusAsync(PlayerDataController balances)
@@ -415,140 +419,6 @@ internal static class EconomyGateway
         return balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)
             && balances.ApplyMissionStatus(generation, result["missions"] as JArray) ? status : "retry";
     }
-
-    /// <summary>미션 수령. 자연키(계정·이벤트·미션·기간)라 같은 대상 재시도는 한 번만 지급된다.</summary>
-    internal static async UniTask<string> ClaimMissionAsync(PlayerDataController balances, string claimTargetId)
-    {
-        if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return "account_not_ready";
-        int generation = balances.SessionGeneration;
-        var request = Request("mission_claim");
-        request.Add("claimTargetId", claimTargetId);
-        request.Add("requestId", DiamondPurchaseService.AccountHash("mission_claim:" + Backend.UserInDate + ":" + claimTargetId).Substring(0, 32));
-        var result = await DiamondPurchaseService.InvokeServerAsync(request);
-        if (!balances.OwnsSession(generation)) return "retry";
-        string status = (string)result?["status"] ?? "retry";
-        if (status != "committed") return status;
-        if (!balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)) return "retry";
-        balances.MarkMissionClaimed(generation, claimTargetId);
-        return status;
-    }
-
-    /// <summary>계정·회차 해시라 단건 수령과 spend_batch 항목, 재시도가 같은 요청 ID를 쓴다.</summary>
-    internal static string AttendanceRequestId(int claimNumber) => DiamondPurchaseService.AccountHash(
-        "attendance_claim:" + Backend.UserInDate + ":" + claimNumber.ToString(CultureInfo.InvariantCulture)).Substring(0, 32);
-
-    internal static async UniTask<string> ClaimAttendanceAsync(PlayerDataController balances, int claimNumber)
-    {
-        int generation = balances.SessionGeneration;
-        var request = Request("attendance_claim");
-        request.Add("claimNumber", claimNumber);
-        request.Add("requestId", AttendanceRequestId(claimNumber));
-        var result = await DiamondPurchaseService.InvokeServerAsync(request);
-        if (!balances.OwnsSession(generation)) return "retry";
-        string status = (string)result?["status"];
-        return status == "committed" && !balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject)
-            ? "retry" : status ?? "retry";
-    }
-
-    /// <summary>캐릭터 한 단계 강화(이전 펑션용 단건 경로. 지원 서버는 upgrade_batch로 묶는다).
-    /// 자연키(캐릭터·목표 레벨)라 같은 요청 재시도는 한 번만 차감된다.</summary>
-    internal static async UniTask<string> UpgradeCharacterAsync(PlayerDataController balances, string characterId, int targetLevel)
-    {
-        if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return "account_not_ready";
-        int generation = balances.SessionGeneration;
-        // 먼저 보낸 소비 묶음·영구 강화가 확정돼야 서버 잔액과 화면 잔액이 같다.
-        if (balances.Spend.HasPending && await balances.Spend.FlushAsync() != "committed") return "retry";
-        if (await ResearchUpgradeQueue.FlushAsync(balances) != "committed" || !balances.OwnsSession(generation)) return "retry";
-        var request = Request("character_upgrade");
-        request.Add("characterId", characterId);
-        request.Add("targetLevel", targetLevel);
-        var result = await DiamondPurchaseService.InvokeServerAsync(request);
-        if (!balances.OwnsSession(generation)) return "retry";
-        string status = (string)result?["status"] ?? "retry";
-        return status == "committed" && !balances.ApplyEconomySnapshot(generation, result["snapshot"] as JObject) ? "retry" : status;
-    }
-
-    internal static async UniTask<string> BuyShopAsync(PlayerDataController balances, int offerId, string quote, string day)
-    {
-        if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return "account_not_ready";
-        if (offerId <= 0 || string.IsNullOrEmpty(quote)) return "invalid_request";
-        int generation = balances.SessionGeneration;
-        string key = PendingKey(Backend.UserInDate);
-        if (SignedPrefs.HasKey(key))
-        {
-            var pending = ReadPending(key);
-            if (pending == null) return "retry";
-            bool same = pending.OfferId == offerId && pending.Quote == quote && pending.Day == day;
-            string outcome = await SubmitAsync(balances, generation, key, pending);
-            if (same || outcome == "offer_changed") return outcome;
-            return SignedPrefs.HasKey(key) ? "previous_purchase_pending" : "previous_purchase_checked";
-        }
-        var pendingRequest = new PendingExchange { OfferId = offerId, Day = day, Quote = quote, RequestId = Guid.NewGuid().ToString("N") };
-        SignedPrefs.SetString(key, JsonUtility.ToJson(pendingRequest));
-        PlayerPrefs.Save();
-        return await SubmitAsync(balances, generation, key, pendingRequest);
-    }
-
-    private static async UniTask<string> SubmitAsync(PlayerDataController balances, int generation, string key, PendingExchange pending)
-    {
-        var request = Request(string.IsNullOrEmpty(pending.Day) ? "buy_exchange" : "buy_daily");
-        request.Add("offerId", pending.OfferId);
-        if (!string.IsNullOrEmpty(pending.Day)) request.Add("day", pending.Day);
-        request.Add("quote", pending.Quote);
-        request.Add("requestId", pending.RequestId);
-        var response = await DiamondPurchaseService.InvokeServerAsync(request);
-        if (!balances.OwnsSession(generation)) return "retry";
-        string status = (string)response?["status"];
-        if (status == "committed" && !balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject))
-            return "retry";
-        if ((status is "committed" or "offer_changed" or "insufficient_balance" or "operation_conflict"
-            or "economy_limit" or "inventory_limit" or "purchase_history_limit" or "invalid_request" or "purchase_limit" || IsClosed(status)) && SignedPrefs.HasKey(key)
-            && ReadPending(key)?.RequestId == pending.RequestId)
-        {
-            SignedPrefs.DeleteKey(key);
-            PlayerPrefs.Save();
-            if (status == "offer_changed") Table.Shop.Catalog.Invalidate();
-        }
-        return status ?? "retry";
-    }
-
-    // Diamond stamina refill. The server sets price and amount; a retry reuses the stored request ID, so it is charged once.
-    internal static async UniTask<(string Status, int Stamina)> RefillStaminaAsync(PlayerDataController balances)
-    {
-        if (!Enabled || !Backend.IsLogin || !balances.HasEconomySnapshot) return ("account_not_ready", 0);
-        int generation = balances.SessionGeneration;
-        string key = RefillKey(Backend.UserInDate);
-        string requestId = SignedPrefs.HasKey(key) ? SignedPrefs.GetString(key) : null;
-        if (!Guid.TryParseExact(requestId, "N", out _))
-        {
-            requestId = Guid.NewGuid().ToString("N");
-            SignedPrefs.SetString(key, requestId);
-            PlayerPrefs.Save();
-        }
-        var request = Request("stamina_refill");
-        request.Add("requestId", requestId);
-        var response = await DiamondPurchaseService.InvokeServerAsync(request);
-        if (!balances.OwnsSession(generation)) return ("retry", 0);
-        string status = (string)response?["status"];
-        if (status == "committed" && !balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject)) return ("retry", 0);
-        if ((status is "committed" or "insufficient_balance" or "operation_conflict" or "economy_limit" or "invalid_request" || IsClosed(status))
-            && SignedPrefs.HasKey(key) && SignedPrefs.GetString(key) == requestId)
-        {
-            SignedPrefs.DeleteKey(key);
-            PlayerPrefs.Save();
-        }
-        return (status ?? "retry", status == "committed" ? (int?)response["result"]?["stamina"] ?? 0 : 0);
-    }
-
-    /// <summary>An unconfirmed refill is stored: the next call re-checks it instead of buying a new one.</summary>
-    internal static bool HasPendingRefill => Enabled && Backend.IsLogin && SignedPrefs.HasKey(RefillKey(Backend.UserInDate));
-
-    /// <summary>
-    /// The function refused the whole call before reading the request. Retrying the same request never
-    /// succeeds, and anything an earlier lost attempt committed is in the server snapshot.
-    /// </summary>
-    internal static bool IsClosed(string status) =>
-        status is "client_update_required" or "live_disabled" or "account_not_allowed" or "not_configured";
 
     internal static bool HasLegacyWalletRequest(string owner) =>
         SignedPrefs.HasKey(PendingKey(owner)) || SignedPrefs.HasKey(RefillKey(owner));

@@ -7,16 +7,27 @@
 - DEV 펑션은 모든 인증 계정을 받는다. `testAccountInDate` 확인(`account_not_allowed`)을 제거했다. owner는 호출자 인증에서만 정해진다.
 - 기존 유저는 모두 테스트 계정이라 G4 이관은 하지 않는다. LIVE는 출격·정산(P0) 완료 후 LIVE 테이블 생성, 실결제 경로 활성화, `live_disabled`·`allowAutoOpenInDev` 해제를 한 번에 진행한다.
 
+## 2026-12-21 새 서버 저장이 한 구조를 따르게 정리 (앱 빌드만, 펑션 미배포)
+
+- 결정(사용자, 2026-12-20): 기능을 추가할 때마다 펑션을 배포하지 않고, 새 서버 저장은 지금의 저장 구조를 그대로 쓰게 한다. 설계 검토는 Codex(gpt-6.3-astra, read-only)가 했다.
+- 수령 한 길: 라운드 도달 보상과 이벤트 미션이 `SpendQueue.Claim(행동, 키, 금액)`을 쓴다. 서버에 있는 수령 행동은 `SpendQueue.Claims`에 한 줄(행동 → 대상 키 필드, 바로 보낼지)을 더하면 즉시 표시·저널·재시도·중복 방지가 붙는다. 요청 ID는 `ClaimRequestId`(행동·계정·키 해시)로 이전 앱과 같다. 저널 형식은 그대로다.
+- 미션: `mission_status`의 서버 목표·보상으로 버튼과 금액을 그리고, 누르면 바로 반영한 뒤 다음 Tick에 보낸다(이벤트가 끝나면 수령이 막힌다). 거절되면 재화 동기화 안내 뒤 서버 값으로 돌아간다. 거절된 항목 뒤에 쌓인 소비도 함께 되돌아가는 성질은 기존 묶음과 같다.
+- 거절 판정 한 곳: 다시 보낼 답(`retry`, `catalog_unavailable`, `account_not_ready`, `account_required`, 응답 없음)만 `EconomyRetryGate.IsUnconfirmed`에 두고, 나머지 명시적 답은 모두 최종 거절이다. 행동마다 거절 사유를 목록에 더할 필요가 없다. 위치가 잘못된 `rejected`는 어디까지 확정됐는지 모르므로 같은 요청을 다시 보낸다. 전투 정산의 판정은 바꾸지 않았다.
+- 이전 펑션용 단건 경로 제거: 상점 교환, 스태미나 충전, 출격 예약, 출석, 미션, 캐릭터 강화가 새 단건 요청을 만들지 않는다. 이전 앱이 남긴 미확정 교환·충전은 저장된 요청 ID로 확정하고(`FlushLegacyWalletAsync`), 남은 출격 예약도 그대로 이어받는다.
+- 서버(미배포, 다음 배포에 포함): `SpendBatch`의 행동 목록과 분기를 `Handlers` 표 하나로 합쳤다. 목록에 없던 거절 사유가 `retry`로 나가 앱의 전송이 멈추던 문제도 막는다. 지금 DEV 펑션에서도 새 앱이 그대로 동작한다.
+- 검사: `node:economy-boundary`가 펑션 호출 위치, `EconomyGateway`의 행동 목록, 서버 행동 분류, 뒤끝 테이블을 직접 쓰는 파일, `Player`의 계정 문서 등록을 확인한다. `cs:spend-batch`는 앱과 서버의 재시도 판정이 같은지, `cs:queue-retry`는 거절 위치 판정을 확인한다.
+- 남은 일: 새 앱 빌드로 기기에서 미션 수령 즉시 표시·확정·재로그인 후 상태를 확인한다.
+
 ## 2026-12-20 라운드 도달 보상 즉시 수령, 배포 없이 대기열에 추가하는 구조
 
 - 결정(사용자, 2026-12-20): 도달 보상 수령을 화면에 먼저 반영하고 대기열로 확정한다(2026-12-08의 "라운드 보상은 바꾸지 않는다"를 대체). 기능을 즉시 표시로 바꿀 때마다 펑션을 배포하지 않게 한다. 수령하면 보상 획득창(`AppPopups.ShowRewardsAsync`)을 띄운다.
-- 전송 규칙(`SpendSendPlan`): `SpendQueue`는 서버가 묶음으로 받는 행동만 `spend_batch`로 묶고, 나머지는 **이미 배포된 단건 행동**을 같은 필드로 하나씩 보낸다. 순서는 유지한다. 그래서 배포된 행동을 대기열에 넣는 일은 앱 빌드만으로 끝난다. 항목의 필드는 단건 요청과 같아야 하고, 단건의 최종 거절 사유를 `SpendSendPlan.IsFinalRefusal`에 더한다.
+- 전송 규칙(`SpendSendPlan`): `SpendQueue`는 서버가 묶음으로 받는 행동만 `spend_batch`로 묶고, 나머지는 **이미 배포된 단건 행동**을 같은 필드로 하나씩 보낸다. 순서는 유지한다. 그래서 배포된 행동을 대기열에 넣는 일은 앱 빌드만으로 끝난다. 항목의 필드는 단건 요청과 같아야 한다.
 - 지금 DEV 펑션(2026-12-08 이후)에는 `round_reward_claim`이 단건으로 나간다. 보상 키당 계정에 한 번뿐이라 호출 수 증가는 작다(R12 예외 사유).
 - 서버(미배포, 다음 배포에 포함): `economy_snapshot`이 `spendBatchActions`(묶음으로 받는 행동 목록)를 보내고, `spend_batch`가 `round_reward_claim`·`mission_claim`도 기존 핸들러로 받는다. 배포되면 같은 앱이 자동으로 묶어 보낸다. 스키마 변경은 없다. 우편·쿠폰(즉시 확정)과 정산·강화(별도 대기열)는 넣지 않는다.
 - 서버 배포가 여전히 필요한 경우: 서버가 검증해야 할 새 지급 조건·보상 종류를 만들 때. 보상 수량·라운드는 차트만 바꾼다.
-- 클라이언트: `SpendQueue.ClaimRoundReward`가 재화를 투영하고, `IsServerRoundRewardClaimed`는 확정 목록과 저널의 모든 대기 항목(결과를 모르는 전송 포함)을 함께 본다. 확정되면 투영을 지우기 전에 키를 확정 목록에 넣는다. 확정 목록은 세션 동안 늘기만 해서, 확정 전에 읽은 `round_reward_status` 응답이 늦게 와도 받은 보상이 다시 열리지 않는다. `reward_not_found`로 거절되면 다음 조회에서 차트를 새로 받는다.
+- 클라이언트: `SpendQueue.Claim`이 재화를 투영하고, `IsServerRoundRewardClaimed`는 확정 목록과 저널의 모든 대기 항목(결과를 모르는 전송 포함)을 함께 본다. 확정되면 투영을 지우기 전에 키를 확정 목록에 넣는다. 확정 목록은 세션 동안 늘기만 해서, 확정 전에 읽은 `round_reward_status` 응답이 늦게 와도 받은 보상이 다시 열리지 않는다. `reward_not_found`로 거절되면 다음 조회에서 차트를 새로 받는다.
 - 서버 경제가 아닌 실행(에디터)은 재화와 수령 기록을 로컬 저널에 남기고 주기 저장(5~10분)으로 보낸다.
-- 운영 주의: 유저가 보상을 누르고 확정되기 전에 `RoundRewards` 차트를 적용 해제하거나 잘못된 행을 올리면, 서버가 `catalog_unavailable`을 답하는 동안 그 계정은 전송이 멈춰 로비에 들어가지 못한다(상점·스태미나 차트와 같은 성질). 차트는 항상 정상 파일로 교체한다.
+- 운영 주의: 유저가 보상을 누르고 확정되기 전에 `RoundRewards`(미션 수령은 `Events`·`Missions`) 차트를 적용 해제하거나 잘못된 행을 올리면, 서버가 `catalog_unavailable`을 답하는 동안 그 계정은 전송이 멈춰 로비에 들어가지 못한다(상점·스태미나 차트와 같은 성질). 차트는 항상 정상 파일로 교체한다.
 - 남은 일: 새 앱 빌드로 기기에서 즉시 표시·60초 뒤 확정·재로그인 후 수령 상태를 확인한다(배포 불필요). 배포 뒤에는 `spendBatchActions` 응답을 확인한다.
 
 ## 2026-12-18 원장 보존 1단계 (미배포)
@@ -113,8 +124,8 @@
 | 관리자 우편 | `MailManager`, `AdminMail.cs` | 펑션 `mail_list`·`mail_claim`. 서버 전용 발행 원본과 공통 지급 원장을 사용한다. `adminMailEnabled` 기본값은 꺼짐이다. |
 | 웹 쿠폰 | `WebCouponService`, `CouponClaim.cs` | 펑션 `coupon_list`·`coupon_claim`. 웹 등록 후 우편으로 받고, 보호 지갑 커밋 후 뒤끝 우편을 수령 완료 처리한다. `couponClaimEnabled` 기본값은 꺼짐이다. |
 | 영구 강화(연구) | `ResearchProgress`, `PlayerDataController.TryPurchaseResearch`, `ResearchUpgradeQueue`, `ResearchUpgrade.cs` | 내부 `upgrade_batch`. 클라이언트는 누른 즉시 표시하고 2초 무입력(최대 10초)마다 노드 단계만 묶어 보낸다. 서버가 적용 중인 `DEV_ResearchBalance`로 해금·택1·비용을 단계마다 재계산하고 골드 차감과 `economystate.upgrades`를 한 커밋에 쓴다. 거절 시 대기열을 버리고 서버 스냅샷으로 되돌린다. 2026-12-03 DEV 스키마 일치와 `ggd-dev` 배포 후 빈 요청의 `invalid_request` 응답을 확인했다. 실제 차감·중복 제출, 기기 검증, 기존 강화 레벨 이관이 남았다. |
-| 캐릭터 성장 | `DeckUpgradeService`, `AccountDeckUpgradeStore`, `ResearchUpgradeQueue`, `CharacterUpgrade.cs` | 2026-12-14부터 연구와 같은 `upgrade_batch`의 `character` 단계로 묶어 확정한다(위 2026-12-14 절). `upgradeBatchCharacters`가 없는 이전 펑션에는 단건 `character_upgrade`(2026-12-06)로 보낸다. 클라이언트는 캐릭터 ID와 목표 레벨만 보낸다. 서버가 `items` 보유(기본 족장 `chief:0`은 항상 보유), `DEV_/LIVE_UnitBaseStats` 비용 행, `OutgameBalance`의 `DeckUpgrade.MaxLevel`을 확인하고 골드·다이아·정수(`UpgradeTokenA`)를 차감해 `economystate.characters`의 캐릭터 객체 `level`에 레벨을 쓴다. 묶음은 계정·`batchId`가 키이고 커밋 단계의 거절도 그 키로 기록한다(단건 경로는 계정·캐릭터·목표 레벨 자연키, 거절 미기록). 기존 클라이언트 레벨은 이관하지 않고 1레벨부터 시작(사용자 결정 2026-12-06). 강화 화면과 전투 레벨 보너스는 서버 레벨 + 확정 대기 단계를 읽는다. 다이아 스태미나 충전은 `stamina_refill`. |
-| 출격·스태미나 회복 | `PlayerDataController.ReserveEntryAsync`, `EconomyGateway.ReserveEntryAsync`, `BattleRun.cs` | 내부 `entry_reserve`. 클라이언트가 만든 run ID(GUID)를 SignedPrefs에 두고 보낸다. 서버가 `DEV_OutgameBalance`의 `Stamina.*`로 서버 시각 회복(`economystate.staminaat`, 0이면 첫 출격 때 최대치)과 출격 비용 차감을 한 커밋에 쓴다. 같은 ID 재전송은 재차감하지 않고, 이미 정산된 ID는 `run_finished`로 거절한다. 전투 시작 시 기기 예약을 지운다. 경제 빌드는 `PlayerData.PendingEntryId`를 읽지 않는다. 화면의 스태미나는 서버 값 + 회복 예상치다. 2026-12-05 구현·로컬 검사. 배포·기기 검증 전. |
+| 캐릭터 성장 | `DeckUpgradeService`, `AccountDeckUpgradeStore`, `ResearchUpgradeQueue`, `CharacterUpgrade.cs` | 2026-12-14부터 연구와 같은 `upgrade_batch`의 `character` 단계로 묶어 확정한다(위 2026-12-14 절). 이전 펑션용 단건 `character_upgrade`(2026-12-06)는 2026-12-21에 앱에서 제거했다(서버에는 이전 앱용으로 남음). 클라이언트는 캐릭터 ID와 목표 레벨만 보낸다. 서버가 `items` 보유(기본 족장 `chief:0`은 항상 보유), `DEV_/LIVE_UnitBaseStats` 비용 행, `OutgameBalance`의 `DeckUpgrade.MaxLevel`을 확인하고 골드·다이아·정수(`UpgradeTokenA`)를 차감해 `economystate.characters`의 캐릭터 객체 `level`에 레벨을 쓴다. 묶음은 계정·`batchId`가 키이고 커밋 단계의 거절도 그 키로 기록한다(단건 경로는 계정·캐릭터·목표 레벨 자연키, 거절 미기록). 기존 클라이언트 레벨은 이관하지 않고 1레벨부터 시작(사용자 결정 2026-12-06). 강화 화면과 전투 레벨 보너스는 서버 레벨 + 확정 대기 단계를 읽는다. 다이아 스태미나 충전은 `stamina_refill`. |
+| 출격·스태미나 회복 | `PlayerDataController.ReserveEntryAsync`, `SpendQueue.ReserveEntry`, `BattleRun.cs` | 내부 `entry_reserve`. 클라이언트가 만든 run ID(GUID)를 SignedPrefs에 두고 보낸다. 서버가 `DEV_OutgameBalance`의 `Stamina.*`로 서버 시각 회복(`economystate.staminaat`, 0이면 첫 출격 때 최대치)과 출격 비용 차감을 한 커밋에 쓴다. 같은 ID 재전송은 재차감하지 않고, 이미 정산된 ID는 `run_finished`로 거절한다. 전투 시작 시 기기 예약을 지운다. 경제 빌드는 `PlayerData.PendingEntryId`를 읽지 않는다. 화면의 스태미나는 서버 값 + 회복 예상치다. 2026-12-05 구현·로컬 검사. 배포·기기 검증 전. |
 | 전투 결과·광고 보너스 | `GameManager.SettleOnServer`, `EconomyGateway.QueueSettlement`, `BattleRun.cs` | 내부 `battle_settle`·`battle_ad_bonus`. 클라이언트는 run ID·모드·보스 진행량(소수 6자리 문자열)만 보낸다. 서버는 해당 계정의 커밋된 출격 기록을 확인하고 런타임 `battleMaxBossProgress`(모드별, 2026-12-05 임시 100)로 진행량을 자른 뒤 `Battle.GoldPerBoss`·`EssencePerBoss` × 진행량 × (1 + `ResearchBalance`의 BattleGoldGain/BattleUpgradeTokenGain 합계)를 한 번 내려 지급하고 금액을 작업 원장 `result`에 남긴다. 광고 보너스는 그 금액을 run당 한 번 더 지급한다(광고 서버 검증은 P2). 기기 대기열이 응답 유실·앱 종료 후에도 재전송한다(1분마다, 로그인·복귀 시). 계정 경험치와 NORMAL 최고 라운드는 2026-12-07부터 같은 커밋에서 정산한다(아래 2026-12-07 절). 라운드 도달 보상은 `round_reward_claim`. 2026-12-05 구현·로컬 검사. 배포·기기 검증 전. |
 | 업적·운영자·외부 지급 | 실제 출시 경로와 콘솔 설정 확인 필요 | 현재 공용 지급 RPC가 없다. 권한 있는 행위별 라우트와 승인·감사 계약 확보 후 연결한다. |
 
@@ -156,7 +167,7 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 - `spend_batch`는 기존 인증 소비 핸들러 네 개만 최대 30건씩 순서대로 호출한다. 가격·수량·조건은 서버 차트에서 읽고, 항목별 요청 ID와 기존 원장으로 재전송을 처리한다. 첫 거절에서 멈추며 이미 확정된 거래는 유지한다. 호출 횟수는 줄고 DB 트랜잭션은 거래당 한 건이다. 스키마 변경은 없다.
 - 첫 대기 항목을 기준으로 60초 뒤 전송한다. 전투 진입 직전과 백그라운드 전환에도 즉시 전송을 시작한다. 전투 정산은 출격 소비의 확인을 기다리고, 신규 Play 결제는 대기열 확인 뒤 시작한다. 이미 받은 Play 주문의 지급과 소비는 기존 경로에서 처리한다.
 - 최종 거절은 확인 전까지 보관한다. 전투 중 거절된 경우 로비에 도착한 뒤만 팝업을 띄운다. 확인하면 계정 캐시와 차트를 비우고 현재 로그인 계정으로 데이터를 다시 불러와 로비를 연다.
-- 대상은 `ggd-dev`의 `GgdGooglePurchase`다. 배포 확인은 빈 `spend_batch`의 `invalid_request`와 `qa_status`의 `qa_ready`를 사용한다. 지원을 알리지 않는 펑션에는 기존 단건 경로를 사용한다.
+- 대상은 `ggd-dev`의 `GgdGooglePurchase`다. 배포 확인은 빈 `spend_batch`의 `invalid_request`와 `qa_status`의 `qa_ready`를 사용한다. 지원을 알리지 않는 펑션에는 기존 단건 경로를 사용한다(2026-12-21에 제거, 지금은 행동을 받지 않는다).
 - 로컬 C# 197건과 Node 30건을 통과했다. 독립 검증에서 확인한 출격 전환 경쟁, 재로딩 차트 캐시, 복구 결제 표시, 환경별 저널 격리 및 스태미나 시간 투영을 수정하고 재검증했다. DEV DB 3개 테이블의 스키마는 모두 일치한다.
 - DEV 패키지를 빌드하고 dry-run을 마쳤다. 콘솔 로그인 세션을 갱신하지 못해 OTP 배포가 멈췄고, 원격 빈 `spend_batch`는 이전 버전의 `client_update_required`를 반환했다. 실기기 거래 검증은 남아 있다.
 - 이후 콘솔 재로그인 뒤 OTP로 배포했다. 원격 빈 `spend_batch`=invalid_request, `qa_status`=qa_ready로 새 펑션 반영을 확인했다.
@@ -167,7 +178,7 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 - 결정(사용자, 2026-12-08): 보호 빌드의 7일 출석 수령을 상점처럼 화면에 먼저 반영하고 서버 확정은 소비 묶음에서 한다. 클라이언트를 믿는 것이 아니라 낙관적 표시다. 미션·라운드 보상은 바꾸지 않는다.
 - 서버: `spend_batch` 항목 `{"operation":"attendance_claim","requestId","claimNumber","day"}`를 받아 기존 `Attendance.ClaimAsync`(자연키 `HashParts("attendance_claim", owner, 회차)`, 입력 해시, `BindClaimRequestAsync`, 서버 `attendanceRewards` 금액)를 그대로 호출한다. 같은 묶음의 앞 항목부터 순서대로 확정하므로 출석 골드를 바로 상점에서 써도 순서가 유지된다. 거절 사유 `attendance_not_available`·`attendance_not_configured`는 묶음 거절(`rejected`, 인덱스, 서버 스냅샷)로 돌려준다.
 - 날짜: 항목의 `day`는 화면에 표시한 서버 방문일이다. 서버는 `day`가 서버 기준 오늘 또는 전날이고 기록된 최신 방문일(`attendanceVisitDay`) 이하일 때 새 수령을 받는다. 05시 직전 수령이 리셋 뒤에 도착하거나, 그 사이 팝업·재시작이 새 날 방문을 먼저 기록해도 승인한다. 수령 수는 여전히 방문 수를 넘지 못하고, 마지막 수령일은 최신 방문일로 기록한다(단건 경로는 원래 둘이 같다). 이미 커밋된 회차는 날짜와 무관하게 원장으로 재생한다. 단건 `attendance_claim`은 기존처럼 요청 시각의 날짜만 쓴다.
-- `economy_snapshot`이 `spendBatchAttendance: 1`을 함께 돌려줄 때만 클라이언트가 묶음 경로를 쓴다. 이 값이 없는 구 펑션에는 기존 단건 `attendance_claim`을 기다리는 경로를 쓰고, 구 클라이언트는 새 펑션에서도 단건 경로로 동작한다.
+- `economy_snapshot`이 `spendBatchAttendance: 1`을 함께 돌려줄 때만 클라이언트가 묶음 경로를 쓴다. 이 값이 없는 구 펑션에서는 출석 수령을 받지 않고(기존 단건 경로는 2026-12-21 제거), 구 클라이언트는 새 펑션에서도 단건 경로로 동작한다.
 - 클라이언트: `SpendQueue.ClaimAttendance`가 서버 스냅샷의 출석 보상표로 다음 회차(서버 수령 수 + 대기 중 출석 항목 + 1)의 골드·다이아·스태미나를 투영하고, 수령 수·마지막 수령일도 투영해 팝업이 바로 수령 완료로 보인다. 요청 ID는 단건 경로와 같은 계정·회차 해시라 재전송·다른 경로 재시도가 한 번만 지급된다. 스태미나 보상은 서버처럼 회복 시각을 옮기지 않고 더하며, 첫 출격 전 계정은 최대치 채움보다 먼저 더한다. 거절되면 기존 소비 묶음 거절 처리(대기열 비움, 서버 스냅샷 반영, 확인 후 재로딩)를 따른다.
 - 한계: 이틀 이상 지나 전송된 대기 출석 항목은 거절되고 뒤의 대기 항목도 함께 되돌린다(기존 거절 처리). 수령권(방문 수 − 수령 수)은 남으므로 다시 받을 수 있다. 대기열을 쓸 수 없는 순간(전송 중 투영 중단, 재로딩 대기)에는 수령 버튼이 "불러오는 중"으로 거절된다.
 - 검사: `SpendBatchChecks`에 출석→구매 순서 확정, 구매→출석 순서 거절, 묶음 재전송, 같은 회차 다른 요청 ID 1회 지급, 이미 받은 회차 거절과 뒤 항목 중단, 05시 경계 뒤 도착 승인, 2일 전 날짜 거절, 새 날 방문 뒤 전날 수령 승인, 거절된 요청 ID의 재시도 성공, 요청 ID의 회차 고정, 방문 수 초과 거절, 단건 수령의 묶음 재전송 재생, 단건 경로의 당일 방문 요구 유지, 커밋 후 날짜가 지난 재전송 재생, 보상표 미설정 거절을 추가했다(소비 묶음 29건). 독립 검증에서 지적된 새 날 방문 선기록 시 거절과 첫 출격 전 스태미나 표시를 수정했다.
@@ -185,7 +196,7 @@ LIVE는 같은 순서로 `live_economystate`와 `purchase-runtime.LIVE.local.jso
 - LIVE `battleMaxRound`(2026-12-08 사용자 결정): `LIVE_RoundRewards`의 가장 높은 `Round` 값으로 둔다(NORMAL). DEV는 테스트용 1000. 쿠폰은 2026-12-15 DEV에서 켰고, 관리자 우편은 DEV에서도 아직 끈다(발송 도구가 생길 때 켬).
 - 정책(2026-12-08 사용자 확정): 일·주간 미션은 직전 기간까지 수령 허용(경계 재시도 보호, 목록에는 현재 기간만 표시). 전투 진행은 출격 예약 시각(`entry_reserve` 커밋 시각) 기준으로 기간에 넣는다.
 - 런타임 키: `missionClaimEnabled: true`(기본 꺼짐). 꺼지면 진행 기록·조회·신규 수령이 모두 닫히고(`mission_not_configured`) 이미 커밋된 수령만 재생한다. `BestRound_Normal`은 `battleMaxRound`도 필요하다.
-- 클라이언트: 보호 빌드는 로컬 미션 진행(`VisitEventMissions`·`RecordEventBattle`)을 쓰지 않는다. 출석 팝업의 이벤트 미션 모드가 열릴 때·날짜가 바뀔 때 `EconomyGateway.LoadMissionStatusAsync`로 서버 진행을 받아 표시하고, 수령은 `AttendanceService.ClaimAsync(missionKey)` → `ClaimMissionAsync`(요청 ID는 계정·대상 해시라 재시도가 같은 ID)다. 비경제 빌드는 기존 로컬 경로 그대로다. 출석 팝업 외 미션 UI는 저장소에 없다.
+- 클라이언트: 보호 빌드는 로컬 미션 진행(`VisitEventMissions`·`RecordEventBattle`)을 쓰지 않는다. 출석 팝업의 이벤트 미션 모드가 열릴 때·날짜가 바뀔 때 `EconomyGateway.LoadMissionStatusAsync`로 서버 진행을 받아 표시하고, 수령은 `AttendanceService.ClaimAsync(missionKey)` → `SpendQueue.Claim`(2026-12-21부터 대기열, 요청 ID는 계정·대상 해시라 재시도가 같은 ID)이다. 비경제 빌드는 기존 로컬 경로 그대로다. 출석 팝업 외 미션 UI는 저장소에 없다.
 - 검사: `.NET` 신규 `MissionClaimChecks`(같은 날 여러 방문·05시 경계, 이벤트 중간 시작, 시작 전·종료 후 방문, 수령 유예와 종료, 늦은 정산의 출격 시각 사용, 재생 정산 미누적, HARD는 횟수만, 기간 최고 라운드·상한, 일·주 경계 초기화, 05시·월요일 넘어 직전 기간 수령, 두 기간 뒤 거절, 오래된 항목 정리, 05시 직전 출격, 응답 유실·동시 수령 1회, 계정·이벤트 격리, 닫힌 유형·비활성 이벤트 거절, 플래그 꺼짐, 차트 누락 시 정산 통과, 차트 검증). `npm test`의 스키마 열 수·커밋 열 목록 갱신.
 - 2026-12-08 DEV 배포됨(`mission_status` `ready` 응답 확인, 기기 확인은 남음). LIVE 때 같은 순서: ① 콘솔에 `dev_economystate.missionprogress`(string, null 허용)를 먼저 추가(`node tools/backnd-mcp/db-table.mjs add-columns --env DEV`, **열 없이 배포하면 모든 커밋 실패**), ② `DEV_Events`·`DEV_Missions` 차트의 날짜에 오프셋이 있는지 확인·적용, ③ `purchase-runtime.DEV.local.json`에 `missionClaimEnabled: true`(필요하면 `battleMaxRound`), ④ 펑션 배포(OTP), ⑤ DEV Android에서 방문·정산 후 `mission_status` 진행, 수령, 재로그인·두 기기 수령, 원장과 스냅샷 대조. LIVE는 같은 순서.
 

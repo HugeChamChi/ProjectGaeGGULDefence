@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using BackEnd;
 using Cysharp.Threading.Tasks;
@@ -27,23 +28,25 @@ public class PlayerDataController : IDisposable, Global.IClearable
     internal IEnumerable<KeyValuePair<string, int>> CharacterLevels => _displayCharacterLevels;
     // accountProgress: 서버가 battle_settle에서 정산한 계정 레벨·EXP와 NORMAL 최고 라운드. 구형 서버 응답에는 없다(null).
     private (int Level, int Exp, int BestRoundNormal)? _economyAccountProgress;
-    // 수령은 취소되지 않으므로 세션 동안 늘기만 한다. 묶음 확정이 조회보다 먼저 끝나거나 확정 전 조회 응답이 늦게 와도 받은 보상이 다시 열리지 않는다.
-    private readonly HashSet<string> _serverRoundRewardClaims = new(StringComparer.Ordinal);
     /// <summary>서버 경제 빌드의 라운드 보상 판정 기록. 서버 기록이 없으면 null.</summary>
     internal int? ServerBestRoundNormal => _economyAccountProgress?.BestRoundNormal;
     /// <summary>round_reward_status를 받은 뒤에만 수령 여부를 안다(세션이 바뀌면 다시 조회).</summary>
     internal bool HasServerRoundRewardClaims { get; private set; }
     /// <summary>서버가 확정한 수령과 확정을 기다리는 수령.</summary>
-    internal bool IsServerRoundRewardClaimed(string key) => _serverRoundRewardClaims.Contains(key) || Spend.HasRoundReward(key);
-    // mission_status: 미션 키별 서버 수령 대상 ID·진행·수령 여부. 받기 전에는 null.
-    private Dictionary<string, (string TargetId, double Progress, bool Claimed)> _serverMissions;
+    internal bool IsServerRoundRewardClaimed(string key) => Spend.HasClaim(SpendQueue.RoundRewardClaim, key);
+    // mission_status: 미션 키별 서버 수령 대상 ID·진행·목표·보상·수령 여부. 받기 전에는 null.
+    private Dictionary<string, (string TargetId, double Progress, double Target, GGD.Events.MissionReward[] Rewards, bool Claimed)> _serverMissions;
     internal bool HasServerMissions => _serverMissions != null;
     /// <summary>보호 빌드 미션 표시용 서버 진행. 현재 기간에 서버 대상이 없으면 null.</summary>
     internal GGD.Events.SavedMission ServerMission(string missionKey) =>
         _serverMissions != null && missionKey != null && _serverMissions.TryGetValue(missionKey, out var m)
-            ? new GGD.Events.SavedMission { missionKey = missionKey, progress = m.Progress, claimed = m.Claimed } : null;
-    internal string ServerMissionTarget(string missionKey) =>
-        _serverMissions != null && missionKey != null && _serverMissions.TryGetValue(missionKey, out var m) ? m.TargetId : null;
+            ? new GGD.Events.SavedMission { missionKey = missionKey, progress = m.Progress,
+                claimed = m.Claimed || Spend.HasClaim(SpendQueue.MissionClaim, m.TargetId) } : null;
+    /// <summary>목표와 보상을 서버 값으로 바꾼 미션. 버튼 판정·표시 금액·즉시 반영 금액이 서버 지급과 같아진다. 서버 대상이 없으면 그대로.</summary>
+    internal GGD.Events.MissionDefinition WithServerMission(GGD.Events.MissionDefinition mission) =>
+        _serverMissions != null && _serverMissions.TryGetValue(mission.MissionKey, out var m)
+            ? new GGD.Events.MissionDefinition { MissionType = mission.MissionType, MissionKey = mission.MissionKey, EventKey = mission.EventKey,
+                Name = mission.Name, DataKey = mission.DataKey, Period = mission.Period, Target = m.Target, Rewards = m.Rewards } : mission;
     private JObject _deferredSpendSnapshot;
     internal SpendQueue Spend { get; }
     internal bool HasEconomySnapshot => IsReady && _economySnapshot.HasValue;
@@ -152,7 +155,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     {
         EconomyGateway.Retry.Reset();
         _generation++; _characterPurchase = false; _economySnapshot = null; _economyUpgrades = null; _economyUpgradeBatch = null; _economyCharacterLevels = new(); _displayCharacterLevels = new();
-        _economyAccountProgress = null; _serverRoundRewardClaims.Clear(); HasServerRoundRewardClaims = false; _serverMissions = null;
+        _economyAccountProgress = null; HasServerRoundRewardClaims = false; _serverMissions = null;
         _economyShopDay = null; _economyShopPurchases = null; _economyPackageCounts = null;
         _deferredSpendSnapshot = null;
         ServerAttendanceRewards = null;
@@ -354,7 +357,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     internal bool ApplyRoundRewardClaims(int generation, JArray claimed)
     {
         if (!OwnsSession(generation) || claimed == null) return false;
-        foreach (var key in claimed) if (key.Type == JTokenType.String) _serverRoundRewardClaims.Add((string)key);
+        Spend.AddClaimed(SpendQueue.RoundRewardClaim, claimed.Where(key => key.Type == JTokenType.String).Select(key => (string)key));
         HasServerRoundRewardClaims = true;
         return true;
     }
@@ -362,27 +365,26 @@ public class PlayerDataController : IDisposable, Global.IClearable
     internal bool ApplyMissionStatus(int generation, JArray missions)
     {
         if (!OwnsSession(generation) || missions == null) return false;
-        var result = new Dictionary<string, (string, double, bool)>(StringComparer.Ordinal);
+        var result = new Dictionary<string, (string, double, double, GGD.Events.MissionReward[], bool)>(StringComparer.Ordinal);
         foreach (var token in missions)
         {
             if (token is not JObject m || m["missionKey"]?.Type != JTokenType.String || m["claimTargetId"]?.Type != JTokenType.String
-                || m["progress"]?.Type is not (JTokenType.Integer or JTokenType.Float) || m["claimed"]?.Type != JTokenType.Boolean) continue;
-            result[(string)m["missionKey"]] = ((string)m["claimTargetId"], (double)m["progress"], (bool)m["claimed"]);
+                || m["progress"]?.Type is not (JTokenType.Integer or JTokenType.Float) || m["claimed"]?.Type != JTokenType.Boolean
+                || m["target"]?.Type is not (JTokenType.Integer or JTokenType.Float) || m["rewards"] is not JObject { Count: > 0 } rewards) continue;
+            result[(string)m["missionKey"]] = ((string)m["claimTargetId"], (double)m["progress"], (double)m["target"],
+                rewards.Properties().Select(reward => new GGD.Events.MissionReward { itemId = reward.Name, amount = (int)reward.Value }).ToArray(),
+                (bool)m["claimed"]);
         }
         _serverMissions = result;
         return true;
     }
 
-    internal void MarkMissionClaimed(int generation, string targetId)
+    /// <summary>서버 진행이 목표에 닿은 미션을 화면에 먼저 반영하고 대기열로 확정한다. 진행·기간·금액은 서버가 다시 판정한다.</summary>
+    internal bool ClaimServerMission(string missionKey)
     {
-        if (!OwnsSession(generation) || _serverMissions == null) return;
-        foreach (var pair in new List<KeyValuePair<string, (string TargetId, double Progress, bool Claimed)>>(_serverMissions))
-            if (pair.Value.TargetId == targetId) _serverMissions[pair.Key] = (targetId, pair.Value.Progress, true);
-    }
-
-    internal void MarkRoundRewardClaimed(int generation, string key)
-    {
-        if (OwnsSession(generation)) _serverRoundRewardClaims.Add(key);
+        if (_serverMissions == null || !_serverMissions.TryGetValue(missionKey, out var m) || m.Claimed || m.Progress < m.Target) return false;
+        int Amount(string item) => m.Rewards.Where(reward => reward.itemId == item).Sum(reward => reward.amount);
+        return Spend.Claim(SpendQueue.MissionClaim, m.TargetId, Amount("Gold"), Amount("Diamond"), Amount("Stamina"));
     }
 
     // characters: {"unit:1000":{"level":3}}. 모르는 필드는 무시하고, level이 없으면 1레벨.
@@ -653,7 +655,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     /// <summary>Reserves one paid entry. Failed navigation/retry reuses the reservation without charging twice.</summary>
     public async UniTask<bool> ReserveEntryAsync(int cost, string mode)
     {
-        if (EconomyGateway.Enabled) return await ReserveServerEntryAsync(cost, mode);
+        if (EconomyGateway.Enabled) return ReserveServerEntry(cost, mode);
         if (!IsReady || cost <= 0) return false;
         if (string.IsNullOrEmpty(_data.PendingEntryId))
         {
@@ -664,7 +666,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
         return await TrySaveAsync();
     }
     /// <summary>Prepare a run ID and keep the reservation until the battle starts.</summary>
-    private async UniTask<bool> ReserveServerEntryAsync(int cost, string mode)
+    private bool ReserveServerEntry(int cost, string mode)
     {
         if (!IsReady || cost <= 0 || Spend.NeedsReload) return false;
         if (!string.IsNullOrEmpty(_data.PendingEntryId))
@@ -672,15 +674,8 @@ public class PlayerDataController : IDisposable, Global.IClearable
             if (Spend.Enabled) Spend.SetEntryMode(_data.PendingEntryId, mode);
             return true;
         }
-        int generation = _generation;
-        string runId;
-        if (Spend.Enabled) runId = Spend.ReserveEntry(cost, mode);
-        else
-        {
-            var (status, remoteRunId) = await EconomyGateway.ReserveEntryAsync(this);
-            runId = status == "committed" ? remoteRunId : null;
-        }
-        if (runId == null || !Matches(generation) || !IsReady) return false;
+        string runId = Spend.ReserveEntry(cost, mode);
+        if (runId == null) return false;
         _data.PendingEntryId = runId; _data.PendingEntryCost = cost;
         return true;
     }
@@ -1056,7 +1051,9 @@ public class PlayerDataController : IDisposable, Global.IClearable
     public bool ClaimRoundReward(RoundReachRewards.Definition reward)
     {
         if (!IsReady || reward == null) return false;
-        if (EconomyGateway.Enabled) return Spend.ClaimRoundReward(reward);
+        if (EconomyGateway.Enabled)
+            return HasServerRoundRewardClaims && ServerBestRoundNormal >= reward.Round && Spend.Claim(SpendQueue.RoundRewardClaim, reward.RewardKey,
+                gold: reward.Currency == "Gold" ? reward.Amount : 0, diamond: reward.Currency == "Diamond" ? reward.Amount : 0);
         if (!Player.RoundRecords.OwnsAccount || Player.RoundRecords.Account != _account) return false;
         if (!RoundReachRewards.Apply(_data, reward, Player.RoundRecords.GetConfirmedBest("NORMAL"))) return false;
         SaveAndRefresh(); // 재화와 수령 기록을 함께 로컬에 남긴다.

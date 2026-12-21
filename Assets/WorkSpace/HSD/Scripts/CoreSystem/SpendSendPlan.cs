@@ -16,8 +16,11 @@ internal static class SpendSendPlan
         return count == 0 ? Math.Min(operations.Count, 1) : count;
     }
 
-    /// <summary>단건으로 보낸 행동의 최종 거절. 목록에 없는 응답은 재시도하다가 전송을 멈추므로, 새 행동의 거절 사유를 꼭 더한다(서버 SpendBatch와 같게).</summary>
-    internal static bool IsFinalRefusal(string status) => status is "invalid_request" or "operation_conflict" or "economy_limit"
-        or "round_not_reached" or "reward_not_found" or "round_reward_not_configured"
-        or "mission_not_complete" or "mission_not_found" or "mission_not_supported" or "mission_not_configured" or "mission_period_closed";
+    /// <summary>최종 거절이면 그 앞에서 확정된 항목 수, 아니면 null. 묶음 전체를 읽기 전에 거절된 답(닫힌 펑션, 잘못된 요청)과 단건 거절은 0이다.
+    /// 거절 위치가 없거나 범위를 벗어난 rejected는 어디까지 확정됐는지 모르므로 거절로 보지 않고 같은 요청을 다시 보낸다.</summary>
+    internal static int? RefusedAt(string status, int? index, int count)
+    {
+        if (status == "rejected") return index >= 0 && index < count ? index : null;
+        return status == "committed" || EconomyRetryGate.IsUnconfirmed(status) ? null : 0;
+    }
 }

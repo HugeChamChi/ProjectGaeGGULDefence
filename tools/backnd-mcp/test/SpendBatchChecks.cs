@@ -221,6 +221,13 @@ internal static class SpendBatchChecks
         Check(Status(await SendRound(unread, roundRuntime, haveRounds: false)) == "retry" && (await store.ReadState(climber)).Gold == 0
             && Status(await SendRound(unread, roundRuntime)) == "committed" && (await store.ReadState(climber)).Gold == 7,
             "A claim sent while the reward chart is unavailable commits on the retry");
+        // 재시도할 답만 정해 두고 나머지는 모두 최종 거절이다. 새 거절 사유를 목록에 더하지 않아도 앱이 같은 묶음을 보내다가 전송을 멈추지 않는다.
+        foreach (string status in new[] { null, "", "retry", "catalog_unavailable", "account_not_ready", "account_required",
+            "invalid_request", "insufficient_balance", "mission_period_closed", "account_progress_invalid", "a_reason_added_later" })
+            Check(SpendBatch.IsUnconfirmed(status) == EconomyRetryGate.IsUnconfirmed(status), "The app and the server agree on what is sent again: " + status);
+        Check(!new[]
+            { "attendance_claim", "buy_daily", "buy_exchange", "entry_reserve", "mission_claim", "round_reward_claim", "stamina_refill" }
+            .Except(SpendBatch.Actions).Any(), "The actions the app already queues stay batched");
 
         Console.WriteLine($"Spend batch checks passed: {passed}");
     }

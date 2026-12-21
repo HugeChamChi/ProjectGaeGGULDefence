@@ -31,18 +31,11 @@ internal static class ResearchUpgradeQueue
 
     private const double QuietSeconds = 2, MaxWaitSeconds = 10, RetrySeconds = 15;
     private const int MaxSteps = 200; // 서버 ResearchUpgrade.MaxSteps와 같다.
-    private static readonly HashSet<string> Final = new(StringComparer.Ordinal)
-    {
-        "upgrade_rejected", "insufficient_balance", "operation_conflict", "upgrade_limit", "upgrade_state_invalid",
-        "invalid_request", "economy_limit", "character_not_owned", "character_state_invalid",
-        // Waiting does not fix these: the server will not take the queued steps, so show the server state again.
-        "client_update_required", "live_disabled", "account_not_allowed", "not_configured"
-    };
     private static bool _flushing;
     internal static bool IsFlushing => _flushing;
     private static int _schedule;
     private static double _firstQueuedAt = -1;
-    /// <summary>economy_snapshot의 upgradeBatchCharacters. 이전 펑션이면 캐릭터 강화는 단건 character_upgrade로 보낸다.</summary>
+    /// <summary>economy_snapshot의 upgradeBatchCharacters. 서버가 알리기 전에는 캐릭터 강화를 받지 않는다.</summary>
     internal static bool CharactersSupported { get; set; }
 
     internal static UpgradeStep Up(string tree, string node, int cost, int level) =>
@@ -142,7 +135,7 @@ internal static class ResearchUpgradeQueue
                     balances.RefreshUI(balances.Data);
                     continue;
                 }
-                if (Final.Contains(status))
+                if (!EconomyRetryGate.IsUnconfirmed(status))
                 {
                     // Later steps were built on the rejected ones, so the whole queue goes back to the server state.
                     EconomyGateway.Retry.Resolved(sendId);

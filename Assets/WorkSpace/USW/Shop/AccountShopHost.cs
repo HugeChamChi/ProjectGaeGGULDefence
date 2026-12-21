@@ -250,46 +250,16 @@ namespace GaeGGUL.Shop.UI
                         if (!watched) { Say(L10n.Get("shop_ad_unfinished")); return; }
                     }
                     string day = daily ? product.CatalogDay : "";
-                    if (balances.Spend.Enabled)
+                    string queued = balances.Spend.Buy(product.ShopId, product.CatalogQuote, day);
+                    granted = queued == "queued";
+                    Say(queued switch
                     {
-                        string queued = balances.Spend.Buy(product.ShopId, product.CatalogQuote, day);
-                        granted = queued == "queued";
-                        Say(queued switch
-                        {
-                            "queued" => "",
-                            "offer_changed" => L10n.Get("shop_offer_changed"),
-                            "insufficient_balance" => L10n.Get("shop_insufficient"),
-                            "purchase_limit" => L10n.Get("shop_limit_reached"),
-                            _ => L10n.Get("shop_cannot_buy_retry")
-                        });
-                    }
-                    else
-                    {
-                        using var busy = AppPopups.Busy();
-                        Say(L10n.Get("shop_buying"));
-                        string status = await EconomyGateway.BuyShopAsync(balances, product.ShopId, product.CatalogQuote, day);
-                        if (!balances.OwnsSession(generation)) return;
-                        granted = status == "committed";
-                        if (status == "offer_changed")
-                        {
-                            Say(L10n.Get("shop_catalog_changed"));
-                            await Table.Shop.Catalog.InitializeAsync(refresh: true);
-                            if (!balances.OwnsSession(generation)) return;
-                        }
-                        Say(status switch
-                        {
-                            "committed" => "",
-                            "offer_changed" => Table.Shop.Catalog.IsReady ? L10n.Get("shop_offer_changed") : L10n.Get("shop_catalog_failed"),
-                            "insufficient_balance" => L10n.Get("shop_insufficient_short"),
-                            "purchase_limit" => L10n.Get("shop_limit_reached"),
-                            "account_not_ready" => L10n.Get("shop_wallet_failed_short"),
-                            "previous_purchase_checked" => L10n.Get("shop_previous_checked"),
-                            "previous_purchase_pending" => L10n.Get("shop_previous_pending"),
-                            "client_update_required" => L10n.Get("shop_update_required"),
-                            _ when EconomyGateway.IsClosed(status) => L10n.Get("shop_cannot_buy"),
-                            _ => L10n.Get("shop_result_waiting")
-                        });
-                    }
+                        "queued" => "",
+                        "offer_changed" => L10n.Get("shop_offer_changed"),
+                        "insufficient_balance" => L10n.Get("shop_insufficient"),
+                        "purchase_limit" => L10n.Get("shop_limit_reached"),
+                        _ => L10n.Get("shop_cannot_buy_retry")
+                    });
                 }
                 catch (Exception)
                 {

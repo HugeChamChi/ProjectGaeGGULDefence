@@ -75,10 +75,15 @@ internal static class QueueRetryChecks
             "A listed action joins the batch");
         Check(SpendSendPlan.Take(new[] { "buy_exchange", "buy_exchange", "buy_exchange" }, old, 2) == 2 && SpendSendPlan.Take(Array.Empty<string>(), old, 30) == 0,
             "The batch size is capped and an empty queue sends nothing");
-        Check(SpendSendPlan.IsFinalRefusal("round_not_reached") && SpendSendPlan.IsFinalRefusal("reward_not_found")
-            && SpendSendPlan.IsFinalRefusal("mission_not_complete")
-            && !SpendSendPlan.IsFinalRefusal("retry") && !SpendSendPlan.IsFinalRefusal("catalog_unavailable") && !SpendSendPlan.IsFinalRefusal(null)
-            && !SpendSendPlan.IsFinalRefusal("committed"), "Only final answers drop a single claim");
+        // 거절 사유를 앱에 적어 두지 않아도 최종 거절로 끝난다. 다시 보내는 답만 정해 둔다.
+        foreach (string status in new[] { "round_not_reached", "mission_period_closed", "client_update_required", "invalid_request", "a_reason_added_later" })
+            Check(!EconomyRetryGate.IsUnconfirmed(status) && SpendSendPlan.RefusedAt(status, null, 3) == 0, "An explicit refusal drops the request: " + status);
+        foreach (string status in new[] { null, "", "retry", "catalog_unavailable", "account_not_ready", "account_required" })
+            Check(EconomyRetryGate.IsUnconfirmed(status) && SpendSendPlan.RefusedAt(status, null, 3) == null, "An unknown outcome keeps the request: " + status);
+        Check(SpendSendPlan.RefusedAt("committed", null, 3) == null, "A commit is not a refusal");
+        Check(SpendSendPlan.RefusedAt("rejected", 2, 3) == 2, "A rejected batch keeps the items confirmed before the refusal");
+        Check(SpendSendPlan.RefusedAt("rejected", null, 3) == null && SpendSendPlan.RefusedAt("rejected", 3, 3) == null
+            && SpendSendPlan.RefusedAt("rejected", -1, 3) == null, "A rejection without a valid position is sent again instead of dropping confirmed items");
 
         Console.WriteLine($"PASS {passed} queue retry checks");
         return Task.CompletedTask;

@@ -105,8 +105,6 @@ public sealed class AttendancePresenter
                 AttendanceService.ClaimResult.AlreadyClaimed => L10n.Get("attendance_claimed_today"),
                 AttendanceService.ClaimResult.TimeUnavailable => L10n.Get("attendance_time_failed"),
                 AttendanceService.ClaimResult.Invalid => L10n.Get("attendance_bad_config"),
-                AttendanceService.ClaimResult.NotComplete => L10n.Get("attendance_not_complete"),
-                AttendanceService.ClaimResult.PeriodClosed => L10n.Get("attendance_closed"),
                 _ => L10n.Get("attendance_account_loading")
             };
             Render();
@@ -166,6 +164,7 @@ public sealed class AttendancePresenter
             _view.HideSlotsFrom(0);
             return;
         }
+        if (EconomyGateway.Enabled) _missions = Array.ConvertAll(_missions, Player.PlayerData.WithServerMission);
         for (int i = 0; i < _missions.Length && i < _view.SlotCount; i++)
         {
             var mission = _missions[i];
