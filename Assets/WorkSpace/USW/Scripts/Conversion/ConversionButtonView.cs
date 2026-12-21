@@ -53,7 +53,8 @@ public sealed class ConversionButtonView : MonoBehaviour, IPointerClickHandler
         outline.effectColor = new Color(0.12f, 0.06f, 0.26f, 0.9f);
         outline.effectDistance = new Vector2(3f, -3f);
 
-        view._label = Text(rect, "Label", font, L10n.Get("conversion_btn"), new Vector2(-46f, 0f), 110f);
+        view._label = Text(rect, "Label", font, L10n.Get("conversion_btn"), new Vector2(-46f, 0f), 100f);
+        view._label.enableAutoSizing = true; view._label.fontSizeMin = 24f; view._label.fontSizeMax = FontSize;
         var iconImage = new GameObject("Icon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
         iconImage.sprite = icon; iconImage.preserveAspect = true; iconImage.raycastTarget = false;
         var iconRect = iconImage.rectTransform;

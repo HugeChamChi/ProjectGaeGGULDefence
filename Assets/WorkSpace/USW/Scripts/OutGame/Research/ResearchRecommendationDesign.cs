@@ -18,18 +18,23 @@ public static class ResearchRecommendationDesign
 
 
         var badge = ResearchUi.NewRect(floating, "CasualLabel");
-        badge.sizeDelta = new Vector2(114f, 44f);
-        badge.anchoredPosition = new Vector2(-half + 35f, 0f);
+        var label = ResearchUi.NewText(badge, "Label", L10n.Get("research_recommended"), 29f, settings.FontBold, TextAlignmentOptions.Center, settings.FontMaterial);
+        label.fontStyle = FontStyles.Bold;
+        // 왼쪽 끝은 그대로 두고 긴 번역만 화살표 앞까지 넓힌다
+        float width = Mathf.Clamp(label.GetPreferredValues().x + 16f, 114f, 168f);
+        badge.sizeDelta = new Vector2(width, 44f);
+        badge.anchoredPosition = new Vector2(-half - 22f + width * 0.5f, 0f);
         float radius = 9f;
         Plate(badge, "Shadow", badge.sizeDelta, new Vector2(0f, -4f), ink, radius);
         Plate(badge, "BrightEdge", badge.sizeDelta, Vector2.zero, Color.Lerp(fill, Color.white, 0.55f), radius);
         Plate(badge, "Fill", badge.sizeDelta - new Vector2(4f, 4f), Vector2.zero, fill, radius - 2f);
-        Plate(badge, "Highlight", new Vector2(86f, 2f), new Vector2(0f, 16f), new Color(1f, 1f, 1f, 0.55f), 1f);
-        var label = ResearchUi.NewText(badge, "Label", L10n.Get("research_recommended"), 29f, settings.FontBold, TextAlignmentOptions.Center, settings.FontMaterial);
+        Plate(badge, "Highlight", new Vector2(width - 28f, 2f), new Vector2(0f, 16f), new Color(1f, 1f, 1f, 0.55f), 1f);
+        label.transform.SetAsLastSibling();
         label.color = Color.white;
         label.outlineColor = ink;
         label.outlineWidth = 0.3f;
-        label.fontStyle = FontStyles.Bold;
+        label.margin = new Vector4(5f, 0f, 5f, 0f);
+        label.enableAutoSizing = true; label.fontSizeMin = 18f; label.fontSizeMax = label.fontSize;
         label.rectTransform.anchoredPosition = new Vector2(0f, -1f);
 
         var arrowRect = ResearchUi.NewRect(floating, "CasualUpgradeArrow");

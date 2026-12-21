@@ -40,6 +40,13 @@ public static class AppPopupPrefabBuilder
         confirm.FindProperty("_yesKey").stringValue = "ui_btn_yes";
         confirm.ApplyModifiedPropertiesWithoutUndo();
         Label(copy.transform, "Window/Yes_Button/Label", "예");
+        // 긴 문구는 제목은 줄이고 설명은 줄을 바꾼다
+        var title = copy.transform.Find("Window/Title").GetComponent<TMP_Text>();
+        title.rectTransform.sizeDelta = new Vector2(700, 96);
+        title.enableAutoSizing = true; title.fontSizeMin = 40; title.fontSizeMax = 60;
+        var description = copy.transform.Find("Window/TextBox/Description").GetComponent<TMP_Text>();
+        description.textWrappingMode = TextWrappingModes.Normal;
+        description.enableAutoSizing = true; description.fontSizeMin = 28; description.fontSizeMax = 40;
         HSD.Editor.LocalizationCsv.Attach(copy.transform.Find("Window/No_Button/Label").GetComponent<TMP_Text>(), "ui_btn_no");
         Save(copy, "AppConfirmPopup");
     }

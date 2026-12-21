@@ -16,6 +16,9 @@ public static class CenterToastLinePanel
     public static void Prepare(CenterToastEntry e, CenterToastSettings s, float fontRatio, float height, float padX)
     {
         Measure(e, s.FontSize * fontRatio);
+        // 긴 문구(번역 포함)는 화면 폭에 맞게 줄인다
+        float room = ((RectTransform)e.Root.parent).rect.width / s.Scale - padX * 2f;
+        if (e.TextWidth > room) Measure(e, e.Text.fontSize * room / e.TextWidth);
         float width = e.TextWidth + padX * 2f;
         e.Width = width;
         e.Height = height;

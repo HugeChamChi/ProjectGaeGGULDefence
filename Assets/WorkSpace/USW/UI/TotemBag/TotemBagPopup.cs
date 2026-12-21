@@ -199,7 +199,9 @@ public sealed class TotemBagPopup : UI_Base
         banner.raycastTarget = false;
         Place(banner.rectTransform, 40, -65, 480, 258);
         var title = NewText("Title", banner.rectTransform, L10n.Get("totem_bag_title"), _skin.TitleFont, 68, Color.white, TextAlignmentOptions.Center);
-        Place(title.rectTransform, 64, 130, 346, 88); Outline(title, 0.28f);
+        Place(title.rectTransform, 64, 124, 346, 100); Outline(title, 0.28f);
+        title.textWrappingMode = TextWrappingModes.NoWrap;
+        title.enableAutoSizing = true; title.fontSizeMin = 40; title.fontSizeMax = 68;
 
         var close = NewImage("Close", _panel, _skin.CloseButton, Color.white);
         Place(close.rectTransform, PanelWidth - 120, 20, 110, 110);
@@ -446,7 +448,8 @@ public sealed class TotemBagPopup : UI_Base
             Stretch(lv.rectTransform, 0, 0, 0, 2); Outline(lv, 0.3f);
             var txt = NewText("Desc", row.rectTransform, (s.DisplayDescription ?? "").Replace("\n", " "), _skin.BodyFont, 28,
                 on ? Color.white : isNext ? Ink : StepLockedText, TextAlignmentOptions.Left);
-            txt.enableWordWrapping = false; txt.overflowMode = TextOverflowModes.Ellipsis;
+            txt.overflowMode = TextOverflowModes.Ellipsis;
+            txt.enableAutoSizing = true; txt.fontSizeMin = 20; txt.fontSizeMax = 28;
             Place(txt.rectTransform, 136, 0, inner - 150, RowHeight);
             y += RowHeight + RowGap;
         }

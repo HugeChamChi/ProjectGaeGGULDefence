@@ -396,9 +396,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59339871154593813
-    m_Localized: Gamman's Hacking stack limit per use becomes {consumption}% of normal.
-      Damage from consumed stacks is multiplied by {damage}. Base skill damage stays
-      the same.
+    m_Localized: "Gamman's max Hacking stacks per use become {consumption}% of normal,
+      and damage from consumed stacks is \xD7{damage}. Base skill damage is unchanged."
     m_Metadata:
       m_Items: []
   - m_Id: 59339871154593814
@@ -516,9 +515,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59339871154593840
-    m_Localized: After {value} hits by its own Self-Destruct Drones, each Betan launches
-      {secondary} extra drones on its next base skill. Direct damage and Hacking
-      hits count. Stores one bonus use at most.
+    m_Localized: After {value} hits by its own Self-Destruct Drones (damage or Hacking),
+      each Betan adds {secondary} drones to its next base skill. Stores one use at
+      most.
     m_Metadata:
       m_Items: []
   - m_Id: 59339871154593841
@@ -530,9 +529,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59339871154593843
-    m_Localized: On hit, direct self-destructs consume up to {value} available Hacking
-      stacks, gaining {secondary}% damage per stack consumed. Gamman's carrier drones
-      consume no extra stacks.
+    m_Localized: On hit, direct self-destructs consume up to {value} Hacking stacks
+      for {secondary}% more damage per stack. Gamman's carrier drones consume no
+      extra stacks.
     m_Metadata:
       m_Items: []
   - m_Id: 59339871154593844
@@ -545,9 +544,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59339871154593846
-    m_Localized: Gamman reserves stacks and delivers the same attack via one Self-Destruct
-      Drone instead of Detonation. Stacks are consumed once on hit or returned on
-      cancellation. Hacking Self-Destruct conversion doesn't apply.
+    m_Localized: Gamman reserves stacks and delivers the same attack by one Self-Destruct
+      Drone, not Detonation. Spent once on hit, returned if canceled. Can't become
+      a Hacking Self-Destruct.
     m_Metadata:
       m_Items: []
   - m_Id: 59339871154593847
@@ -586,9 +585,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59339871154593855
-    m_Localized: "All direct self-destruct damage becomes \xD7{value} and Betan's
-      base skill cooldown becomes \xD7{secondary}. Separate periodic launch intervals
-      are unchanged."
+    m_Localized: "All direct self-destruct damage is \xD7{value} and Betan's base
+      skill cooldown is \xD7{secondary}. Periodic launch intervals are unchanged."
     m_Metadata:
       m_Items: []
   - m_Id: 59339871154593856
@@ -1201,8 +1199,7 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 59339871158788227
     m_Localized: "Unit level in range [+2]\n90\xB0 rotation \xB7 Stacks \xB7 Max
-      15\nLeaving range immediately reverts levels and removes effects whose requirements
-      are no longer met."
+      15\nLevels and unmet unlock effects revert on leaving range."
     m_Metadata:
       m_Items: []
   - m_Id: 59339871158788228
@@ -1212,8 +1209,7 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 59339871158788229
     m_Localized: "Unit level in range [+3]\n90\xB0 rotation \xB7 Stacks \xB7 Max
-      15\nLeaving range immediately reverts levels and removes effects whose requirements
-      are no longer met."
+      15\nLevels and unmet unlock effects revert on leaving range."
     m_Metadata:
       m_Items: []
   - m_Id: 59339871158788230

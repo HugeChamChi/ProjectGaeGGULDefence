@@ -403,7 +403,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59277683945627723
-    m_Localized: No Stamina reserved for this Sortie. Try again from the Lobby.
+    m_Localized: No Stamina reserved. Retry from the Lobby.
     m_Metadata:
       m_Items: []
   - m_Id: 59277683945627724
@@ -473,7 +473,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59279877319155724
-    m_Localized: Start Game
+    m_Localized: Start
     m_Metadata:
       m_Items: []
   - m_Id: 59407912320098304
@@ -971,7 +971,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59277683945627828
-    m_Localized: Product Unavailable
+    m_Localized: Unavailable
     m_Metadata:
       m_Items: []
   - m_Id: 59277683945627829
@@ -1270,7 +1270,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59279877319155738
-    m_Localized: Character Upgrade
+    m_Localized: Characters
     m_Metadata:
       m_Items: []
   - m_Id: 59279877319155739
@@ -1406,7 +1406,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822011
-    m_Localized: '{0:0} fewer Level Up and Totem reward options'
+    m_Localized: '{0:0} fewer Level Up and Totem choices'
     m_Metadata:
       m_Items: []
   - m_Id: 59279877319155745
@@ -1418,7 +1418,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822013
-    m_Localized: Permanently seal {0:0} random tiles and disable their occupants
+    m_Localized: Permanently seal {0:0} random tiles, disabling occupants
     m_Metadata:
       m_Items: []
   - m_Id: 59279877319155746
@@ -1598,7 +1598,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59333330812788745
-    m_Localized: Recommended Upgrade
+    m_Localized: Recommended
     m_Metadata:
       m_Items: []
   - m_Id: 59333330812788746
@@ -1654,11 +1654,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59333330812788753
-    m_Localized: Gold from Battle Rewards
+    m_Localized: Battle Gold
     m_Metadata:
       m_Items: []
   - m_Id: 59333330812788754
-    m_Localized: Upgrade Stones from Battle Rewards
+    m_Localized: Battle Upgrade Stones
     m_Metadata:
       m_Items: []
   - m_Id: 59333330812788755
@@ -1678,11 +1678,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59333330812788759
-    m_Localized: Skill Cooldown Reduction
+    m_Localized: Cooldown Reduction
     m_Metadata:
       m_Items: []
   - m_Id: 59333330812788760
-    m_Localized: Skill Damage Boost
+    m_Localized: Skill Damage
     m_Metadata:
       m_Items: []
   - m_Id: 59333330812788761
@@ -2021,7 +2021,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822104
-    m_Localized: "Checking purchase\u2026"
+    m_Localized: "Checking\u2026"
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822105
@@ -2101,7 +2101,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822122
-    m_Localized: Checking Delivery
+    m_Localized: "Delivering\u2026"
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822123
@@ -2113,7 +2113,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822125
-    m_Localized: Previous purchase verified. Select the new item again.
+    m_Localized: Last purchase verified. Select an item again.
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822126

@@ -94,11 +94,11 @@ attendance_title,7일 출석 보상,7-Day Attendance Rewards,7日間の出席報
 battle_btn_summon,출격,Sortie,出撃
 battle_btn_totem,토템,Totem,トーテム
 battle_btn_upgrade,강화,Upgrade,強化
-battle_cannot_start,전투를 시작하지 못했습니다. 다시 출격해 주세요.,Couldn't start battle. Try another Sortie.,戦闘を開始できませんでした。もう一度出撃してください。
+battle_cannot_start,전투를 시작하지 못했습니다. 다시 출격해 주세요.,Couldn't start battle. Try another Sortie.,戦闘を開始できません。再出撃してください。
 battle_config_failed,전투 설정을 불러오지 못했습니다. 다시 출격해 주세요.,Couldn't load battle settings. Try another Sortie.,戦闘設定を読み込めませんでした。もう一度出撃してください。
 battle_hack_gauge,HACK,HACK,HACK
 battle_hack_reserved,확보 중 {0},Reserved: {0},確保中 {0}
-battle_no_reservation,스태미나 출격 예약이 없습니다. 로비에서 다시 출격해 주세요.,No Stamina reserved for this Sortie. Try again from the Lobby.,出撃用のスタミナが予約されていません。ロビーから再出撃してください。
+battle_no_reservation,스태미나 출격 예약이 없습니다. 로비에서 다시 출격해 주세요.,No Stamina reserved. Retry from the Lobby.,スタミナの予約がありません。ロビーから再出撃してください。
 battle_offering_paid,제물 -{0:0.#}초,Sacrifice -{0:0.#}s,生贄 -{0:0.#}秒
 battle_over,전투가 종료되었습니다.,Battle ended.,戦闘が終了しました。
 battle_prepare_failed,전투 준비에 실패했습니다. 로그인과 전투 설정을 확인한 뒤 다시 출격해 주세요.,"Battle setup failed. Check your login and battle settings, then try another Sortie.",戦闘準備に失敗しました。ログイン状態と戦闘設定を確認して再出撃してください。
@@ -115,7 +115,7 @@ battle_tab_reward_failed,보상 조회 실패 · 탭을 다시 열어 주세요,
 battle_tab_reward_status_failed,보상 상태 조회 실패 · 탭을 다시 열어 주세요,Couldn't check rewards · Reopen tab,報酬状況の確認失敗・タブを開き直してください
 battle_tab_reward_timeout,보상 조회 시간 초과 · 탭을 다시 열어 주세요,Reward check timed out · Reopen tab,報酬確認がタイムアウト・タブを開き直してください
 battle_tab_round,{0} 라운드,Round {0},ラウンド{0}
-battle_tab_start,게임 시작,Start Game,ゲーム開始
+battle_tab_start,게임 시작,Start,ゲーム開始
 battle_wave,WAVE {0},WAVE {0},ウェーブ {0}
 boot_btn_google,Google로 로그인,Sign in with Google,Googleでログイン
 boot_btn_guest,게스트로 시작,Play as Guest,ゲストで開始
@@ -259,7 +259,7 @@ description_simple,간단히,Brief,簡易
 iap_checking_previous,이전 결제를 확인하고 있어요. 잠시 후 다시 시도해 주세요.,Checking a previous purchase. Try again shortly.,前回の購入を確認中です。しばらくしてから再試行してください。
 iap_checking_title,결제 확인 중,Checking Purchase,購入確認中
 iap_label_no_price,가격 정보 없음,Price Unavailable,価格情報なし
-iap_label_no_product,상품 정보 없음,Product Unavailable,商品情報なし
+iap_label_no_product,상품 정보 없음,Unavailable,商品情報なし
 iap_pending_title,결제 대기,Payment Pending,決済待ち
 iap_spend_unconfirmed,재화 사용을 확인하지 못했어요. 연결 상태를 확인한 뒤 결제를 다시 시도해 주세요.,Couldn't confirm spending. Check your connection and retry payment.,通貨の消費を確認できませんでした。通信状態を確認して決済を再試行してください。
 iap_status_config_error,상품 설정 오류,Product Setup Error,商品設定エラー
@@ -323,7 +323,7 @@ mail_reward_gold,Gold,Gold,ゴールド
 mail_reward_unit,유닛 해금 ({0}),Unlock Unit ({0}),ユニット解放（{0}）
 mail_reward_unknown,보상 확인 필요,Check Rewards,報酬の確認が必要です
 mail_save_first,기존 재화 저장을 완료한 뒤 다시 시도해 주세요.,"Finish saving your balance first, then try again.",残高の保存が終わってから再試行してください。
-mail_title,우편함,Inbox,メールボックス
+mail_title,우편함,Inbox,メール
 mail_waiting_connection,연결을 기다리고 있어요. 잠시 후 자동으로 다시 확인합니다.,Waiting for connection. We'll retry shortly.,接続待ちです。まもなく自動で再確認します。
 menu_attendance,출석,Attendance,出席
 menu_coupon,쿠폰,Coupon,クーポン
@@ -336,7 +336,7 @@ mode_normal,일반 모드,Normal Mode,ノーマルモード
 mode_select_title,모드 선택,Select Mode,モード選択
 mode_test,테스트 모드,Test Mode,テストモード
 nav_battle,전투,Battle,戦闘
-nav_character,캐릭터 강화,Character Upgrade,キャラ強化
+nav_character,캐릭터 강화,Characters,キャラ強化
 nav_guild,길드,Guild,ギルド
 nav_locked,아직 잠겨 있어요,Still locked,まだロック中です
 nav_shop,상점,Shop,ショップ
@@ -370,10 +370,10 @@ party_farmer,농부 덱,Farmer Deck,農夫デッキ
 penalty_choose,다음 승천 패널티를 선택하세요,Choose your next Ascension Penalty,次の昇天ペナルティを選択
 penalty_down,{0} {1} 감소,{0} -{1},{0} {1}減少
 penalty_down_percent,{0} {1}% 감소,{0} -{1}%,{0} {1}%減少
-penalty_fewer_choices,레벨업과 토템 보상 후보 {0:0}개 감소,{0:0} fewer Level Up and Totem reward options,レベルアップとトーテムの報酬候補が{0:0}個減少
+penalty_fewer_choices,레벨업과 토템 보상 후보 {0:0}개 감소,{0:0} fewer Level Up and Totem choices,レベルアップとトーテムの報酬候補が{0:0}個減少
 penalty_landing,불길한 기운이 감돕니다,Something ominous is in the air,不吉な気配が漂っています
-penalty_next_round,선택한 패널티는 다음 라운드부터 적용됩니다,The chosen Penalty starts next Round,選んだペナルティは次のラウンドから適用されます
-penalty_seal_cells,"무작위 {0:0}칸 영구 봉인, 점유물 작동 중단",Permanently seal {0:0} random tiles and disable their occupants,ランダムな{0:0}マスを永久封印し、マス内のものは機能停止
+penalty_next_round,선택한 패널티는 다음 라운드부터 적용됩니다,The chosen Penalty starts next Round,ペナルティは次のラウンドから適用されます
+penalty_seal_cells,"무작위 {0:0}칸 영구 봉인, 점유물 작동 중단","Permanently seal {0:0} random tiles, disabling occupants",ランダムな{0:0}マスを永久封印、中のものは停止
 penalty_tag,패널티!,Penalty!,ペナルティ！
 penalty_target_attack,유닛 공격력,Unit ATK,ユニット攻撃力
 penalty_target_attack_speed,유닛 공격속도,Unit Attack Speed,ユニット攻撃速度
@@ -418,7 +418,7 @@ record_waiting_retry,"기록 저장 대기, 재연결 시 재시도",Record save
 research_btn_change_choice,선택 바꾸기,Change Selection,選び直す
 research_btn_locked,잠김,Locked,ロック中
 research_btn_max,Max,Max,Max
-research_btn_recommend,추천 강화,Recommended Upgrade,おすすめ強化
+research_btn_recommend,추천 강화,Recommended,おすすめ強化
 research_btn_upgrade,강화,Upgrade,強化
 research_gate,"{0}단계, 전체 강화 {1}/{2}","Tier {0}, Total Upgrades {1}/{2}",第{0}段階、強化合計 {1}/{2}
 research_gate_open,{0}단계 열림,Tier {0} Unlocked,第{0}段階解放
@@ -432,14 +432,14 @@ research_recommended,추천,Recommended,おすすめ
 research_save_failed,저장에 실패했습니다. 다시 시도해 주세요.,Save failed. Try again.,保存に失敗しました。再試行してください。
 research_stat_attack,공격력,ATK,攻撃力
 research_stat_attack_speed,공격 속도,Attack Speed,攻撃速度
-research_stat_battle_gold,전투 보상 골드 획득,Gold from Battle Rewards,戦闘報酬のゴールド獲得量
-research_stat_battle_token,전투 보상 강화석 획득,Upgrade Stones from Battle Rewards,戦闘報酬の強化石獲得量
+research_stat_battle_gold,전투 보상 골드 획득,Battle Gold,戦闘ゴールド
+research_stat_battle_token,전투 보상 강화석 획득,Battle Upgrade Stones,戦闘強化石
 research_stat_boss_damage,보스 피해,Boss Damage,ボスダメージ
 research_stat_crit_chance,치명타 확률,Crit Chance,クリティカル率
 research_stat_crit_damage,치명타 피해,Crit Damage,クリティカルダメージ
 research_stat_food_production,식량 생산,Food Production,食料生産
-research_stat_skill_cooldown,스킬 쿨타임 감소,Skill Cooldown Reduction,スキルクールタイム短縮
-research_stat_skill_damage,스킬 피해 증가,Skill Damage Boost,スキルダメージ増加
+research_stat_skill_cooldown,스킬 쿨타임 감소,Cooldown Reduction,スキルCT短縮
+research_stat_skill_damage,스킬 피해 증가,Skill Damage,スキルダメージ
 research_stat_start_food,시작 식량,Starting Food,初期食料
 research_stat_totem_effect,토템 효과,Totem Effect,トーテム効果
 research_title,영구 강화,Permanent Upgrades,永久強化
@@ -541,7 +541,7 @@ shop_amount,{0:N0}개,×{0:N0},{0:N0}個
 shop_amount_undecided,수량 미정,Quantity TBD,数量未定
 shop_btn_recover,구매 복구,Restore Purchases,購入を復元
 shop_buy_failed,구매하지 못했어요. 잔액을 확인해 주세요.,Purchase failed. Check your balance.,購入できませんでした。残高を確認してください。
-shop_buying,구매 확인 중…,Checking purchase…,購入確認中…
+shop_buying,구매 확인 중…,Checking…,購入確認中…
 shop_cannot_buy,지금은 구매할 수 없어요.,Unavailable now.,今は購入できません。
 shop_cannot_buy_retry,지금은 구매할 수 없어요. 잠시 후 다시 시도해 주세요.,Unavailable now. Try again shortly.,今は購入できません。しばらくしてから再試行してください。
 shop_catalog_changed,바뀐 상품 정보를 불러오는 중이에요…,Loading updated product info…,最新の商品情報を読み込み中…
@@ -563,7 +563,7 @@ Confirm purchase?","ゴールド{0}で
 購入しますか？"
 shop_day_checking,상점 날짜를 확인 중이에요.,Checking shop date.,ショップの日付を確認中です。
 shop_free,무료,Free,無料
-shop_history_failed,구매 내역을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.,Couldn't check purchase history. Try again shortly.,購入履歴を確認できませんでした。しばらくしてから再試行してください。
+shop_history_failed,구매 내역을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.,Couldn't check purchase history. Try again shortly.,購入履歴を確認できません。後で再度お試しください。
 shop_insufficient,재화가 부족해요.,Not enough currency.,通貨が足りません。
 shop_insufficient_short,재화가 부족해요,Not enough currency,通貨が足りません
 shop_limit_reached,오늘 구매할 수 있는 횟수를 모두 사용했어요.,Daily purchase limit reached.,本日の購入上限に達しました。
@@ -571,10 +571,10 @@ shop_no_diamond,다이아가 부족해요,Not enough Diamonds,ダイヤが足り
 shop_no_gold,골드가 부족해요,Not enough Gold,ゴールドが足りません
 shop_offer_changed,새 상품 조건을 확인해 주세요.,Check the new product requirements.,新しい商品の条件を確認してください。
 shop_package_owned,이미 구매한 패키지예요.,Pack already purchased.,購入済みのパックです。
-shop_payout_checking,지급 확인 중,Checking Delivery,付与確認中
+shop_payout_checking,지급 확인 중,Delivering…,付与確認中
 shop_payout_waiting,지급 확인 대기 · 구매 복구,Delivery Pending · Restore Purchases,付与確認待ち・購入を復元
 shop_preparing,준비 중이에요,Coming soon,準備中です
-shop_previous_checked,이전 구매 확인을 마쳤어요. 새 상품을 다시 선택해 주세요.,Previous purchase verified. Select the new item again.,前回の購入を確認しました。新しい商品を選び直してください。
+shop_previous_checked,이전 구매 확인을 마쳤어요. 새 상품을 다시 선택해 주세요.,Last purchase verified. Select an item again.,前回の購入を確認しました。商品を選び直してください。
 shop_previous_pending,이전 구매 결과를 아직 확인 중이에요.,Still checking your previous purchase.,前回の購入結果を確認中です。
 shop_price_preparing,준비 중,Preparing,準備中
 shop_price_undecided,가격 미정,Price TBD,価格未定
@@ -586,7 +586,7 @@ shop_section_currency,재화,Currency,通貨
 shop_section_daily,일일 상품,Daily Deals,デイリー商品
 shop_sold_out,구매완료,Purchased,購入済み
 shop_update_required,앱을 업데이트한 뒤 다시 시도해 주세요.,Update the app and try again.,アプリを更新して再試行してください。
-shop_wallet_failed,서버 재화를 불러오지 못했어요. 연결을 확인해 주세요.,Couldn't load server balance. Check your connection.,サーバーから残高を取得できませんでした。通信状態を確認してください。
+shop_wallet_failed,서버 재화를 불러오지 못했어요. 연결을 확인해 주세요.,Couldn't load server balance. Check your connection.,残高を取得できません。通信状態を確認してください。
 shop_wallet_failed_short,서버 재화를 불러오지 못했어요,Couldn't load server balance,サーバーから残高を取得できませんでした
 sortie_config_failed,전투 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.,Couldn't load battle settings. Try again shortly.,戦闘設定を読み込めませんでした。しばらくしてから再試行してください。
 sortie_cost_invalid,출격 비용 설정을 확인해 주세요.,Check Sortie cost settings.,出撃コストの設定を確認してください。
@@ -818,14 +818,14 @@ webcoupon_account_changed,계정이 변경되었습니다. 현재 계정으로 �
 webcoupon_account_failed,계정 정보를 불러오지 못했습니다. 다시 시도해 주세요.,Couldn't load account info. Try again.,アカウント情報を読み込めませんでした。再試行してください。
 webcoupon_browser_failed,브라우저를 열지 못했습니다. 다시 시도해 주세요.,Couldn't open browser. Try again.,ブラウザを開けませんでした。再試行してください。
 webcoupon_check_first,먼저 서버 쿠폰 수령 상태를 확인해 주세요.,Check Coupon claim status on the server first.,先にサーバーでクーポンの受取状況を確認してください。
-webcoupon_check_web,웹페이지에서 등록 결과를 확인해 주세요. 등록에 성공하면 우편함에서 선물을 받을 수 있습니다.,"Check the result on the website. If successful, claim your gift in your inbox.",ウェブページで登録結果を確認してください。成功するとメールボックスでギフトを受け取れます。
+webcoupon_check_web,웹페이지에서 등록 결과를 확인해 주세요. 등록에 성공하면 우편함에서 선물을 받을 수 있습니다.,"Check the result on the website. If successful, claim your gift in your inbox.",ウェブページで登録結果を確認してください。成功するとゲーム内メールでギフトを受け取れます。
 webcoupon_mail_busy,우편을 확인하고 있습니다. 잠시 기다려 주세요.,Checking Mail. Please wait.,メールを確認中です。お待ちください。
 webcoupon_mail_busy_retry,우편을 확인하고 있습니다. 잠시 후 다시 시도해 주세요.,Checking Mail. Try again shortly.,メールを確認中です。しばらくしてから再試行してください。
-webcoupon_mail_changed,계정이 변경되었습니다. 현재 계정의 우편함을 확인해 주세요.,Account changed. Check your current account's inbox.,アカウントが切り替わりました。現在のアカウントのメールボックスを確認してください。
+webcoupon_mail_changed,계정이 변경되었습니다. 현재 계정의 우편함을 확인해 주세요.,Account changed. Check your current account's inbox.,アカウントが切り替わりました。現在のアカウントのゲーム内メールを確認してください。
 webcoupon_mail_checked,쿠폰 우편을 확인했습니다. 웹페이지의 등록 결과도 함께 확인해 주세요.,Coupon Mail found. Also check the result on the website.,クーポンメールを確認しました。ウェブページの登録結果も確認してください。
-webcoupon_mail_failed,우편을 확인하지 못했습니다. 우편함을 열면 다시 확인합니다.,Couldn't check Mail. Open your inbox to retry.,メールを確認できませんでした。メールボックスを開くと再確認します。
+webcoupon_mail_failed,우편을 확인하지 못했습니다. 우편함을 열면 다시 확인합니다.,Couldn't check Mail. Open your inbox to retry.,メールを確認できませんでした。メールを開くと再確認します。
 webcoupon_mail_need_login,로그인한 뒤 우편을 확인해 주세요.,Log in to check Mail.,ログインしてからメールを確認してください。
-webcoupon_mail_stopped,우편 확인이 중단되었습니다. 우편함을 열면 다시 확인합니다.,Mail check interrupted. Open your inbox to retry.,メール確認が中断されました。メールボックスを開くと再確認します。
+webcoupon_mail_stopped,우편 확인이 중단되었습니다. 우편함을 열면 다시 확인합니다.,Mail check interrupted. Open your inbox to retry.,メール確認が中断されました。メールを開くと再確認します。
 webcoupon_need_login,로그인한 뒤 쿠폰을 등록해 주세요.,Log in to redeem your Coupon.,ログインしてからクーポンを登録してください。
 webcoupon_opening,쿠폰 페이지를 여는 중입니다.,Opening Coupon page.,クーポンページを開いています。
 webcoupon_page_preparing,쿠폰 페이지를 준비 중입니다. 잠시 후 다시 시도해 주세요.,Preparing Coupon page. Try again shortly.,クーポンページを準備中です。しばらくしてから再試行してください。

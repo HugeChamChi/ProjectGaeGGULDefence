@@ -24,7 +24,7 @@ card_9108_brief,델탕이 일정 확률로 해킹 스택을 {count}배 생산합
 card_9108_desc,델탕이 해킹 스택 생산 시 {value}% 확률로 해당 생산량이 {count}배가 됩니다.,"Each time Deltan generates Hacking stacks, there's a {value}% chance to multiply the amount by {count}.",デルタンがハッキングスタックを生成する時、{value}%の確率で生成量が{count}倍になります。
 card_9108_name,넹 !,Yep!,はーい！
 card_9109_brief,델탕의 기본 해킹 충전 횟수를 바꾸고 생산량을 늘립니다.,Changes Deltan's base Hacking charge requirement and boosts output.,デルタンのハッキングの基本チャージ回数を変更し、生成量を増やします。
-card_9109_desc,"델탕의 기본 해킹 충전에 필요한 공격 횟수가 {count}로 바뀌고, 해킹 스택 생산량이 {value}배가 됩니다. 레벨 효과의 필요 공격 횟수 감소는 별도로 적용됩니다.",Deltan's base Hacking charge takes {count} attacks and stack output becomes ×{value}. Level effects reduce the required attacks separately.,デルタンのハッキングの基本チャージに必要な攻撃回数が{count}回になり、ハッキングスタック生成量が{value}倍になります。レベル効果による必要攻撃回数の減少は別途適用されます。
+card_9109_desc,"델탕의 기본 해킹 충전에 필요한 공격 횟수가 {count}로 바뀌고, 해킹 스택 생산량이 {value}배가 됩니다. 레벨 효과의 필요 공격 횟수 감소는 별도로 적용됩니다.",Deltan's base Hacking charge takes {count} attacks and stack output becomes ×{value}. Level effects reduce the required attacks separately.,デルタンのハッキングの基本チャージに必要な攻撃回数が{count}回、ハッキングスタック生成量が{value}倍になります。レベル効果の攻撃回数減少は別途適用されます。
 card_9109_name,넹...,Yep...,はーい…
 card_9110_brief,액티브 스킬의 쿨타임이 감소합니다.,Reduces Active Skill cooldown.,アクティブスキルのクールタイムを短縮します。
 card_9110_desc,액티브 스킬의 쿨타임이 {value}% 감소합니다.,Reduces Active Skill cooldown by {value}%.,アクティブスキルのクールタイムを{value}%短縮します。
@@ -87,7 +87,7 @@ card_9129_brief,감망이 한 번에 소비할 수 있는 해킹 스택이 증�
 card_9129_desc,감망의 1회 최대 해킹 스택 소비량이 {consumption}%가 됩니다. 스택이 부족하면 남은 만큼만 소비합니다.,"Gamman's Hacking stack limit per use becomes {consumption}% of normal. If fewer remain, only those are consumed.",ガンマンの1回のハッキングスタック消費上限が通常の{consumption}%になります。不足時は残りだけ消費します。
 card_9129_name,소켓 확장,Socket Expansion,ソケット拡張
 card_9130_brief,감망이 해킹 스택을 적게 소비하는 대신 스택당 피해가 증가합니다.,Gamman consumes fewer Hacking stacks for more damage per stack.,ガンマンのハッキングスタック消費量が減る代わりに、1スタックあたりのダメージが増加します。
-card_9130_desc,"감망의 1회 최대 해킹 스택 소비량이 {consumption}%가 되고, 소비 스택으로 추가되는 피해가 {damage}배가 됩니다. 기본 스킬 피해는 유지됩니다.",Gamman's Hacking stack limit per use becomes {consumption}% of normal. Damage from consumed stacks is multiplied by {damage}. Base skill damage stays the same.,ガンマンの1回のハッキングスタック消費上限が通常の{consumption}%になり、消費スタックによる追加ダメージが{damage}倍になります。基本スキルダメージは変わりません。
+card_9130_desc,"감망의 1회 최대 해킹 스택 소비량이 {consumption}%가 되고, 소비 스택으로 추가되는 피해가 {damage}배가 됩니다. 기본 스킬 피해는 유지됩니다.","Gamman's max Hacking stacks per use become {consumption}% of normal, and damage from consumed stacks is ×{damage}. Base skill damage is unchanged.",ガンマンの1回のハッキングスタック消費上限が通常の{consumption}%になり、消費スタックによる追加ダメージが{damage}倍になります。基本スキルダメージは変わりません。
 card_9130_name,경량화,Lightweight,軽量化
 card_9131_brief,공유 해킹 스택 상한이 증가합니다.,Raises the shared Hacking stack cap.,ハッキングスタックの共有上限が増加します。
 card_9131_desc,공유 해킹 스택 상한이 {capacity} 증가합니다.,Raises the shared Hacking stack cap by {capacity}.,ハッキングスタックの共有上限が{capacity}増加します。
@@ -114,13 +114,13 @@ card_9138_brief,베탕의 기본 스킬 자폭 발사 수가 증가합니다.,Be
 card_9138_desc,베탕이 기본 스킬로 자폭 드론을 {value}기 더 발사합니다. 독립 주기 발사에는 적용되지 않습니다.,Betan's base skill launches {value} extra Self-Destruct Drones. Separate periodic launches are unaffected.,ベタンの基本スキルで自爆ドローンを追加で{value}機発射します。独立した定期発射には適用されません。
 card_9138_name,Ctrl C + V,Ctrl C + V,Ctrl C + V
 card_9139_brief,베탕이 자기 자폭 적중을 모아 다음 기본 스킬에 추가탄을 발사합니다.,Betan builds up self-destruct hits to fire extra shots on its next base skill.,ベタンが自身の自爆命中回数をため、次の基本スキルで追加弾を発射します。
-card_9139_desc,각 베탕이 자기 자폭 드론을 {value}회 적중시키면 다음 기본 스킬 1회에 {secondary}기를 추가합니다. 직접 피해와 해킹 적중을 포함하며 최대 1회분 저장합니다.,"After {value} hits by its own Self-Destruct Drones, each Betan launches {secondary} extra drones on its next base skill. Direct damage and Hacking hits count. Stores one bonus use at most.",各ベタンは自身の自爆ドローンが{value}回命中すると次の基本スキル1回に{secondary}機追加します。直接ダメージとハッキングの命中が対象で、最大1回分ストックできます。
+card_9139_desc,각 베탕이 자기 자폭 드론을 {value}회 적중시키면 다음 기본 스킬 1회에 {secondary}기를 추가합니다. 직접 피해와 해킹 적중을 포함하며 최대 1회분 저장합니다.,"After {value} hits by its own Self-Destruct Drones (damage or Hacking), each Betan adds {secondary} drones to its next base skill. Stores one use at most.",各ベタンは自身の自爆ドローンが{value}回命中すると次の基本スキル1回に{secondary}機追加します。直接ダメージとハッキングの命中が対象で、最大1回分ストックできます。
 card_9139_name,포인트 적립,Reward Points,ポイント還元
 card_9140_brief,직접 자폭이 해킹 스택을 소량 소비해 강해집니다.,Direct self-destructs consume a few Hacking stacks for extra damage.,直接自爆が少量のハッキングスタックを消費して強くなります。
-card_9140_desc,직접 피해 자폭이 적중할 때 사용 가능한 해킹 스택을 최대 {value}개 소비합니다. 소비한 스택당 자기 피해가 {secondary}% 증가합니다. 감망 운반탄은 추가 소비하지 않습니다.,"On hit, direct self-destructs consume up to {value} available Hacking stacks, gaining {secondary}% damage per stack consumed. Gamman's carrier drones consume no extra stacks.",直接ダメージを与える自爆が命中時に使用可能なハッキングスタックを最大{value}個消費し、1個につき自身のダメージが{secondary}%増加します。ガンマンの運搬弾は追加消費しません。
+card_9140_desc,직접 피해 자폭이 적중할 때 사용 가능한 해킹 스택을 최대 {value}개 소비합니다. 소비한 스택당 자기 피해가 {secondary}% 증가합니다. 감망 운반탄은 추가 소비하지 않습니다.,"On hit, direct self-destructs consume up to {value} Hacking stacks for {secondary}% more damage per stack. Gamman's carrier drones consume no extra stacks.",直接ダメージの自爆は命中時にハッキングスタックを最大{value}個消費し、1個につきダメージが{secondary}%増加します。ガンマンの運搬弾は追加消費しません。
 card_9140_name,하나만 빌려갈게,Just Borrowing One,ひとつだけ借りるね
 card_9141_brief,감망이 기존 기폭 대신 자폭 드론으로 공격을 전달합니다.,Gamman delivers its attack via a Self-Destruct Drone instead of the usual Detonation.,ガンマンが通常の起爆の代わりに自爆ドローンで攻撃を届けます。
-card_9141_desc,감망이 스택을 예약하고 기존 기폭 대신 자폭 드론 1기로 같은 공격을 전달합니다. 적중 시 한 번 소비하며 취소되면 반환합니다. 해킹 자폭 전환은 적용되지 않습니다.,Gamman reserves stacks and delivers the same attack via one Self-Destruct Drone instead of Detonation. Stacks are consumed once on hit or returned on cancellation. Hacking Self-Destruct conversion doesn't apply.,ガンマンがスタックを予約し、起爆の代わりに自爆ドローン1機で同じ攻撃を届けます。命中時に一度だけ消費し、中止時は返却します。ハッキング自爆への変換は対象外です。
+card_9141_desc,감망이 스택을 예약하고 기존 기폭 대신 자폭 드론 1기로 같은 공격을 전달합니다. 적중 시 한 번 소비하며 취소되면 반환합니다. 해킹 자폭 전환은 적용되지 않습니다.,"Gamman reserves stacks and delivers the same attack by one Self-Destruct Drone, not Detonation. Spent once on hit, returned if canceled. Can't become a Hacking Self-Destruct.",ガンマンがスタックを予約し、起爆の代わりに自爆ドローン1機で同じ攻撃を届けます。命中時に一度だけ消費し、中止時は返却します。ハッキング自爆への変換は対象外です。
 card_9141_name,피싱 메일,Phishing Mail,フィッシングメール
 card_9142_brief,베탕의 기본 스킬 준비가 빨라집니다.,Betan's base skill charges faster.,ベタンの基本スキルの準備が早くなります。
 card_9142_desc,베탕의 기본 스킬 준비 시간이 {value}배가 됩니다. 독립 주기 자폭 발사는 변하지 않습니다.,Betan's base skill charge time becomes ×{value}. Separate periodic self-destruct launches are unaffected.,ベタンの基本スキルの準備時間が{value}倍になります。独立した定期自爆発射は変わりません。
@@ -129,7 +129,7 @@ card_9143_brief,보스 패턴 차단에 성공하면 베탕마다 자폭 드론�
 card_9143_desc,액티브 스킬로 보스 패턴 파훼 시 배치된 베탕마다 자폭 드론을 1기씩 즉시 발사합니다.,Block a Boss move with the Active Skill to instantly launch one Self-Destruct Drone per deployed Betan.,アクティブスキルでボスの技を阻止すると、配置中のベタン1体につき自爆ドローンを即座に1機発射します。
 card_9143_name,이건 서비스,On the House,これはおまけ
 card_9144_brief,직접 자폭이 강해지는 대신 베탕 기본 스킬 쿨타임이 길어집니다.,"Direct self-destructs hit harder, but Betan's base skill cooldown increases.",直接自爆が強くなる代わりにベタンの基本スキルのクールタイムが延びます。
-card_9144_desc,"모든 직접 피해 자폭의 피해가 {value}배, 베탕 기본 스킬 쿨타임이 {secondary}배가 됩니다. 독립 주기 발사 간격은 변하지 않습니다.",All direct self-destruct damage becomes ×{value} and Betan's base skill cooldown becomes ×{secondary}. Separate periodic launch intervals are unchanged.,すべての直接自爆ダメージが{value}倍、ベタンの基本スキルのクールタイムが{secondary}倍になります。独立した定期発射の間隔は変わりません。
+card_9144_desc,"모든 직접 피해 자폭의 피해가 {value}배, 베탕 기본 스킬 쿨타임이 {secondary}배가 됩니다. 독립 주기 발사 간격은 변하지 않습니다.",All direct self-destruct damage is ×{value} and Betan's base skill cooldown is ×{secondary}. Periodic launch intervals are unchanged.,すべての直接自爆ダメージが{value}倍、ベタンの基本スキルのクールタイムが{secondary}倍になります。独立した定期発射の間隔は変わりません。
 card_9144_name,불법개조,Illegal Mods,違法改造
 card_9145_brief,자폭 적중으로 보스 방어력을 잠시 낮춥니다.,Self-destruct hits briefly lower Boss DEF.,自爆命中時にボスの防御力を一時的に下げます。
 card_9145_desc,자폭 적중 후 {secondary}초 동안 보스 방어력이 {value}% 감소합니다. 중첩 없이 시간을 갱신하며 아머브레이크와 함께 적용됩니다.,Self-destruct hits lower Boss DEF by {value}% for {secondary}s. Repeat hits refresh the duration without stacking. Works alongside Armor Break.,自爆命中後{secondary}秒間、ボスの防御力が{value}%低下します。重複せず時間を更新し、アーマーブレイクと併用できます。
@@ -303,7 +303,7 @@ totem_level2_detail,"범위 안 유닛 레벨 [+2]
 90도 회전 · 합산 · 최대 15
 범위를 벗어나면 레벨과 미달 해금 효과가 즉시 복구됩니다.","Unit level in range [+2]
 90° rotation · Stacks · Max 15
-Leaving range immediately reverts levels and removes effects whose requirements are no longer met.","範囲内のユニットレベル [+2]
+Levels and unmet unlock effects revert on leaving range.","範囲内のユニットレベル [+2]
 90度回転・加算・最大15
 範囲を出るとレベルがすぐに戻り、条件を満たさなくなった効果も解除されます。"
 totem_level3_desc,"범위 안 유닛 레벨 [+3]
@@ -314,7 +314,7 @@ totem_level3_detail,"범위 안 유닛 레벨 [+3]
 90도 회전 · 합산 · 최대 15
 범위를 벗어나면 레벨과 미달 해금 효과가 즉시 복구됩니다.","Unit level in range [+3]
 90° rotation · Stacks · Max 15
-Leaving range immediately reverts levels and removes effects whose requirements are no longer met.","範囲内のユニットレベル [+3]
+Levels and unmet unlock effects revert on leaving range.","範囲内のユニットレベル [+3]
 90度回転・加算・最大15
 範囲を出るとレベルがすぐに戻り、条件を満たさなくなった効果も解除されます。"
 totemlevel_betan_12,기본 스킬 3번마다 자폭 드론 1기 추가,+1 Self-Destruct Drone every 3 base skill uses,基本スキル3回ごとに自爆ドローンを1機追加

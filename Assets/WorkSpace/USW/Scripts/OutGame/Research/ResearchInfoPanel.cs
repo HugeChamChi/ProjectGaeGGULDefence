@@ -73,6 +73,7 @@ public sealed class ResearchInfoPanel
             new Vector2(0.5f, 0.5f), new Vector2(0f, 33f), new Vector2(IconSize - 40f, DotSize));
         _title = Text(panel, "Title", TitleFont, TextAlignmentOptions.Left, 356f, 54f, 94f, 181f);
         _statName = Text(panel, "StatName", StatFont, TextAlignmentOptions.MidlineLeft, ContentLeft + ContentPadding, ContentRight + ContentPadding, ContentCenterY - ContentLineHeight * 0.5f, ContentCenterY + ContentLineHeight * 0.5f);
+        _statName.textWrappingMode = TextWrappingModes.Normal;
         _currentValue = Text(panel, "CurrentValue", StatFont, TextAlignmentOptions.MidlineRight, ContentLeft, ContentRight, ContentCenterY - ContentLineHeight * 0.5f, ContentCenterY + ContentLineHeight * 0.5f);
         _currentValue.color = new Color32(218, 228, 235, 255);
         _valueArrow = ResearchUi.NewRect(panel, "ValueArrowSlot");
@@ -99,6 +100,9 @@ public sealed class ResearchInfoPanel
         arrow.DOAnchorPosY(10f, 0.8f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetUpdate(true).SetLink(arrow.gameObject);
         ResearchUi.Stretch(_recommendText.rectTransform, 14f, 0f, 14f, 0f);
         _recommendText.fontSize = _recommendText.fontSizeMax = 40f;
+        _recommendText.fontSizeMin = 20f;
+        _recommendText.textWrappingMode = TextWrappingModes.Normal;
+        _recommendText.lineSpacing = -30f;
         _recommend.onClick.AddListener(() =>
         {
             _pressedButton = (RectTransform)_recommend.transform;
