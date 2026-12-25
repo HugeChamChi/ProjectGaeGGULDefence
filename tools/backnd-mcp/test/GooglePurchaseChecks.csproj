@@ -27,6 +27,7 @@
     <Compile Include="../../../Assets/WorkSpace/HSD/Scripts/Research/UpgradeProjection.cs" />
     <ProjectReference Include="../GgdGooglePurchase/BackendFunction.csproj" />
     <Reference Include="Backend"><HintPath>../GgdGooglePurchase/dll/Backend.dll</HintPath></Reference>
+    <Reference Include="LitJson"><HintPath>../GgdGooglePurchase/dll/LitJson.dll</HintPath></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>../GgdGooglePurchase/dll/Newtonsoft.Json.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

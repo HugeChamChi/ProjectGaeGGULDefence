@@ -92,6 +92,17 @@ public class BFunc
         catch (Exception) { } // 원장이 근거다. 로그가 빠져도 지급 결과는 그대로 둔다.
     }
 
+    internal static string ReadAuthenticatedOwner(LitJson.JsonData userInfo)
+    {
+        if (userInfo is not { IsObject: true } || !userInfo.ContainsKey("row")) return null;
+        var row = userInfo["row"];
+        if (row is not { IsObject: true } || !row.ContainsKey("inDate")) return null;
+        var inDate = row["inDate"];
+        if (inDate is not { IsString: true }) return null;
+        string owner = (string)inDate;
+        return string.IsNullOrWhiteSpace(owner) ? null : owner;
+    }
+
     private static async Task<JObject> RunAsync()
     {
         var requestTime = DateTimeOffset.UtcNow;
@@ -106,8 +117,8 @@ public class BFunc
 
         var user = Backend.BMember.GetUserInfoV2();
         if (!user.IsSuccess()) return Status("account_required");
-        string owner = user.GetReturnValuetoJSON()["row"]["inDate"]?.ToString();
-        if (string.IsNullOrEmpty(owner)) return Status("account_required");
+        string owner = ReadAuthenticatedOwner(user.GetReturnValuetoJSON());
+        if (owner == null) return Status("account_required");
 
         // 모든 인증 계정을 받는다(2026-12-03 결정). owner는 호출자 인증에서만 정해져 다른 계정 지갑에 접근할 수 없다.
 
