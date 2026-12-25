@@ -124,12 +124,13 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59339871150399511
-    m_Localized: Changes Deltan's base Hacking charge requirement and boosts output.
+    m_Localized: Changes Deltan's base skill charge requirement and boosts Hacking
+      output.
     m_Metadata:
       m_Items: []
   - m_Id: 59339871150399512
-    m_Localized: "Deltan's base Hacking charge takes {count} attacks and stack output
-      becomes \xD7{value}. Level effects reduce the required attacks separately."
+    m_Localized: "Deltan's base skill charge takes {count} attacks and Hacking stack
+      output becomes \xD7{value}. Level effects reduce the required attacks separately."
     m_Metadata:
       m_Items: []
   - m_Id: 59339871150399513

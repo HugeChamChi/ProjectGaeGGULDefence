@@ -23,8 +23,8 @@ card_9107_name,넹?,Yep?,はーい？
 card_9108_brief,델탕이 일정 확률로 해킹 스택을 {count}배 생산합니다.,Deltan has a chance to generate ×{count} Hacking stacks.,デルタンが一定確率でハッキングスタックを{count}倍生成します。
 card_9108_desc,델탕이 해킹 스택 생산 시 {value}% 확률로 해당 생산량이 {count}배가 됩니다.,"Each time Deltan generates Hacking stacks, there's a {value}% chance to multiply the amount by {count}.",デルタンがハッキングスタックを生成する時、{value}%の確率で生成量が{count}倍になります。
 card_9108_name,넹 !,Yep!,はーい！
-card_9109_brief,델탕의 기본 해킹 충전 횟수를 바꾸고 생산량을 늘립니다.,Changes Deltan's base Hacking charge requirement and boosts output.,デルタンのハッキングの基本チャージ回数を変更し、生成量を増やします。
-card_9109_desc,"델탕의 기본 해킹 충전에 필요한 공격 횟수가 {count}로 바뀌고, 해킹 스택 생산량이 {value}배가 됩니다. 레벨 효과의 필요 공격 횟수 감소는 별도로 적용됩니다.",Deltan's base Hacking charge takes {count} attacks and stack output becomes ×{value}. Level effects reduce the required attacks separately.,デルタンのハッキングの基本チャージに必要な攻撃回数が{count}回、ハッキングスタック生成量が{value}倍になります。レベル効果の攻撃回数減少は別途適用されます。
+card_9109_brief,델탕의 기본 스킬 충전 횟수를 바꾸고 해킹 스택 생산량을 늘립니다.,Changes Deltan's base skill charge requirement and boosts Hacking output.,デルタンの基本スキルチャージ回数を変更し、ハッキングスタック生成量を増やします。
+card_9109_desc,"델탕의 기본 스킬 충전에 필요한 공격 횟수가 {count}로 바뀌고, 해킹 스택 생산량이 {value}배가 됩니다. 레벨 효과의 필요 공격 횟수 감소는 별도로 적용됩니다.",Deltan's base skill charge takes {count} attacks and Hacking stack output becomes ×{value}. Level effects reduce the required attacks separately.,デルタンの基本スキルチャージに必要な攻撃回数が{count}回、ハッキングスタック生成量が{value}倍になります。レベル効果の攻撃回数減少は別途適用されます。
 card_9109_name,넹...,Yep...,はーい…
 card_9110_brief,액티브 스킬의 쿨타임이 감소합니다.,Reduces Active Skill cooldown.,アクティブスキルのクールタイムを短縮します。
 card_9110_desc,액티브 스킬의 쿨타임이 {value}% 감소합니다.,Reduces Active Skill cooldown by {value}%.,アクティブスキルのクールタイムを{value}%短縮します。
@@ -42,7 +42,7 @@ card_9114_brief,액티브 스킬의 피해량이 증가합니다.,Boosts Active 
 card_9114_desc,액티브 스킬의 피해량이 {value}배가 됩니다.,Multiplies Active Skill damage by {value}.,アクティブスキルのダメージが{value}倍になります。
 card_9114_name,황금 모노클,Golden Monocle,黄金のモノクル
 card_9115_brief,각 베탕은 자신의 자폭 드론이 폭발하면 스킬 쿨타임이 감소합니다.,Each Betan's skill cooldown drops when its own Self-Destruct Drone explodes.,各ベタンは自身の自爆ドローンが爆発するとスキルクールタイムが短縮されます。
-card_9115_desc,각 베탕은 자신의 자폭 드론이 폭발할 때마다 남은 스킬 쿨타임이 {seconds}초 감소합니다.,Each Betan's remaining skill cooldown drops by {seconds}s whenever its own Self-Destruct Drone explodes.,各ベタンは自身の自爆ドローンが爆発するたびにスキルの残りクールタイムが{seconds}秒短縮されます。
+card_9115_desc,각 베탕은 자신의 자폭 드론이 폭발할 때마다 남은 스킬 쿨타임이 {seconds}초 감소합니다.,Each Betan's remaining skill cooldown drops by {seconds}s whenever its own Self-Destruct Drone explodes.,各ベタンは自身の自爆ドローンが爆発するたびに残りのスキルクールタイムが{seconds}秒短縮されます。
 card_9115_name,수리 키트,Repair Kit,修理キット
 card_9116_brief,다음 선택지가 레전더리 등급으로 고정됩니다.,Your next choice is guaranteed Legendary.,次の選択肢はレジェンド確定です。
 card_9116_desc,다음 선택지가 레전더리 등급으로 고정됩니다.,Your next choice is guaranteed Legendary.,次の選択肢はレジェンド確定です。

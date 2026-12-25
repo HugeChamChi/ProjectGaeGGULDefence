@@ -34,6 +34,9 @@ namespace HSD.Editor
                 if (clear != null) { clear.boolValue = true; assetObject.ApplyModifiedPropertiesWithoutUndo(); }
             }
 
+            if (asset.atlasPopulationMode != AtlasPopulationMode.Dynamic || asset.sourceFontFile != font)
+                throw new InvalidOperationException($"[JapaneseFallbackFont] {AssetPath}의 Atlas Population Mode를 Dynamic으로 설정하고 {SourcePath}를 원본으로 연결하세요.");
+
             var settings = new SerializedObject(TMP_Settings.instance);
             var list = settings.FindProperty("m_fallbackFontAssets");
             bool listed = false;

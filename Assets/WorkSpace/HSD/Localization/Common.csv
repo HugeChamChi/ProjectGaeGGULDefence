@@ -119,6 +119,7 @@ battle_tab_start,게임 시작,Start,ゲーム開始
 battle_wave,WAVE {0},WAVE {0},ウェーブ {0}
 boot_btn_google,Google로 로그인,Sign in with Google,Googleでログイン
 boot_btn_guest,게스트로 시작,Play as Guest,ゲストで開始
+boot_btn_login,로그인 화면으로,Back to sign-in,ログイン画面へ
 boot_btn_reconnect,다시 접속,Reconnect,再接続
 boot_btn_update,업데이트,Update,アップデート
 boot_connection_lost,서버와 연결이 원활하지 않아요. 확인을 누르면 첫 화면으로 돌아가 다시 연결합니다.,Unstable server connection. Tap Confirm to return to the title screen and reconnect.,サーバーとの接続が不安定です。確認を押すとタイトルに戻って再接続します。
@@ -487,7 +488,7 @@ save_upgrade_unconfirmed,강화 저장 결과를 확인해야 합니다. 재접�
 save_waiting,저장 대기,Save Pending,保存待ち
 selection_all_units,모든 유닛,All Units,全ユニット
 selection_applied_once,획득 즉시 1회 적용,Applies once on pickup,獲得時に即時1回適用
-selection_applies_to,적용,Apply,適用
+selection_applies_to,적용,Applies to,適用対象
 selection_chief,족장,Chief,族長
 selection_chief_detail,"<size=140%>{0}</size>  <color=#B8B5E6>족장</color>
 기본 쿨타임 {1:0.#}초
@@ -505,7 +506,7 @@ selection_title,획득한 선택지 <color=#{0}>{1}</color>,Choices Taken <color
 settings_btn_back,뒤로가기,Back,戻る
 settings_btn_lobby,로비이동,To Lobby,ロビーへ
 settings_damage_floater,데미지 플로터,Damage Numbers,ダメージ表示
-settings_frame_rate,프레임,Frame,フレーム
+settings_frame_rate,프레임,Frame rate,フレームレート
 settings_language,언어  {0},Language  {0},言語  {0}
 settings_language_changed,언어를 변경했습니다. 번역이 등록된 화면부터 적용됩니다.,Language changed. Applies to screens with translations available.,言語を変更しました。翻訳済みの画面から適用されます。
 settings_language_label,언어,Language,言語
@@ -562,6 +563,7 @@ Confirm purchase?","ゴールド{0}で
 {1} {2}を
 購入しますか？"
 shop_day_checking,상점 날짜를 확인 중이에요.,Checking shop date.,ショップの日付を確認中です。
+shop_first_adventure,첫 모험 패키지,First Adventure Pack,初冒険パック
 shop_free,무료,Free,無料
 shop_history_failed,구매 내역을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.,Couldn't check purchase history. Try again shortly.,購入履歴を確認できません。後で再度お試しください。
 shop_insufficient,재화가 부족해요.,Not enough currency.,通貨が足りません。
@@ -588,6 +590,7 @@ shop_sold_out,구매완료,Purchased,購入済み
 shop_update_required,앱을 업데이트한 뒤 다시 시도해 주세요.,Update the app and try again.,アプリを更新して再試行してください。
 shop_wallet_failed,서버 재화를 불러오지 못했어요. 연결을 확인해 주세요.,Couldn't load server balance. Check your connection.,残高を取得できません。通信状態を確認してください。
 shop_wallet_failed_short,서버 재화를 불러오지 못했어요,Couldn't load server balance,サーバーから残高を取得できませんでした
+shop_weekly_growth,주간 성장 보급,Weekly Growth Pack,週間成長パック
 sortie_config_failed,전투 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.,Couldn't load battle settings. Try again shortly.,戦闘設定を読み込めませんでした。しばらくしてから再試行してください。
 sortie_cost_invalid,출격 비용 설정을 확인해 주세요.,Check Sortie cost settings.,出撃コストの設定を確認してください。
 sortie_failed,출격을 완료하지 못했습니다. 예약된 출격은 다시 시도할 때 사용됩니다.,Sortie failed. Your reserved Sortie will be used on retry.,出撃できませんでした。予約した出撃は再試行時に使われます。
@@ -678,7 +681,7 @@ totem_bag_title,토템 가방,Totem Bag,トーテムバッグ
 totem_bag_unit_level,범위 안 유닛 레벨 <color=#2f9a25>{0}</color>,Unit level in range <color=#2f9a25>{0}</color>,範囲内のユニットレベル <color=#2f9a25>{0}</color>
 totem_growth_attack,공격력 {0:0.#}% 상승,ATK +{0:0.#}%,攻撃力 {0:0.#}%アップ
 totem_growth_food,{0}마다 식량 {1:0.#} 생성,Produces {1:0.#} Food every {0},{0}ごとに食料を{1:0.#}生産
-totem_growth_placed,배치,Place,配置
+totem_growth_placed,배치,Placed,配置時
 totem_growth_range,범위 {0}×{1}로 확장,Range expands to {0}×{1},範囲が{0}×{1}に拡大
 totem_info_attack,공격력 <color=#FFD700>{0:0}%</color> 증가,ATK +<color=#FFD700>{0:0}%</color>,攻撃力 <color=#FFD700>{0:0}%</color>アップ
 totem_info_attack_speed,공격 속도 <color=#FFD700>{0:0}%</color> 증가,Attack Speed +<color=#FFD700>{0:0}%</color>,攻撃速度 <color=#FFD700>{0:0}%</color>アップ
@@ -779,7 +782,7 @@ ui_off,OFF,OFF,OFF
 ui_on,ON,ON,ON
 ui_preparing,준비 중,Preparing,準備中
 ui_title_lobby,로비,Lobby,ロビー
-ui_title_notice,알림,Notifications,通知
+ui_title_notice,알림,Notice,お知らせ
 ui_title_reward,보상 획득,Rewards Earned,報酬獲得
 ui_touch_to_close,화면을 터치하면 닫힙니다,Tap to close,タップで閉じる
 unit_info_attack_speed_change,{0:0.##}/초 → <color=#69C875>{1}</color>,{0:0.##}/s → <color=#69C875>{1}</color>,{0:0.##}/秒 → <color=#69C875>{1}</color>

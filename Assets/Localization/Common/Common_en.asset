@@ -1855,7 +1855,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59279877323350016
-    m_Localized: Apply
+    m_Localized: Applies to
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822074
@@ -1905,7 +1905,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59279877323350021
-    m_Localized: Frame
+    m_Localized: Frame rate
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822081
@@ -2446,7 +2446,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822190
-    m_Localized: Place
+    m_Localized: Placed
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822191
@@ -2737,7 +2737,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822220
-    m_Localized: Notifications
+    m_Localized: Notice
     m_Metadata:
       m_Items: []
   - m_Id: 59277683949822221
@@ -2929,6 +2929,18 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 60570568334761984
     m_Localized: English
+    m_Metadata:
+      m_Items: []
+  - m_Id: 62378523019436032
+    m_Localized: Back to sign-in
+    m_Metadata:
+      m_Items: []
+  - m_Id: 62378523107516416
+    m_Localized: First Adventure Pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 62378523111710720
+    m_Localized: Weekly Growth Pack
     m_Metadata:
       m_Items: []
   references:

@@ -2815,6 +2815,18 @@ MonoBehaviour:
     m_Key: settings_language_name
     m_Metadata:
       m_Items: []
+  - m_Id: 62378523019436032
+    m_Key: boot_btn_login
+    m_Metadata:
+      m_Items: []
+  - m_Id: 62378523107516416
+    m_Key: shop_first_adventure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 62378523111710720
+    m_Key: shop_weekly_growth
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
