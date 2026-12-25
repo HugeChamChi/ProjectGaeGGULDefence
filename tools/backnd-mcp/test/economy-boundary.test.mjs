@@ -134,6 +134,22 @@ test('login reads accept a slow response while purchases, claims and ordinary sa
   assert.match(period, /if \(IsDirty\) await SaveAsync\(AppInitialization\.SlowResponseSeconds\);/);
 });
 
+test('boot reveals the lobby before preloading research and avoids repeating the Play update check after login choice', () => {
+  const unity = relative => read('../../../Assets/WorkSpace/' + relative);
+  const presenter = unity('HSD/Scripts/UI/Boot/AppStartupPresenter.cs');
+  const startup = presenter.slice(presenter.indexOf('private async UniTask LoadStartupAsync'), presenter.indexOf('private async UniTask PreloadResearchAsync'));
+  const lobby = startup.slice(startup.indexOf('if (_view.IsShopTest || _tutorialProgress.IsCompleted)'), startup.indexOf('boot_tutorial'));
+  assert.doesNotMatch(lobby, /beforeLoad:/);
+  assert.match(lobby, /await _scenes\.TransitionToSceneAsync\(_view\.LobbyScene, afterLoad:.*Debug\.Log\(\$"\[BootTiming\] lobby shown[^;]*;\s*if \(!_view\.IsShopTest\)\s*PreloadResearchAsync\([^;]*\.Forget\(\);/s);
+  assert.match(startup, /if \(!_view\.IsShopTest\s*&& _startLogin == AppInitialization\.StartLogin\.Remembered\s*&& SceneManager\.GetActiveScene\(\)\.name == AppLoadingScreen\.BootSceneName\)\s*\{\s*var updateAvailable = await HasPlayUpdateAsync\(token\);/);
+  assert.ok(startup.indexOf('await HasPlayUpdateAsync(token)') < startup.indexOf('_initialization.NeedsLoginChoice()'));
+
+  const research = unity('USW/Scripts/OutGame/Research/ResearchSaveService.cs');
+  const preload = research.slice(research.indexOf('UniTask PreloadAsync'), research.indexOf('public ResearchSaveSession GetSession'));
+  assert.match(preload, /var generation = _account\.Generation;\s*await UniTask\.NextFrame\(cancellationToken: token\);\s*if \(generation != _account\.Generation\) return;/);
+  assert.match(preload, /foreach \(var tree in _charts\.Trees\)\s*\{\s*if \(generation != _account\.Generation\) return;\s*await GetSession\(accountKey, tree, null\)\.LoadAsync\(token\);/);
+});
+
 test('the login limit counts silence, so slow answers in a row still finish', () => {
   const unity = relative => read('../../../Assets/WorkSpace/' + relative);
   const boot = unity('HSD/Scripts/CoreSystem/AppInitialization.cs');
@@ -163,7 +179,7 @@ test('a remembered Google login that cannot be restored silently asks for the ac
   const boot = read('../../../Assets/WorkSpace/HSD/Scripts/CoreSystem/AppInitialization.cs');
   const remembered = boot.slice(boot.indexOf('else if (identityLogin)'), boot.indexOf('else if (GoogleAccountAuth.PrefersGoogleLogin)'));
   // 화면 없는 인증은 NoCredential로 끝나면 재시도해도 같다. 실패하거나 게임 계정이 없으면 계정 선택창으로 한 번만 더 받는다.
-  assert.match(remembered, /for \(bool pick = recoveringSwitch \|\| restoredSession; ; pick = true\)/);
+  assert.match(remembered, /for \(bool pick = recoveringSwitch \|\| restoredSession \|\| start == StartLogin\.Google; ; pick = true\)/);
   assert.match(remembered, /RequestIdTokenAsync\(pick, token\)/);
   assert.match(remembered, /if \(linked \|\| pick\) break;/);
   // 다른 계정의 세션이 남아 있으면 그대로 쓰지 않는다. 그대로 쓰면 재시도가 계속 계정 불일치로 끝난다.
@@ -177,6 +193,22 @@ test('a remembered Google login that cannot be restored silently asks for the ac
   assert.ok(remembered.indexOf('if (!linked) throw') > 0 && remembered.indexOf('if (!linked) throw') < remembered.indexOf('AuthorizeFederation'));
   assert.doesNotMatch(remembered, /GuestLogin/);
   assert.match(boot, /if \(!recoveringSwitch && !IsRememberedOwner\)\s*throw/);
+});
+
+test('boot failure offers login selection without clearing the remembered account', () => {
+  const boot = read('../../../Assets/WorkSpace/HSD/Scripts/CoreSystem/AppInitialization.cs');
+  const screen = read('../../../Assets/WorkSpace/HSD/Scripts/CoreSystem/AppLoadingScreen.cs');
+  const presenter = read('../../../Assets/WorkSpace/HSD/Scripts/UI/Boot/AppStartupPresenter.cs');
+  assert.match(presenter, /if \(!_view\.IsShopTest && SceneManager\.GetActiveScene\(\)\.name == AppLoadingScreen\.BootSceneName\s*&& \(_initialization\.CanUseGoogle \|\| _initialization\.CanUseGuest\)\)\s*_view\.ShowLoginReturn\(\)/);
+  assert.match(presenter, /_initialization\.RequireReload\(\);\s*ShowLoginChoice\(\);/);
+  assert.match(screen, /ShowSecondaryButton\("boot_btn_login", _presenter\.PressLoginReturn\)/);
+  assert.match(screen, /ShowSecondaryButton\("boot_btn_guest", _presenter\.PressGuest\)/);
+  assert.match(boot, /if \(!recoveringSwitch && start != StartLogin\.Google\)/);
+  assert.match(boot, /if \(!recoveringSwitch && !IsRememberedOwner\)/);
+  const firstGoogle = boot.slice(boot.indexOf('if (firstGoogle)'), boot.indexOf('else if (identityLogin)'));
+  assert.match(firstGoogle, /if \(!string\.IsNullOrEmpty\(Backend\.BMember\.GetGuestID\(\)\)\)\s*throw new InvalidOperationException\(L10n\.Get\("account_logout_need_link"\)\)/);
+  assert.ok(firstGoogle.indexOf('GetGuestID()') < firstGoogle.indexOf('RequestIdTokenAsync'));
+  assert.doesNotMatch(presenter, /ForgetLogin\(|DeleteGuestInfo\(|ForgetGoogleLogin\(/);
 });
 
 test('a cancelled round reward load cannot overwrite the newer result', () => {

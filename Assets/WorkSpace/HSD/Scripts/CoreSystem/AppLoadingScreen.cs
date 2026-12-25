@@ -26,7 +26,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float _sceneLoadedProgress = 0.85f;
     private AppStartupPresenter _presenter;
     private bool _shopTest;
-    private Button _guestButton;
+    private Button _secondaryButton;
     private string _loginMessage;
     private float _progress;
     private float _reportedProgress;
@@ -80,24 +80,29 @@ public sealed class AppLoadingScreen : MonoBehaviour
 
     private void Start() => _presenter.Connect();
 
-    /// <summary>첫 실행: Google(가능한 빌드에서만)과 게스트 버튼을 보여 준다. 게스트 버튼은 재시도 버튼을 복제해 같은 모양을 쓴다.</summary>
-    public void ShowLoginChoice(bool canUseGoogle)
+    public void ShowLoginChoice(bool canUseGoogle, bool canUseGuest, string message)
     {
-        ShowRetry(L10n.Get("boot_login_choice"));
-        if (_guestButton == null)
-        {
-            _guestButton = Instantiate(_retryButton, _retryButton.transform.parent);
-            _guestButton.name = "GuestLoginButton";
-            _guestButton.onClick = new Button.ButtonClickedEvent();
-            _guestButton.onClick.AddListener(_presenter.PressGuest);
-            var source = (RectTransform)_retryButton.transform;
-            ((RectTransform)_guestButton.transform).anchoredPosition = source.anchoredPosition - new Vector2(0f, source.rect.height + 24f);
-            var label = _guestButton.GetComponentInChildren<TMP_Text>(true);
-            if (label != null) label.text = L10n.Get("boot_btn_guest");
-        }
-        _guestButton.gameObject.SetActive(true);
+        ShowRetry(message);
+        if (canUseGuest) ShowSecondaryButton("boot_btn_guest", _presenter.PressGuest);
         if (canUseGoogle) SetActionLabel(L10n.Get("boot_btn_google"));
         else _retryButton.gameObject.SetActive(false);
+    }
+
+    public void ShowLoginReturn() => ShowSecondaryButton("boot_btn_login", _presenter.PressLoginReturn);
+
+    private void ShowSecondaryButton(string key, UnityEngine.Events.UnityAction action)
+    {
+        if (_secondaryButton == null)
+        {
+            _secondaryButton = Instantiate(_retryButton, _retryButton.transform.parent);
+            _secondaryButton.name = "SecondaryLoginButton";
+            var source = (RectTransform)_retryButton.transform;
+            ((RectTransform)_secondaryButton.transform).anchoredPosition = source.anchoredPosition - new Vector2(0f, source.rect.height + 24f);
+        }
+        _secondaryButton.onClick = new Button.ButtonClickedEvent();
+        _secondaryButton.onClick.AddListener(action);
+        _secondaryButton.GetComponentInChildren<TMP_Text>(true).text = L10n.Get(key);
+        _secondaryButton.gameObject.SetActive(true);
     }
 
     /// <summary>큰 버튼의 글자. 기본은 다시 시도다.</summary>
@@ -116,7 +121,7 @@ public sealed class AppLoadingScreen : MonoBehaviour
     /// <summary>Shows an opaque, input-blocking cover above scene UI while preparation runs.</summary>
     public void Show(string message)
     {
-        if (_guestButton != null) _guestButton.gameObject.SetActive(false);
+        if (_secondaryButton != null) _secondaryButton.gameObject.SetActive(false);
         SetActionLabel(L10n.Get("ui_btn_retry"));
         if (_message != null) _message.text = message;
         if (_retryButton != null) _retryButton.gameObject.SetActive(false);

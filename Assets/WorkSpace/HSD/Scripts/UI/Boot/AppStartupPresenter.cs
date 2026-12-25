@@ -76,6 +76,21 @@ public sealed class AppStartupPresenter
         BeginStartup();
     }
 
+    public void PressLoginReturn()
+    {
+        if (_loading) return;
+        _initialization.RequireReload();
+        ShowLoginChoice();
+    }
+
+    private void ShowLoginChoice()
+    {
+        _choosingLogin = true;
+        bool savedGuest = _initialization.HasSavedGuest;
+        _view.ShowLoginChoice(_initialization.CanUseGoogle && !savedGuest, _initialization.CanUseGuest,
+            L10n.Get(savedGuest ? "account_logout_need_link" : "boot_login_choice"));
+    }
+
     private void ShowRetry(string message)
     {
         _updateAvailable = _choosingLogin = false;
@@ -122,22 +137,26 @@ public sealed class AppStartupPresenter
             // 로그인과 무관한 정의 에셋을 업데이트 확인·로그인과 함께 받는다. 실패하면 Table 초기화가 다시 받아 보고한다.
             Table.PreloadAssetsAsync().Forget(_ => { });
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (!_view.IsShopTest && SceneManager.GetActiveScene().name == AppLoadingScreen.BootSceneName
-                && await HasPlayUpdateAsync(token))
+            // Google/게스트 선택 화면에 도달하기 전에 이미 업데이트를 확인했다.
+            if (!_view.IsShopTest && _startLogin == AppInitialization.StartLogin.Remembered
+                && SceneManager.GetActiveScene().name == AppLoadingScreen.BootSceneName)
             {
-                ShowRetry(L10n.Get("boot_update_available"));
-                _updateAvailable = true;
-                _view.SetActionLabel(L10n.Get("boot_btn_update"));
-                return;
+                var updateAvailable = await HasPlayUpdateAsync(token);
+                Debug.Log($"[BootTiming] play update check {bootTimer.ElapsedMilliseconds}ms");
+                if (updateAvailable)
+                {
+                    ShowRetry(L10n.Get("boot_update_available"));
+                    _updateAvailable = true;
+                    _view.SetActionLabel(L10n.Get("boot_btn_update"));
+                    return;
+                }
             }
-            Debug.Log($"[BootTiming] play update check {bootTimer.ElapsedMilliseconds}ms");
 #endif
             // 저장된 로그인이 없는 첫 실행은 사용자가 Google/게스트를 고를 때까지 기다린다.
             if (!_view.IsShopTest && _startLogin == AppInitialization.StartLogin.Remembered
                 && SceneManager.GetActiveScene().name == AppLoadingScreen.BootSceneName && _initialization.NeedsLoginChoice())
             {
-                _view.ShowLoginChoice(_initialization.CanUseGoogle);
-                _choosingLogin = true;
+                ShowLoginChoice();
                 return;
             }
             // Restore the existing guest/linked account before consulting its tutorial record.
@@ -164,10 +183,7 @@ public sealed class AppStartupPresenter
             if (_view.IsShopTest || _tutorialProgress.IsCompleted)
             {
                 _view.Show(_view.IsShopTest ? "상점 테스트 준비 중…" : L10n.Get("boot_lobby"));
-                // 영구 강화 선로딩은 페이드 인과 함께 진행하고, 로비 씬을 불러오기 전에 끝낸다.
-                var research = _view.IsShopTest ? UniTask.CompletedTask : PreloadResearchAsync(token)
-                    .ContinueWith(() => Debug.Log($"[BootTiming] research preload {bootTimer.ElapsedMilliseconds}ms"));
-                await _scenes.TransitionToSceneAsync(_view.LobbyScene, beforeLoad: () => research, afterLoad: () =>
+                await _scenes.TransitionToSceneAsync(_view.LobbyScene, afterLoad: () =>
                 {
                     Debug.Log($"[BootTiming] lobby loaded {bootTimer.ElapsedMilliseconds}ms");
                     _view.ReportProgress(1f);
@@ -175,6 +191,8 @@ public sealed class AppStartupPresenter
                     return UniTask.CompletedTask;
                 }).AttachExternalCancellation(token);
                 Debug.Log($"[BootTiming] lobby shown {bootTimer.ElapsedMilliseconds}ms");
+                if (!_view.IsShopTest)
+                    PreloadResearchAsync(token).ContinueWith(() => Debug.Log($"[BootTiming] research preload {bootTimer.ElapsedMilliseconds}ms")).Forget();
             }
             else
             {
@@ -200,12 +218,15 @@ public sealed class AppStartupPresenter
             ShowRetry(_view.IsShopTest ? "상점 테스트 로딩 실패\n" + error.Message
                 : Debug.isDebugBuild && error.Message.StartsWith("Google 로그인 실패", StringComparison.Ordinal) ? error.Message
                 : Debug.isDebugBuild ? L10n.Get("boot_failed") + "\n" + error.GetType().Name + ": " + error.Message : L10n.Get("boot_failed"));
+            if (!_view.IsShopTest && SceneManager.GetActiveScene().name == AppLoadingScreen.BootSceneName
+                && (_initialization.CanUseGoogle || _initialization.CanUseGuest))
+                _view.ShowLoginReturn();
             Debug.LogWarning("[AppLoadingScreen] Startup preparation failed: " + error.Message);
         }
         finally { _loading = false; }
     }
 
-    // 영구 강화 탭이 열리자마자 그려지도록 진행을 미리 받는다. 실패해도 로비 진입은 막지 않고 탭이 다시 시도한다.
+    // 로비가 열린 뒤 강화 탭에 쓸 진행을 미리 받는다. 먼저 탭을 열면 같은 준비를 기다린다.
     private async UniTask PreloadResearchAsync(CancellationToken token)
     {
         try { await _research.PreloadAsync(token); }
