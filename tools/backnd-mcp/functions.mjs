@@ -161,13 +161,18 @@ export const functionBuild = environment => withBuild(async () => {
   return { built: true, project, environment };
 });
 
+/** 테스트 계정(backend config 세션)으로 원격 펑션을 한 번 부르고 응답 JSON을 돌려준다. 실패하면 예외. */
+export async function invokeFunction(environment, payload) {
+  const { profile, name } = functionTarget(environment);
+  const data = await backend(['invoke', name, '--project', project, '--profile', profile, '--data', '-', '--yes'], '',
+    JSON.stringify(payload));
+  return JSON.parse(data.functionResult);
+}
+
 /** 지금 원격 펑션이 답하는 식별값. 응답이 없으면 null, 식별값이 없는 이전 빌드면 "". */
 export async function remoteBuildId(environment) {
-  const { profile, name } = functionTarget(environment);
   try {
-    const data = await backend(['invoke', name, '--project', project, '--profile', profile, '--data', '-', '--yes'], '',
-      JSON.stringify({ operation: 'status', receiptVersion: 2 }));
-    const reply = JSON.parse(data.functionResult);
+    const reply = await invokeFunction(environment, { operation: 'status', receiptVersion: 2 });
     return reply.status === 'ready' ? reply.build ?? '' : null;
   } catch { return null; }
 }

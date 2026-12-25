@@ -164,6 +164,8 @@ node tools/backnd-mcp/check-local.mjs
 node tools/backnd-mcp/check-live.mjs
 # 업로드하고 적용한 뒤 1차 대상 3개 대조 (두 번째 인자 DEV 또는 LIVE, 생략 시 DEV)
 node tools/backnd-mcp/live-bundle.mjs outputs/backnd-mcp/unit-xlsx-20261025 DEV
+# DEV 원격 QA: 배포된 DEV 펑션에 거절·상태 요청만 보내 응답·빌드 식별값·응답 시간 확인(DB 쓰기 없음, 테스트 계정 로그인 필요)
+node tools/backnd-mcp/qa-remote.mjs
 ```
 
 C# 컴파일 검사는 .NET 9 SDK가 필요하며 Unity 안에서의 실행 검증을 대신하지 않는다. 테스트는 별도 임시 데이터로 XLSX/CSV 왕복 및 셀 타입, 누락/음수/중복/참조 오류 거부, 변경 비교, 파일 변조, 프로젝트 외부 경로, 동일 릴리스 덮어쓰기 거부 및 실제 stdio MCP handshake/tools 호출을 확인한다. 상세 결과는 [VERIFICATION.md](VERIFICATION.md).
