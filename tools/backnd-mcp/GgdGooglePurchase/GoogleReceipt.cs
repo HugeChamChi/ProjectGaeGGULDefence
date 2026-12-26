@@ -78,7 +78,7 @@ internal sealed record GoogleReceipt(string Id, string OrderHash, string Product
             reason = "purchase_time";
             if (purchaseTime <= 0 || purchaseTime > DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeMilliseconds()) return null;
             reason = null;
-            return new GoogleReceipt("GooglePlay:" + Hash(token), Hash(order), product, (bool)purchase["acknowledged"], purchaseTime)
+            return new GoogleReceipt(ReceiptIdForToken(token), Hash(order), product, (bool)purchase["acknowledged"], purchaseTime)
                 { PurchaseToken = token, AccountHash = external ?? obfuscated };
         }
         catch (Exception error) when (error is JsonException or FormatException or CryptographicException or OverflowException)
@@ -101,5 +101,8 @@ internal sealed record GoogleReceipt(string Id, string OrderHash, string Product
             + (ids.Count > 0 && ids[0] is JObject line ? ",keys=" + string.Join("|", line.Properties().Select(p => p.Name)) : "")
         : "type=" + value.Type;
     private static bool IsInteger(JToken value, int expected) => value?.Type == JTokenType.Integer && JToken.DeepEquals(value, new JValue(expected));
+    /// <summary>구매 토큰의 영수증 ID(iap_purchase 키). Google 무효 구매 목록 대조에도 같은 식을 쓴다.</summary>
+    internal static string ReceiptIdForToken(string token) => "GooglePlay:" + Hash(token);
+
     internal static string Hash(string input) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input))).ToLowerInvariant();
 }

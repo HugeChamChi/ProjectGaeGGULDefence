@@ -50,6 +50,8 @@ function checkRuntime() {
   } else console.log('- 출석 보상 7일 확인');
   if (runtime.battleMaxBossProgress === undefined) console.log('- 경고: battleMaxBossProgress 없음');
   if (runtime.battleMaxRound === undefined) console.log('- 경고: battleMaxRound 없음: 서버 최고 라운드 기록·라운드 보상 수령이 닫힌다');
+  if (!fs.existsSync(path.join(here, 'GgdGooglePurchase', `google-play-refund.${env}.local.json`)))
+    console.log(`- 경고: google-play-refund.${env}.local.json 없음: Google 환불 회수가 꺼진다(서비스 계정 JSON, 재무 데이터 보기 권한)`);
 }
 
 function dbTable(command) {

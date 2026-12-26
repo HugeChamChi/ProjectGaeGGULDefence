@@ -126,6 +126,17 @@ internal sealed class BackndEconomyStore(Client db) : IEconomyStore
     public async Task<int> DeleteExpiredOperations(string owner, long cutoffUnix) =>
         (await db.From<EconomyOperation>().Where(EconomyService.ExpiredOperation(owner, cutoffUnix)).Delete()).AffectedRows;
 
+    /// <summary>전역 환불 대조 진행 행(시스템 소유, 재화 없음)만 리비전 조건부로 바꾼다. 계정의 경제 원장 행은 이 경로로 바꾸지 못한다.</summary>
+    internal async Task<bool> TryUpdateRefundSync(long expectedRevision, EconomyOperation row)
+    {
+        string key = row.Key, owner = IapRefund.SyncOwner;
+        if (row.Owner != owner) return false;
+        var saved = await db.From<EconomyOperation>().Where(x => x.Key == key && x.Owner == owner && x.Revision == expectedRevision)
+            .Set(x => x.Outcome, row.Outcome).Set(x => x.Result, row.Result).Set(x => x.Revision, row.Revision)
+            .Set(x => x.CommittedAt, row.CommittedAt).Update();
+        return saved.AffectedRows == 1;
+    }
+
     private async Task<bool> CommitAsync(TransactionBuilder transaction)
     {
         try

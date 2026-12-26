@@ -81,6 +81,8 @@
 | 8 | `revision` | int64 | ❌ | `0` | 커밋 직후 지갑 버전 |
 | 9 | `expiresat` | int64 | ❌ | `0` | 지워도 되는 UTC Unix 초. `0`은 영구. 지금은 날짜 표시 행(`refund_check`·`attendance_visit`·`mission_visit`)만 그날 종료 7일 뒤 값을 갖는다 |
 
+예약 owner `system:google_void_sync`: 환경별 Google 환불 대조 진행 행 하나(action `google_void_sync`, 영구). 지갑이 없고 재화를 바꾸지 않는다. `result`에 진행 위치를 담고 `revision`은 이 행의 조건부 갱신 버전이다(2026-12-26).
+
 ## 4. `adminmail` — 지정 계정 관리자 우편 원본 (7개 컬럼)
 
 | # | 컬럼 | 타입 | Nullable | 기본값 | 설명 |

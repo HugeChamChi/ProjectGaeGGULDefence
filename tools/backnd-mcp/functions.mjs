@@ -16,7 +16,7 @@ export function sourceBuildId(environment, directory = project) {
   const hash = createHash('sha256').update(environment);
   const sources = fs.readdirSync(directory).filter(name => /\.(cs|csproj)$/.test(name) || name === 'backend-sdk.json').sort();
   for (const file of [...sources.map(name => path.join(directory, name)), path.join(directory, `purchase-runtime.${environment}.local.json`),
-    path.join(projectRoot, 'Assets/Resources/IAPProductCatalog.json')])
+    path.join(directory, `google-play-refund.${environment}.local.json`), path.join(projectRoot, 'Assets/Resources/IAPProductCatalog.json')])
     hash.update('\0' + path.basename(file) + '\0').update(fs.existsSync(file) ? fs.readFileSync(file) : '');
   return hash.digest('hex').slice(0, 16);
 }
