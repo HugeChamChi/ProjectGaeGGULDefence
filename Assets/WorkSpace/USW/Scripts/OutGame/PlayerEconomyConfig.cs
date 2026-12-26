@@ -12,7 +12,7 @@ public sealed class PlayerEconomyConfig : ScriptableObject
     [Min(1)] public int CharacterMaxLevel = 20;
     /// <summary>Stat multiplier a character gains per account level (0.1 = 10%).</summary>
     [Min(0f)] public float CharacterMultiplierPerLevel = .1f;
-    /// <summary>Team stat bonus the upgrade screen shows per chief level (0.02 = 2%). Battle does not apply it.</summary>
+    /// <summary>Team stat bonus per chief level (0.02 = 2%). Battle multiplies unit attack and food by it (AlphanActiveSkill.LevelStatBonus).</summary>
     [Min(0f)] public float ChiefBonusPerLevel = .02f;
 
     // Chart values (DEV_/LIVE_OutgameBalance) once installed, otherwise the bundled fields above (TODO G12).

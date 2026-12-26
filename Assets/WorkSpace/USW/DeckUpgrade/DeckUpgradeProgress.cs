@@ -9,11 +9,10 @@ namespace GaeGGUL.DeckUpgrade
     {
         public const string SaveKey = "DeckUpgradePreview.v1";
         public const string ChiefId = "AlphanChief";
-        /// <summary>Existing preview-only global bonus per chief level.</summary>
         private static PlayerEconomyConfig _bundled;
         private static PlayerEconomyConfig Bundled => _bundled != null ? _bundled : _bundled = UnityEngine.Resources.Load<PlayerEconomyConfig>("PlayerEconomyConfig");
         // Bundled values. Gameplay and UI read the two Current members, which return the DEV_/LIVE_OutgameBalance
-        // chart values once the chart is installed (TODO G12).
+        // chart values once the chart is installed (TODO G12). ChiefBonusPerLevel has no chart key yet; battle and UI read the bundled value.
         public static int MaxLevel => Bundled.CharacterMaxLevel;
         public static float MultiplierPerLevel => Bundled.CharacterMultiplierPerLevel;
         public static float ChiefBonusPerLevel => Bundled.ChiefBonusPerLevel;

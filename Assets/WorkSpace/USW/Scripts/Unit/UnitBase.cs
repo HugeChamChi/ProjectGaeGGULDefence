@@ -243,6 +243,8 @@ public abstract class UnitBase : MonoBehaviour, IDebuffSource
     }
 
     public float AccountUpgradeMultiplier { get; private set; } = 1f;
+    /// <summary>계정 강화 배율 × (1 + 족장 강화 보너스). 공격력·식량 생산에 쓴다(강화 화면 표시와 같은 식).</summary>
+    public float AccountStatMultiplier => AccountUpgradeMultiplier * (1f + (_deps?.Alphan?.LevelStatBonus ?? 0f));
 
     public void Init(UnitDependencies deps)
     {
@@ -384,7 +386,7 @@ public abstract class UnitBase : MonoBehaviour, IDebuffSource
     }
 
     public virtual float CurrentFoodProductionPerSecond => _resource?.CurrentFoodProductionPerSecond ?? 0f;
-    public virtual float GetBaseFoodPerSecond() => unitData != null ? (unitData.foodProduction.Get(currentTier) * AccountUpgradeMultiplier * LevelFoodGrowth + (LevelBonuses?.GetStat(UnitBonusStat.FoodFlat) ?? 0f)) * (1f + (LevelBonuses?.GetStat(UnitBonusStat.FoodPercent) ?? 0f)) : 0f;
+    public virtual float GetBaseFoodPerSecond() => unitData != null ? (unitData.foodProduction.Get(currentTier) * AccountStatMultiplier * LevelFoodGrowth + (LevelBonuses?.GetStat(UnitBonusStat.FoodFlat) ?? 0f)) * (1f + (LevelBonuses?.GetStat(UnitBonusStat.FoodPercent) ?? 0f)) : 0f;
     
     public int GetAttackDamage() => _stats?.GetAttackDamage() ?? 0;
     /// <summary>GetAttackDamage와 같고, 치명타 여부도 알려준다 (데미지 표시용).</summary>

@@ -403,8 +403,8 @@ public static class BalanceCalculatorLiveCheck
                     var unit = factory.CreateUnitFromData(row.Data);
                     if (unit == null) throw new InvalidOperationException($"유닛 생성 실패 · {row.Data.unitName}");
                     units.Add(unit);
-                    if (unit.AccountUpgradeMultiplier != 1f)
-                        throw new InvalidOperationException("측정 계정 강화가 Lv1 기준과 다릅니다.");
+                    if (unit.AccountStatMultiplier != 1f)
+                        throw new InvalidOperationException("측정 계정·족장 강화가 Lv1 기준과 다릅니다.");
                     unit.SetBaseLevel(row.BaseLevel);
                     spawner.PlaceUnitWithEffect(unit, cells.Current);
                 }
