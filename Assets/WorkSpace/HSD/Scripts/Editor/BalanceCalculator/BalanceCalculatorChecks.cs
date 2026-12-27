@@ -51,7 +51,7 @@ public static class BalanceCalculatorChecks
                 Check("베탕·디시그망 Lv12 충전과 피해", () => CheckLevelTwelve(assets));
                 CheckCoverage(assets, Check);
                 Check("마리 수·A/B 비교·난수 상태", () => CheckScaling(assets));
-                Check("감망·전투 드론 추가·카드 미반영 안내", () => CheckOmissions(assets));
+                Check("감망·전투 드론 추가·카드 미반영 안내·베탕 유무별 수리 키트", () => CheckOmissions(assets));
             }
         }
         finally
@@ -329,6 +329,24 @@ public static class BalanceCalculatorChecks
         composition.Rows[0].Data = assets.Units.Single(data => assets.Prefab(data) is Drone_Zeltan);
         composition.Rows[0].BaseLevel = 15;
         Require(!BalanceCalculator.Calculate(assets, composition, null).HasOmittedDamage, "식량만 미반영인 젤탕에 피해 배지가 붙었습니다.");
+
+        // 수리 키트의 쿨타임 환급은 베탕 자폭이 터질 때 베탕 스킬 타이머만 앞당긴다(DroneManager.NotifySelfDestructExplosion).
+        var repair = assets.Cards.First(data => SelectionDefinitionReader.CopyDefinition(data).Effects.Any(effect => effect is ExplosionSkillRecoveryDefinition));
+        var zeltan = composition.Rows[0].Data;
+        var betan = assets.Units.Single(data => assets.Prefab(data) is Drone_Betan);
+        composition.Cards.Add(repair);
+        composition.Rows[0].Data = betan;
+        var withBetan = BalanceCalculator.Calculate(assets, composition, null);
+        Require(withBetan.Omitted.HasDamage, "베탕이 있는데 수리 키트에 피해 미반영 배지가 없습니다.");
+        Require(withBetan.Omitted.Labels.Contains(repair.chooseName + " · 스킬 타이머 회복 · 베탕 재시전 단축"), "베탕 수리 키트 안내 문구가 없습니다.");
+        composition.Rows[0].Data = zeltan;
+        var withoutBetan = BalanceCalculator.Calculate(assets, composition, null);
+        Require(!withoutBetan.HasOmittedDamage, "베탕이 없는데 수리 키트가 피해 미반영으로 표시됐습니다.");
+        Require(withoutBetan.Omitted.Labels.Contains(repair.chooseName + " · 스킬 타이머 회복 · 현재 유닛에 적용되지 않음"), "베탕 없는 수리 키트 안내 문구가 없습니다.");
+        composition.Cards.Clear();
+        composition.Rows[0].Data = betan;
+        Require(Math.Abs(BalanceCalculator.Calculate(assets, composition, null).Rows[0].SkillDps - withBetan.Rows[0].SkillDps) < .0001d,
+            "수리 키트가 베탕 DPS를 바꿨습니다. 미반영 표시를 지운다.");
     }
 
     private static void Near(double actual, double expected, string label)

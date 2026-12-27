@@ -94,7 +94,8 @@ internal static class BalanceCalculator
         BalanceCalculatorAssets.RequireBundled();
         GGD.BackendCharts.UnitTotemLevelBonusChart.Clear();
         var result = new BalanceResult();
-        var cards = PrepareCards(assets.Combat, composition.Cards, result.Omitted);
+        bool betan = composition.Rows.Any(row => assets.Prefab(row.Data) is Drone_Betan);
+        var cards = PrepareCards(assets.Combat, composition.Cards, result.Omitted, betan);
         bool capacityChanged = false;
         using var preview = new BalanceCalculatorPreview();
         foreach (var row in composition.Rows)
@@ -217,7 +218,7 @@ internal static class BalanceCalculator
         computed.SkillDps *= row.Count;
     }
 
-    private static LevelUpRunState PrepareCards(CombatSettings combat, IEnumerable<LevelUpData> cards, BalanceOmissions omitted)
+    private static LevelUpRunState PrepareCards(CombatSettings combat, IEnumerable<LevelUpData> cards, BalanceOmissions omitted, bool betan)
     {
         var state = new LevelUpRunState();
         state.ConfigureBaseCombat(combat.BaseCritChance, combat.BaseCritDamageMultiplier);
@@ -241,6 +242,10 @@ internal static class BalanceCalculator
                         break;
                     case AcceleratedDriveDefinition:
                         omitted.Add($"{card.chooseName} · 추가 시간 소모", false);
+                        break;
+                    // 베탕 자폭이 터질 때 베탕 스킬 타이머만 앞당긴다(DroneManager.NotifySelfDestructExplosion). 재시전 단축은 계산하지 않는다.
+                    case ExplosionSkillRecoveryDefinition:
+                        omitted.Add($"{card.chooseName} · {EffectName(effect)} · {(betan ? "베탕 재시전 단축" : "현재 유닛에 적용되지 않음")}", betan);
                         break;
                     case StatModifierDefinition stat when stat.Stat == SelectionStat.TotemEfficiency:
                         omitted.Add($"{card.chooseName} · 수치형 토템 효율 · 레벨 토템에 적용되지 않음");
@@ -388,7 +393,7 @@ internal static class BalanceCalculator
 
     private static bool AffectsDamage(SelectionEffectDefinition effect) => effect is not (
         BombSalvageDefinition or FoodPayoutDefinition or FoodProductionDefinition or WaveFoodDividendDefinition
-        or ExplosionSkillRecoveryDefinition or UpgradeDiscountDefinition or SummonDiscountDefinition
+        or UpgradeDiscountDefinition or SummonDiscountDefinition
         or SummonFixedDiscountDefinition or SellFoodBonusDefinition or MergeSupportDefinition or MergeKeepsTribeDefinition
         or TotemOverlapDefinition or OverloadMergeDefinition or SellRandomUnitDefinition);
 

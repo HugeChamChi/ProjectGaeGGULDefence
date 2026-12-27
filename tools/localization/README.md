@@ -52,3 +52,10 @@
 설정 화면은 UI 제작 도구가 만든 화면(`Generated/UiAuthoring/Baked`)이라 키를 직접 붙일 수 없다. 원본 `InGame_Setting_Popup`의 같은 경로에 있는 글자에서 키를 가져온다. 오브젝트 이름이나 위치를 바꿔 게시하면 검사가 알려 준다.
 
 `언어` 줄은 12-20에 `Settings.asset` 안의 XML에 더해 구웠다. UI 제작 도구 원본(`Data/UI/Authoring`, git에 없음)을 가진 PC에서 그 전 원본을 다시 게시·설치하면 이 줄이 사라지고 4번 검사가 실패한다. 예전 폴더를 다른 곳으로 옮기고 `SettingsAuthoringExporter.Export`로 새로 뽑은 뒤 게시한다(`kit.xml`이 있으면 내보내기가 멈춘다).
+
+새로 뽑은 XML에는 제작실에서 넣은 화면 자체 캔버스(`canvas="own"`)와 그림 아틀라스(`atlas="UI3030"`)가 없다. 그래서 설정 화면 글자 칸만 고칠 때는 이렇게 한다(12-25 넘침 수정).
+1. 원본 프리팹과 `Settings.asset`의 `Documents`에 설치된 XML에서 같은 요소를 같은 값으로 고친다.
+2. 그 XML 6개를 `Data/UI/Authoring`에 같은 경로로 두고, 그림은 `Export`가 만든 `Images/`를 쓴다.
+3. `SettingsAuthoringBridge.InstallInitial`로 게시하고 굽는다.
+4. 끝나면 `Data/UI/Authoring` 폴더를 다른 곳으로 옮긴다. `kit.xml`이 남아 있으면 빌드 전 게시 검사(`SettingsAuthoringBridge.OnPreprocessBuild`)가 켜진다.
+5. 새 구운 폴더(`Generated/UiAuthoring/Baked/<해시>-<id>/`와 `.meta`)는 `Settings.asset`과 함께 커밋한다.

@@ -124,6 +124,8 @@ production/session-state/active.md
 !/Data/Balance/BossPatterns.xlsx
 !/Data/Balance/PenaltyBalance.xlsx
 !/Data/Balance/UnitTotemLevelBonuses.xlsx
+# 선택지 분류 원본(DroneChoiceConceptImporter.SourcePath). 빌드 전 검사(DroneChoiceConceptBuildValidator)가 읽는다.
+!/Data/Balance/DroneChoiceConcepts.xlsx
 /Assets/outputs
 /Assets/Resources
 /Assets/_Recovery
