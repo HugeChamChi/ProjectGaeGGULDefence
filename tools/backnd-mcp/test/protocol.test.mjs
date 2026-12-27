@@ -14,11 +14,19 @@ test('real stdio client lists tools and validates/exports/verifies/compares with
   t.after(() => client.close());
   const list = await client.listTools();
   for (const name of ['backnd_function_setup', 'configure_google_purchase_function', 'list_backnd_functions',
-    'build_google_purchase_function', 'deploy_google_purchase_function', 'db_account_rows', 'delete_db_account_rows'])
+    'build_google_purchase_function', 'deploy_google_purchase_function', 'db_account_rows', 'delete_db_account_rows', 'game_log_check', 'game_log_rows'])
     assert.ok(list.tools.some(tool => tool.name === name), `missing ${name}`);
   // 삭제 도구는 계정 행 삭제 하나뿐이고 destructive로 표시한다.
   assert.ok(!list.tools.some(tool => /delete|create_table/.test(tool.name) && tool.name !== 'delete_db_account_rows'));
   assert.equal(list.tools.find(tool => tool.name === 'delete_db_account_rows').annotations.destructiveHint, true);
+  // 게임 로그 도구는 읽기 전용이고, 잘못된 인자는 콘솔을 열기 전에 거절한다.
+  for (const name of ['game_log_check', 'game_log_rows']) {
+    const tool = list.tools.find(tool => tool.name === name);
+    assert.equal(tool.annotations.readOnlyHint, true, name);
+    assert.equal(tool.annotations.destructiveHint, false, name);
+  }
+  for (const [name, args] of [['game_log_check', { require: 'battle_end;rm' }], ['game_log_rows', { type: 'Battle-End' }], ['game_log_check', { environment: 'PROD' }]])
+    assert.equal((await client.callTool({ name, arguments: args })).isError, true, name + JSON.stringify(args));
   const fixtures = path.join(projectRoot,'outputs/backnd-mcp');
   fs.mkdirSync(fixtures,{recursive:true});
   const id = 'test-' + Date.now();

@@ -174,8 +174,8 @@ public class GameManager : MonoBehaviour
             _resolver.TryResolve(out _choices);
             GameLog.Send("battle_start", new Param
             {
-                { "run", _eventRunKey }, { "mode", _recordMode }, { "deck", party != null ? party.DeckId : 0 },
-                { "chief", party != null && party.Chieftain != null ? party.Chieftain.ChieftainId : 0 }
+                { "run", _eventRunKey }, { "mode", _recordMode }, { "deck", party != null ? party.DeckId : -1 }, // 기본 덱과 알판 족장의 id가 0이라 없음은 -1
+                { "chief", party != null && party.Chieftain != null ? party.Chieftain.ChieftainId : -1 }
             });
             _battleLogged = true;
         }
