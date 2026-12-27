@@ -53,7 +53,7 @@ public sealed class LobbyRewardFlight : MonoBehaviour
     {
         if (mode != LoadSceneMode.Single || !BattleRewardHandoff.HasPending) return;
         var entries = BattleRewardHandoff.Take();
-        if (scene.name != "LobbyScene" && scene.name != "ShopTestLobby") return;
+        if (scene.name != SceneNames.Lobby && scene.name != SceneNames.ShopTestLobby) return;
         var host = new GameObject(nameof(LobbyRewardFlight));
         SceneManager.MoveGameObjectToScene(host, scene);
         host.AddComponent<LobbyRewardFlight>()._entries = entries;

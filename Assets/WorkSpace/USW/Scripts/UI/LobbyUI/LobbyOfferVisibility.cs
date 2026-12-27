@@ -17,7 +17,7 @@ public sealed class LobbyOfferVisibility : MonoBehaviour
     }
     /// <summary>Pure placement policy shared by dynamic packages, target offers and welcome packages.</summary>
     public static bool CanShow(string scene, int tab, bool transitioning, bool eligible)
-        => scene == "LobbyScene" && tab == BattleTabIndex && !transitioning && eligible;
+        => scene == SceneNames.Lobby && tab == BattleTabIndex && !transitioning && eligible;
     private void LateUpdate() => Refresh();
     private void Refresh()
     {

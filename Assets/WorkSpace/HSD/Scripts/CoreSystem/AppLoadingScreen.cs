@@ -8,7 +8,7 @@ using VContainer;
 public sealed class AppLoadingScreen : MonoBehaviour
 {
     /// <summary>The lightweight Player entry scene, before any battle resources are loaded.</summary>
-    public const string BootSceneName = "BootScene";
+    public const string BootSceneName = SceneNames.Boot;
     [SerializeField] private GameObject _cover;
     [SerializeField] private TMP_Text _message;
     [SerializeField] private Button _retryButton;
@@ -44,10 +44,10 @@ public sealed class AppLoadingScreen : MonoBehaviour
 
     private void Awake()
     {
-        _shopTest = SceneManager.GetActiveScene().name == "ShopTestTitle";
+        _shopTest = SceneManager.GetActiveScene().name == SceneNames.ShopTestTitle;
         if (_shopTest)
         {
-            _lobbyScene = "ShopTestLobby";
+            _lobbyScene = SceneNames.ShopTestLobby;
             foreach (var image in _cover.GetComponentsInChildren<Image>(true))
                 if (image.name == "LobbyBackground")
                 { image.sprite = null; image.color = new Color(.18f, .06f, .32f, 1f); }

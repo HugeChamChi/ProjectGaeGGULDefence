@@ -123,7 +123,7 @@ public class UnitSpawner : MonoBehaviour
                 GameManager.GameState.Faulted => _gameManager.FailureReason ?? L10n.Get("battle_cannot_start"),
                 GameManager.GameState.LevelUp => L10n.Get("spawn_finish_choice"),
                 GameManager.GameState.Win or GameManager.GameState.Lose => L10n.Get("battle_over"),
-                _ => gameObject.scene.name == "IngameScene" ? L10n.Get("battle_preparing") : L10n.Get("spawn_after_start")
+                _ => gameObject.scene.name == SceneNames.Ingame ? L10n.Get("battle_preparing") : L10n.Get("spawn_after_start")
             };
             Debug.Log(reason);
             OnSpawnRejected?.Invoke(reason);

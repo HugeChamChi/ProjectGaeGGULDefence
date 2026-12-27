@@ -103,7 +103,7 @@ public class UIManager : MonoBehaviour
     protected void Awake()
     {
         _bossHpBar?.UseRuntimeData();
-        if (gameObject.scene.name == "IngameScene" || gameObject.scene.name == "HardIngameScene") HideStartButton();
+        if (SceneNames.IsBattle(gameObject.scene.name)) HideStartButton();
     }
 
     /// <summary>Wires the boss status HUD after container injection has completed.</summary>

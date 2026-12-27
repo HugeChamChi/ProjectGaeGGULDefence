@@ -69,7 +69,7 @@ public class TitlePresenter : IInitializable, ITickable, IAsyncStartable, System
         try
         {
             _view?.SetStatus(L10n.Get("title_logging_in"));
-            await _sceneChangeManager.TransitionToSceneAsync("LobbyScene",
+            await _sceneChangeManager.TransitionToSceneAsync(SceneNames.Lobby,
                 beforeLoad: () => _initialization.InitializeAsync(_cancellation));
         }
         catch (System.OperationCanceledException) { }

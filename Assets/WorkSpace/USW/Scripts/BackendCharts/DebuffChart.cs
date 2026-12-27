@@ -28,7 +28,7 @@ namespace GGD.BackendCharts
         };
 
         [Serializable] private sealed class Settings { public bool UseRemote; }
-        private const string TutorialSceneName = "TutorialScene";
+        private const string TutorialSceneName = SceneNames.Tutorial;
         private static Dictionary<int, DebuffDefinition> definitions;
         private static bool? remoteRequired;
         private static int generation;

@@ -124,7 +124,7 @@ public sealed class BattleResultPresenter : IPostStartable, IDisposable
         try
         {
             string scene = SceneManager.GetActiveScene().name;
-            bool paid = (scene == "IngameScene" || scene == "HardIngameScene") && !_game.IsEditorPreview;
+            bool paid = SceneNames.IsBattle(scene) && !_game.IsEditorPreview;
             if (paid)
             {
                 var config = RM.Load<StaminaConfig>("Data/StaminaConfig");
@@ -135,7 +135,7 @@ public sealed class BattleResultPresenter : IPostStartable, IDisposable
                 await balance.PrepareEntryAsync(token, mode);
                 token.ThrowIfCancellationRequested();
                 var player = Player.PlayerData;
-                if (!await player.ReserveEntryAsync(config.CurrentStageEntryCost, scene == "HardIngameScene" ? "HARD" : "NORMAL"))
+                if (!await player.ReserveEntryAsync(config.CurrentStageEntryCost, scene == SceneNames.HardIngame ? "HARD" : "NORMAL"))
                 {
                     if (_view != null) _view.ShowWarning(player.IsReady && string.IsNullOrEmpty(player.Data.PendingEntryId) && player.Data.Stamina < config.CurrentStageEntryCost
                         ? L10n.GetFormatted("sortie_no_stamina", player.Data.Stamina, config.CurrentStageEntryCost)
@@ -186,10 +186,10 @@ public sealed class BattleResultPresenter : IPostStartable, IDisposable
         if (_resolver.TryResolve(out SceneChangeManager scenes))
         {
             _resolver.TryResolve(out GlobalUIManager loading);
-            scenes.TransitionToSceneAsync("LobbyScene", afterLoad: () => HoldLobbyLoadingAsync(loading)).Forget();
+            scenes.TransitionToSceneAsync(SceneNames.Lobby, afterLoad: () => HoldLobbyLoadingAsync(loading)).Forget();
         }
         else
-            Addressables.LoadSceneAsync("LobbyScene");
+            Addressables.LoadSceneAsync(SceneNames.Lobby);
     }
 
     /// <summary>로비는 금방 불러와져 드론 4기 로딩창이 한순간만 보인다. 결과에서 돌아갈 때는 진행 바가 차오르는 동안 최소 시간 보여 준다.</summary>

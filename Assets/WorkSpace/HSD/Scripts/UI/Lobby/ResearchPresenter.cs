@@ -155,7 +155,7 @@ public sealed class ResearchPresenter
             }
             if (_account.AccountKey != ResearchSaveAddress.LocalAccount && !await Player.PlayerData.TrySaveAsync())
             { UpdateSaveStatus(); return; }
-            await _scenes.TransitionToSceneAsync("LobbyScene");
+            await _scenes.TransitionToSceneAsync(SceneNames.Lobby);
         }
         catch (OperationCanceledException) { }
         catch (Exception error) { Debug.LogWarning("[ResearchScreen] 로비 복귀 실패: " + error.Message); }

@@ -249,7 +249,7 @@ namespace GaeGGUL.Tutorial
                 await _appInitialization.InitializeAsync(token);
                 if (!await _progress.SaveCompletionAsync(token))
                     throw new InvalidOperationException("튜토리얼 완료 기록을 저장하지 못했습니다. 다시 시도해 주세요.");
-                await _scenes.TransitionToSceneAsync("LobbyScene");
+                await _scenes.TransitionToSceneAsync(SceneNames.Lobby);
             }
             catch (OperationCanceledException) { }
             catch (Exception error)

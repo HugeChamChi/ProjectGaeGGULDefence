@@ -24,12 +24,12 @@ public class SceneChangeManager
     public async UniTask TransitionToSceneAsync(string sceneName, Func<UniTask> beforeLoad = null, Func<UniTask> afterLoad = null)
     {
 #if SHOP_TEST_BUILD
-        if (sceneName == "LobbyScene") sceneName = "ShopTestLobby";
+        if (sceneName == SceneNames.Lobby) sceneName = SceneNames.ShopTestLobby;
 #endif
         IsTransitioning = true;
         try
         {
-        if (Player.PlayerData.Spend.Enabled && sceneName is "IngameScene" or "HardIngameScene" or "TutorialScene")
+        if (Player.PlayerData.Spend.Enabled && sceneName is SceneNames.Ingame or SceneNames.HardIngame or SceneNames.Tutorial)
             Player.PlayerData.Spend.FlushAsync().Forget();
 
         // 1. 화면을 완전히 가린 뒤 씬을 로드한다.
@@ -87,7 +87,7 @@ public class SceneChangeManager
             return;
         }
 #if UNITY_EDITOR
-        if (sceneName == "ShopTestLobby")
+        if (sceneName == SceneNames.ShopTestLobby)
         {
             await UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/Scenes/ShopTestLobby.unity", new LoadSceneParameters(LoadSceneMode.Single)).ToUniTask(progress: progress);
@@ -114,4 +114,18 @@ public class SceneChangeManager
     {
         return TransitionToSceneAsync(sceneName);
     }
+}
+
+/// <summary>씬 이름. 코드에서 씬 이름 문자열을 직접 쓰지 않는다.</summary>
+public static class SceneNames
+{
+    public const string Boot = "BootScene";
+    public const string Tutorial = "TutorialScene";
+    public const string Lobby = "LobbyScene";
+    public const string ShopTestTitle = "ShopTestTitle";
+    public const string ShopTestLobby = "ShopTestLobby";
+    public const string Ingame = "IngameScene";
+    public const string HardIngame = "HardIngameScene";
+
+    public static bool IsBattle(string scene) => scene is Ingame or HardIngame;
 }

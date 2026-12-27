@@ -275,7 +275,7 @@ public sealed class AppStartupPresenter
         }
         if (!_loading && !_recoveringSpend && !_initialization.SessionReplaced && !_scenes.IsTransitioning
             && Player.PlayerData.Spend.NeedsReload && !AppPopups.IsShowing
-            && SceneManager.GetActiveScene().name is "LobbyScene" or "ShopTestLobby")
+            && SceneManager.GetActiveScene().name is SceneNames.Lobby or SceneNames.ShopTestLobby)
             RecoverSpendAsync().Forget();
         else if (EconomyGateway.Enabled && EconomyGateway.Retry.Halted && !_loading && !_recoveringSpend && !_initialization.SessionReplaced
             && !AppPopups.IsShowing && !_view.IsShopTest && CanLeaveLobby && !_view.IsCovering)

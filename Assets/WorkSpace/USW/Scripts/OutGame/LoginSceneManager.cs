@@ -215,7 +215,7 @@ public class LoginSceneManager : MonoBehaviour
             loadingBarFill.fillAmount = 1f;
             await UniTask.Delay(300, cancellationToken: token);
 
-            SceneManager.LoadScene("LobbyScene");
+            SceneManager.LoadScene(SceneNames.Lobby);
         }
         catch (OperationCanceledException) { }
     }

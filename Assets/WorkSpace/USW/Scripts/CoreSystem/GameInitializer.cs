@@ -47,7 +47,7 @@ public class GameInitializer : IInitializable, IAsyncStartable
         // Direct Play is an explicit development preview. Lobby transitions retain production preflight.
         string sceneName = _gameManager.gameObject.scene.name;
         _isTotemTest = sceneName == IngameEditorPreview.TotemTestScene && !_sceneChangeManager.IsTransitioning;
-        if (_isTotemTest || (sceneName == "IngameScene" && !_sceneChangeManager.IsTransitioning))
+        if (_isTotemTest || (sceneName == SceneNames.Ingame && !_sceneChangeManager.IsTransitioning))
         {
             _gameManager.gameObject.AddComponent<IngameEditorPreview>().Configure(_waveManager);
             _gameManager.EnableEditorPreview();
@@ -107,7 +107,7 @@ public class GameInitializer : IInitializable, IAsyncStartable
             return;
         }
 #endif
-        if (_gameManager.gameObject.scene.name == "IngameScene" || _gameManager.gameObject.scene.name == "HardIngameScene")
+        if (SceneNames.IsBattle(_gameManager.gameObject.scene.name))
             _gameManager.StartGame(true);
     }
 

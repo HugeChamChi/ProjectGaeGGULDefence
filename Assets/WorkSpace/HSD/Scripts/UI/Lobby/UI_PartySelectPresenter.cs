@@ -77,7 +77,7 @@ public class UI_PartySelectPresenter
             if (_sceneChangeManager == null) { _staminaPopup?.ShowMessage(L10n.Get("sortie_scene_unavailable")); return; }
             GlobalData.SelectedParty = _selectedParty;
             if (!test && _tutorial != null && !_tutorial.IsCompleted)
-            { await _sceneChangeManager.TransitionToSceneAsync("TutorialScene"); return; }
+            { await _sceneChangeManager.TransitionToSceneAsync(SceneNames.Tutorial); return; }
             var config = RM.Load<StaminaConfig>("Data/StaminaConfig");
             if (config == null || config.CurrentStageEntryCost <= 0) { _staminaPopup?.ShowMessage(L10n.Get("sortie_cost_invalid")); return; }
             try
@@ -102,7 +102,7 @@ public class UI_PartySelectPresenter
                 else _staminaPopup?.ShowMessage(L10n.GetFormatted("sortie_wait_save", player.SaveStatus));
                 return;
             }
-            await _sceneChangeManager.TransitionToSceneAsync(test ? "HardIngameScene" : "IngameScene");
+            await _sceneChangeManager.TransitionToSceneAsync(test ? SceneNames.HardIngame : SceneNames.Ingame);
         }
         catch (System.Exception error)
         {
@@ -111,31 +111,5 @@ public class UI_PartySelectPresenter
             if (_staminaPopup != null) _staminaPopup.ShowMessage(L10n.Get("sortie_failed"));
         }
         finally { _isProcessing = false; }
-    }
-
-    private async UniTask OpenFirstTutorialAsync()
-    {
-        try { await _sceneChangeManager.TransitionToSceneAsync("TutorialScene"); }
-        catch (System.Exception error) { Debug.LogWarning("튜토리얼을 열지 못했습니다: " + error.Message); }
-        finally { _isProcessing = false; }
-    }
-
-    private async UniTaskVoid ManualFadeAndLoad()
-    {
-        // 1. 임시 페이드 화면 강제 생성 (테스트 환경용)
-        var fade = new DefaultFadeScreen();
-        fade.Initialize();
-
-        // 2. 화면 어두워짐 (Fade In)
-        await fade.FadeInAsync(0.5f);
-
-        // 3. 인게임 시작 전 데이터 저장 시뮬레이션
-        await Player.UpdateDirtyDataAsync();
-
-        // 4. 씬 전환
-        await UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("IngameScene").ToUniTask();
-
-        // 5. 화면 밝아짐 (Fade Out)
-        await fade.FadeOutAsync(0.5f);
     }
 }

@@ -60,7 +60,7 @@ public class GameManager : MonoBehaviour
     /// <summary>Last preparation or run failure, suitable for an input rejection notice.</summary>
     public string FailureReason { get; private set; }
     private bool IsProductionBattle => !IsEditorPreview &&
-        (gameObject.scene.name == "IngameScene" || gameObject.scene.name == "HardIngameScene");
+        SceneNames.IsBattle(gameObject.scene.name);
 
     private UIManager _uiManager;
     private WaveManager _waveManager;
@@ -126,7 +126,7 @@ public class GameManager : MonoBehaviour
         _eventRunKey = IsProductionBattle ? Player.PlayerData.Data.PendingEntryId : null;
         // Only production endless battles contribute. Capture ownership before callbacks can outlive login.
         _recordAccount = IsProductionBattle && Player.RoundRecords.OwnsAccount ? Player.RoundRecords.Account : null;
-        _recordMode = IsProductionBattle ? (gameObject.scene.name == "HardIngameScene" ? "HARD" : "NORMAL") : null;
+        _recordMode = IsProductionBattle ? (gameObject.scene.name == SceneNames.HardIngame ? "HARD" : "NORMAL") : null;
         _battleTicket = _accountExperience.Begin(IsProductionBattle);
 
         if (IsProductionBattle)
@@ -218,7 +218,7 @@ public class GameManager : MonoBehaviour
             try
             {
                 GGD.Events.EventDataBridge.BattleCompleted(_recordAccount, _eventRunKey,
-                    gameObject.scene.name == "HardIngameScene", _resultSnapshot.SurvivalSeconds, _resultSnapshot.Round,
+                    gameObject.scene.name == SceneNames.HardIngame, _resultSnapshot.SurvivalSeconds, _resultSnapshot.Round,
                     _battleTicket.Sequence);
             }
             catch (Exception error) { Debug.LogException(error); }

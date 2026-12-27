@@ -61,7 +61,7 @@ namespace HSD.UI.Setting
         public void OnLanguageClicked(int direction) => DeviceSettingsService.StepLanguage(direction);
 
         /// <summary>바꾼 언어의 번역표를 받은 뒤 로비를 다시 연다. 코드가 쓴 글자는 화면을 새로 그려야 바뀐다.</summary>
-        public void ReloadLobby() => NavigateAsync("LobbyScene", L10n.InitializeAsync).Forget();
+        public void ReloadLobby() => NavigateAsync(SceneNames.Lobby, L10n.InitializeAsync).Forget();
 
         public void OnDamageFloaterChanged(bool isOn)
         {
@@ -81,7 +81,7 @@ namespace HSD.UI.Setting
             _view.ShowConfirm(L10n.Get("ui_title_notice"), L10n.GetFormatted("settings_restart_confirm", L10n.Get("settings_restart_word").ToColor(Color.yellow)), () =>
             {
                 string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-                if (scene == "IngameScene" || scene == "HardIngameScene")
+                if (SceneNames.IsBattle(scene))
                 {
                     if (!_navigationStarted && _scenes?.IsTransitioning != true)
                         _battle?.RequestRestart();
@@ -98,7 +98,7 @@ namespace HSD.UI.Setting
             {
                 if (_battle?.IsNavigationBusy == true)
                     return;
-                NavigateAsync("LobbyScene").Forget();
+                NavigateAsync(SceneNames.Lobby).Forget();
             });
         }
 
