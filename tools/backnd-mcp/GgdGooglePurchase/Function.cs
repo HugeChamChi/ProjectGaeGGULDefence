@@ -123,6 +123,8 @@ public class BFunc
                 return Status("not_configured");
             v1Until = until;
         }
+        // 환불 회수 소스(refundSource, 없으면 google). 모르는 값은 외부 대조만 끈다(배포 전 검사가 막는다).
+        string refundSource = RefundSources.Parse(runtime["refundSource"]);
 
         var user = Backend.BMember.GetUserInfoV2();
         if (!user.IsSuccess()) return Status("account_required");
@@ -147,7 +149,7 @@ public class BFunc
         {
             if (!RequestId.AcceptsClient((int?)request["economyVersion"], requestTime, v1Until)) return Status("client_update_required");
             // 스냅샷을 부르지 않는 클라이언트도 환불 뒤 다이아를 계속 쓰지 못하게, 다이아를 차감할 수 있는 행동 앞에서 하루 1회 확인한다.
-            if (IapRefund.GuardsSpend(operation)) await DailyRefundCheckAsync(db, economy, owner, environment, requestTime);
+            if (IapRefund.GuardsSpend(operation)) await DailyRefundCheckAsync(db, economy, owner, environment, refundSource, requestTime);
             if (operation is AdminMail.ListAction or AdminMail.Action or CouponClaim.ListAction or CouponClaim.Action
                 && !string.Equals(DbTables.Prefix, environment + "_", StringComparison.OrdinalIgnoreCase))
                 return Status("not_configured");
@@ -193,7 +195,7 @@ public class BFunc
             var snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: true);
             // 환불 회수 확인: 서버가 계정·날짜마다 1회 연다(2026-12-17). 앱의 refundCheck 값은 쓰지 않는다(건너뛰기·연타 방지).
             // 호출 수를 늘리지 않게 스냅샷에 얹는다(요금 규칙 R2). 확인했으면 회수 여부와 관계없이 스냅샷을 다시 읽는다.
-            if ((string)snapshot["status"] == "ready" && await DailyRefundCheckAsync(db, economy, owner, environment, requestTime))
+            if ((string)snapshot["status"] == "ready" && await DailyRefundCheckAsync(db, economy, owner, environment, refundSource, requestTime))
                 snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: false);
             // 서버 경제 이전 패키지 구매를 계정당 한 번 서버 한도로 옮긴다. 옮긴 뒤에는 추가 조회가 없다.
             snapshot = await LegacyPackages.ImportAsync(economy, owner, snapshot, requestTime, ReadPurchaseHistory,
@@ -417,15 +419,18 @@ public class BFunc
     }
 
     // 하루 1회 환불 확인. 문을 연 호출만 확인하고 true. 문·확인의 실패는 본 행동을 막지 않는다(그날은 건너뛰고 다음 날 다시 확인).
-    private static async Task<bool> DailyRefundCheckAsync(Client db, EconomyService economy, string owner, string environment, DateTimeOffset now)
+    private static async Task<bool> DailyRefundCheckAsync(Client db, EconomyService economy, string owner, string environment, string refundSource,
+        DateTimeOffset now)
     {
         try
         {
             var state = await IapRefund.OpenDailyCheckAsync(economy, owner, now);
             if (state == null) return false;
-            // 계정들의 그날 첫 요청이 환경 전체의 Google 환불 대조를 이어 간다(완료되면 다음 날까지 조회 1회로 끝난다).
+            // 환불 소스가 환불을 찾아 회수한 뒤(google: 계정들의 그날 첫 요청이 환경 전체 대조를 이어 간다, backnd: 호출 계정 목록) 복구분을 본다.
             var started = DateTimeOffset.UtcNow;
-            await SyncGoogleRefundsAsync(db, environment);
+            var source = RefundSources.Create(refundSource);
+            if (source != null) await source.RunAsync(new RefundContext(db, economy, owner, environment));
+            else Console.WriteLine("Refund sync: unknown refundSource");
             await SyncRefundsAsync(db, economy, owner, environment, state.RemoveAds);
             // 대조와 정리를 합쳐 4초 안에 끝낸다(펑션 1회 10초 제한). 남은 시간이 짧으면 정리는 다음 날로 미룬다.
             int cleanupMs = 4000 - (int)(DateTimeOffset.UtcNow - started).TotalMilliseconds;
@@ -437,48 +442,9 @@ public class BFunc
         catch (Exception) { LogPurchaseError(null, "refund_gate_failed"); return false; }
     }
 
-    private static bool refundKeyMissingLogged;
-
-    // Google 무효 구매 목록으로 이 환경의 환불을 회수한다(2026-12-26, 뒤끝 환불 관리 PRO 대신). 실패는 본 요청을 막지 않는다.
-    private static async Task SyncGoogleRefundsAsync(Client db, string environment)
-    {
-        try
-        {
-            var key = GooglePlayVoided.Key;
-            if (key == null)
-            {
-                if (!refundKeyMissingLogged) Console.WriteLine("Refund sync: no service account key");
-                refundKeyMissingLogged = true;
-                return;
-            }
-            // 다른 환경 테이블의 결제를 회수하지 않는다.
-            if (!string.Equals(DbTables.Prefix, environment + "_", StringComparison.OrdinalIgnoreCase)) return;
-            // 다른 계정의 회수가 호출 계정의 경제 로그·DEV 실패 사유에 섞이지 않게 별도 저장소로 커밋한다.
-            var store = new BackndEconomyStore(db);
-            string syncKey = IapRefund.SyncKey(environment);
-            var report = await IapRefund.SyncAsync(new EconomyService(store), environment,
-                new IapRefund.PurchaseAccess(receiptId => FindPurchase(db, receiptId),
-                    (owner, excluded) => OtherRemoveAdsAsync(db, owner, excluded), purchase => VoidUngrantedAsync(db, purchase)),
-                new IapRefund.SyncStorage(
-                    () => store.ReadOperation(syncKey),
-                    async row =>
-                    {
-                        try { return await store.TryInsertOperation(row); }
-                        catch (DatabaseException) { return false; }
-                    },
-                    store.TryUpdateRefundSync),
-                async (start, end, page) =>
-                {
-                    using var timeout = new System.Threading.CancellationTokenSource(IapRefund.FetchTimeout);
-                    return await GooglePlayVoided.ListAsync(key, start, end, page, timeout.Token);
-                },
-                () => DateTimeOffset.UtcNow);
-            // 건수와 검토할 영수증 ID(해시)만 남긴다(토큰·주문 번호 없음).
-            if (report.Status is not ("done_today" or "waiting" or "busy")) Console.WriteLine("Refund sync: " + environment + " " + report);
-        }
-        // Lambda 로그만 남긴다. 원격 게임 로그는 동기 호출이고 호출 계정 이름으로 남는다.
-        catch (Exception error) { Console.WriteLine("Refund sync: " + environment + " failed " + error.GetType().Name); }
-    }
+    // 환불 소스가 쓰는 결제 조회. 계정은 호출자가 아니라 결제 행의 소유자로 정한다.
+    internal static IapRefund.PurchaseAccess RefundAccess(Client db) => new(receiptId => FindPurchase(db, receiptId),
+        (owner, excluded) => OtherRemoveAdsAsync(db, owner, excluded), purchase => VoidUngrantedAsync(db, purchase));
 
     // 다른 게임 계정에서 복구한 광고 제거의 원구매가 환불되면 회수한다. 광고 제거가 있는 계정만 복구 기록을 읽는다(질의 1회).
     // 실패는 스냅샷을 막지 않는다. 다음 확인 때 다시 확인한다.

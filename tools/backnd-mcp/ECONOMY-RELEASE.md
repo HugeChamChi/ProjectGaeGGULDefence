@@ -7,6 +7,22 @@
 - DEV 펑션은 모든 인증 계정을 받는다. `testAccountInDate` 확인(`account_not_allowed`)을 제거했다. owner는 호출자 인증에서만 정해진다.
 - 기존 유저는 모두 테스트 계정이라 G4 이관은 하지 않는다. LIVE는 출격·정산(P0) 완료 후 LIVE 테이블 생성, 실결제 경로 활성화, `live_disabled`·`allowAutoOpenInDev` 해제를 한 번에 진행한다.
 
+## 2026-12-27 환불 회수 소스 교체 구조: Google(환불 전용 계정)·뒤끝 (미배포)
+
+- 결정(사용자, 2026-12-27): 환불 회수 소스를 인터페이스로 바꿔 끼운다. Google 무효 구매 목록(기본, 환불 전용 서비스 계정으로 전환)과 뒤끝 환불 관리(PRO 요금제 필요) 두 구현을 준비해 둔다. 설계 검토 Codex gpt-6.3-astra(read-only).
+- 구조: `RefundSource.cs`의 `IRefundSource.RunAsync(RefundContext)`가 환불을 찾아 회수한다. 일일 확인 문을 연 요청에서 한 번 부른다(`Function.DailyRefundCheckAsync`). 구현은 `GoogleRefundSource`(전역 대조 `IapRefund.SyncAsync`, 이전 `SyncGoogleRefundsAsync`를 옮김)와 `BackndRefundSource`(`BackndRefund.SyncAsync`, 925e1959 이전의 뒤끝 목록 처리를 복원). 일일 확인 문, 복구분 회수(`SyncRefundsAsync`), 원장 정리, 시간 예산은 `Function`에 그대로 둔다. 회수 한 건은 공통 `IapRefund.RevokeAsync`(뒤끝은 `expectedOwner`로 결제 행 소유자가 호출 계정일 때만)와 `Plan`을 쓴다.
+- 선택: 런타임 키 `refundSource`(`purchase-runtime.{env}.local.json`). 없으면 `google`, `"backnd"`면 뒤끝. 내장 리소스라 바꾸면 다시 배포해야 한다. 그 밖의 값(오타·`null`·빈 문자열)은 펑션이 외부 대조만 끄고(복구분·정리는 계속) Lambda 로그 `Refund sync: unknown refundSource`를 남긴다. 배포 검사가 먼저 막는다(`refundDeployCheck`, `function-deploy.mjs`와 MCP 배포 공통). 다른 소스로 자동 대체하지 않는다.
+- 전환 안전: 두 소스 모두 원장 키가 `google_refund`+영수증이라 바꿔도 두 번 회수하지 않는다(검사로 고정). 일일 확인 문 키와 Google 진행 행은 그대로라, 바꾼 날 이미 확인한 계정은 다음 영업일에 새 소스로 확인한다. 뒤끝에서 Google로 돌아갈 때 Google 목록은 최근 30일만 주므로 그보다 오래된 환불은 자동으로 못 잡는다. Google에서 뒤끝으로 갈 때는 Lambda 로그로 그날 대조가 `done`인지 먼저 본다.
+- 뒤끝 소스의 한계: PRO 요금제가 없으면 목록 조회가 실패해(`Refund list: <코드>`) 아무것도 하지 않고 다음 영업일에 다시 시도한다. 목록이 호출 계정 단위라 원구매 계정이 접속해야 회수되고, 다른 계정의 복구분 회수도 그 뒤다(12-17 수용 위험 S-2와 같음). 처리를 확인한 미처리 행(`REFUNDED`·`NOTIFICATION_SENT`)에만 `REFUND_COMPLETED`를 표시한다. 뒤끝 소스를 고르면 빌드가 Google 키를 DLL에 넣지 않고(`GGD_REFUND_SOURCE`, `BackendFunction.csproj` 조건) 빌드 식별값에서도 뺀다(`sourceBuildId`).
+- **환불 전용 서비스 계정 전환 절차**(LIVE 전, 사용자 작업):
+  1. Google Cloud `ggd-project-504118`에서 서비스 계정을 새로 만든다(예: `ggd-refund-reader`). 프로젝트 역할은 주지 않고 JSON 키를 발급한다.
+  2. Play Console → 사용자 및 권한 → 새 사용자 초대에 그 이메일을 넣고, 이 앱에 **재무 데이터 보기**(View financial data, orders, and cancellation survey responses)만 준다.
+  3. 키 JSON을 `GgdGooglePurchase/google-play-refund.{DEV|LIVE}.local.json`으로 바꿔 넣는다(gitignore, 커밋 금지).
+  4. `node tools/backnd-mcp/function-deploy.mjs --env DEV`의 배포 검사에 `키 계정 <새 이메일>`이 나오고 경고가 없으면 배포한다. 배포 뒤 Lambda 로그 `Refund sync: DEV ... done`으로 권한을 확인한다(권한이 없으면 `auth`, 6시간 뒤 재시도).
+  5. 영수증 검증 계정(`ggd-google-purchase`)은 뒤끝 콘솔 영수증 검증에 계속 쓰므로 지우지 않는다. 펑션에 넣었던 키(`private_key_id`)가 콘솔에 올린 키와 다르면 그 키만 폐기한다.
+- 배포 검사(google 소스): 런타임 키 `receiptServiceAccountEmail`(뒤끝 콘솔에 등록한 영수증 검증 계정, 이 PC의 DEV·LIVE 런타임에 12-27 기록)이 없거나(다른 PC에서 런타임을 새로 만든 경우) 환불 키 계정과 같으면 LIVE 배포를 막고, 같으면 DEV는 경고한다. 키가 없거나 깨졌으면 LIVE는 막는다(전에는 경고만). 그래서 **지금 LIVE 배포는 1~3을 마칠 때까지 막힌다.** 키 파일만으로 Play Console의 실제 권한은 알 수 없어 4의 로그로 확인한다.
+- 검사: `cs:refund` 92건(+14: 선택, 뒤끝 행 읽기(날짜 토큰 refundAt 포함), 호출 계정 결제만 회수, 완료 표시와 표시 실패 재시도, 소스 전환 시 1회 회수, 목록 실패·형식·쪽 넘김), `node:function-deploy`(배포 검사, 키 포함 조건), `node:economy-boundary`(소스 연결 순서, 기본값 google, `Backend.Refund`는 뒤끝 소스에서만).
+
 ## 2026-12-26 환불 회수를 Google 무효 구매 목록으로 전환 (DEV 배포)
 
 - 배포: DEV 2026-12-26(사용자). LIVE는 미배포.

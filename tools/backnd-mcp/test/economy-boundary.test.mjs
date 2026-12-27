@@ -26,15 +26,20 @@ test('refund check and remove-ads restore are wired in the function entry', () =
   assert.match(code, /if \(IapRefund\.GuardsSpend\(operation\)\) await DailyRefundCheckAsync\(/);
   assert.match(code, /\(string\)snapshot\["status"\] == "ready" && await DailyRefundCheckAsync\(/);
   assert.doesNotMatch(code, /request\["refundCheck"\]/);
-  // 뒤끝 환불 관리(PRO) 목록은 쓰지 않는다(2026-12-26). 요금제 없이 매 계정 하루 1회 실패 호출만 늘린다.
+  // 뒤끝 환불 관리(PRO) 목록은 refundSource: "backnd"를 고른 소스만 부른다. 기본값은 google(요금제 없이 매 계정 하루 1회 실패 호출만 늘린다).
   assert.doesNotMatch(code, /Backend\.Refund\./);
+  const sources = read('RefundSource.cs');
+  assert.match(sources, /Parse\(JToken value\) => value == null \? Google/);
+  assert.equal((sources.match(/Backend\.Refund\./g) ?? []).length, 2);
+  assert.ok(sources.indexOf('Backend.Refund.') > sources.indexOf('class BackndRefundSource'));
+  assert.match(code, /string refundSource = RefundSources\.Parse\(runtime\["refundSource"\]\);/);
   // 확인 실패는 본 행동을 막지 않는다.
   assert.match(code, /Task<bool> DailyRefundCheckAsync\([\s\S]*?catch \(Exception\) \{ LogPurchaseError\(null, "refund_gate_failed"\); return false; \}/);
   // 지난 날짜 표시 행 정리는 그날 문을 연 호출만, 환불 확인 뒤에 한다(정리 실패는 서비스 안에서 삼킨다).
   // 실패 기록은 원격 게임 로그를 쓰지 않는다(InsertLogV2는 동기 호출이라 3초 상한을 다시 늘린다).
-  // 환경 전체의 Google 환불 대조를 먼저 이어 가고(이 계정의 결제도 회수된 뒤 복구분을 본다), 그다음 복구분 회수와 정리.
+  // 고른 환불 소스로 먼저 회수하고(이 계정의 결제도 회수된 뒤 복구분을 본다), 그다음 복구분 회수와 정리. 모르는 소스면 외부 대조만 건너뛴다.
   // 대조와 정리를 합친 시간 상한(4초) 안에서 정리 상한을 줄인다.
-  assert.match(code, /if \(state == null\) return false;\s*(?:\/\/[^\n]*\s*)?var started = DateTimeOffset\.UtcNow;\s*await SyncGoogleRefundsAsync\(db, environment\);\s*await SyncRefundsAsync\([^;]*;\s*(?:\/\/[^\n]*\s*)?int cleanupMs = 4000 - \(int\)\(DateTimeOffset\.UtcNow - started\)\.TotalMilliseconds;\s*int cleaned = cleanupMs < 500 \? -2 : await economy\.DeleteExpiredOperationsAsync\(owner, now, Math\.Min\(3000, cleanupMs\)\);\s*(?:\/\/[^\n]*\s*)?if \(cleaned < 0\) Console\.WriteLine\("Economy cleanup: " \+ \(cleaned == -2 \? "timeout" : "failed"\)\);\s*return true;/);
+  assert.match(code, /if \(state == null\) return false;\s*(?:\/\/[^\n]*\s*)?var started = DateTimeOffset\.UtcNow;\s*var source = RefundSources\.Create\(refundSource\);\s*if \(source != null\) await source\.RunAsync\(new RefundContext\(db, economy, owner, environment\)\);\s*else Console\.WriteLine\("Refund sync: unknown refundSource"\);\s*await SyncRefundsAsync\([^;]*;\s*(?:\/\/[^\n]*\s*)?int cleanupMs = 4000 - \(int\)\(DateTimeOffset\.UtcNow - started\)\.TotalMilliseconds;\s*int cleaned = cleanupMs < 500 \? -2 : await economy\.DeleteExpiredOperationsAsync\(owner, now, Math\.Min\(3000, cleanupMs\)\);\s*(?:\/\/[^\n]*\s*)?if \(cleaned < 0\) Console\.WriteLine\("Economy cleanup: " \+ \(cleaned == -2 \? "timeout" : "failed"\)\);\s*return true;/);
   // 복구 순서: 환불 거절 → 결제 근거 → 지갑 → 이미 열림 → 자리 → 커밋. 구매 계정은 서명된 계정 해시나 결제 행 소유자로만 판단한다.
   const restore = code.match(/RestoreRemoveAdsAsync\(Client db[\s\S]*?\n    \}/)?.[0];
   assert.ok(restore);

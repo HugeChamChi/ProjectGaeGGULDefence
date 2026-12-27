@@ -8,9 +8,10 @@ using Newtonsoft.Json;
 namespace BackendFunction;
 
 /// <summary>
-/// Google Play 무효 구매 목록(<see cref="GooglePlayVoided"/>)으로 지급한 결제를 회수한다(2026-12-26, 뒤끝 환불 관리 PRO 대신).
+/// 환불 회수 공통 경로(일일 확인 문, 회수 계획·커밋, 복구분)와 Google Play 무효 구매 목록(<see cref="GooglePlayVoided"/>) 전역 대조.
 /// 회수액은 지급 기록(<c>grant_payload</c>) 그대로이며 잔액이 모자라면 마이너스로 남긴다. 광고 제거도 회수한다.
-/// 목록은 앱 전체 단위라 환경마다 하루 한 번 끝까지 대조하고, 회수는 결제 소유 계정으로 커밋한다(원구매자가 접속하지 않아도 회수).
+/// Google 목록은 앱 전체 단위라 환경마다 하루 한 번 끝까지 대조하고, 회수는 결제 소유 계정으로 커밋한다(원구매자가 접속하지 않아도 회수).
+/// 뒤끝 환불 관리 목록으로 찾는 경로는 <see cref="BackndRefund"/>. 어느 쪽을 쓸지는 <see cref="RefundSources"/>.
 /// </summary>
 internal static class IapRefund
 {
@@ -40,7 +41,7 @@ internal static class IapRefund
 
     /// <summary>
     /// 다른 게임 계정에서 복구한 광고 제거: 원구매 결제 행이 회수·무효면 회수한다. 복구한 다른 영수증이나 지급 결제가 남아 있으면 유지.
-    /// 원구매 결제는 전역 동기화가 소유 계정으로 회수하므로, 복구 계정에는 다음 일일 확인 때 반영된다.
+    /// 원구매 결제가 회수된 뒤(google 소스는 전역 대조가 소유 계정으로, backnd 소스는 원구매 계정이 접속했을 때) 복구 계정의 다음 일일 확인 때 반영된다.
     /// </summary>
     internal static async Task RevokeRestoredAsync(EconomyService economy, string owner, string environment, IReadOnlyCollection<string> restored,
         Func<string, Task<IapPurchase>> find, Func<string, string, Task<bool>> otherRemoveAds)
@@ -74,9 +75,11 @@ internal static class IapRefund
 
     /// <summary>
     /// 무효 구매 한 건 처리: revoked(회수 커밋), voided(지급 전 환불), done(이미 처리), missing(이 환경 결제 아님),
-    /// mismatch(주문 불일치·지급 기록 손상, 자동 회수 안 함), failed(다음에 다시).
+    /// mismatch(주문·소유자 불일치·지급 기록 손상, 자동 회수 안 함), failed(다음에 다시).
     /// </summary>
-    internal static async Task<string> RevokeAsync(EconomyService economy, string environment, PurchaseAccess access, GooglePlayVoided.Entry entry)
+    /// <param name="expectedOwner">결제 행 소유자가 이 계정일 때만 처리한다(뒤끝 목록은 호출 계정 단위). null이면 결제 행 소유자로 회수.</param>
+    internal static async Task<string> RevokeAsync(EconomyService economy, string environment, PurchaseAccess access, GooglePlayVoided.Entry entry,
+        string expectedOwner = null)
     {
         // 지급 전 환불을 막는 사이 지급이 끝났으면 다시 읽어 회수한다.
         for (int attempt = 0; attempt < 2; attempt++)
@@ -84,6 +87,7 @@ internal static class IapRefund
             var purchase = await access.Find(entry.ReceiptId);
             if (purchase == null) return "missing";
             if (purchase.OrderHash != entry.OrderHash || string.IsNullOrEmpty(purchase.Owner)) return "mismatch";
+            if (expectedOwner != null && purchase.Owner != expectedOwner) return "mismatch";
             switch (purchase.PurchaseState)
             {
                 case "granted":

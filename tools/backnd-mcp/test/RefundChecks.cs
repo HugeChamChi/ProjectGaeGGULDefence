@@ -364,6 +364,92 @@ internal static class RefundChecks
         await Restore("receipt-gone", "receipt-void");
         Check(!(await store6.ReadState(restorer)).RemoveAds, "A restore whose original payment was revoked or voided is revoked");
 
+        // ── 소스 선택(런타임 refundSource): 없으면 google, 그 밖의 값은 외부 대조를 끈다.
+        Check(RefundSources.Parse(null) == "google" && RefundSources.Parse("google") == "google" && RefundSources.Parse("backnd") == "backnd"
+            && RefundSources.Parse("Google") == null && RefundSources.Parse("") == null && RefundSources.Parse(JValue.CreateNull()) == null
+            && RefundSources.Parse(1) == null, "refundSource defaults to google and rejects anything else");
+        Check(RefundSources.Create("google") is GoogleRefundSource && RefundSources.Create("backnd") is BackndRefundSource && RefundSources.Create(null) == null,
+            "Each value builds only its own source");
+
+        // ── 뒤끝 환불 관리 목록: 영수증 검증 때 남긴 상세값으로 호출 계정 결제만 회수하고, 처리를 확인한 미처리 행에 완료를 표시한다.
+        static JObject RefundRow(string order, string status, string receipt, string owner, string env = "DEV", bool detailsAsText = true, string refundAt = null)
+        {
+            var details = new JObject { ["ggdReceipt"] = receipt, ["ggdOwner"] = GoogleReceipt.Hash(owner), ["ggdEnvironment"] = env };
+            var row = new JObject { ["orderID"] = order, ["orderStatus"] = status, ["details"] = detailsAsText ? details.ToString() : details };
+            if (refundAt != null) row["refundAt"] = refundAt;
+            return row;
+        }
+        var readRows = BackndRefund.ReadRows(new JObject { ["rows"] = new JArray(
+            RefundRow("o1", "REFUNDED", "r1", buyer), RefundRow("o2", "REFUND_COMPLETED", "r2", buyer, detailsAsText: false),
+            RefundRow("o3", "PURCHASED", "r3", buyer), RefundRow("o4", "BLOCKING_EXCLUDED", "r4", buyer),
+            RefundRow("o5", "PURCHASED", "r5", buyer, refundAt: "2026-12-20T00:00:00Z"),
+            new JObject { ["orderID"] = "o6", ["orderStatus"] = "REFUNDED", ["details"] = "{broken" },
+            new JObject { ["orderID"] = "o7", ["orderStatus"] = "REFUNDED", ["details"] = new JObject() }, "text") });
+        Check(readRows.Select(r => r.OrderId).SequenceEqual(new[] { "o1", "o2", "o5" }) && readRows[0].Pending && !readRows[1].Pending && !readRows[2].Pending,
+            "Refunded rows with our details are read whatever the user set the status to; only unprocessed rows are pending");
+        // 실제 응답처럼 문자열을 JObject.Parse로 읽으면 refundAt은 Date 토큰이 된다.
+        var parsedRow = JObject.Parse(new JObject { ["rows"] = new JArray(RefundRow("o8", "PURCHASED", "r8", buyer, refundAt: "2026-12-20T00:00:00Z")) }.ToString());
+        Check(parsedRow["rows"][0]["refundAt"].Type == JTokenType.Date && BackndRefund.ReadRows(parsedRow).Single().OrderId == "o8",
+            "A refund time parsed as a date still marks the row refunded");
+
+        var store20 = new EconomyChecks.Store();
+        var service20 = new EconomyService(store20);
+        const string stranger = "someone-else";
+        var b1 = Grantable(store20, "b-1", "GPA.b1", 100, false);
+        var b2 = Grantable(store20, "b-2", "GPA.b2", 50, false);
+        Grantable(store20, "b-3", "GPA.b3", 30, false); // 지급 전 환불
+        var b4 = Grantable(store20, "b-4", "GPA.b4", 10, false, stranger);
+        Check((string)(await service20.CommitAsync(buyer, new EconomyPlan("g-b1", "google_purchase", "b1", Diamond: 100, Purchase: b1), true))["status"] == "committed"
+            && (string)(await service20.CommitAsync(buyer, new EconomyPlan("g-b2", "google_purchase", "b2", Diamond: 50, Purchase: b2)))["status"] == "committed"
+            && (string)(await service20.CommitAsync(stranger, new EconomyPlan("g-b4", "google_purchase", "b4", Diamond: 10, Purchase: b4), true))["status"] == "committed", "seed 20");
+        JToken rows20 = new JObject { ["rows"] = new JArray(
+            RefundRow("GPA.b1", "REFUNDED", "b-1", buyer),
+            RefundRow("GPA.b2", "REFUND_COMPLETED", "b-2", buyer),       // 유저가 먼저 완료로 바꿨다: 회수하고 표시는 보내지 않는다
+            RefundRow("GPA.b3", "NOTIFICATION_SENT", "b-3", buyer),
+            RefundRow("GPA.b4", "REFUNDED", "b-4", buyer),               // 상세값을 호출 계정으로 꾸몄지만 결제는 다른 계정 것
+            RefundRow("GPA.b4", "REFUNDED", "b-4", stranger),            // 다른 계정 상세값
+            RefundRow("GPA.forged", "REFUNDED", "b-1", buyer),           // 같은 영수증, 다른 주문
+            RefundRow("GPA.b1", "REFUNDED", "b-1", buyer, env: "LIVE")) };
+        var offsets20 = new List<int>();
+        var marks20 = new List<string>();
+        var report20 = await BackndRefund.SyncAsync(service20, buyer, "DEV", Access(store20), (_, offset) => { offsets20.Add(offset); return rows20; },
+            order => { if (order == "GPA.b1") throw new InvalidOperationException("mark failed"); marks20.Add(order); });
+        Check(report20 is { Status: "done", Seen: 7, Revoked: 2, Voided: 1, Missing: 1, Mismatch: 3, Failed: 0 } && offsets20.SequenceEqual(new[] { 0 }),
+            "The caller's payments are revoked or voided; other accounts, forged orders and other environments are left alone");
+        Check(store20.Purchases["b-1"].PurchaseState == "revoked" && store20.Purchases["b-2"].PurchaseState == "revoked" && store20.Purchases["b-3"].PurchaseState == "voided"
+            && store20.Purchases["b-4"].PurchaseState == "granted" && (await store20.ReadState(buyer)).Diamond == 0 && (await store20.ReadState(stranger)).Diamond == 10,
+            "Only the caller's wallet is charged");
+        Check(marks20.SequenceEqual(new[] { "GPA.b3" }), "Completion is marked only for handled pending rows, and a failed mark does not stop later rows");
+        marks20.Clear();
+        var again20 = await BackndRefund.SyncAsync(service20, buyer, "DEV", Access(store20), (_, _) => rows20, marks20.Add);
+        Check(again20 is { Revoked: 0, Voided: 0 } && marks20.SequenceEqual(new[] { "GPA.b1", "GPA.b3" }) && (await store20.ReadState(buyer)).Diamond == 0,
+            "A repeated list never charges twice and retries the failed completion mark");
+
+        // 소스를 바꿔도 같은 원장 키라 한 번만 회수한다(google → backnd, backnd → google).
+        var b5 = Grantable(store20, "b-5", "GPA.b5", 20, false);
+        var b6 = Grantable(store20, "b-6", "GPA.b6", 20, false);
+        Check((string)(await service20.CommitAsync(buyer, new EconomyPlan("g-b5", "google_purchase", "b5", Diamond: 20, Purchase: b5)))["status"] == "committed"
+            && (string)(await service20.CommitAsync(buyer, new EconomyPlan("g-b6", "google_purchase", "b6", Diamond: 20, Purchase: b6)))["status"] == "committed", "seed switch");
+        bool googleFirst = await IapRefund.RevokeAsync(service20, "DEV", Access(store20), new GooglePlayVoided.Entry("b-5", GoogleReceipt.Hash("GPA.b5"))) == "revoked";
+        var switched = await BackndRefund.SyncAsync(service20, buyer, "DEV", Access(store20),
+            (_, _) => new JObject { ["rows"] = new JArray(RefundRow("GPA.b5", "REFUNDED", "b-5", buyer), RefundRow("GPA.b6", "REFUNDED", "b-6", buyer)) }, _ => { });
+        bool googleAfter = await IapRefund.RevokeAsync(service20, "DEV", Access(store20), new GooglePlayVoided.Entry("b-6", GoogleReceipt.Hash("GPA.b6"))) == "done";
+        Check(googleFirst && switched is { Revoked: 1, Seen: 2 } && googleAfter && (await store20.ReadState(buyer)).Diamond == 0
+            && store20.Operations.ContainsKey(EconomyService.HashParts(IapRefund.Action, "b-5")) && store20.Operations.ContainsKey(EconomyService.HashParts(IapRefund.Action, "b-6")),
+            "Switching sources revokes each payment once under the same ledger key");
+
+        // 목록 실패(PRO 미가입 포함)는 아무것도 하지 않는다. 목록 형식이 다르면 더 넘기지 않는다. 꽉 찬 쪽이면 다음 쪽을 받는다.
+        Check((await BackndRefund.SyncAsync(service20, buyer, "DEV", Access(store20), (_, _) => null, _ => throw new InvalidOperationException())).Status == "list_failed",
+            "A failed list (no PRO plan) does nothing");
+        int calls21 = 0;
+        Check((await BackndRefund.SyncAsync(service20, buyer, "DEV", Access(store20), (_, _) => { calls21++; return new JObject(); }, _ => { })) is { Status: "done", Seen: 0 }
+            && calls21 == 1, "A response without rows is not paged twenty times");
+        var offsets22 = new List<int>();
+        var fullPage = new JObject { ["rows"] = new JArray(Enumerable.Range(0, BackndRefund.PageSize).Select(i => RefundRow("p" + i, "PURCHASED", "x" + i, buyer))) };
+        await BackndRefund.SyncAsync(service20, buyer, "DEV", Access(store20),
+            (_, offset) => { offsets22.Add(offset); return offset == 0 ? fullPage : new JObject { ["rows"] = new JArray() }; }, _ => { });
+        Check(offsets22.SequenceEqual(new[] { 0, BackndRefund.PageSize }), "A full page asks for the next one");
+
         // 마이너스 잔액: 차감은 막고 지급은 받는다.
         Check((string)(await service.CommitAsync(buyer, new EconomyPlan("spend-2", "shop_exchange", "s2", Diamond: -1)))["status"] == "insufficient_balance",
             "Negative balance blocks spending");

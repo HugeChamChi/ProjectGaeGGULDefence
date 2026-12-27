@@ -10,7 +10,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
-import { backendCommand, deployOutcome, economySwitchDate, functionBuild, functionDeployment, functionTarget, remoteBuildId, sourceBuildId } from './functions.mjs';
+import { backendCommand, deployOutcome, economySwitchDate, functionBuild, functionDeployment, functionTarget, refundDeployCheck, remoteBuildId, sourceBuildId } from './functions.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -55,8 +55,9 @@ function checkRuntime() {
     console.log(`- 구형 앱 차단일 C ${until.toISOString()}, v1 요청 기한 ${new Date(until.getTime() + 30 * 86400_000).toISOString()}`);
   }
   if (runtime.battleMaxRound === undefined) console.log('- 경고: battleMaxRound 없음: 서버 최고 라운드 기록·라운드 보상 수령이 닫힌다');
-  if (!fs.existsSync(path.join(here, 'GgdGooglePurchase', `google-play-refund.${env}.local.json`)))
-    console.log(`- 경고: google-play-refund.${env}.local.json 없음: Google 환불 회수가 꺼진다(서비스 계정 JSON, 재무 데이터 보기 권한)`);
+  const refund = refundDeployCheck(env);
+  for (const note of refund.notes) console.log('- ' + note);
+  if (refund.errors.length) fail(refund.errors.join(' / '));
 }
 
 function dbTable(command) {

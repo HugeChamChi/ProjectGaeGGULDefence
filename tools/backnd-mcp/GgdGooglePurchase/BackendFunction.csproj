@@ -16,9 +16,9 @@
     <EmbeddedResource Include="../../../Assets/Resources/IAPProductCatalog.json" LogicalName="IapCatalog.json" />
     <EmbeddedResource Include="purchase-runtime.$(GGD_PURCHASE_ENVIRONMENT).local.json" LogicalName="PurchaseRuntime.json"
                       Condition="Exists('purchase-runtime.$(GGD_PURCHASE_ENVIRONMENT).local.json')" />
-    <!-- Google 환불 목록용 서비스 계정 키(gitignore). 없으면 전역 환불 회수만 꺼진다. -->
+    <!-- Google 환불 목록용 서비스 계정 키(gitignore). 없으면 전역 환불 회수만 꺼진다. 뒤끝 환불 소스(GGD_REFUND_SOURCE=backnd)면 넣지 않는다. -->
     <EmbeddedResource Include="google-play-refund.$(GGD_PURCHASE_ENVIRONMENT).local.json" LogicalName="GooglePlayRefund.json"
-                      Condition="Exists('google-play-refund.$(GGD_PURCHASE_ENVIRONMENT).local.json')" />
+                      Condition="Exists('google-play-refund.$(GGD_PURCHASE_ENVIRONMENT).local.json') And '$(GGD_REFUND_SOURCE)' != 'backnd'" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Backend"><HintPath>dll/Backend.dll</HintPath><Private>true</Private></Reference>
