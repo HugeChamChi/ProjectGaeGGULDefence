@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading;
 using BackEnd;
 using Cysharp.Threading.Tasks;
@@ -21,12 +20,7 @@ namespace GaeGGUL.Shop
 
         public DailyShopManager(bool weekly = false) { _weekly = weekly; }
 
-        public static string GetPeriodKey(DateTime utc, bool weekly)
-        {
-            DateTime date = utc.AddHours(9 - DailyManager.ResetHourKst).Date;
-            if (weekly) date = date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
-            return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        }
+        public static string GetPeriodKey(DateTime utc, bool weekly) => weekly ? BusinessDay.WeekKey(utc) : BusinessDay.Key(utc);
 
         protected virtual string CurrentPeriodKey
         {

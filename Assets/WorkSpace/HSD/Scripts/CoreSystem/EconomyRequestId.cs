@@ -10,14 +10,11 @@ internal static class EconomyRequestId
 {
     internal const int ValidDays = 30;
 
-    /// <summary>KST 05시에 바뀌는 영업일. 서버 Attendance.Day, DailyShopManager.GetPeriodKey(일간)와 같다.</summary>
-    internal static string Day(DateTime utc) => utc.AddHours(4).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
     /// <summary>새 ID. utc는 서버 시각 추정값(ServerClock.LastKnownUtcNow)이다. 서버는 다음 영업일까지의 오차를 받는다.</summary>
     internal static string New(DateTime utc) => From(Guid.NewGuid().ToString("N"), utc);
 
     /// <summary>재시도마다 같은 32자 hex(수령 해시)에 발급 영업일을 붙인다.</summary>
-    internal static string From(string hex, DateTime utc) => "v2." + Day(utc) + "." + hex;
+    internal static string From(string hex, DateTime utc) => "v2." + BusinessDay.Key(utc) + "." + hex;
 
     /// <summary>보낼 수 있는 형식(v1 GUID 또는 v2)인지. v2면 서버가 새로 실행하지 않기 시작하는 시각(UTC)을, v1이면 null을 준다.</summary>
     internal static bool TryRead(string id, out DateTime? deadline)
@@ -27,7 +24,7 @@ internal static class EconomyRequestId
         if (id?.Length != 46 || !id.StartsWith("v2.", StringComparison.Ordinal) || id[13] != '.'
             || !DateTime.TryParseExact(id.Substring(3, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
             || day.Year < 2026 || day.Year > 9000 || !Guid.TryParseExact(id.Substring(14), "N", out var hex) || hex == Guid.Empty) return false;
-        deadline = DateTime.SpecifyKind(day, DateTimeKind.Utc).AddHours(-4).AddDays(ValidDays);
+        deadline = BusinessDay.StartUtc(day).AddDays(ValidDays);
         return true;
     }
 

@@ -117,7 +117,7 @@ public static class Player
         RequireCurrentInitialization(owner, generation);
         await UniTask.WhenAll(DailyData.InitializeAsync(), WeeklyData.InitializeAsync());
         RequireCurrentInitialization(owner, generation);
-        PlayerData.RegisterAttendanceVisit(ServerClock.UtcNow.AddHours(9 - DailyManager.ResetHourKst).ToString("yyyy-MM-dd"));
+        PlayerData.RegisterAttendanceVisit(BusinessDay.Key(ServerClock.UtcNow));
         RequireCurrentInitialization(owner, generation);
         await GGD.Events.EventChartLoader.InitializeAsync(owner);
         RequireCurrentInitialization(owner, generation);

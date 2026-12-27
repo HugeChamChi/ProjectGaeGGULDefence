@@ -64,7 +64,7 @@
 
 `EventChartLoader`가 공통 `BackendChartReader`로 뒤끝 차트를 다운로드하고 `ChartSnapshotPayload`로 복원한 JSON을 `EventDataBridge.Configure(accountKey, json, commonResetHourKst, serverClock)`에 전달합니다. Configure는 새 세션 상태를 만드므로 진행 중인 계정에 반복 호출하여 진행도를 초기화하지 않도록 해야 합니다.
 
-런타임은 `EventDataRuntime`입니다. 이벤트별 미션 진행은 시작 포함·종료 제외의 서버 시각을 사용합니다. Daily는 `DailyManager.ResetHourKst` 공통 기준으로 날짜가 나뉘며 이벤트에 초기화 시간 필드가 없습니다. Event는 해당 이벤트 기간 동안 누적합니다. 이전 계정의 실행은 거절하고 같은 실행 키는 한 번만 적용합니다.
+런타임은 `EventDataRuntime`입니다. 이벤트별 미션 진행은 시작 포함·종료 제외의 서버 시각을 사용합니다. Daily는 `BusinessDay.ResetHourKst`(KST 05시) 공통 기준으로 날짜가 나뉘며 이벤트에 초기화 시간 필드가 없습니다. Event는 해당 이벤트 기간 동안 누적합니다. 이전 계정의 실행은 거절하고 같은 실행 키는 한 번만 적용합니다.
 
 ## 현재 구현 범위
 

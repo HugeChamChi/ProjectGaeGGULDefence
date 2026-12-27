@@ -87,13 +87,35 @@ internal static class QueueRetryChecks
         Check(SpendSendPlan.RefusedAt("request_expired", null, 1) == 0 && !EconomyRetryGate.IsUnconfirmed("request_expired"),
             "An expired request is a final refusal, never retried");
 
+        // 앱 영업일(BusinessDay: 일일 초기화·상점·출석·미션·요청 ID 공통)은 서버 Attendance.Day와 같다. KST 05시·월말·윤년 경계.
+        foreach (var utc in new[] { new DateTime(2026, 12, 26, 19, 59, 59, DateTimeKind.Utc), new DateTime(2026, 12, 26, 20, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 12, 31, 20, 0, 0, DateTimeKind.Utc), new DateTime(2028, 2, 28, 20, 0, 0, DateTimeKind.Utc), new DateTime(2027, 1, 1, 3, 0, 0, DateTimeKind.Utc) })
+            Check(BusinessDay.Key(utc) == BackendFunction.Attendance.Day(new DateTimeOffset(utc)), "The app business day matches the server at " + utc.ToString("O"));
+        Check(BusinessDay.WeekKey(new DateTime(2026, 11, 1, 19, 59, 59, DateTimeKind.Utc)) == "2026-10-26" && BusinessDay.WeekKey(new DateTime(2026, 11, 1, 20, 0, 0, DateTimeKind.Utc)) == "2026-11-02",
+            "The week starts at Monday 05:00 KST");
+        var weekly = new BackendFunction.MissionClaim.Mission(false, "", "m", "d", "Weekly", 1, 0, 0, 0);
+        foreach (var utc in new[] { new DateTime(2026, 11, 1, 19, 59, 59, DateTimeKind.Utc), new DateTime(2026, 11, 1, 20, 0, 0, DateTimeKind.Utc), new DateTime(2026, 12, 30, 3, 0, 0, DateTimeKind.Utc) })
+            Check(BusinessDay.WeekKey(utc) == BackendFunction.MissionClaim.Period(weekly, new DateTimeOffset(utc)), "The app week key matches the server mission week at " + utc.ToString("O"));
+        Check(BusinessDay.NextStartUtc(new DateTime(2026, 12, 26, 19, 59, 59, DateTimeKind.Utc)) == new DateTime(2026, 12, 26, 20, 0, 0)
+            && BusinessDay.NextStartUtc(new DateTime(2026, 12, 26, 20, 0, 0, DateTimeKind.Utc)) == new DateTime(2026, 12, 27, 20, 0, 0)
+            && BusinessDay.StartUtc(new DateTime(2026, 12, 27)) == new DateTime(2026, 12, 26, 20, 0, 0), "Business day start and next reset in UTC");
+        var deviceCulture = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            // 태국어 기기는 기본 달력이 불기라 문화권을 따르는 날짜 문자열의 연도가 달라진다.
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("th-TH");
+            Check(BusinessDay.Key(new DateTime(2026, 12, 27, 3, 0, 0, DateTimeKind.Utc)) == "2026-12-27"
+                && BusinessDay.WeekKey(new DateTime(2026, 12, 27, 3, 0, 0, DateTimeKind.Utc)) == "2026-12-21", "Business day keys ignore the device calendar");
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = deviceCulture; }
+
         // 앱이 만든 v2 ID(EconomyRequestId)를 서버(RequestId.Parse)가 같은 영업일·기한으로 읽는다. KST 05시 전후를 본다.
         foreach (var utc in new[] { new DateTime(2026, 12, 26, 19, 59, 59, DateTimeKind.Utc), new DateTime(2026, 12, 26, 20, 0, 0, DateTimeKind.Utc) })
         {
             string id = EconomyRequestId.New(utc);
             var server = BackendFunction.RequestId.Parse(id, new DateTimeOffset(utc));
             Check(EconomyRequestId.TryRead(id, out var deadline) && server != null && server.Text == id
-                && EconomyRequestId.Day(utc) == BackendFunction.Attendance.Day(new DateTimeOffset(utc))
+                && BusinessDay.Key(utc) == BackendFunction.Attendance.Day(new DateTimeOffset(utc))
                 && deadline == server.Deadline?.UtcDateTime, "The server reads an app ID with the same business day and deadline at " + utc.ToString("O"));
         }
         string hex = Guid.NewGuid().ToString("N");

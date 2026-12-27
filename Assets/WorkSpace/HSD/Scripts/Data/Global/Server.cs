@@ -18,10 +18,5 @@ namespace GaeGGUL.Core
             Debug.LogWarning("[Server] 서버 시간을 불러오지 못했습니다. 로컬 시간을 사용합니다.");
             return DateTime.UtcNow;
         }
-
-        public static DateTime ToKST(DateTime utcTime)
-        {
-            return utcTime.AddHours(9);
-        }
     }
 }

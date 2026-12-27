@@ -28,7 +28,7 @@ namespace GGD.Events
             if (string.IsNullOrEmpty(accountKey)) return;
             var asset = Resources.Load<TextAsset>("EventDataConfig");
             if (asset == null) return;
-            Configure(accountKey, asset.text, DailyManager.ResetHourKst, () => {
+            Configure(accountKey, asset.text, BusinessDay.ResetHourKst, () => {
                 if (!ServerClock.IsSynced) throw new InvalidOperationException("Event progress requires synchronized server time.");
                 return new DateTimeOffset(ServerClock.UtcNow, TimeSpan.Zero);
             });

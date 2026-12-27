@@ -41,7 +41,7 @@ namespace GGD.Events
             Definitions = definitions;
         }
         public static bool Active(AttendanceEventDefinition e, DateTimeOffset now) => e.enabled && now >= DateTimeOffset.Parse(e.startAt) && now < DateTimeOffset.Parse(e.endAt);
-        public static string DayKey(DateTimeOffset now) => now.ToOffset(TimeSpan.FromHours(9)).AddHours(-DailyManager.ResetHourKst).ToString("yyyy-MM-dd");
+        public static string DayKey(DateTimeOffset now) => BusinessDay.Key(now.UtcDateTime);
         public static AttendanceRules.Status Evaluate(AttendanceEventDefinition e, AttendanceEventProgress state, DateTimeOffset now)
         {
             int claimed = state?.claimed ?? 0;

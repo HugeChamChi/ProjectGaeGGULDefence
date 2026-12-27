@@ -10,7 +10,7 @@ public sealed class AttendanceConfig : ScriptableObject
     public const int CycleDays = 7;
     /// <summary>Offset from UTC used to name a server day (KST = 9).</summary>
     public int UtcOffsetHours = 9;
-    /// <summary>Local hour at which a new attendance day begins; matches DailyManager's 05:00 reset.</summary>
+    /// <summary>Local hour at which a new attendance day begins; matches BusinessDay's 05:00 reset.</summary>
     [Range(0, 23)] public int ResetHour = 5;
     /// <summary>Exactly seven rewards, day 1 first.</summary>
     public Reward[] Rewards = new Reward[CycleDays];

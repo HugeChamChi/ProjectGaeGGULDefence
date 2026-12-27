@@ -42,8 +42,7 @@ namespace GGD.Events
         static bool CanProgress(MissionDefinition m,DateTimeOffset now)=>m.MissionType==MissionType.Normal||Events.Any(e=>e.EventKey==m.EventKey&&Active(e,now));
         public static string Period(MissionDefinition m,DateTimeOffset now)
         {
-            var day=now.ToOffset(TimeSpan.FromHours(9)).AddHours(-DailyManager.ResetHourKst);
-            return m.Period=="Daily"?day.ToString("yyyy-MM-dd"):m.Period=="Weekly"?day.AddDays(-((int)day.DayOfWeek+6)%7).ToString("yyyy-MM-dd"):"Event";
+            return m.Period=="Daily"?BusinessDay.Key(now.UtcDateTime):m.Period=="Weekly"?BusinessDay.WeekKey(now.UtcDateTime):"Event";
         }
         public static SavedMission State(PlayerData data,MissionDefinition m,DateTimeOffset now,bool create=false)
         {
