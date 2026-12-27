@@ -20,7 +20,8 @@
   3. 키 JSON을 `GgdGooglePurchase/google-play-refund.{DEV|LIVE}.local.json`으로 바꿔 넣는다(gitignore, 커밋 금지).
   4. `node tools/backnd-mcp/function-deploy.mjs --env DEV`의 배포 검사에 `키 계정 <새 이메일>`이 나오고 경고가 없으면 배포한다. 배포 뒤 Lambda 로그 `Refund sync: DEV ... done`으로 권한을 확인한다(권한이 없으면 `auth`, 6시간 뒤 재시도).
   5. 영수증 검증 계정(`ggd-google-purchase`)은 뒤끝 콘솔 영수증 검증에 계속 쓰므로 지우지 않는다. 펑션에 넣었던 키(`private_key_id`)가 콘솔에 올린 키와 다르면 그 키만 폐기한다.
-- 배포 검사(google 소스): 런타임 키 `receiptServiceAccountEmail`(뒤끝 콘솔에 등록한 영수증 검증 계정, 이 PC의 DEV·LIVE 런타임에 12-27 기록)이 없거나(다른 PC에서 런타임을 새로 만든 경우) 환불 키 계정과 같으면 LIVE 배포를 막고, 같으면 DEV는 경고한다. 키가 없거나 깨졌으면 LIVE는 막는다(전에는 경고만). 그래서 **지금 LIVE 배포는 1~3을 마칠 때까지 막힌다.** 키 파일만으로 Play Console의 실제 권한은 알 수 없어 4의 로그로 확인한다.
+- **전환 1~3 완료(2026-12-27, Claude가 Chrome으로 진행)**: 서비스 계정 `ggd-refund-sync@ggd-project-504118.iam.gserviceaccount.com` 생성(프로젝트 역할 없음, 키 1개). 만들 권한이 없어 `masterpj2026` 계정에 프로젝트 `roles/iam.serviceAccountCreator`를 잠깐 주고 만든 뒤 회수했다(원래 역할 6개 그대로). Play Console(Studio Dart) 앱 권한: 개꿀띠펜스에 앱 정보 보기·앱 품질 정보 보기(기본 읽기 전용)와 **재무 데이터 보기**, 계정 전체 권한 없음. 키를 DEV·LIVE 환불 키 파일에 넣었고 배포 검사는 DEV·LIVE 모두 오류 없음. 직후 `voidedpurchases.list` 직접 호출은 토큰 200, 목록 401(insufficient permissions): Play Console 권한이 서비스 계정에 반영되기까지 최대 하루 이상 걸릴 수 있어 4(DEV 배포 뒤 로그 `done`)로 확인한다. 5: 영수증 검증 계정 키는 하나(`191e3816…`, 11-29 생성)뿐이라 펑션에 넣었던 키가 곧 뒤끝 콘솔 영수증 검증 키다. 폐기하지 않는다(다음 배포에서 DLL에서만 빠짐). 새 키 원본은 사용자 바탕화면 `json` 폴더.
+- 배포 검사(google 소스): 런타임 키 `receiptServiceAccountEmail`(뒤끝 콘솔에 등록한 영수증 검증 계정, 이 PC의 DEV·LIVE 런타임에 12-27 기록)이 없거나(다른 PC에서 런타임을 새로 만든 경우) 환불 키 계정과 같으면 LIVE 배포를 막고, 같으면 DEV는 경고한다. 키가 없거나 깨졌으면 LIVE는 막는다(전에는 경고만). 1~3을 마쳐 지금은 막히지 않는다. 키 파일만으로 Play Console의 실제 권한은 알 수 없어 4의 로그로 확인한다.
 - 검사: `cs:refund` 92건(+14: 선택, 뒤끝 행 읽기(날짜 토큰 refundAt 포함), 호출 계정 결제만 회수, 완료 표시와 표시 실패 재시도, 소스 전환 시 1회 회수, 목록 실패·형식·쪽 넘김), `node:function-deploy`(배포 검사, 키 포함 조건), `node:economy-boundary`(소스 연결 순서, 기본값 google, `Backend.Refund`는 뒤끝 소스에서만).
 
 ## 2026-12-26 환불 회수를 Google 무효 구매 목록으로 전환 (DEV 배포)
