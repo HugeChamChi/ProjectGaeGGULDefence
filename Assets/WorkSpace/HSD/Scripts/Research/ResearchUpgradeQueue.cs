@@ -107,7 +107,8 @@ internal static class ResearchUpgradeQueue
                     if (balances.Spend.HasPending) { RetryLater(balances); return "retry"; }
                     state.InFlight = state.Queued.Take(MaxSteps).ToList();
                     state.Queued = state.Queued.Skip(state.InFlight.Count).ToList();
-                    state.BatchId = Guid.NewGuid().ToString("N");
+                    // 보낼 때 처음 만든다. 아직 보낸 적 없는 단계라 오늘 날짜로 기한을 시작해도 이중 확정이 없다.
+                    state.BatchId = EconomyRequestId.New(ServerClock.LastKnownUtcNow);
                     Save(owner, state);
                 }
                 string batch = "upgrade:" + state.BatchId;

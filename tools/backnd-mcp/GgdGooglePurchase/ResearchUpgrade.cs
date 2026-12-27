@@ -44,14 +44,15 @@ internal static class ResearchUpgrade
         Func<string, JArray> readChart = null)
     {
         var steps = ReadSteps(request["steps"]);
-        if (steps == null || !Guid.TryParseExact((string)request["batchId"], "N", out var id) || id == Guid.Empty)
-            return EconomyService.Status("invalid_request");
+        var id = economy.ReadRequestId(request["batchId"]);
+        if (steps == null || id == null) return EconomyService.Status("invalid_request");
         string key = EconomyService.RequestKey(owner, id);
         string input = EconomyService.HashParts(steps.SelectMany(s => s.Character != null
             ? new[] { "character", s.Character, s.Level.ToString(CultureInfo.InvariantCulture) }
             : new[] { s.Reset ? "reset" : "up", s.Tree, s.Node }).ToArray());
         var previous = await economy.ReadOperationAsync(key);
         if (previous != null) return await economy.ReplayAsync(previous, owner, Action, input);
+        if (economy.Expired(id)) return EconomyService.Status("request_expired");
 
         // Each chart is read only when the batch has that kind of step.
         readChart ??= ReadChart;
@@ -70,8 +71,9 @@ internal static class ResearchUpgrade
         }
         if (trees == null || (steps.Any(s => s.Character != null) && (prices == null || maxLevel == null)))
             return EconomyService.Status("catalog_unavailable");
+        // 앱은 응답을 못 받은 묶음의 확정 여부를 스냅샷 upgradeBatchId와 ID 전체를 비교해 안다.
         return await economy.CommitAsync(owner, new EconomyPlan(key, Action, input,
-            Research: new ResearchBatch(trees, steps, prices, maxLevel.Value, id.ToString("N"))));
+            Research: new ResearchBatch(trees, steps, prices, maxLevel.Value, id.Text), ExpiresAt: id.ExpiresAt));
     }
 
     // The Unity SDK Param carries the steps as one JSON string; a JSON array is accepted as well.

@@ -27,6 +27,16 @@ export function deployOutcome(expected, remote) {
 }
 
 // DEV와 LIVE는 같은 뒤끝 프로젝트(테이블 dev_/live_ 접두어)라 같은 인증 프로필에 펑션 이름으로 나눈다(2026-12-04 결정).
+// 원장 보존 2단계 전환일 C(런타임 economyV1Until). 서버 RequestId.TryParseSwitch와 같은 규칙: 오프셋을 적은 ISO 시각만, 없는 날짜는 거절.
+export function economySwitchDate(value) {
+  const m = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(?:Z|([+-])(\d{2}):(\d{2}))$/.exec(value);
+  if (!m) return null;
+  const [y, mo, d, h, mi, s = 0, , oh = 0, om = 0] = m.slice(1).map(v => (v === '+' || v === '-' ? v : v && +v));
+  const wall = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+  if (y < 2026 || y >= 9000 || oh * 60 + om > 14 * 60 || om > 59 || wall.getUTCMonth() !== mo - 1 || wall.getUTCDate() !== d || wall.getUTCHours() !== h || wall.getUTCMinutes() !== mi) return null;
+  return new Date(wall.getTime() - (m[7] === '-' ? -1 : 1) * (oh * 60 + om) * 60_000);
+}
+
 export const functionTarget = environment => ({
   profile: 'ggd-dev',
   name: environment === 'LIVE' ? 'GgdGooglePurchaseLive' : 'GgdGooglePurchase'
@@ -106,7 +116,7 @@ export function configureFunction(environment, databaseId, googlePlayPublicKey, 
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   const qaPurchasesFromUtc = previous?.databaseId === databaseId && previous.testAccountInDate === testAccountInDate
     && previous.qaPurchasesFromUtc ? previous.qaPurchasesFromUtc : new Date().toISOString();
-  // Keep hand-set keys (attendanceRewards, battleMaxBossProgress, battleMaxRound); dropping them disables those server paths.
+  // Keep hand-set keys (attendanceRewards, battleMaxBossProgress, battleMaxRound, economyV1Until); dropping them disables those server paths.
   fs.writeFileSync(file, JSON.stringify({ ...previous, environment, databaseId, googlePlayPublicKey, testAccountInDate, qaPurchasesFromUtc }) + '\n');
   return { environment, configured: true,
     tables: readSchema(environment).map(t => t.name) };

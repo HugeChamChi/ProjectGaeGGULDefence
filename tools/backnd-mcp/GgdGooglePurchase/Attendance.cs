@@ -39,8 +39,8 @@ internal static class Attendance
     internal static async Task<JObject> ClaimAsync(EconomyService economy, string owner, JObject request,
         DateTimeOffset now, AttendanceReward[] rewards, string claimDay = null)
     {
-        if (request["claimNumber"]?.Type != JTokenType.Integer || (long?)request["claimNumber"] is not (> 0 and <= int.MaxValue)
-            || !Guid.TryParseExact((string)request["requestId"], "N", out var attempt) || attempt == Guid.Empty)
+        var attempt = economy.ReadRequestId(request["requestId"]);
+        if (request["claimNumber"]?.Type != JTokenType.Integer || (long?)request["claimNumber"] is not (> 0 and <= int.MaxValue) || attempt == null)
             return EconomyService.Status("invalid_request");
         int number = (int)request["claimNumber"];
         string ordinal = number.ToString(CultureInfo.InvariantCulture);
@@ -51,6 +51,7 @@ internal static class Attendance
         string binding = await economy.BindClaimRequestAsync(owner, attempt, Claim, input);
         if (binding != null) return EconomyService.Status(binding);
         if (previous != null) return await economy.ReplayAsync(previous, owner, Claim, input);
+        if (economy.Expired(attempt)) return EconomyService.Status("request_expired");
         if (claimDay != null && claimDay != Day(now) && claimDay != Day(now.AddDays(-1)))
             return EconomyService.Status("attendance_not_available");
         var reward = rewards[(number - 1) % CycleDays];

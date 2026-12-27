@@ -114,6 +114,15 @@ public class BFunc
         string environment = (string)runtime["environment"];
         if (!Guid.TryParse((string)runtime["databaseId"], out Guid database) || (environment != "DEV" && environment != "LIVE"))
             return Status("not_configured");
+        // 전환일 C(원장 보존 2단계): 이 시각부터 구형 앱(economyVersion 1)을 받지 않고, v1 요청 ID는 30일 뒤 기한이 끝난다.
+        // 없으면 둘 다 열어 둔다. 잘못 쓴 값은 조용히 무시하지 않고 펑션 전체를 not_configured로 막는다(배포 확인에서 드러난다).
+        DateTimeOffset? v1Until = null;
+        if (runtime["economyV1Until"] != null)
+        {
+            if (!RequestId.TryParseSwitch((string)runtime["economyV1Until"], out var until))
+                return Status("not_configured");
+            v1Until = until;
+        }
 
         var user = Backend.BMember.GetUserInfoV2();
         if (!user.IsSuccess()) return Status("account_required");
@@ -127,7 +136,7 @@ public class BFunc
         var store = new BackndEconomyStore(db);
         if (environment == "DEV") devStore = store;
         logEnvironment = environment;
-        var economy = new EconomyService(store, economyLogs.Add);
+        var economy = new EconomyService(store, economyLogs.Add, () => requestTime, v1Until?.AddDays(RequestId.ValidDays));
         string operation = (string)request["operation"];
         if (operation == "qa_cas_probe")
             return environment == "DEV" ? await store.ProbeStaleRevisionAsync(owner) : Status("live_disabled");
@@ -136,7 +145,7 @@ public class BFunc
             or ResearchUpgrade.Action or BattleRun.Entry or BattleRun.Settle or BattleRun.AdBonus or BattleRun.Refill or SpendBatch.Action or CharacterUpgrade.Action
             or RoundReward.Claim or RoundReward.StatusAction or MissionClaim.Action or MissionClaim.StatusAction)
         {
-            if ((int?)request["economyVersion"] != 1) return Status("client_update_required");
+            if (!RequestId.AcceptsClient((int?)request["economyVersion"], requestTime, v1Until)) return Status("client_update_required");
             // 스냅샷을 부르지 않는 클라이언트도 환불 뒤 다이아를 계속 쓰지 못하게, 다이아를 차감할 수 있는 행동 앞에서 하루 1회 확인한다.
             if (IapRefund.GuardsSpend(operation)) await DailyRefundCheckAsync(db, economy, owner, environment, requestTime);
             if (operation is AdminMail.ListAction or AdminMail.Action or CouponClaim.ListAction or CouponClaim.Action

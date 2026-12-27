@@ -67,7 +67,7 @@ internal static class EconomyGateway
         request.Add("postId", postId);
         // A restart or another tap can recover the same action without generating a new request ID.
         string identity = GGD.BackendCharts.ChartEnvironment.Prefix + operation + ":" + Backend.UserInDate + ":" + postId;
-        request.Add("requestId", DiamondPurchaseService.AccountHash(identity).Substring(0, 32));
+        request.Add("requestId", EconomyRequestId.From(DiamondPurchaseService.AccountHash(identity).Substring(0, 32), ServerClock.LastKnownUtcNow));
         var result = await DiamondPurchaseService.InvokeServerAsync(request);
         if (!balances.OwnsSession(generation)) return ("retry", false);
         string status = (string)result?["status"] ?? "retry";
@@ -78,6 +78,7 @@ internal static class EconomyGateway
 
     internal static async UniTask RefreshAsync(PlayerDataController balances)
     {
+        LastSnapshotStatus = null; // 이전 시도의 결과(업데이트 필요 등)가 이번 실패 사유로 읽히지 않게 한다.
         if (!Enabled || !Backend.IsLogin) return;
         int generation = balances.SessionGeneration;
         // 스냅샷도 못 받으면 대기열을 보내도 실패한다. 재시도 횟수만 쓰므로 여기서 멈춘다.
@@ -165,7 +166,7 @@ internal static class EconomyGateway
     /// <summary>A battle that never started gives its reservation back for the next entry.</summary>
     internal static void KeepEntry(string runId)
     {
-        if (!Enabled || !Backend.IsLogin || !Guid.TryParseExact(runId, "N", out _)) return;
+        if (!Enabled || !Backend.IsLogin || !EconomyRequestId.IsValid(runId)) return;
         SignedPrefs.SetString(EntryKey(Backend.UserInDate), JsonUtility.ToJson(new PendingEntry { RunId = runId }));
         PlayerPrefs.Save();
     }
@@ -192,7 +193,7 @@ internal static class EconomyGateway
     /// <summary>Stores the finished run before sending, so settlement survives a lost response or app exit.</summary>
     internal static void QueueSettlement(PlayerDataController balances, string runId, string mode, decimal progress, int round)
     {
-        if (!Enabled || !Backend.IsLogin || !Guid.TryParseExact(runId, "N", out _)) return;
+        if (!Enabled || !Backend.IsLogin || !EconomyRequestId.IsValid(runId)) return;
         string key = BattleKey(Backend.UserInDate);
         var queue = ReadBattles(key);
         if (queue.Items.Exists(item => item.RunId == runId)) return;
@@ -209,7 +210,7 @@ internal static class EconomyGateway
     /// <summary>Requests the advertisement bonus of a run; it is sent after the run's settlement.</summary>
     internal static void QueueAdBonus(PlayerDataController balances, string runId)
     {
-        if (!Enabled || !Backend.IsLogin || !Guid.TryParseExact(runId, "N", out _)) return;
+        if (!Enabled || !Backend.IsLogin || !EconomyRequestId.IsValid(runId)) return;
         string key = BattleKey(Backend.UserInDate);
         var queue = ReadBattles(key);
         var item = queue.Items.Find(entry => entry.RunId == runId);
@@ -314,8 +315,9 @@ internal static class EconomyGateway
         if (status == "committed")
             return balances.ApplyEconomySnapshot(generation, response["snapshot"] as JObject) ? status : "retry";
         // Final refusals leave the queue; anything else (network, chart, configuration) is retried later.
+        // request_expired: 출격 ID 발급 영업일부터 30일이 지나 서버가 정산·광고를 새로 받지 않는다(원장 보존 2단계).
         if (status is "run_not_found" or "run_not_settled" or "invalid_request" or "operation_conflict" or "economy_limit"
-            or "account_progress_invalid" or "account_progress_limit")
+            or "account_progress_invalid" or "account_progress_limit" or "request_expired")
         {
             Debug.LogWarning("[EconomyGateway] battle refused: " + status);
             return status;
@@ -329,7 +331,7 @@ internal static class EconomyGateway
         try
         {
             var entry = JsonUtility.FromJson<PendingEntry>(SignedPrefs.GetString(key));
-            return entry != null && Guid.TryParseExact(entry.RunId, "N", out _) ? entry : null;
+            return entry != null && EconomyRequestId.IsValid(entry.RunId) ? entry : null;
         }
         catch (ArgumentException) { return null; }
     }
@@ -357,6 +359,12 @@ internal static class EconomyGateway
     private static int _refundCheckedGeneration = -1;
     /// <summary>마지막 economy_snapshot 결과(진단용): 서버 status, 응답 없음, 반영 실패.</summary>
     internal static string LastSnapshotStatus { get; private set; }
+
+    /// <summary>서버가 이 앱의 경제 버전을 더 받지 않아 스냅샷을 거절했다(client_update_required). 다시 시도로는 풀리지 않는다.</summary>
+    internal sealed class UpdateRequiredException : InvalidOperationException
+    {
+        internal UpdateRequiredException() : base("client_update_required") { }
+    }
 
     /// <summary>전환 전 패키지 구매가 아직 서버 한도로 옮겨지지 않았다. 끝날 때까지 패키지 결제를 시작하지 않는다. 이전 펑션이면 항상 false.</summary>
     internal static bool PackageImportPending { get; private set; }
@@ -403,9 +411,12 @@ internal static class EconomyGateway
             && balances.ApplyRoundRewardClaims(generation, result["claimed"] as JArray) ? status : "retry";
     }
 
-    /// <summary>계정·행동·보상 키 해시라 단건·묶음 전송과 재시도, 이전 앱의 수령이 모두 같은 요청 ID를 쓴다.</summary>
-    internal static string ClaimRequestId(string operation, string key) => DiamondPurchaseService.AccountHash(
-        operation + ":" + Backend.UserInDate + ":" + key).Substring(0, 32);
+    /// <summary>
+    /// 계정·행동·보상 키 해시에 발급 영업일을 붙인다(v2). 대기열에 넣은 수령은 저장된 ID로 다시 보내고, 날짜가 바뀐 새 수령은
+    /// 다른 ID가 되지만 서버가 보상 키 자연키로 한 번만 지급한다.
+    /// </summary>
+    internal static string ClaimRequestId(string operation, string key) => EconomyRequestId.From(DiamondPurchaseService.AccountHash(
+        operation + ":" + Backend.UserInDate + ":" + key).Substring(0, 32), ServerClock.LastKnownUtcNow);
 
     /// <summary>이벤트 미션·퀘스트: 서버 진행·수령 대상 ID·수령 여부를 받는다(조회도 서버 방문으로 출석 진행을 기록한다).</summary>
     internal static async UniTask<string> LoadMissionStatusAsync(PlayerDataController balances)
@@ -429,7 +440,8 @@ internal static class EconomyGateway
     {
         var request = new Param();
         request.Add("operation", operation);
-        request.Add("economyVersion", 1);
+        // 2: v2 요청 ID를 만들고 request_expired를 최종 거절로 처리하는 앱(2026-12-26). 서버는 전환일 C부터 1을 받지 않는다.
+        request.Add("economyVersion", 2);
         return request;
     }
 

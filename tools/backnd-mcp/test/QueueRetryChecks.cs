@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
 
-// 강화·소비·정산 대기열의 재시도 상한(EconomyRetryGate). 대기열 본체는 뒤끝 SDK에 묶여 있어 판정만 검사한다.
+// 강화·소비·정산 대기열의 재시도 상한(EconomyRetryGate)과 요청 ID(EconomyRequestId). 대기열 본체는 뒤끝 SDK에 묶여 있어 판정만 검사한다.
 internal static class QueueRetryChecks
 {
     internal static Task RunAsync()
@@ -84,6 +84,28 @@ internal static class QueueRetryChecks
         Check(SpendSendPlan.RefusedAt("rejected", 2, 3) == 2, "A rejected batch keeps the items confirmed before the refusal");
         Check(SpendSendPlan.RefusedAt("rejected", null, 3) == null && SpendSendPlan.RefusedAt("rejected", 3, 3) == null
             && SpendSendPlan.RefusedAt("rejected", -1, 3) == null, "A rejection without a valid position is sent again instead of dropping confirmed items");
+        Check(SpendSendPlan.RefusedAt("request_expired", null, 1) == 0 && !EconomyRetryGate.IsUnconfirmed("request_expired"),
+            "An expired request is a final refusal, never retried");
+
+        // 앱이 만든 v2 ID(EconomyRequestId)를 서버(RequestId.Parse)가 같은 영업일·기한으로 읽는다. KST 05시 전후를 본다.
+        foreach (var utc in new[] { new DateTime(2026, 12, 26, 19, 59, 59, DateTimeKind.Utc), new DateTime(2026, 12, 26, 20, 0, 0, DateTimeKind.Utc) })
+        {
+            string id = EconomyRequestId.New(utc);
+            var server = BackendFunction.RequestId.Parse(id, new DateTimeOffset(utc));
+            Check(EconomyRequestId.TryRead(id, out var deadline) && server != null && server.Text == id
+                && EconomyRequestId.Day(utc) == BackendFunction.Attendance.Day(new DateTimeOffset(utc))
+                && deadline == server.Deadline?.UtcDateTime, "The server reads an app ID with the same business day and deadline at " + utc.ToString("O"));
+        }
+        string hex = Guid.NewGuid().ToString("N");
+        var issued = new DateTime(2026, 12, 26, 3, 0, 0, DateTimeKind.Utc);
+        string claim = EconomyRequestId.From(hex, issued);
+        Check(claim == "v2.2026-12-26." + hex && BackendFunction.RequestId.Parse(claim, new DateTimeOffset(issued)) != null,
+            "A dated claim hash is a valid server request ID");
+        Check(EconomyRequestId.IsValid(hex) && EconomyRequestId.IsFresh(hex, DateTime.MaxValue.AddDays(-2)) && !EconomyRequestId.IsValid("v2.2026-12-26." + hex[..31])
+            && !EconomyRequestId.IsValid(null), "Old GUID IDs stay valid and fresh; malformed IDs are not valid");
+        var deadlineAt = new DateTime(2027, 1, 24, 20, 0, 0, DateTimeKind.Utc);
+        Check(EconomyRequestId.IsFresh(claim, deadlineAt.AddDays(-1).AddSeconds(-1)) && !EconomyRequestId.IsFresh(claim, deadlineAt.AddDays(-1)),
+            "A kept entry is reused only while more than a day is left before its deadline");
 
         Console.WriteLine($"PASS {passed} queue retry checks");
         return Task.CompletedTask;

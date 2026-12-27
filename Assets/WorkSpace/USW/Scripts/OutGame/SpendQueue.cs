@@ -254,12 +254,20 @@ internal sealed class SpendQueue
     {
         var session = Current;
         if (!CanQueue(session) || cost <= 0) return null;
+        // 기한(발급 영업일 + 30일)이 하루 안으로 남은 예약은 정산을 기한 안에 보내지 못할 수 있어 버린다. 이미 차감한 스태미나는 돌려주지 않는다.
+        if (!string.IsNullOrEmpty(session.Journal.KeptEntry) && !EconomyRequestId.IsFresh(session.Journal.KeptEntry, ServerClock.LastKnownUtcNow))
+            ForgetEntry(session.Journal.KeptEntry);
         if (!string.IsNullOrEmpty(session.Journal.KeptEntry))
         {
             SetEntryMode(session.Journal.KeptEntry, mode);
             return session.Journal.KeptEntry;
         }
         string legacyRun = EconomyGateway.GetKeptEntry();
+        if (legacyRun != null && !EconomyRequestId.IsFresh(legacyRun, ServerClock.LastKnownUtcNow))
+        {
+            EconomyGateway.ForgetEntry(legacyRun);
+            legacyRun = null;
+        }
         if (legacyRun == null && _balances.Data.Stamina < cost) return null;
         string runId = legacyRun ?? NewId();
         session.Journal.KeptEntry = runId;
@@ -432,7 +440,7 @@ internal sealed class SpendQueue
         Save(session);
     }
 
-    private static string NewId() => Guid.NewGuid().ToString("N");
+    private static string NewId() => EconomyRequestId.New(ServerClock.LastKnownUtcNow);
     private static long TrustedNow => ServerClock.IsSynced ? ServerClock.UtcNowSeconds : 0;
     private static string Key(string owner) =>
         "GGD.Economy.Spend." + GGD.BackendCharts.ChartEnvironment.Prefix + DiamondPurchaseService.AccountHash(owner);

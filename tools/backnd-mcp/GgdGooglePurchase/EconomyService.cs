@@ -90,6 +90,52 @@ internal sealed record DailyShopPurchase(string Day, int OfferId, int Limit, str
 
 internal sealed record PackagePurchaseLimit(string Key, int Limit, Func<DateTimeOffset> Now = null);
 
+/// <summary>
+/// 앱이 만든 요청·묶음·출격 ID(원장 보존 2단계, 2026-12-26). v1은 GUID(N), v2는 "v2.&lt;발급 영업일 yyyy-MM-dd&gt;.&lt;GUID N&gt;".
+/// Text는 작업 키·입력 해시에 넣는 정규화 값이다(v1은 기존 값 그대로라 이전 원장이 그대로 재생된다).
+/// Deadline부터는 원장에 없는 요청을 새로 실행하지 않는다(null은 기한 없음). ExpiresAt은 이 요청이 남기는 원장 행의
+/// expiresat(UTC Unix 초, 0은 영구)이다. v2는 기한 하루 뒤라, 기한 직전에 시작한 요청과 지난 행 정리가 겹치지 않는다.
+/// </summary>
+internal sealed record RequestId(string Text, DateTimeOffset? Deadline, long ExpiresAt)
+{
+    internal const int ValidDays = 30;
+    private const string V2 = "v2.";
+
+    /// <summary>형식이 틀리면 null. 기기·서버 시각 오차로 다음 영업일까지는 받고, 그보다 앞선 발급일은 null이다.</summary>
+    internal static RequestId Parse(string text, DateTimeOffset now, DateTimeOffset? v1Deadline = null)
+    {
+        if (text?.Length == 32)
+            return Guid.TryParseExact(text, "N", out var v1) && v1 != Guid.Empty ? new RequestId(v1.ToString("N"), v1Deadline, 0) : null;
+        if (text?.Length != 46 || !text.StartsWith(V2, StringComparison.Ordinal) || text[13] != '.'
+            || !DateTime.TryParseExact(text.Substring(3, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            || day.Year < 2026 || !Guid.TryParseExact(text.Substring(14), "N", out var id) || id == Guid.Empty) return null;
+        // 영업일은 KST 05시(UTC 전날 20시)에 시작한다(Attendance.Day와 같다). 발급일을 첫째 날로 30일.
+        var start = new DateTimeOffset(day, TimeSpan.Zero).AddHours(-4);
+        if (start > now.AddDays(1)) return null;
+        var deadline = start.AddDays(ValidDays);
+        return new RequestId(V2 + text.Substring(3, 10) + "." + id.ToString("N"), deadline, deadline.AddDays(1).ToUnixTimeSeconds());
+    }
+
+    /// <summary>
+    /// 경제 버전. 2는 v2 ID를 만들고 request_expired를 아는 앱(2026-12-26). v1Until(런타임 economyV1Until, 전환일 C)부터
+    /// 구형 앱(1)의 요청은 받지 않는다. 정하지 않았으면 1도 받는다.
+    /// </summary>
+    // 전환일 C(런타임 economyV1Until)는 오프셋을 적은 ISO 시각만 받는다. 날짜만·문화권 형식은 해석이 갈려 거절한다(functions.mjs economySwitchDate와 같은 규칙).
+    private static readonly string[] SwitchFormats = { "yyyy-MM-dd'T'HH:mmzzz", "yyyy-MM-dd'T'HH:mm:sszzz", "yyyy-MM-dd'T'HH:mm'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'" };
+    // zzz는 +0900·+9:00도 받으므로 끝을 따로 확인한다. 검사 사례는 test/switch-date-cases.json을 JS와 함께 쓴다.
+    internal static bool TryParseSwitch(string text, out DateTimeOffset until)
+    {
+        until = default;
+        return text != null && System.Text.RegularExpressions.Regex.IsMatch(text, @"(?:Z|[+-][0-9]{2}:[0-9]{2})\z")
+            && DateTimeOffset.TryParseExact(text, SwitchFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out until)
+            && until.Year >= 2026 && until.Year < 9000;
+    }
+    internal static bool AcceptsClient(int? version, DateTimeOffset now, DateTimeOffset? v1Until) =>
+        version == 2 || (version == 1 && (v1Until == null || now < v1Until));
+
+    internal bool ExpiredAt(DateTimeOffset now) => Deadline is { } deadline && now >= deadline;
+}
+
 internal sealed record EconomyPlan(string Key, string Action, string InputHash, int Diamond = 0, int Gold = 0,
     int Essence = 0, bool UnlockRemoveAds = false, IReadOnlyDictionary<string, int> Items = null,
     IapPurchase Purchase = null, DailyShopPurchase DailyShop = null,
@@ -234,7 +280,9 @@ internal sealed class BackndEconomyStore(Client db) : IEconomyStore
 }
 
 // log은 확정된 변화 한 건마다 한 번 부른다. 실패해도 확정 결과는 바뀌지 않는다.
-internal sealed class EconomyService(IEconomyStore store, Action<JObject> log = null)
+// clock·v1Deadline은 요청 ID 기한 판정에만 쓴다(기본은 현재 시각, v1 기한 없음).
+internal sealed class EconomyService(IEconomyStore store, Action<JObject> log = null, Func<DateTimeOffset> clock = null,
+    DateTimeOffset? v1Deadline = null)
 {
     internal const int StringColumnByteLimit = 4000;
     internal const int PackageHistoryRetentionWeeks = 8;
@@ -243,7 +291,18 @@ internal sealed class EconomyService(IEconomyStore store, Action<JObject> log = 
     internal static string HashParts(params string[] parts) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(parts)))).ToLowerInvariant();
 
-    internal static string RequestKey(string owner, Guid requestId) => HashParts("request", owner, requestId.ToString("N"));
+    internal static string RequestKey(string owner, RequestId requestId) => HashParts("request", owner, requestId.Text);
+
+    private DateTimeOffset Now => clock?.Invoke() ?? DateTimeOffset.UtcNow;
+
+    /// <summary>요청의 requestId·batchId·runId. 형식이 틀렸거나 발급일이 너무 앞서면 null(invalid_request).</summary>
+    internal RequestId ReadRequestId(JToken token) => token?.Type == JTokenType.String ? RequestId.Parse((string)token, Now, v1Deadline) : null;
+
+    /// <summary>
+    /// 원장에 없는 요청을 새로 실행할 기한이 지났는지. 처리기는 원장 재생 다음에 확인하고, 지났으면 행을 남기지 않고
+    /// request_expired로 끝낸다(지난 원장은 지워졌을 수 있어 다시 실행하면 이중 차감·지급이 된다).
+    /// </summary>
+    internal bool Expired(RequestId requestId) => requestId.ExpiredAt(Now);
 
     /// <summary>KST 05시 날짜(Attendance.Day)의 표시 행을 지워도 되는 시각: 그날이 끝나고 7일 뒤(UTC Unix 초).</summary>
     internal static long DayMarkerExpiry(string day) =>
@@ -272,13 +331,14 @@ internal sealed class EconomyService(IEconomyStore store, Action<JObject> log = 
     internal Task<EconomyState> ReadStateAsync(string owner) => store.ReadState(owner);
 
     // Bind the retry ID separately because different devices can claim the same natural key.
-    internal async Task<string> BindClaimRequestAsync(string owner, Guid requestId, string action, string fingerprint, bool register = true)
+    // 기한이 지난 ID는 바인딩을 새로 만들지 않는다. 자연키가 확정됐으면 호출자가 재생하고, 없으면 request_expired로 끝낸다.
+    internal async Task<string> BindClaimRequestAsync(string owner, RequestId requestId, string action, string fingerprint, bool register = true)
     {
         string key = RequestKey(owner, requestId);
         var existing = await store.ReadOperation(key);
-        if (existing == null && !register) return null;
+        if (existing == null && (!register || Expired(requestId))) return null;
         var binding = existing == null
-            ? await RecordOutcomeAsync(owner, key, action, fingerprint, RequestBound)
+            ? await RecordOutcomeAsync(owner, key, action, fingerprint, RequestBound, requestId.ExpiresAt)
             : await ReplayAsync(existing, owner, action, fingerprint);
         string status = (string)binding["status"];
         return status == RequestBound ? null : status;
@@ -300,7 +360,7 @@ internal sealed class EconomyService(IEconomyStore store, Action<JObject> log = 
         }
         async Task<JObject> Reject(string status)
         {
-            var outcome = await RecordOutcomeAsync(owner, plan.Key, plan.Action, plan.InputHash, status);
+            var outcome = await RecordOutcomeAsync(owner, plan.Key, plan.Action, plan.InputHash, status, plan.ExpiresAt);
             // 앞 시도가 이미 확정됐으면 거절 대신 그 결과가 돌아온다. 로그용 조회가 실패해도 결과는 그대로 돌려준다.
             try { if (sent.Count > 0 && await store.ReadOperation(plan.Key) is { } landed) LogSent(landed); }
             catch (Exception) { }
@@ -373,7 +433,8 @@ internal sealed class EconomyService(IEconomyStore store, Action<JObject> log = 
         catch (Exception) { } // 원장이 근거다. 로그가 빠져도 지급 결과는 그대로 둔다.
     }
 
-    internal async Task<JObject> RecordOutcomeAsync(string owner, string key, string action, string fingerprint, string status)
+    // expiresAt: 요청 ID의 원장 보존 시각(RequestId.ExpiresAt). 최종 거절도 그 요청과 함께 지운다.
+    internal async Task<JObject> RecordOutcomeAsync(string owner, string key, string action, string fingerprint, string status, long expiresAt = 0)
     {
         var operation = new EconomyOperation
         {
@@ -383,7 +444,8 @@ internal sealed class EconomyService(IEconomyStore store, Action<JObject> log = 
             InputHash = fingerprint,
             Outcome = status,
             Result = "{}",
-            CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)
+            CommittedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture),
+            ExpiresAt = expiresAt
         };
         // The unique key fences conflicting in-flight attempts and later retries.
         try

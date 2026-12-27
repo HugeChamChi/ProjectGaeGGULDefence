@@ -49,7 +49,7 @@ internal sealed record MailRewards(int Gold, int Diamond, int Stamina, HashSet<s
     };
 
     internal async Task<JObject> CommitAsync(EconomyService economy, string owner, string action, string id,
-        Guid attempt, string environment, DateTimeOffset now, Func<string, JArray> readChart)
+        RequestId attempt, string environment, DateTimeOffset now, Func<string, JArray> readChart)
     {
         StaminaEntry staminaGrant = null;
         if (Stamina > 0)
@@ -67,8 +67,6 @@ internal sealed record MailRewards(int Gold, int Diamond, int Stamina, HashSet<s
 
     internal static string Key(string action, string owner, string id) => EconomyService.HashParts(action, owner, id);
     internal static string Input(string id) => EconomyService.HashParts(id);
-    internal static bool RetryId(JObject request, out Guid attempt) =>
-        Guid.TryParseExact(Text(request, "requestId"), "N", out attempt) && attempt != Guid.Empty;
     internal static string Text(JObject row, string key) => row?[key]?.Type == JTokenType.String ? (string)row[key] : null;
     internal static bool Enabled(JObject runtime, string key) => runtime[key]?.Type == JTokenType.Boolean && (bool)runtime[key];
 

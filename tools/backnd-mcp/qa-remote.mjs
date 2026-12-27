@@ -10,8 +10,10 @@ import { fileURLToPath } from 'node:url';
 import { invokeFunction, sourceBuildId } from './functions.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const economy = operation => ({ operation, economyVersion: 1 });
-const newRunId = () => randomUUID().replaceAll('-', '');
+// 경제 버전 2와 v2 출격 ID(발급 영업일 + GUID): 전환일 C 뒤에도 거절·상태 경로가 같다(원장 보존 2단계).
+const economy = operation => ({ operation, economyVersion: 2 });
+const kstDay = () => new Date(Date.now() + 4 * 3600_000).toISOString().slice(0, 10);
+const newRunId = () => `v2.${kstDay()}.${randomUUID().replaceAll('-', '')}`;
 
 /** 보낼 검사 목록. tc는 수동 TC 문서(docs/qa/manual-tc.md)의 항목 번호. 판 행동은 기록이 없는 새 runId를 판마다 따로 쓴다. */
 export function probes(settleRun = newRunId(), adRun = newRunId()) {

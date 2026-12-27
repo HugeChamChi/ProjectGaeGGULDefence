@@ -19,8 +19,8 @@ test('probes stay on paths that never write the database', () => {
     spend_batch: payload => payload.economyVersion === undefined, // 경제 버전 검사가 환불 확인보다 먼저 거절한다
     entry_reserve: payload => payload.runId === undefined,
     round_reward_claim: payload => payload.rewardKey === undefined,
-    battle_settle: payload => /^[0-9a-f]{32}$/.test(payload.runId),
-    battle_ad_bonus: payload => /^[0-9a-f]{32}$/.test(payload.runId),
+    battle_settle: payload => /^(v2\.\d{4}-\d{2}-\d{2}\.)?[0-9a-f]{32}$/.test(payload.runId),
+    battle_ad_bonus: payload => /^(v2\.\d{4}-\d{2}-\d{2}\.)?[0-9a-f]{32}$/.test(payload.runId),
   };
   for (const probe of Object.values(byId))
     assert.ok(allowed[probe.send.operation]?.(probe.send), `${probe.id}: ${JSON.stringify(probe.send)}`);
@@ -29,7 +29,7 @@ test('probes stay on paths that never write the database', () => {
   assert.notEqual(settleRunId(), settleRunId(), 'every run uses a new runId so no earlier entry can match');
   // 하루 1회 환불 확인(원장 쓰기)을 여는 행동 목록이 바뀌면 위 허용 목록을 다시 검토한다.
   assert.match(read('IapRefund.cs'), /GuardsSpend\(string operation\) => operation is SpendBatch\.Action or ResearchUpgrade\.Action or CharacterUpgrade\.Action\s+or "buy_exchange" or "buy_daily" or BattleRun\.Refill;/);
-  assert.match(read('Function.cs'), /economyVersion"\] != 1\) return Status\("client_update_required"\);\s+\/\/[^\n]*\n\s+if \(IapRefund\.GuardsSpend/);
+  assert.match(read('Function.cs'), /RequestId\.AcceptsClient\(\(int\?\)request\["economyVersion"\], requestTime, v1Until\)\) return Status\("client_update_required"\);\s+\/\/[^\n]*\n\s+if \(IapRefund\.GuardsSpend/);
 });
 
 test('expected statuses and operations exist in the function source', () => {

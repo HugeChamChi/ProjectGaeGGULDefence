@@ -21,6 +21,12 @@ public static class ServerClock
     /// <summary>Current server UTC estimate; device UTC only before the first sync.</summary>
     public static DateTime UtcNow => IsSynced ? _serverAtSync.AddSeconds(Time.realtimeSinceStartup - _realtimeAtSync) : DateTime.UtcNow;
 
+    /// <summary>
+    /// 마지막으로 받은 서버 시각에 지난 시간을 더한 값. 무효화(일시정지) 뒤에도 쓰고, 한 번도 받지 못했으면 기기 UTC.
+    /// 요청 ID 발급일처럼 날짜 단위 판정에만 쓴다(재동기화 전 탭이 기기 시계를 따르지 않게).
+    /// </summary>
+    public static DateTime LastKnownUtcNow => _serverAtSync != default ? _serverAtSync.AddSeconds(Time.realtimeSinceStartup - _realtimeAtSync) : DateTime.UtcNow;
+
     /// <summary>Current server time as Unix seconds.</summary>
     public static long UtcNowSeconds => new DateTimeOffset(UtcNow, TimeSpan.Zero).ToUnixTimeSeconds();
 

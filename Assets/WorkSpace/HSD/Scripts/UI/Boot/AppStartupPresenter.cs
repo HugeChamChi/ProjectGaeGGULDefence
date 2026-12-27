@@ -212,6 +212,15 @@ public sealed class AppStartupPresenter
             }
         }
         catch (OperationCanceledException) { }
+        catch (EconomyGateway.UpdateRequiredException) when (!Debug.isDebugBuild)
+        {
+            // 서버가 구형 경제 버전을 막았다(구형 앱 차단일). 다시 시도 대신 스토어로 보낸다.
+            // Development 빌드는 배포 순서 실수·서버 되돌림일 수 있어 일반 실패(상태·다시 시도)로 둔다.
+            ShowRetry(L10n.Get("boot_update_available"));
+            _updateAvailable = true;
+            _view.SetActionLabel(L10n.Get("boot_btn_update"));
+            Debug.LogWarning("[AppLoadingScreen] Server requires a newer economy version.");
+        }
         catch (Exception error)
         {
             // Development 빌드는 기기 로그 없이 원인을 볼 수 있게 실제 오류 문장을 함께 띄운다.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { deployOutcome, sourceBuildId } from '../functions.mjs';
+import { deployOutcome, economySwitchDate, sourceBuildId } from '../functions.mjs';
 
 test('deployment is judged only by the build the remote function reports', () => {
   assert.equal(deployOutcome('abc', 'abc'), 'deployed');
@@ -34,4 +34,9 @@ test('build ID changes with source, runtime settings, refund key and environment
     fs.writeFileSync(path.join(dir, 'google-play-refund.DEV.local.json'), '{"k":1}');
     assert.notEqual(sourceBuildId('DEV', dir), edited);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('economyV1Until accepts only ISO times with an offset; the server reads the same cases', () => {
+  const cases = JSON.parse(fs.readFileSync(new URL('./switch-date-cases.json', import.meta.url), 'utf8'));
+  for (const [value, expected] of cases) assert.equal(economySwitchDate(value)?.toISOString() ?? null, expected, JSON.stringify(value));
 });

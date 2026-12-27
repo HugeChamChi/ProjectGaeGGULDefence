@@ -264,7 +264,7 @@ internal static class EconomyChecks
         var attendanceRequest = Guid.NewGuid();
         Check(Status(await Attendance.ClaimAsync(service, visitor,
             new JObject { ["claimNumber"] = 1, ["requestId"] = attendanceRequest.ToString("N") }, now, null)) == "attendance_not_configured"
-            && await store.ReadOperation(EconomyService.RequestKey(visitor, attendanceRequest)) == null,
+            && await store.ReadOperation(EconomyService.RequestKey(visitor, RequestId.Parse(attendanceRequest.ToString("N"), now))) == null,
             "Unconfigured attendance does not create a retry record");
         Check(Status(await ClaimDay(1, attendanceRequest)) == "attendance_not_available", "Claim requires an observed server visit");
         await Task.WhenAll(Visit(), Visit());

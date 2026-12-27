@@ -669,6 +669,9 @@ public class PlayerDataController : IDisposable, Global.IClearable
     private bool ReserveServerEntry(int cost, string mode)
     {
         if (!IsReady || cost <= 0 || Spend.NeedsReload) return false;
+        // 서버 기한(발급 영업일 + 30일)이 하루 안으로 남은 예약은 새 전투에 쓰지 않는다(SpendQueue.ReserveEntry와 같은 기준).
+        if (!string.IsNullOrEmpty(_data.PendingEntryId) && !EconomyRequestId.IsFresh(_data.PendingEntryId, ServerClock.LastKnownUtcNow))
+            ConsumeEntryReservation();
         if (!string.IsNullOrEmpty(_data.PendingEntryId))
         {
             if (Spend.Enabled) Spend.SetEntryMode(_data.PendingEntryId, mode);
@@ -693,6 +696,7 @@ public class PlayerDataController : IDisposable, Global.IClearable
     {
         if (!OwnsAccountExperienceRun(ticket) || !string.IsNullOrEmpty(_data.PendingEntryId)) return;
         if (Spend.NeedsReload) return;
+        if (EconomyGateway.Enabled && !EconomyRequestId.IsFresh(entryId, ServerClock.LastKnownUtcNow)) return;
         if (Spend.Enabled) Spend.KeepEntry(entryId);
         else if (EconomyGateway.Enabled) EconomyGateway.KeepEntry(entryId);
         _data.PendingEntryId = entryId;

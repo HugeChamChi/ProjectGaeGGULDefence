@@ -10,7 +10,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
-import { backendCommand, deployOutcome, functionBuild, functionDeployment, functionTarget, remoteBuildId, sourceBuildId } from './functions.mjs';
+import { backendCommand, deployOutcome, economySwitchDate, functionBuild, functionDeployment, functionTarget, remoteBuildId, sourceBuildId } from './functions.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -49,6 +49,11 @@ function checkRuntime() {
     console.log('- 경고: attendanceRewards 없음, 출석 비활성으로 배포');
   } else console.log('- 출석 보상 7일 확인');
   if (runtime.battleMaxBossProgress === undefined) console.log('- 경고: battleMaxBossProgress 없음');
+  if (runtime.economyV1Until !== undefined) {
+    const until = economySwitchDate(runtime.economyV1Until);
+    if (!until) fail('economyV1Until 형식 오류: 오프셋을 적은 ISO 시각만 받는다(예: 2027-03-01T05:00:00+09:00). 그대로 배포하면 펑션 전체가 not_configured');
+    console.log(`- 구형 앱 차단일 C ${until.toISOString()}, v1 요청 기한 ${new Date(until.getTime() + 30 * 86400_000).toISOString()}`);
+  }
   if (runtime.battleMaxRound === undefined) console.log('- 경고: battleMaxRound 없음: 서버 최고 라운드 기록·라운드 보상 수령이 닫힌다');
   if (!fs.existsSync(path.join(here, 'GgdGooglePurchase', `google-play-refund.${env}.local.json`)))
     console.log(`- 경고: google-play-refund.${env}.local.json 없음: Google 환불 회수가 꺼진다(서비스 계정 JSON, 재무 데이터 보기 권한)`);
