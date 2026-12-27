@@ -7,6 +7,7 @@ using VContainer;
 /// <summary>
 /// Lobby account center: member code copy, Google link, logout and push consent/OS state.
 /// Also surfaces save-sync recovery only while account data has an unsaved or conflicting change.
+/// AccountPresenter owns every account action; this view only shows the result.
 /// </summary>
 public sealed class AccountPopup : UI_Base
 {
@@ -16,10 +17,6 @@ public sealed class AccountPopup : UI_Base
     private static readonly Color ToggleOffLabel = new(.84f, .80f, .95f, 1);
     private const float PanelHeight = 880;
     private const float PanelHeightWithSync = 1000;
-
-    [Inject] private AccountSettingsService _account;
-    [Inject] private DeviceSettingsService _device;
-    [Inject] private AccountSwitchService _switch;
 
     [SerializeField] private RectTransform _panel;
     [SerializeField] private TMP_Text _memberCode;
@@ -40,153 +37,70 @@ public sealed class AccountPopup : UI_Base
     [SerializeField] private Button _changeAccount;
     [SerializeField] private Button _deleteAccount;
 
-    private bool _busy;
-    private bool _confirmServer;
-    private bool _confirmLogout;
+    private AccountPresenter _presenter;
+
+    [Inject]
+    public void Construct(AccountSettingsService account, DeviceSettingsService device, AccountSwitchService accountSwitch) =>
+        _presenter = new AccountPresenter(this, account, device, accountSwitch);
 
     protected override void Awake()
     {
         base.Awake();
-        _copy?.onClick.AddListener(CopyMemberCode);
-        _google?.onClick.AddListener(() => LinkGoogleAsync().Forget());
-        _pushToggle?.onClick.AddListener(TogglePush);
-        _retrySave?.onClick.AddListener(() => RetrySaveAsync().Forget());
-        _useServer?.onClick.AddListener(UseServerRecord);
-        _changeAccount?.onClick.AddListener(Logout);
-        if (Player.PlayerData != null) Player.PlayerData.OnSaveStatusChanged += RefreshSync;
+        _copy?.onClick.AddListener(_presenter.CopyMemberCode);
+        _google?.onClick.AddListener(_presenter.LinkGoogle);
+        _pushToggle?.onClick.AddListener(_presenter.TogglePush);
+        _retrySave?.onClick.AddListener(_presenter.RetrySave);
+        _useServer?.onClick.AddListener(_presenter.UseServerRecord);
+        _changeAccount?.onClick.AddListener(_presenter.Logout);
+        _presenter.Connect();
     }
 
-    private void OnDestroy()
-    {
-        if (Player.PlayerData != null) Player.PlayerData.OnSaveStatusChanged -= RefreshSync;
-        _changeAccount?.onClick.RemoveListener(Logout);
-    }
+    private void OnDestroy() => _presenter?.Disconnect();
 
     /// <inheritdoc />
     public override void Open()
     {
         base.Open();
-        _confirmServer = false; _confirmLogout = false; Message("");
-        Refresh();
-        LoadAsync().Forget();
-    }
-
-    private async UniTaskVoid LoadAsync()
-    {
-        if (_account == null) { Message("계정 정보를 불러오지 못했어요."); return; }
-        string result = await _account.RefreshAsync(this.GetCancellationTokenOnDestroy());
-        if (this == null) return;
-        Refresh();
-        if (!string.IsNullOrEmpty(result)) Message(result);
-    }
-
-    private void Refresh()
-    {
-        string code = _account?.MemberCode;
-        if (_memberCode != null) _memberCode.text = string.IsNullOrEmpty(code) ? "로그인이 필요해요" : code;
-        bool linked = _account != null && _account.IsLinked;
-        if (_googleLabel != null) _googleLabel.text = linked ? "Google 연동됨" : "Google 연동";
-        if (_googleStatus != null) { _googleStatus.text = ""; _googleStatus.gameObject.SetActive(false); }
-        if (_googleLinkedMark != null) _googleLinkedMark.SetActive(linked);
-        if (_google != null) _google.interactable = _account != null && _account.CanLink && !_busy;
-        if (_changeAccount != null) _changeAccount.interactable = !_busy && (_switch == null || !_switch.IsBusy);
-        if (_deleteAccount != null) _deleteAccount.interactable = !_busy && (_switch == null || !_switch.IsBusy);
-        RefreshPush();
-        RefreshSync();
-    }
-
-    private void RefreshPush()
-    {
-        if (_device == null) return;
-        bool on = _device.PushConsent;
-        if (_pushToggleBackground != null) _pushToggleBackground.color = on ? ToggleOn : ToggleOff;
-        if (_pushToggleLabel != null) { _pushToggleLabel.text = on ? "ON" : "OFF"; _pushToggleLabel.color = on ? ToggleOnLabel : ToggleOffLabel; }
-        if (_pushStatus != null) _pushStatus.text = _device.PushStatus;
-    }
-
-    private void RefreshSync()
-    {
-        var data = Player.PlayerData;
-        bool show = data != null && (data.HasSaveConflict || (data.IsDirty && !string.IsNullOrEmpty(data.SaveStatus)));
-        if (_syncRow != null) _syncRow.SetActive(show);
-        if (_panel != null) _panel.sizeDelta = new Vector2(_panel.sizeDelta.x, show ? PanelHeightWithSync : PanelHeight);
-        if (show && _syncStatus != null) _syncStatus.text = data.HasSaveConflict ? "다른 기기의 저장 기록과 충돌했어요" : "데이터 저장: " + data.SaveStatus;
-    }
-
-    private void CopyMemberCode()
-    {
-        string code = _account?.MemberCode;
-        if (string.IsNullOrEmpty(code)) { Message("로그인이 필요해요."); return; }
-        GUIUtility.systemCopyBuffer = code; Message("회원 코드를 복사했어요.");
-    }
-
-    private async UniTaskVoid LinkGoogleAsync()
-    {
-        if (_busy || _account == null) return;
-        _busy = true; Refresh(); Message("Google 연동 중…");
-        try
-        {
-            string result = await _account.LinkGoogleAsync(this.GetCancellationTokenOnDestroy());
-            if (this == null) return;
-            Refresh(); Message(result);
-        }
-        finally { _busy = false; if (this != null) Refresh(); }
+        _presenter.Open();
     }
 
     /// <inheritdoc />
-    public override UniTask CloseAsync() => _busy || (_switch != null && _switch.IsBusy) ? UniTask.CompletedTask : base.CloseAsync();
-
-    private void Logout()
-    {
-        if (_busy || _switch == null || _account == null) return;
-        // 게스트는 로그아웃하면 다시 들어올 방법이 없어 연동된 계정만 허용한다.
-        if (!_account.IsLinked)
-        { Message(_account.CanLink ? "게스트 계정은 Google 연동 후 로그아웃할 수 있어요." : "계정 정보를 확인하는 중이에요."); return; }
-        if (!_confirmLogout) { _confirmLogout = true; Message("로그아웃할까요? 한 번 더 누르면 로그인 화면으로 돌아가요."); return; }
-        _confirmLogout = false; LogoutAsync().Forget();
-    }
-    private async UniTaskVoid LogoutAsync()
-    {
-        _busy = true; Refresh(); Message("로그아웃 중…");
-        try
-        {
-            // 성공하면 씬이 바뀌며 이 팝업은 사라진다.
-            string result = await _switch.LogoutAsync();
-            if (this != null) Message(result);
-        }
-        finally { _busy = false; if (this != null) Refresh(); }
-    }
-
-    private void TogglePush()
-    {
-        if (_device == null) return;
-        _device.SetPushConsent(!_device.PushConsent);
-        RefreshPush();
-        Message(_device.PushConsent ? "푸시 알림 수신에 동의했어요." : "푸시 알림을 받지 않아요.");
-    }
-
-    private async UniTaskVoid RetrySaveAsync()
-    {
-        if (Player.PlayerData == null) return;
-        Message("저장 중…");
-        bool saved = await Player.PlayerData.TrySaveAsync();
-        if (this == null) return;
-        RefreshSync(); Message(saved ? "저장했어요." : Player.PlayerData.SaveStatus);
-    }
-
-    private void UseServerRecord()
-    {
-        var data = Player.PlayerData;
-        if (data == null || !data.HasSaveConflict) { Message("저장 충돌이 없어요."); return; }
-        if (!_confirmServer) { _confirmServer = true; Message("이 기기에 남은 변경을 버리고 서버 기록을 사용해요. 한 번 더 누르면 적용돼요."); return; }
-        _confirmServer = false;
-        bool applied = data.AcceptServerAfterConflict();
-        RefreshSync();
-        Message(applied ? "서버 기록을 적용했어요." : "재접속하여 서버 기록을 먼저 확인해 주세요.");
-    }
+    public override UniTask CloseAsync() => _presenter.CanClose ? base.CloseAsync() : UniTask.CompletedTask;
 
     // Returning from the OS notification permission dialog or browser updates the shown state.
-    private void OnApplicationFocus(bool focus) { if (focus && _canvas != null && _canvas.enabled) RefreshPush(); }
+    private void OnApplicationFocus(bool focus) { if (focus && _canvas != null && _canvas.enabled) _presenter.RefreshPush(); }
 
-    private void Message(string text) { if (_message != null) _message.text = text; }
+    public void ShowMemberCode(string code) { if (_memberCode != null) _memberCode.text = code; }
+
+    public void ShowGoogle(bool linked, bool canLink)
+    {
+        if (_googleLabel != null) _googleLabel.text = linked ? L10n.Get("account_google_linked") : L10n.Get("account_google_link");
+        if (_googleStatus != null) { _googleStatus.text = ""; _googleStatus.gameObject.SetActive(false); }
+        if (_googleLinkedMark != null) _googleLinkedMark.SetActive(linked);
+        if (_google != null) _google.interactable = canLink;
+    }
+
+    /// <summary>로그아웃과 계정 삭제 버튼.</summary>
+    public void SetAccountChangeEnabled(bool enabled)
+    {
+        if (_changeAccount != null) _changeAccount.interactable = enabled;
+        if (_deleteAccount != null) _deleteAccount.interactable = enabled;
+    }
+
+    public void ShowPush(bool on, string status)
+    {
+        if (_pushToggleBackground != null) _pushToggleBackground.color = on ? ToggleOn : ToggleOff;
+        if (_pushToggleLabel != null) { _pushToggleLabel.text = L10n.Get(on ? "ui_on" : "ui_off"); _pushToggleLabel.color = on ? ToggleOnLabel : ToggleOffLabel; }
+        if (_pushStatus != null) _pushStatus.text = status;
+    }
+
+    /// <summary>저장이 밀렸거나 충돌했을 때만 복구 줄을 펼친다.</summary>
+    public void ShowSync(bool show, string status)
+    {
+        if (_syncRow != null) _syncRow.SetActive(show);
+        if (_panel != null) _panel.sizeDelta = new Vector2(_panel.sizeDelta.x, show ? PanelHeightWithSync : PanelHeight);
+        if (show && _syncStatus != null) _syncStatus.text = status;
+    }
+
+    public void ShowMessage(string text) { if (_message != null) _message.text = text; }
 }

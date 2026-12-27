@@ -33,8 +33,6 @@ MonoBehaviour:
   _overviewDescriptionSize: 39
   _detailNameSize: 72
   _detailDescriptionSize: 44
-  _confirmLabel: "\uD655\uC815"
-  _swipeHint: "\uC88C\uC6B0\uB85C \uB118\uACA8 \uBE44\uAD50"
   _overviewIconSize: 365
   _detailIconSize: 360
   _rangeDisplaySettings: {fileID: 11400000, guid: bc35f0151471b044eb49e43bfd377839,

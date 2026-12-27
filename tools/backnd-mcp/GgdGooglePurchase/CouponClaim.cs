@@ -84,7 +84,8 @@ internal static class CouponClaim
         string environment, JToken campaigns, DateTimeOffset now, Func<string, JArray> readChart, ICouponInbox inbox)
     {
         string id = CanonicalId(MailRewards.Text(request, "postId"), out _);
-        if (id == null || !MailRewards.RetryId(request, out var attempt))
+        var attempt = economy.ReadRequestId(request["requestId"]);
+        if (id == null || attempt == null)
             return EconomyService.Status(enabled ? "invalid_request" : "coupon_disabled");
         string input = MailRewards.Input(id);
         var previous = await economy.ReadOperationAsync(MailRewards.Key(Action, owner, id));
@@ -103,6 +104,7 @@ internal static class CouponClaim
             }
             return replay;
         }
+        if (economy.Expired(attempt)) return EconomyService.Status("request_expired");
 
         var allowed = ReadCampaigns(environment, campaigns);
         if (allowed == null) return EconomyService.Status("coupon_not_configured");

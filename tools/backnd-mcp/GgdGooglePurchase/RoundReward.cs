@@ -30,8 +30,9 @@ internal static class RoundReward
         JObject runtime, Func<string, JArray> readChart)
     {
         string rewardKey = (string)request["rewardKey"];
+        var attempt = economy.ReadRequestId(request["requestId"]);
         if (request["rewardKey"]?.Type != JTokenType.String || string.IsNullOrWhiteSpace(rewardKey) || rewardKey.Length > MaxKeyLength
-            || !Guid.TryParseExact((string)request["requestId"], "N", out var attempt) || attempt == Guid.Empty)
+            || attempt == null)
             return EconomyService.Status("invalid_request");
         string key = ClaimKey(owner, rewardKey);
         string input = EconomyService.HashParts(rewardKey);
@@ -40,6 +41,7 @@ internal static class RoundReward
         string binding = await economy.BindClaimRequestAsync(owner, attempt, Claim, input);
         if (binding != null) return EconomyService.Status(binding);
         if (previous != null) return await economy.ReplayAsync(previous, owner, Claim, input);
+        if (economy.Expired(attempt)) return EconomyService.Status("request_expired");
 
         var rewards = Parse(readChart(ChartName(environment)));
         if (rewards == null) return EconomyService.Status("catalog_unavailable");

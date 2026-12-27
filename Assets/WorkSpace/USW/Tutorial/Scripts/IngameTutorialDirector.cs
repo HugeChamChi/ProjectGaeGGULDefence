@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading;
+using BackEnd;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using HSD.UI.Upgrade;
@@ -62,6 +63,7 @@ namespace GaeGGUL.Tutorial
         [Inject] private AppLoadingScreen _loadingScreen;
         [Inject] private TimerController _timer;
         [Inject] private UIManager _ui;
+        [Inject] private BattleResultPresenter _result;
         [Inject] private LevelUpManager _levelUp;
         [SerializeField] private Button _completeButton;
         [SerializeField] private GameObject _completionPanel;
@@ -101,7 +103,7 @@ namespace GaeGGUL.Tutorial
 
         private void Start()
         {
-            _ui.ConfigureResultNavigation(ReturnToLobby, false, true);
+            _result.ConfigureNavigation(ReturnToLobby, false, true);
             if (_completionPanel != null) _completionPanel.SetActive(false);
             if (_completeButton != null)
             {
@@ -144,12 +146,14 @@ namespace GaeGGUL.Tutorial
                 await Until(() => _initializer.IsReady, token);
                 var lessons = _plan.Lessons;
                 _lessonCount = lessons.Count;
+                SendStep("start"); // 0단계 = 시작. 뒤끝 퍼널은 step 값으로 단계별 이탈을 본다.
                 foreach (var asset in lessons)
                 {
                     _lessonIndex++;
                     if (asset.Kind != IngameTutorialLesson.LessonKind.GameplayRecipe)
                     {
                         await ExecuteCustomAsync(asset, token);
+                        SendStep(asset.name);
                         continue;
                     }
                     var lesson = asset.Gameplay;
@@ -173,6 +177,7 @@ namespace GaeGGUL.Tutorial
                         _time?.Release(this);
                         if (_running && _input != null) LockWorldInput();
                     }
+                    SendStep(asset.name);
                 }
                 IsComplete = true;
                 Debug.Log("[IngameTutorial] Complete", this);
@@ -182,8 +187,9 @@ namespace GaeGGUL.Tutorial
             {
                 if (!_entryPreparation.TrySetException(e))
                 {
-                    _game.FailPreparation("튜토리얼 진행 중 문제가 발생했습니다.");
-                    _loadingScreen?.ShowRetry("튜토리얼을 진행하지 못했어요. 다시 시도해 주세요.");
+                    _game.FailPreparation(L10n.Get("tutorial_failed_battle"));
+                    _loadingScreen?.ShowRetry(L10n.Get("tutorial_failed"));
+                    GameLog.Send("client_error", new Param { { "code", "tutorial_failed" }, { "detail", _lessonIndex + ":" + e.GetType().Name } });
                 }
                 Debug.LogException(e, this);
             }
@@ -202,11 +208,14 @@ namespace GaeGGUL.Tutorial
                 catch (Exception e)
                 {
                     IsComplete = false;
-                    _loadingScreen?.ShowRetry("튜토리얼을 완료하지 못했어요. 다시 시도해 주세요.");
+                    _loadingScreen?.ShowRetry(L10n.Get("tutorial_finish_failed"));
+                    GameLog.Send("client_error", new Param { { "code", "tutorial_finish_failed" }, { "detail", e.GetType().Name } });
                     Debug.LogException(e, this);
                 }
             }
         }
+
+        private void SendStep(string lesson) => GameLog.Send("tutorial_step", new Param { { "step", _lessonIndex }, { "lesson", lesson } });
 
         private void HoldCompletionScreen()
         {
@@ -248,7 +257,7 @@ namespace GaeGGUL.Tutorial
                 await _appInitialization.InitializeAsync(token);
                 if (!await _progress.SaveCompletionAsync(token))
                     throw new InvalidOperationException("튜토리얼 완료 기록을 저장하지 못했습니다. 다시 시도해 주세요.");
-                await _scenes.TransitionToSceneAsync("LobbyScene");
+                await _scenes.TransitionToSceneAsync(SceneNames.Lobby);
             }
             catch (OperationCanceledException) { }
             catch (Exception error)
@@ -346,7 +355,7 @@ namespace GaeGGUL.Tutorial
             bool awareness = lesson.Kind == IngameTutorialLesson.LessonKind.Awareness;
             bool button = lesson.Kind == IngameTutorialLesson.LessonKind.ForceButton;
             if (lesson.PauseGameplay) _time.Pause(_customPauseOwner);
-            _dialogue.ShowText(lesson.Instruction, _lessonIndex, _lessonCount, awareness);
+            _dialogue.ShowText(lesson.DisplayInstruction, _lessonIndex, _lessonCount, awareness);
             var areas = target == null ? Array.Empty<Func<Rect>>() : new[] { Ui(target.Highlight) };
             _overlay.Show(_settings, button, lesson.Dim, lesson.ShowHand && button, IngameTutorialOverlay.Gesture.Tap, areas);
             try
@@ -461,7 +470,7 @@ namespace GaeGGUL.Tutorial
                         choice.SetTermLinksEnabled(false);
                         choice.AllowSelection = choice == requiredChoice;
                     }
-                    _dialogue.ShowText(_settings.ChoiceSelectInstruction, _lessonIndex, _lessonCount, false);
+                    _dialogue.ShowText(L10n.Get("tutorial_choice_select"), _lessonIndex, _lessonCount, false);
                     _overlay.Show(_settings, true, false, true, IngameTutorialOverlay.Gesture.Tap, Ui((RectTransform)requiredChoice.transform));
                     _time.Release(this);
                     try { await Until(() => _game.CurrentState == GameManager.GameState.Playing && !_levelUpUI.IsReadyForSelection, token); }
@@ -497,7 +506,7 @@ namespace GaeGGUL.Tutorial
                     _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.Tap, Ui((RectTransform)item.transform));
                     await Until(() => item.CurrentLevel > level, token);
                     Block();
-                    _dialogue.ShowText("좋아요! 더 강해졌어요!", _lessonIndex, _lessonCount, false);
+                    _dialogue.ShowText(L10n.Get("tutorial_stronger"), _lessonIndex, _lessonCount, false);
                     _overlay.Show(_settings, false, true, false, IngameTutorialOverlay.Gesture.Tap, Ui((RectTransform)item.transform));
                     await AcknowledgeAsync(token);
                     await _upgradePanel.CloseAsync().AttachExternalCancellation(token);
@@ -522,9 +531,9 @@ namespace GaeGGUL.Tutorial
                     {
                         _patterns.RegisterBoss(_guidedBoss, new[] { _settings.CounterPattern });
                         await Until(() => _patterns.IsCounterablePattern(_guidedBoss), token);
-                        await Delay(0.3f, token);
+                        await Delay(_settings.PatternNoticeDelaySeconds, token);
                         _fieldPause.HoldAttacks(this);
-                        _dialogue.ShowText("보스가 패턴을 써요! 보스와 필드의 지진 예고를 확인해 주세요.", _lessonIndex, _lessonCount, true);
+                        _dialogue.ShowText(L10n.Get("tutorial_boss_pattern"), _lessonIndex, _lessonCount, true);
                         _time.Pause(this);
                         _overlay.Show(_settings, false, true, false, IngameTutorialOverlay.Gesture.Tap,
                             () => ScreenBounds(_guidedBoss.GetComponentInChildren<Renderer>().bounds),
@@ -543,15 +552,15 @@ namespace GaeGGUL.Tutorial
                         _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.Tap, Ui((RectTransform)_chiefButton.transform));
                         await Until(() => countered, token);
                         Block();
-                        _dialogue.ShowText("좋아요! 액티브 스킬로 보스의 지진을 막았어요!", _lessonIndex, _lessonCount, false);
-                        await Delay(1.5f, token);
+                        _dialogue.ShowText(L10n.Get("tutorial_rally_blocked"), _lessonIndex, _lessonCount, false);
+                        await Delay(_settings.NoticeSeconds, token);
                         // L28: 막기 말고도 큰 피해를 넣는 용도와 재사용 대기를 알려 준다. 모든 패턴을 끊는다고 말하지 않는다.
                         Func<Rect> bossArea = _guidedBoss != null && _guidedBoss.GetComponentInChildren<Renderer>() != null
                             ? () => ScreenBounds(_guidedBoss.GetComponentInChildren<Renderer>().bounds)
                             : Ui((RectTransform)_chiefButton.transform);
-                        _dialogue.ShowText(_settings.ChiefRallyDamageInstruction, _lessonIndex, _lessonCount, true);
+                        _dialogue.ShowText(L10n.Get("tutorial_rally_damage"), _lessonIndex, _lessonCount, true);
                         await AwarenessAsync(bossArea, token);
-                        _dialogue.ShowText(string.Format(_settings.ChiefCooldownInstruction, Mathf.RoundToInt(_chiefSkill.CooldownSeconds)),
+                        _dialogue.ShowText(L10n.GetFormatted("tutorial_rally_cooldown", Mathf.RoundToInt(_chiefSkill.CooldownSeconds)),
                             _lessonIndex, _lessonCount, true);
                         await AwarenessAsync(Ui((RectTransform)_chiefButton.transform), token);
                         _time.Release(this);
@@ -651,32 +660,32 @@ namespace GaeGGUL.Tutorial
                 await Until(() => chart.HudPager != null, token);
                 chart.Close();
                 await Until(() => chart.HudPager.IsSettled, token);
-                _dialogue.ShowText(_settings.MenuDamageInstruction, _lessonIndex, _lessonCount, false);
+                _dialogue.ShowText(L10n.Get("tutorial_menu_damage"), _lessonIndex, _lessonCount, false);
                 _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.Swipe, Ui(chart.HudPager.SwipeArea));
                 await Until(() => chart.IsOpen && chart.HudPager.IsSettled, token);
                 Block();
-                _dialogue.ShowText(_settings.MenuDamageExplanation, _lessonIndex, _lessonCount, true);
+                _dialogue.ShowText(L10n.Get("tutorial_menu_damage_info"), _lessonIndex, _lessonCount, true);
                 await AwarenessAsync(Ui(chart.PanelArea), token);
-                _dialogue.ShowText(_settings.MenuDamageReturnInstruction, _lessonIndex, _lessonCount, false);
+                _dialogue.ShowText(L10n.Get("tutorial_menu_damage_return"), _lessonIndex, _lessonCount, false);
                 _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.SwipeRight, Ui(chart.HudPager.SwipeArea));
                 await Until(() => !chart.IsOpen && chart.HudPager.IsSettled, token);
             }
-            await OpenMenuAsync(menu, _settings.MenuOpenInstruction, token);
+            await OpenMenuAsync(menu, L10n.Get("tutorial_menu_open"), token);
             if (inventory != null)
             {
-                _dialogue.ShowText(_settings.MenuSelectionInstruction, _lessonIndex, _lessonCount, false);
+                _dialogue.ShowText(L10n.Get("tutorial_menu_selection"), _lessonIndex, _lessonCount, false);
                 _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.Tap, ButtonArea(menu.SelectionButton));
                 await Until(() => inventory.IsOpen, token);
                 Block();
                 await Delay(_settings.FocusSeconds, token); // 칸이 왼쪽 위부터 채워지는 연출을 보여 준다
-                _dialogue.ShowText(_settings.MenuSelectionExplanation, _lessonIndex, _lessonCount, true);
+                _dialogue.ShowText(L10n.Get("tutorial_menu_selection_info"), _lessonIndex, _lessonCount, true);
                 await AwarenessAsync(Ui(inventory.PanelArea), token);
                 inventory.Close();
                 await Until(() => !inventory.IsOpen, token);
-                await OpenMenuAsync(menu, _settings.MenuReopenInstruction, token);
+                await OpenMenuAsync(menu, L10n.Get("tutorial_menu_reopen"), token);
             }
             // 설정은 열지 않고 위치만 알려 준다.
-            _dialogue.ShowText(_settings.MenuSettingsExplanation, _lessonIndex, _lessonCount, true);
+            _dialogue.ShowText(L10n.Get("tutorial_menu_settings_info"), _lessonIndex, _lessonCount, true);
             await AwarenessAsync(ButtonArea(menu.SettingsButton), token);
             menu.SetExpanded(false);
             await Until(() => menu.IsSettled, token);
@@ -856,10 +865,10 @@ namespace GaeGGUL.Tutorial
             if (target != null && target.OccupyingUnit != null)
             {
                 LockWorldInput(); Block();
-                _dialogue.ShowText(_settings.TotemRotateSuccessInstruction, _lessonIndex, _lessonCount, false);
-                await Delay(1.5f, token);
-                _dialogue.ShowText(_settings.TotemRotateLevelEffectInstruction, _lessonIndex, _lessonCount, false);
-                await Delay(1.5f, token);
+                _dialogue.ShowText(L10n.Get("tutorial_totem_level_up"), _lessonIndex, _lessonCount, false);
+                await Delay(_settings.NoticeSeconds, token);
+                _dialogue.ShowText(L10n.Get("tutorial_totem_level_effect"), _lessonIndex, _lessonCount, false);
+                await Delay(_settings.NoticeSeconds, token);
             }
             _rotationTargetCell = null;
         }
@@ -900,7 +909,7 @@ namespace GaeGGUL.Tutorial
                 card.DescriptionText.ForceMeshUpdate();
                 if (card.DescriptionText.textInfo.linkCount == 0)
                     throw new InvalidOperationException("The tutorial choice requires a linked description term.");
-                _dialogue.ShowText(_settings.ChoiceTermInstruction, _lessonIndex, _lessonCount, false);
+                _dialogue.ShowText(L10n.Get("tutorial_choice_term"), _lessonIndex, _lessonCount, false);
                 _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.Tap,
                     () => ChoiceTermBounds(card.DescriptionText));
                 await Until(() => _levelUpUI.DescriptionBlocksInput, token);
@@ -980,7 +989,7 @@ namespace GaeGGUL.Tutorial
             Block();
             await Until(() => _rewardUI.IsReadyForSelection, token);
             _time.Pause(this);
-            _dialogue.ShowText(_currentRecipe.Instruction, _lessonIndex, _lessonCount, false);
+            _dialogue.ShowText(_currentRecipe.DisplayInstruction, _lessonIndex, _lessonCount, false);
             _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.Tap, RequiredTotemBounds);
             await Until(() => _rewardUI.IsReadyForConfirmation, token);
             Block();
@@ -1006,7 +1015,7 @@ namespace GaeGGUL.Tutorial
         private async UniTask PracticeBattleAsync(CancellationToken token)
         {
             LockWorldInput(); Block();
-            _dialogue.ShowText(_settings.CombatPracticeInstruction, _lessonIndex, _lessonCount, true);
+            _dialogue.ShowText(L10n.Get("tutorial_fight_boss"), _lessonIndex, _lessonCount, true);
             // The final battle is free play: the sortie button already works under this explanation and
             // a summon also dismisses it (user request 2026-11-10). Other taps dismiss as before.
             _summonLimit = int.MaxValue;

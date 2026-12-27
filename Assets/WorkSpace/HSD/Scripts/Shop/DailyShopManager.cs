@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading;
 using BackEnd;
 using Cysharp.Threading.Tasks;
@@ -21,12 +20,7 @@ namespace GaeGGUL.Shop
 
         public DailyShopManager(bool weekly = false) { _weekly = weekly; }
 
-        public static string GetPeriodKey(DateTime utc, bool weekly)
-        {
-            DateTime date = utc.AddHours(9 - 5).Date;
-            if (weekly) date = date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
-            return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        }
+        public static string GetPeriodKey(DateTime utc, bool weekly) => weekly ? BusinessDay.WeekKey(utc) : BusinessDay.Key(utc);
 
         protected virtual string CurrentPeriodKey
         {
@@ -134,11 +128,8 @@ namespace GaeGGUL.Shop
                         for (int i = 0; i < dailyItemIds.Count; i++)
                         {
                             int id = int.Parse(dailyItemIds[i].ToString());
-                            var item = id == 1001
-                                ? new ShopItemData(1001, ItemType.Currency, (int)CurrencyType.Diamond, 10, CurrencyType.Free, 0)
-                                : FindItem(id);
-                            // An id the current chart no longer sells makes the list differ; it is regenerated below.
-                            if (item != null) _dailyItems.Add(item);
+                            var item = FindItem(id);
+                            if (item != null) _dailyItems.Add(item); // null: the current chart no longer sells it.
                         }
                     }
 
@@ -153,7 +144,9 @@ namespace GaeGGUL.Shop
                     // Daily stock is the fixed chart list. A row saved from an older list (random draw era or a chart
                     // edit) is replaced now; purchases are kept per ShopID and recovered from the account below.
                     // Compare the full terms, not only IDs: a saved snapshot must never charge an old price or cost.
-                    bool listChanged = !_dailyItems.Select(Terms).SequenceEqual(ChartItems().Select(Terms));
+                    // A purchase of an item that is no longer sold is dropped with the old list, not saved again.
+                    bool listChanged = !_dailyItems.Select(Terms).SequenceEqual(ChartItems().Select(Terms))
+                        || _purchaseCounts.Keys.Except(_dailyItems.Select(item => item.ShopID)).Any();
                     if (listChanged)
                     {
                         var kept = new Dictionary<int, int>(_purchaseCounts);

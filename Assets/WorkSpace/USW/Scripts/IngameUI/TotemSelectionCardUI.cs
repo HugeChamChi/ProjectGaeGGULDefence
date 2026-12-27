@@ -98,11 +98,11 @@ public class TotemSelectionCardUI : MonoBehaviour
 
     private static string TierToLabel(Tier tier) => tier switch
     {
-        Tier.Normal => "노말",
-        Tier.Rare   => "레어",
-        Tier.Epic   => "에픽",
-        Tier.Legend => "전설",
-        _           => "노말",
+        Tier.Normal => L10n.Get("tier_normal"),
+        Tier.Rare   => L10n.Get("tier_rare"),
+        Tier.Epic   => L10n.Get("tier_epic"),
+        Tier.Legend => L10n.Get("tier_legend"),
+        _           => L10n.Get("tier_normal"),
     };
 
     private void OnDestroy() => transform.DOKill();

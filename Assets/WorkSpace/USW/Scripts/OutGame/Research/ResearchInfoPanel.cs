@@ -73,6 +73,7 @@ public sealed class ResearchInfoPanel
             new Vector2(0.5f, 0.5f), new Vector2(0f, 33f), new Vector2(IconSize - 40f, DotSize));
         _title = Text(panel, "Title", TitleFont, TextAlignmentOptions.Left, 356f, 54f, 94f, 181f);
         _statName = Text(panel, "StatName", StatFont, TextAlignmentOptions.MidlineLeft, ContentLeft + ContentPadding, ContentRight + ContentPadding, ContentCenterY - ContentLineHeight * 0.5f, ContentCenterY + ContentLineHeight * 0.5f);
+        _statName.textWrappingMode = TextWrappingModes.Normal;
         _currentValue = Text(panel, "CurrentValue", StatFont, TextAlignmentOptions.MidlineRight, ContentLeft, ContentRight, ContentCenterY - ContentLineHeight * 0.5f, ContentCenterY + ContentLineHeight * 0.5f);
         _currentValue.color = new Color32(218, 228, 235, 255);
         _valueArrow = ResearchUi.NewRect(panel, "ValueArrowSlot");
@@ -89,8 +90,8 @@ public sealed class ResearchInfoPanel
         row.anchorMin = Vector2.zero; row.anchorMax = new Vector2(1f, 0f); row.pivot = new Vector2(0.5f, 0f);
         row.offsetMin = new Vector2(ButtonMargin, ButtonBottom);
         row.offsetMax = new Vector2(-ButtonMargin, ButtonBottom + ButtonHeight);
-        _recommend = BuildButton(row, "RecommendButton", 0, settings.MaxLabelSprite, settings.RecommendButtonLabel, out _recommendText);
-        _main = BuildButton(row, "MainButton0", 1, settings.UpgradeButtonSprite, settings.UpgradeLabel, out _mainText);
+        _recommend = BuildButton(row, "RecommendButton", 0, settings.MaxLabelSprite, L10n.Get("research_btn_recommend"), out _recommendText);
+        _main = BuildButton(row, "MainButton0", 1, settings.UpgradeButtonSprite, L10n.Get("research_btn_upgrade"), out _mainText);
         _recommendCost = BuildCost(_recommend);
         _mainCost = BuildCost(_main);
         var arrow = ResearchUi.NewRect(_recommend.transform, "UpgradeArrow");
@@ -99,6 +100,9 @@ public sealed class ResearchInfoPanel
         arrow.DOAnchorPosY(10f, 0.8f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetUpdate(true).SetLink(arrow.gameObject);
         ResearchUi.Stretch(_recommendText.rectTransform, 14f, 0f, 14f, 0f);
         _recommendText.fontSize = _recommendText.fontSizeMax = 40f;
+        _recommendText.fontSizeMin = 20f;
+        _recommendText.textWrappingMode = TextWrappingModes.Normal;
+        _recommendText.lineSpacing = -30f;
         _recommend.onClick.AddListener(() =>
         {
             _pressedButton = (RectTransform)_recommend.transform;
@@ -125,7 +129,7 @@ public sealed class ResearchInfoPanel
         var recommended = _progress?.GetRecommended();
         // 골드가 부족해도 누를 수 있게 두고, 누르면 부족 안내를 띄운다.
         _recommend.interactable = recommended != null;
-        _recommendText.text = _s.RecommendButtonLabel;
+        _recommendText.text = L10n.Get("research_btn_recommend");
         bool maxed = _node != null && _progress != null && _progress.GetState(_node) == ResearchNodeState.Maxed;
         SetActionLayout(maxed);
         RefreshCost(_recommend, _recommendText, _recommendCost, recommended);
@@ -137,12 +141,12 @@ public sealed class ResearchInfoPanel
             _valueArrow.gameObject.SetActive(false);
             _currentValue.gameObject.SetActive(false);
             _main.interactable = false;
-            _mainText.text = _s.LockedLabel;
+            _mainText.text = L10n.Get("research_btn_locked");
             return;
         }
         int level = _progress.GetLevel(_node);
         var state = _progress.GetState(_node);
-        _title.text = string.Format(_s.TitleFormat, _node.Id);
+        _title.text = L10n.GetFormatted("research_node_title", _node.Id);
         _statName.text = _s.GetDisplayName(_progress.Tree, _node);
         int shownLevel = state == ResearchNodeState.Maxed ? level : Mathf.Min(level + 1, _node.MaxLevel);
         _currentValue.text = _s.FormatDisplayValue(_progress.Tree, _node, level);
@@ -150,9 +154,9 @@ public sealed class ResearchInfoPanel
         _currentValue.gameObject.SetActive(!maxed);
         _valueArrow.gameObject.SetActive(!maxed);
         LayoutValues(maxed);
-        _mainText.text = state == ResearchNodeState.Maxed ? _s.MaxLabel
-            : state == ResearchNodeState.Blocked ? _s.ChangeChoiceLabel
-            : state == ResearchNodeState.Available ? _s.UpgradeLabel : _s.LockedLabel;
+        _mainText.text = L10n.Get(state == ResearchNodeState.Maxed ? "research_btn_max"
+            : state == ResearchNodeState.Blocked ? "research_btn_change_choice"
+            : state == ResearchNodeState.Available ? "research_btn_upgrade" : "research_btn_locked");
         _main.interactable = state == ResearchNodeState.Blocked || state == ResearchNodeState.Available;
         RefreshDots(level);
     }

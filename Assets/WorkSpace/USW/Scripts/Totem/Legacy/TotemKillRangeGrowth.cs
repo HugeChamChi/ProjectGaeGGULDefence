@@ -56,12 +56,12 @@ public sealed class TotemKillRangeGrowth : RangedBuffTotemBase
         {
             if (CurrentStage == null) return string.Empty;
             if (_seconds >= BloomSeconds)
-                return $"다음 식량까지 {Math.Ceiling(Math.Max(0, Data.CurrentGrowthHarvestSeconds - _harvest)):0}초";
+                return L10n.GetFormatted("totem_next_food", Math.Ceiling(Math.Max(0, Data.CurrentGrowthHarvestSeconds - _harvest)));
             double next = BloomSeconds;
             foreach (var stage in Data.CurrentGrowthStages)
                 if (stage != null && stage.RequiredSeconds > _seconds)
                     next = Math.Min(next, stage.RequiredSeconds);
-            return $"다음 강화까지 {Math.Ceiling(Math.Max(0, next - _seconds)):0}초";
+            return L10n.GetFormatted("totem_next_growth", Math.Ceiling(Math.Max(0, next - _seconds)));
         }
     }
     protected override void OnPlacementStarted() { _seconds=_harvest=0;OnGaugeChanged?.Invoke(GaugeProgress); }

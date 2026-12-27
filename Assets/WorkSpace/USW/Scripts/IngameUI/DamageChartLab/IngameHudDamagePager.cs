@@ -77,7 +77,7 @@ public sealed class IngameHudDamagePager : MonoBehaviour
         _previousInteractable = _buttonGroup.interactable;
         _previousBlocksRaycasts = _buttonGroup.blocksRaycasts;
         GraphPage = ui.Rect("HudDamageGraph", SwipeArea, Vector2.zero, Vector2.one);
-        _hint = ui.Text("DamageSwipeHint", SwipeArea, settings.HudOpenHint, Vector2.zero, new Vector2(1f, .055f),
+        _hint = ui.Text("DamageSwipeHint", SwipeArea, L10n.Get("damage_chart_hint_open"), Vector2.zero, new Vector2(1f, .055f),
             18f, style.MutedColor, TextAlignmentOptions.Center);
         _hintColor = _hint.color;
         _graphGroup = GraphPage.gameObject.AddComponent<CanvasGroup>();
@@ -189,7 +189,7 @@ public sealed class IngameHudDamagePager : MonoBehaviour
             _menuButtonGroup.interactable = _menuButtonGroup.blocksRaycasts = _progress < .5f;
         }
         // Cross-fade the hint through the middle of the swipe.
-        _hint.text = _progress >= .5f ? _settings.HudCloseHint : _settings.HudOpenHint;
+        _hint.text = L10n.Get(_progress >= .5f ? "damage_chart_hint_close" : "damage_chart_hint_open");
         _hint.color = new Color(_hintColor.r, _hintColor.g, _hintColor.b, _hintColor.a * Mathf.Abs(_progress * 2f - 1f));
     }
 

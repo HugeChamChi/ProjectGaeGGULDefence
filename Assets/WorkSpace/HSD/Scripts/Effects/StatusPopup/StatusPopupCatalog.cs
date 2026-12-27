@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// 상태 팝업 관리 표 (사용자 요청 2026-10-23). 효과 종류마다 문구·색·화살표 방향·재표시 대기 시간을 한곳에서 정한다.
@@ -15,8 +16,8 @@ public class StatusPopupCatalog : ScriptableObject
     public class Entry
     {
         public StatusPopupKind Kind;
-        [Tooltip("표시 문구 (예: 공격속도). 화살표는 따로 붙는다")]
-        public string Text;
+        [Tooltip("표시 문구의 키 (Common.csv). 화살표는 따로 붙는다")]
+        [FormerlySerializedAs("Text")] public string TextKey;
         [Tooltip("true = ▲, false = ▼")]
         public bool ArrowUp = true;
         [Tooltip("글자·화살표 색. 같은 효과의 기존 이펙트 색과 맞춘다")]
@@ -40,7 +41,7 @@ public class StatusPopupCatalog : ScriptableObject
     {
         foreach (var candidate in Entries)
         {
-            if (candidate != null && candidate.Kind == kind && !string.IsNullOrEmpty(candidate.Text))
+            if (candidate != null && candidate.Kind == kind && !string.IsNullOrEmpty(candidate.TextKey))
             {
                 entry = candidate;
                 return true;

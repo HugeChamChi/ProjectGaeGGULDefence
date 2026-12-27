@@ -71,10 +71,9 @@ public sealed class BossDebuffBar : MonoBehaviour
                 slot.Icon.sprite = data != null ? data.Icon : null;
                 slot.Icon.enabled = slot.Icon.sprite != null;
                 slot.Label.enabled = !slot.Icon.enabled;
+                slot.Label.text = data != null && !string.IsNullOrEmpty(data.DisplayName)
+                    ? data.ShortName : effect.Definition.Kind.ToString();
             }
-            string label = data != null && !string.IsNullOrEmpty(data.DisplayName)
-                ? data.ShortName : effect.Definition.Kind.ToString();
-            if (slot.Label.text != label) slot.Label.text = label;
             double seconds = double.IsPositiveInfinity(effect.ExpiresAt) ? double.PositiveInfinity :
                 Math.Ceiling(Math.Max(0d, effect.ExpiresAt - controller.CurrentTime));
             if (slot.Seconds != seconds)

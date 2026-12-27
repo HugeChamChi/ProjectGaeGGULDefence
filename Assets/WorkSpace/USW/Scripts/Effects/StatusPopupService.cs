@@ -38,7 +38,7 @@ public sealed class StatusPopupService
         if (spawner == null) return;
 
         MeasureBody(target, out var bodyOffset, out float height);
-        spawner.Show(target, entry.Text, entry.ArrowUp, entry.Color, _catalog.ScaleFor(height), bodyOffset);
+        spawner.Show(target, L10n.Get(entry.TextKey), entry.ArrowUp, entry.Color, _catalog.ScaleFor(height), bodyOffset);
     }
 
     /// <summary>보스 등 대상에 새로 걸린 디버프를 띄운다.</summary>

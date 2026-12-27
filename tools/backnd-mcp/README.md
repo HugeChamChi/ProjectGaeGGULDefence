@@ -150,6 +150,7 @@ node tools/backnd-mcp/run-tests.mjs --only cs:research-upgrade,node:   # 이름 
 |---|---|---|
 | `cs:` | `test/TestRunner.cs`에 등록한 묶음(google-purchase, economy, research-upgrade, character-upgrade, battle-run, round-reward, spend-batch, mail-coupon, mission-claim, refund) | 뒤끝 펑션 판정·커밋을 모의 저장소로 검사 |
 | `node:` | `test/*.test.mjs` 파일마다 | backnd-mcp 도구(차트·스키마·배포·MCP 프로토콜) |
+| `client:` | localization | 화면 문구 키가 `Common.csv`에 있는지, String Table이 CSV와 같은지, 화면에 나오는 한글이 코드·프리팹에 다시 생겼는지. 서버 배포 검사에는 넣지 않는다. [사용법](../localization/README.md) |
 | `route:` | editor·development·release | `UnitBalanceChartRoute` 정의 기호별 DEV/LIVE 선택 |
 | `build:` | chart-reader-bridge | 차트 조회 브리지 컴파일 |
 | `unity:` | economy-android·editor | Unity가 마지막으로 남긴 `Library/Bee` 컴파일 설정과 현재 `Assembly-CSharp.csproj` 소스로 Unity 내장 컴파일러 실행. 컴파일만 하며, 컴파일 기록이나 Unity 설치의 컴파일러를 찾지 못하면 SKIP. csproj에 아직 없는 새 `.cs`도 포함한다. 다른 asmdef의 참조 DLL은 마지막 Unity 빌드 시점이라 그 뒤의 API 변경은 잡지 못한다 |
@@ -163,6 +164,8 @@ node tools/backnd-mcp/check-local.mjs
 node tools/backnd-mcp/check-live.mjs
 # 업로드하고 적용한 뒤 1차 대상 3개 대조 (두 번째 인자 DEV 또는 LIVE, 생략 시 DEV)
 node tools/backnd-mcp/live-bundle.mjs outputs/backnd-mcp/unit-xlsx-20261025 DEV
+# DEV 원격 QA: 배포된 DEV 펑션에 거절·상태 요청만 보내 응답·빌드 식별값·응답 시간 확인(DB 쓰기 없음, 테스트 계정 로그인 필요)
+node tools/backnd-mcp/qa-remote.mjs
 ```
 
 C# 컴파일 검사는 .NET 9 SDK가 필요하며 Unity 안에서의 실행 검증을 대신하지 않는다. 테스트는 별도 임시 데이터로 XLSX/CSV 왕복 및 셀 타입, 누락/음수/중복/참조 오류 거부, 변경 비교, 파일 변조, 프로젝트 외부 경로, 동일 릴리스 덮어쓰기 거부 및 실제 stdio MCP handshake/tools 호출을 확인한다. 상세 결과는 [VERIFICATION.md](VERIFICATION.md).

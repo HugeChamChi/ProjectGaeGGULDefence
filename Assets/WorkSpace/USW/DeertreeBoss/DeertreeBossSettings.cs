@@ -62,6 +62,5 @@ public sealed class DeertreeBossSettings : ScriptableObject
     [Min(1f)] public float AppleTouchPixels = 80f;
     [Header("Root sale badge (shown over a selected root)")]
     public TMP_FontAsset SellFont;
-    public string SellLabel = "\uD310\uB9E4 0";
     public Color SellBackground = new Color(.1f, .16f, .15f, .92f);
 }

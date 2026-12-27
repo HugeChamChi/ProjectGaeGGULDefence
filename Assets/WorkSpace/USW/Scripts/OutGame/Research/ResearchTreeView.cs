@@ -125,8 +125,8 @@ public sealed class ResearchTreeView : IDisposable
         foreach (var (label, gate, stage) in _gates)
         {
             bool open = total >= gate.RequiredTotalLevel;
-            label.text = open ? string.Format(_s.GateOpenFormat, stage)
-                : string.Format(_s.GateLabelFormat, stage, total, gate.RequiredTotalLevel);
+            label.text = open ? L10n.GetFormatted("research_gate_open", stage)
+                : L10n.GetFormatted("research_gate", stage, total, gate.RequiredTotalLevel);
             label.color = open ? _s.Ink : _s.Muted;
         }
 

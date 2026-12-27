@@ -10,21 +10,16 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c8b4b5c050d319b4bbcec0d432ce82e7, type: 3}
-  m_Name: UpgradeModel
+  m_Name: UpgradeDisplaySettings
   m_EditorClassIdentifier: 
   displayConfigs:
   - targetKey: Deltan
-    displayName: "\uB378\uD0D5"
     icon: {fileID: 21300000, guid: e22076861c6d5d94aae92cdeb183139f, type: 3}
   - targetKey: Gammang
-    displayName: "\uAC10\uB9DD"
     icon: {fileID: 21300000, guid: 03e1a8655e1fe60419f9f0b57619438f, type: 3}
   - targetKey: Betan
-    displayName: "\uBCA0\uD0D5"
     icon: {fileID: 21300000, guid: 728668a5aba74e048ae3897786bd5c18, type: 3}
   - targetKey: Disigman
-    displayName: "\uB514\uC2DC\uADF8\uB9DD"
-    icon: {fileID: 21300000, guid: f5fd4e4aa7e945c96982ebb910d62644, type: 3}
+    icon: {fileID: 21300000, guid: 71514778e82047a9805ef99648a73414, type: 3}
   - targetKey: Zeltan
-    displayName: "\uC824\uD0D5"
     icon: {fileID: 21300000, guid: 9db28dea548971348984f593f77b080f, type: 3}

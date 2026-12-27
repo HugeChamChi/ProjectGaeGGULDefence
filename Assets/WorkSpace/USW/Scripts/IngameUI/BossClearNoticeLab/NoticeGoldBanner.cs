@@ -189,7 +189,7 @@ public sealed class NoticeGoldBanner : IBossClearNotice
         if (bonus != _subBonus)
         {
             _subBonus = bonus;
-            _subLine = $"{s.BannerSubLabel} <size={ValueSizePercent}%>{string.Format(s.BannerSubValue, Mathf.RoundToInt(bonus))}</size>";
+            _subLine = $"{L10n.Get("boss_clear_time_left")} <size={ValueSizePercent}%>{L10n.GetFormatted("boss_clear_time_value", Mathf.RoundToInt(bonus))}</size>";
         }
         TimerBonusLab.SetText(_sub, _subLine);
 

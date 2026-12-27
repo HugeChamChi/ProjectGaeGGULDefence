@@ -15,7 +15,7 @@ public sealed class LobbyWebCouponController : MonoBehaviour
     /// <summary>Opens the UID-bound web page without granting rewards.</summary>
     public void Launch()
     {
-        if (_webCoupons == null) { ShowFeedback("계정 정보를 불러오지 못했습니다. 다시 시도해 주세요."); return; }
+        if (_webCoupons == null) { ShowFeedback(L10n.Get("webcoupon_account_failed")); return; }
         LaunchAsync().Forget();
     }
     private async UniTaskVoid LaunchAsync()

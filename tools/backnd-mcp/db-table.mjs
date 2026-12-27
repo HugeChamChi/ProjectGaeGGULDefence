@@ -5,6 +5,8 @@
 //   node tools/backnd-mcp/db-table.mjs add-columns --env DEV [--table economystate] [--confirm-live]   기존 테이블에 md에만 있는 컬럼 추가
 //   node tools/backnd-mcp/db-table.mjs rows --env DEV --owner <inDate> [--table economystate]      계정 행 조회(읽기 전용)
 //   node tools/backnd-mcp/db-table.mjs delete-rows --env DEV --owner <inDate> [--table economystate] [--confirm-live]
+//   rows·delete-rows에 --table economyoperation --action refund_check 를 주면 그 행동 행만 다룬다(예: DEV 환불 당일 재확인).
+//   rows는 --action만 주고 --owner를 빼면 모든 계정의 그 행동 행을 읽는다. delete-rows는 --owner가 꼭 있어야 한다.
 // DB는 프로젝트당 하나라 환경은 접두어로 나눈다: DEV → dev_economystate, LIVE → live_economystate.
 // create는 콘솔에 없는 테이블만 만든다. 이미 있는 테이블은 바꾸지 않고 차이만 보고한다(컬럼 삭제·타입 변경은 콘솔에서 직접).
 // 결과는 stdout 마지막 줄의 JSON 한 줄이다. 종료 코드 0 성공, 1 실패, 2 로그인 필요.
@@ -116,9 +118,17 @@ async function dropColumns(opts) {
 }
 
 // 콘솔 API는 where를 SQL 문자열로 받는다. inDate 형식만 허용해 따옴표·연산자 주입을 막는다.
-function ownerWhere(owner) {
-  if (!/^[0-9A-Za-z:.\-]{1,64}$/.test(owner ?? '')) throw new Fail('BAD_ARGS', '--owner는 뒤끝 유저 inDate여야 합니다. 예: 2026-04-26T18:49:57.024Z');
-  return `owner = "${owner}"`;
+function ownerWhere(owner, action, table, readOnly = false) {
+  if (readOnly && owner == null && action != null) return actionWhere(action, table);
+  if (!/^[0-9A-Za-z:._\-]{1,64}$/.test(owner ?? '')) throw new Fail('BAD_ARGS', '--owner는 뒤끝 유저 inDate(또는 system:google_void_sync 같은 시스템 owner)여야 합니다. 예: 2026-04-26T18:49:57.024Z');
+  if (action == null) return `owner = "${owner}"`;
+  return `owner = "${owner}" AND ${actionWhere(action, table)}`;
+}
+
+function actionWhere(action, table) {
+  if (table !== 'economyoperation') throw new Fail('BAD_ARGS', '--action은 --table economyoperation과 함께만 쓴다.');
+  if (!/^[a-z_]{1,40}$/.test(action)) throw new Fail('BAD_ARGS', '--action은 소문자·밑줄 행동 이름이어야 합니다. 예: refund_check');
+  return `action = "${action}"`;
 }
 
 function ownerTables(opts) {
@@ -138,7 +148,7 @@ async function readRows(page, projectId, name, where) {
 }
 
 async function rows(opts) {
-  const where = ownerWhere(opts.owner), names = ownerTables(opts);
+  const where = ownerWhere(opts.owner, opts.action, opts.table, true), names = ownerTables(opts);
   const { context, page, projectId } = await openProject({ headless: !opts.headed });
   try {
     const tables = [];
@@ -150,15 +160,20 @@ async function rows(opts) {
 // 지운 행 내용을 결과에 남긴다. 콘솔 삭제는 복구할 수 없다.
 async function deleteRows(opts) {
   if (opts.env === 'LIVE' && !opts.confirmLive) throw new Fail('LIVE_NOT_CONFIRMED', 'LIVE 행은 실제 유저 데이터입니다. --confirm-live를 함께 지정해야 합니다.');
-  const where = ownerWhere(opts.owner), names = ownerTables(opts);
+  const where = ownerWhere(opts.owner, opts.action, opts.table), names = ownerTables(opts);
   const { context, page, projectId } = await openProject({ headless: !opts.headed });
   try {
     const tables = [];
     for (const name of names) {
       const deleted = await readRows(page, projectId, name, where);
-      if (deleted.length) {
+      // 콘솔 삭제는 두 컬럼 조건(owner AND action)을 거절한다. --action이면 읽은 행을 기본 키로 하나씩 지운다.
+      const selections = opts.action == null ? (deleted.length ? [where] : []) : deleted.map(row => {
+        if (!/^[0-9A-Za-z:._\-]{1,128}$/.test(row.operation_key ?? '')) throw new Fail('API_ERROR', `${name} 행 키 형식이 예상과 다릅니다.`);
+        return `operation_key = "${row.operation_key}"`;
+      });
+      for (const selection of selections) {
         // 삭제 응답은 [{ success, result: { affected_rows } }] 배열이다.
-        const r = [].concat(await apiJson(page, 'POST', `${db(projectId)}/data/delete`, { name, where }))[0];
+        const r = [].concat(await apiJson(page, 'POST', `${db(projectId)}/data/delete`, { name, where: selection }))[0];
         if (r?.success === false || r?.result?.success === false) throw new Fail('API_ERROR', `${name} 삭제 실패: ${r.error || r.result?.message}`);
       }
       const remaining = deleted.length ? (await readRows(page, projectId, name, where)).length : 0;
@@ -179,6 +194,7 @@ try {
     else if (rest[i] === '--env') opts.env = rest[++i];
     else if (rest[i] === '--table') opts.table = rest[++i];
     else if (rest[i] === '--owner') opts.owner = rest[++i];
+    else if (rest[i] === '--action') opts.action = rest[++i];
     else if (rest[i] === '--column') opts.column = rest[++i];
     else throw new Fail('BAD_ARGS', '알 수 없는 인자: ' + rest[i]);
   }

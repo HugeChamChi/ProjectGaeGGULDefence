@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using BackEnd;
 using Cysharp.Threading.Tasks;
 using GoogleMobileAds.Api;
 using UnityEngine;
@@ -144,13 +145,15 @@ namespace GaeGGUL.Shop
             }
         }
 
-        /// <summary>Shows the preloaded ad, or loads one first; true only when the reward was earned.</summary>
-        public static async UniTask<bool> ShowAsync(string adUnitId, CancellationToken token)
+        /// <summary>Shows the preloaded ad, or loads one first; true only when the reward was earned.
+        /// placement는 분석 로그(ad_show)에 남는 광고 위치 이름이다.</summary>
+        public static async UniTask<bool> ShowAsync(string adUnitId, string placement, CancellationToken token)
         {
             if (!IsAvailable || string.IsNullOrEmpty(adUnitId) || _showing) return false;
             adUnitId = ResolveUnitId(adUnitId);
             _showing = true;
             RewardedAd ad = null;
+            string outcome = "error"; // 취소가 아닌 예외로 끝나면 남는 값
             try
             {
                 token.ThrowIfCancellationRequested();
@@ -162,12 +165,12 @@ namespace GaeGGUL.Shop
                     ad = TakeCached(adUnitId);
                 }
                 token.ThrowIfCancellationRequested();
-                if (ad == null || !ad.CanShowAd()) return false;
+                if (ad == null || !ad.CanShowAd()) { outcome = "no_ad"; return false; }
 
-                bool earned = false;
+                bool earned = false, failed = false;
                 var closed = new UniTaskCompletionSource();
                 ad.OnAdFullScreenContentClosed += () => closed.TrySetResult();
-                ad.OnAdFullScreenContentFailed += error => { Debug.LogWarning("[ShopAds] Show failed: " + error.GetMessage()); closed.TrySetResult(); };
+                ad.OnAdFullScreenContentFailed += error => { failed = true; Debug.LogWarning("[ShopAds] Show failed: " + error.GetMessage()); closed.TrySetResult(); };
                 using var presentation = CancellationTokenSource.CreateLinkedTokenSource(token);
                 using var presentationTimer = presentation.CancelAfterSlim(TimeSpan.FromSeconds(PresentationTimeoutSeconds), DelayType.Realtime);
                 ad.Show(_ => earned = true);
@@ -183,15 +186,18 @@ namespace GaeGGUL.Shop
                     }
                 }
                 catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
-                return earned && !token.IsCancellationRequested;
+                bool rewarded = earned && !token.IsCancellationRequested;
+                outcome = rewarded ? "rewarded" : token.IsCancellationRequested ? "canceled" : failed ? "failed" : "closed";
+                return rewarded;
             }
-            catch (OperationCanceledException) { return false; }
+            catch (OperationCanceledException) { outcome = "canceled"; return false; }
             finally
             {
                 ad?.Destroy();
                 _showing = false;
                 // 다음 시청을 위해 바로 다음 광고를 받아 둔다.
                 EnsureLoading(adUnitId).Forget();
+                GameLog.Send("ad_show", new Param { { "placement", placement }, { "result", outcome } });
             }
         }
     }

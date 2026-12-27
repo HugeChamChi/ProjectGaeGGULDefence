@@ -22,6 +22,19 @@ public sealed class UnitLevelBonusController
     private readonly IEnumerable<UnitLevelBonusDefinition> definitions;
     public IEnumerable<UnitLevelBonusDefinition> Milestones => definitions;
 
+    /// <summary>Highest level that still unlocks something; screens show it as "7 / 15". 0 without bonuses.</summary>
+    public int LastMilestoneLevel
+    {
+        get
+        {
+            int last = 0;
+            if (definitions != null)
+                foreach (var definition in definitions)
+                    if (definition != null) last = Math.Max(last, definition.Level);
+            return last;
+        }
+    }
+
     public UnitLevelBonusDefinition NextUnlock
     {
         get

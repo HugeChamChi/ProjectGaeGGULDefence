@@ -15,62 +15,62 @@ MonoBehaviour:
   Style: {fileID: 11400000, guid: 41ef8cbf4fae7ad4b9189b0c54044f0a, type: 2}
   Entries:
   - Kind: 0
-    Text: "\uACF5\uACA9\uB825"
+    TextKey: status_attack
     ArrowUp: 1
     Color: {r: 1, g: 0.32, b: 0.26, a: 1}
     Cooldown: 0
   - Kind: 1
-    Text: "\uACF5\uACA9\uB825"
+    TextKey: status_attack
     ArrowUp: 0
     Color: {r: 0.35, g: 0.6, b: 1, a: 1}
     Cooldown: 0
   - Kind: 2
-    Text: "\uACF5\uACA9\uC18D\uB3C4"
+    TextKey: status_attack_speed
     ArrowUp: 1
     Color: {r: 0.3, g: 0.9, b: 0.4, a: 1}
     Cooldown: 0
   - Kind: 3
-    Text: "\uACF5\uACA9\uC18D\uB3C4"
+    TextKey: status_attack_speed
     ArrowUp: 0
     Color: {r: 0.35, g: 0.6, b: 1, a: 1}
     Cooldown: 0
   - Kind: 4
-    Text: "\uACF5\uACA9 \uBD88\uAC00"
+    TextKey: status_attack_block
     ArrowUp: 0
     Color: {r: 0.62, g: 0.66, b: 0.76, a: 1}
     Cooldown: 0
   - Kind: 5
-    Text: "\uCE58\uBA85\uD0C0 \uD655\uB960"
+    TextKey: status_crit_chance
     ArrowUp: 1
     Color: {r: 1, g: 0.55, b: 0.15, a: 1}
     Cooldown: 0
   - Kind: 6
-    Text: "\uCE58\uBA85\uD0C0 \uD53C\uD574"
+    TextKey: status_crit_damage
     ArrowUp: 1
     Color: {r: 1, g: 0.55, b: 0.15, a: 1}
     Cooldown: 0
   - Kind: 7
-    Text: "\uC2A4\uD0AC \uCDA9\uC804"
+    TextKey: status_skill_charge
     ArrowUp: 1
     Color: {r: 0.4, g: 0.8, b: 1, a: 1}
     Cooldown: 0
   - Kind: 8
-    Text: "\uC2DD\uB7C9 \uC0DD\uC0B0"
+    TextKey: status_food
     ArrowUp: 1
     Color: {r: 1, g: 0.62, b: 0.3, a: 1}
     Cooldown: 0
   - Kind: 20
-    Text: "\uD654\uC0C1"
+    TextKey: status_burn
     ArrowUp: 0
     Color: {r: 1, g: 0.42, b: 0.2, a: 1}
     Cooldown: 1.5
   - Kind: 21
-    Text: "\uBC29\uC5B4\uB825"
+    TextKey: status_armor
     ArrowUp: 0
     Color: {r: 0.79, g: 0.64, b: 1, a: 1}
     Cooldown: 1.5
   - Kind: 22
-    Text: "\uBC1B\uB294 \uD53C\uD574"
+    TextKey: status_damage_taken
     ArrowUp: 1
     Color: {r: 1, g: 0.42, b: 0.54, a: 1}
     Cooldown: 1.5

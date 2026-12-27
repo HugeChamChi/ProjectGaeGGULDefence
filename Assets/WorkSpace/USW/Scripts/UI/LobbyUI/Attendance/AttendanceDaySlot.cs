@@ -45,7 +45,7 @@ public sealed class AttendanceDaySlot : MonoBehaviour
         if (_dayPill != null) _dayPill.color = state == State.Claimable ? PillToday : state == State.Claimed ? PillClaimed : PillLocked;
         if (_dayLabel != null)
         {
-            _dayLabel.text = state == State.Claimable ? "받기" : day + "일차";
+            _dayLabel.text = state == State.Claimable ? L10n.Get("mail_btn_claim") : L10n.GetFormatted("attendance_day", day);
             _dayLabel.color = state == State.Claimable ? LabelToday : LabelLocked;
         }
         if (_glow != null)

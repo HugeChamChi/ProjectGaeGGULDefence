@@ -12,8 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9e21373020da47b46bf0e2ce84c9f922, type: 3}
   m_Name: BossClearNoticeSettings
   m_EditorClassIdentifier: Assembly-CSharp::BossClearNoticeSettings
-  Title: "\uBCF4\uC2A4 \uCC98\uCE58!"
-  SubFormat: "\uB0A8\uC740 \uC2DC\uAC04 +{0}\uCD08"
   DelayAfterKill: 0.12
   VisibleSeconds: 0.85
   ExitSpeedScale: 1

@@ -59,6 +59,10 @@ public class GameConfig : ScriptableObject
     [SerializeField, Min(0f)] private float _bossClearNoticeDelaySeconds = 0.4f;
     /// <summary>Unscaled delay between the completed timer addition and the clear notice.</summary>
     public float BossClearNoticeDelaySeconds => Mathf.Max(0f, _bossClearNoticeDelaySeconds);
+    [Tooltip("처치 연출이 끝난 뒤 보상(토템 선택 등)이 열리기까지의 시간")]
+    [SerializeField, Min(0f)] private float _rewardDelaySeconds = 1f;
+    /// <summary>Scaled delay between the end of the clear presentation and the reward.</summary>
+    public float RewardDelaySeconds => Mathf.Max(0f, _rewardDelaySeconds);
     public float bossSpawnDelaySeconds = 5f;
     public float cellSize          = 1.5f;
 

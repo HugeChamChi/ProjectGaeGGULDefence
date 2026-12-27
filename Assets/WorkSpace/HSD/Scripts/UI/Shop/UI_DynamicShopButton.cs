@@ -52,9 +52,9 @@ public class UI_DynamicShopButton : MonoBehaviour
             }
 
             if (remaining.Days > 0)
-                _timeText.text = $"{remaining.Days}일 {remaining.Hours}시간 {remaining.Minutes}분";
+                _timeText.text = L10n.GetFormatted("time_days_hours_minutes", remaining.Days, remaining.Hours, remaining.Minutes);
             else
-                _timeText.text = $"{remaining.Hours}시간 {remaining.Minutes}분 {remaining.Seconds}초";
+                _timeText.text = L10n.GetFormatted("time_hours_minutes_seconds", remaining.Hours, remaining.Minutes, remaining.Seconds);
 
             await UniTask.Delay(TimeSpan.FromSeconds(1), cancellationToken: this.GetCancellationTokenOnDestroy());
         }

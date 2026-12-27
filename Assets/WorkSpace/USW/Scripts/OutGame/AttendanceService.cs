@@ -7,7 +7,7 @@ using UnityEngine;
 public sealed class AttendanceService
 {
     /// <summary>Outcome of one claim attempt.</summary>
-    public enum ClaimResult { Claimed, ClaimedSavePending, AlreadyClaimed, NotReady, TimeUnavailable, Invalid, NotComplete, PeriodClosed }
+    public enum ClaimResult { Claimed, ClaimedSavePending, AlreadyClaimed, NotReady, TimeUnavailable, Invalid }
 
     private readonly PlayerDataController _data;
     private readonly Func<CancellationToken, UniTask<DateTime?>> _serverUtc;
@@ -70,37 +70,12 @@ public sealed class AttendanceService
             if (EconomyGateway.Enabled)
             {
                 if (missionKey != null)
-                {
-                    // 서버 대상 ID(이벤트/미션/기간)는 mission_status가 준다. 진행·기간·수령 여부는 서버가 판정한다.
-                    string target = _data.ServerMissionTarget(missionKey);
-                    if (target == null) return (ClaimResult.NotReady, 0);
-                    string claimed = await EconomyGateway.ClaimMissionAsync(_data, target);
-                    if (claimed == "committed") return (ClaimResult.Claimed, 1);
-                    await EconomyGateway.LoadMissionStatusAsync(_data);
-                    return (claimed switch
-                    {
-                        "mission_not_configured" or "mission_not_supported" or "mission_not_found" => ClaimResult.Invalid,
-                        "mission_not_complete" => ClaimResult.NotComplete,
-                        "mission_period_closed" => ClaimResult.PeriodClosed,
-                        _ => ClaimResult.NotReady
-                    }, 0);
-                }
+                    return _data.ClaimServerMission(missionKey) ? (ClaimResult.Claimed, 1) : (ClaimResult.NotReady, 0);
                 int dayToClaim = Evaluate().ClaimableDay;
                 if (dayToClaim == 0) return (ClaimResult.NotReady, 0);
                 // 상점처럼 화면에 먼저 반영하고 spend_batch 대기열 순서로 확정한다. 자격·금액은 서버가 다시 판정한다.
-                string queued = _data.Spend.ClaimAttendance(_data.Data.AttendanceLastVisitDay);
-                if (queued == "queued") return (ClaimResult.Claimed, dayToClaim);
-                if (queued != null) return (ClaimResult.NotReady, 0);
-                int claimNumber = _data.ServerAttendanceClaims + 1;
-                token.ThrowIfCancellationRequested();
-                string result = await EconomyGateway.ClaimAttendanceAsync(_data, claimNumber);
-                if (result == "committed") return (ClaimResult.Claimed, dayToClaim);
-                if (result == "attendance_not_available")
-                {
-                    await RefreshServerProgressAsync();
-                    return (ClaimResult.NotReady, 0);
-                }
-                return (result == "attendance_not_configured" ? ClaimResult.Invalid : ClaimResult.NotReady, 0);
+                return _data.Spend.ClaimAttendance(_data.Data.AttendanceLastVisitDay) == "queued"
+                    ? (ClaimResult.Claimed, dayToClaim) : (ClaimResult.NotReady, 0);
             }
             int generation = _data.SessionGeneration;
             // Pick up a claim another device already saved before deciding.

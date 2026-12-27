@@ -23,7 +23,7 @@ namespace GGD.BackendCharts
         public static string ChartName => ChartEnvironment.Prefix + ContentName;
         private const string BundledResource = "UnitTotemLevelBonuses";
         private const string SettingsResource = "UnitTotemLevelBonusesChartSettings";
-        private const string TutorialSceneName = "TutorialScene";
+        private const string TutorialSceneName = SceneNames.Tutorial;
 
         /// <summary>Chart columns. Description is read from the PartIndex 0 row of each milestone.</summary>
         public static readonly string[] Columns = { "UnitKey", "Level", "PartIndex", "Stat", "Value", "Description" };

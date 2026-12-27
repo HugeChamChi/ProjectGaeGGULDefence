@@ -20,7 +20,7 @@ public class UI_PartyItem : MonoBehaviour
 
         if (partyNameText != null)
         {
-            partyNameText.text = _partyData.partyName;
+            partyNameText.text = _partyData.DisplayName;
         }
 
         if (_partyData.IsUnlocked)

@@ -17,6 +17,7 @@ MonoBehaviour:
     StoreId: 
     Title: "\uB2E4\uC774\uC544"
     Amount: "10\uAC1C"
+    Quantity: 10
     Price: "\uBB34\uB8CC"
     Icon: {fileID: 21300000, guid: b12696e5a29bb4462b7caa2afcc2e063, type: 3}
     CostIcon: {fileID: 0}
@@ -78,6 +79,7 @@ MonoBehaviour:
     StoreId: 
     Title: "\uB2E4\uC774\uC544"
     Amount: "10\uAC1C"
+    Quantity: 10
     Price: "\uBB34\uB8CC"
     Icon: {fileID: 21300000, guid: b12696e5a29bb4462b7caa2afcc2e063, type: 3}
     CostIcon: {fileID: 0}

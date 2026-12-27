@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: 1
   sprite: {fileID: 21300000, guid: fbaa656e1295544cf938731394b5578f, type: 3}
-  key: "\uAE30\uBCF82"
+  nameKey: profile_frame_1
   unlockDescription: "\uC720\uB2DB \uCC98\uCE58 (0/120)"
   isUnlocked: 0

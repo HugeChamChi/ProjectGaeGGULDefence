@@ -1,15 +1,18 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public enum RewardType { None=0, Currency=1, Unit=2, Chief=3, DeckUnlock=4, Bundle=5 }
+/// <summary>RewardType.Currency의 TargetId. 저장된 값이며 상점의 CurrencyType과는 번호가 다르다.</summary>
+public enum RewardCurrency { Gold=1, Diamond=2, Stamina=3, Essence=4 }
 [Serializable] public sealed class RewardAmount { public int RewardId; public int Amount; }
 [Serializable] public sealed class RewardDefinition
 {
     public int RewardId;
     public RewardType Type;
     public int TargetId;
-    public string Name;
+    [FormerlySerializedAs("Name")] public string NameKey; // Common.csv
     public Sprite Icon;
     public RewardAmount[] Contents = Array.Empty<RewardAmount>();
 }
@@ -27,6 +30,9 @@ public sealed class RewardCatalog : ScriptableObject
             }
         return found ?? throw new InvalidOperationException("Unknown reward ID: "+id);
     }
+    public RewardDefinition Find(RewardCurrency currency) =>
+        Array.Find(Entries, entry => entry != null && entry.Type==RewardType.Currency && entry.TargetId==(int)currency)
+        ?? throw new InvalidOperationException("Unknown reward currency: "+currency);
     public List<(RewardDefinition definition,int amount)> Expand(RewardAmount[] rewards)
     {
         if(rewards==null || rewards.Length==0) throw new ArgumentException("Empty rewards");

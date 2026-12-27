@@ -20,7 +20,7 @@ public class BackendManager : MonoBehaviour
     // 거쳐올 때는 활성 씬이 LobbyScene이 아니므로 개입하지 않는다.
     private void AutoLoginForEditorTesting()
     {
-        if (SceneManager.GetActiveScene().name != "LobbyScene") return;
+        if (SceneManager.GetActiveScene().name != SceneNames.Lobby) return;
         if (Backend.IsLogin) return;
 
         Backend.Initialize();

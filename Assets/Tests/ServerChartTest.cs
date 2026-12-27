@@ -127,7 +127,7 @@ public sealed class ServerChartTest : MonoBehaviour
             else
             {
                 var config = JsonUtility.FromJson<EventDataConfig>(json);
-                _ = new EventDataRuntime(owner, config, DailyManager.ResetHourKst);
+                _ = new EventDataRuntime(owner, config, BusinessDay.ResetHourKst);
                 summary = "미션 설정 검증 성공\n" + json;
             }
             output = chart + " · 서버 다운로드 / 해시 / 설정 검증 성공\n" + summary;

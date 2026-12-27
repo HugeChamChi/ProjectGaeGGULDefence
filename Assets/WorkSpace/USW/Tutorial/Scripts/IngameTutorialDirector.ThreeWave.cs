@@ -56,7 +56,7 @@ namespace GaeGGUL.Tutorial
             _guidedBoss.PreventDeath = false;
             await Until(() => _wave.CurrentWave == 1 && _guidedBoss != null && !_guidedBoss.IsDead, token);
             // 초기화된 제한 시간을 강조하고 아무 곳이나 터치해야 넘어간다.
-            _dialogue.ShowText("보스를 물리치고 다음 보스가 등장하면 제한 시간이 다시 채워져요.", _lessonIndex, _lessonCount, true);
+            _dialogue.ShowText(L10n.Get("tutorial_timer_refill"), _lessonIndex, _lessonCount, true);
             await AwarenessAsync(Ui(_timerTarget), token);
             _overlay.Hide();
             _time.Release(this);
@@ -66,7 +66,7 @@ namespace GaeGGUL.Tutorial
         {
             _patterns.RegisterBoss(_guidedBoss, new[] { _settings.CounterPattern });
             await Until(() => _patterns.IsCounterablePattern(_guidedBoss), token);
-            _dialogue.ShowText("보스가 공격을 준비해요! 빛나는 칸이 공격이 예고된 칸이에요.", _lessonIndex, _lessonCount, true);
+            _dialogue.ShowText(L10n.Get("tutorial_boss_attack"), _lessonIndex, _lessonCount, true);
             await AwarenessAsync(() => _grid.AllCells().Select(c => World(c)()).Aggregate((a,b) =>
                 Rect.MinMaxRect(Mathf.Min(a.xMin,b.xMin), Mathf.Min(a.yMin,b.yMin), Mathf.Max(a.xMax,b.xMax), Mathf.Max(a.yMax,b.yMax))), token);
             await ReleasePointersAsync(token);
@@ -85,10 +85,10 @@ namespace GaeGGUL.Tutorial
             foreach (var card in cards) card.AllowSelection = false;
             try
             {
-                _dialogue.ShowText("필드 보기로 배치와 레벨을 확인해 보세요.", _lessonIndex, _lessonCount, false);
+                _dialogue.ShowText(L10n.Get("tutorial_view_field"), _lessonIndex, _lessonCount, false);
                 _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.Tap, ButtonArea(field.ToggleButton));
                 await Until(() => field.ViewingField, token);
-                _dialogue.ShowText("확인이 끝나면 선택지로 돌아가 주세요.", _lessonIndex, _lessonCount, false);
+                _dialogue.ShowText(L10n.Get("tutorial_back_to_choices"), _lessonIndex, _lessonCount, false);
                 await Until(() => !field.ViewingField && !field.BlocksSelection, token);
             }
             finally { foreach (var card in cards) if (card != null) card.AllowSelection = true; }
@@ -97,7 +97,7 @@ namespace GaeGGUL.Tutorial
         private async UniTask ConversionLessonAsync(CancellationToken token)
         {
             _stones.Add(_settings.PracticeConversionStones);
-            _dialogue.ShowText("변환석을 얻었어요.", _lessonIndex, _lessonCount, false);
+            _dialogue.ShowText(L10n.Get("tutorial_got_stone"), _lessonIndex, _lessonCount, false);
             _time.Release(this);
             _fieldPause.Exit(this);
             await Until(() => _wave.CurrentWave == 2 && _deer != null, token);
@@ -112,7 +112,7 @@ namespace GaeGGUL.Tutorial
             _input.CanBeginInteraction = d => ReferenceEquals(d, targetDrag);
             _input.CanEndInteraction = (d, p) => false;
             _input.AllowPointerClicks = true;
-            _dialogue.ShowText("감망을 눌러 변환석으로 다른 유닛으로 바꿔 보세요.", _lessonIndex, _lessonCount, false);
+            _dialogue.ShowText(L10n.Get("tutorial_convert_gamman"), _lessonIndex, _lessonCount, false);
             _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.Tap, World(cell));
             var button = FindFirstObjectByType<ConversionButtonView>(FindObjectsInactive.Include);
             if (button == null) throw new InvalidOperationException("Conversion button is missing.");
@@ -145,18 +145,18 @@ namespace GaeGGUL.Tutorial
                 var target = cell.transform.position; target.z = _cameraPosition.z;
                 await MoveLessonCameraAsync(target, _settings.CameraZoomRatio, token);
             }
-            _dialogue.ShowText("보스의 패턴 때문에 유닛이 저주에 묶였어요!", _lessonIndex, _lessonCount, true);
+            _dialogue.ShowText(L10n.Get("tutorial_cursed"), _lessonIndex, _lessonCount, true);
             await AwarenessAsync(World(cell), token);
             if (_camera != null) await MoveLessonCameraAsync(_cameraPosition, 1f, token);
             _hasCameraPose = false;
             await ReleasePointersAsync(token);
-            _dialogue.ShowText("유닛을 5번 터치해서 저주를 풀어 주세요!", _lessonIndex, _lessonCount, false);
+            _dialogue.ShowText(L10n.Get("tutorial_curse_tap"), _lessonIndex, _lessonCount, false);
             _overlay.Show(_settings, true, true, true, IngameTutorialOverlay.Gesture.Tap, World(cell));
             _time.Release(this);
             // Direct boss input handles bindings. Keep selection/dragging disabled.
             await Until(() => _deer.Encounter.Cells[index].CurseTapsLeft == 0, token);
             Block();
-            _dialogue.ShowText("저주를 풀었어요!", _lessonIndex, _lessonCount, false);
+            _dialogue.ShowText(L10n.Get("tutorial_curse_cleared"), _lessonIndex, _lessonCount, false);
             await Delay(_settings.FocusSeconds, token);
             await CombatGapAsync(token);
         }

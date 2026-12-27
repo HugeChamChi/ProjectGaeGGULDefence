@@ -14,3 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerEconomyConfig
   InitialGold: 0
   InitialDiamond: 0
+  CharacterMaxLevel: 20
+  CharacterMultiplierPerLevel: 0.1
+  ChiefBonusPerLevel: 0.02

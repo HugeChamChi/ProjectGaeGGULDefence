@@ -22,3 +22,4 @@ MonoBehaviour:
     rare: 0.3
     epic: 0.3
     legend: 0.3
+  RepeatGapSeconds: 0.4

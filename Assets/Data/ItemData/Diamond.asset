@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Diamond
   m_EditorClassIdentifier: 
   id: 0
-  itemName: "\uB2E4\uC774\uC544\uBAAC\uB4DC"
+  nameKey: item_diamond
   icon: {fileID: 21300000, guid: b12696e5a29bb4462b7caa2afcc2e063, type: 3}
   rarity: 4
   description: 

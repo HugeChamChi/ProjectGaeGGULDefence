@@ -71,7 +71,8 @@ internal static class AdminMail
         string environment, DateTimeOffset now, Func<string, JArray> readChart, Func<string, Task<AdminMailPost>> findPost)
     {
         string id = MailRewards.Text(request, "postId");
-        if (!ValidId(id) || !MailRewards.RetryId(request, out var attempt))
+        var attempt = economy.ReadRequestId(request["requestId"]);
+        if (!ValidId(id) || attempt == null)
             return EconomyService.Status(enabled ? "invalid_request" : "mail_disabled");
         string input = MailRewards.Input(id);
         var previous = await economy.ReadOperationAsync(MailRewards.Key(Action, owner, id));
@@ -79,6 +80,7 @@ internal static class AdminMail
         string binding = await economy.BindClaimRequestAsync(owner, attempt, Action, input, register: previous != null);
         if (binding != null) return EconomyService.Status(binding);
         if (previous != null) return await economy.ReplayAsync(previous, owner, Action, input);
+        if (economy.Expired(attempt)) return EconomyService.Status("request_expired");
 
         var row = await findPost(id);
         if (row?.PostId != id) return EconomyService.Status("mail_not_found");

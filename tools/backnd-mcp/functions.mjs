@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash, createPublicKey } from 'node:crypto';
+import { createHash, createPrivateKey, createPublicKey } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { projectRoot } from './balance.mjs';
@@ -15,8 +15,10 @@ let building = false;
 export function sourceBuildId(environment, directory = project) {
   const hash = createHash('sha256').update(environment);
   const sources = fs.readdirSync(directory).filter(name => /\.(cs|csproj)$/.test(name) || name === 'backend-sdk.json').sort();
+  // 뒤끝 환불 소스면 Google 키는 DLL에 들어가지 않으므로 식별값에서도 뺀다.
+  const refundKey = refundSource(environment, directory) === 'backnd' ? [] : [path.join(directory, `google-play-refund.${environment}.local.json`)];
   for (const file of [...sources.map(name => path.join(directory, name)), path.join(directory, `purchase-runtime.${environment}.local.json`),
-    path.join(projectRoot, 'Assets/Resources/IAPProductCatalog.json')])
+    ...refundKey, path.join(projectRoot, 'Assets/Resources/IAPProductCatalog.json')])
     hash.update('\0' + path.basename(file) + '\0').update(fs.existsSync(file) ? fs.readFileSync(file) : '');
   return hash.digest('hex').slice(0, 16);
 }
@@ -27,6 +29,57 @@ export function deployOutcome(expected, remote) {
 }
 
 // DEV와 LIVE는 같은 뒤끝 프로젝트(테이블 dev_/live_ 접두어)라 같은 인증 프로필에 펑션 이름으로 나눈다(2026-12-04 결정).
+// 원장 보존 2단계 전환일 C(런타임 economyV1Until). 서버 RequestId.TryParseSwitch와 같은 규칙: 오프셋을 적은 ISO 시각만, 없는 날짜는 거절.
+export function economySwitchDate(value) {
+  const m = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(?:Z|([+-])(\d{2}):(\d{2}))$/.exec(value);
+  if (!m) return null;
+  const [y, mo, d, h, mi, s = 0, , oh = 0, om = 0] = m.slice(1).map(v => (v === '+' || v === '-' ? v : v && +v));
+  const wall = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+  if (y < 2026 || y >= 9000 || oh * 60 + om > 14 * 60 || om > 59 || wall.getUTCMonth() !== mo - 1 || wall.getUTCDate() !== d || wall.getUTCHours() !== h || wall.getUTCMinutes() !== mi) return null;
+  return new Date(wall.getTime() - (m[7] === '-' ? -1 : 1) * (oh * 60 + om) * 60_000);
+}
+
+const readRuntime = (environment, directory) => {
+  const file = path.join(directory, `purchase-runtime.${environment}.local.json`);
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) : {};
+};
+
+/** 런타임 refundSource. 키가 없으면 google(서버 RefundSources.Parse와 같은 기본값). 그 밖의 값은 그대로 돌려준다. */
+export function refundSource(environment, directory = project) {
+  const runtime = readRuntime(environment, directory);
+  return runtime.refundSource === undefined ? 'google' : runtime.refundSource;
+}
+
+/**
+ * 환불 회수 소스 배포 검사. errors가 있으면 배포하지 않는다.
+ * google: 키 파일이 없거나 깨졌으면 LIVE는 막고 DEV는 경고. receiptServiceAccountEmail(뒤끝 콘솔의 영수증 검증 계정)이 없거나 키 계정과 같으면 LIVE는 막는다.
+ */
+export function refundDeployCheck(environment, directory = project) {
+  const runtime = readRuntime(environment, directory);
+  const source = refundSource(environment, directory), live = environment === 'LIVE';
+  const errors = [], notes = [];
+  const problem = message => (live ? errors : notes).push(live ? message : '경고: ' + message);
+  if (source === 'backnd') notes.push('환불 회수: 뒤끝 환불 관리(PRO 요금제 필요). Google 키는 펑션에 넣지 않는다');
+  else if (source !== 'google') errors.push(`refundSource 값 오류(${JSON.stringify(source)}): "google" 또는 "backnd"만 받는다. 그대로 배포하면 환불 회수가 꺼진다`);
+  else {
+    const name = `google-play-refund.${environment}.local.json`;
+    let email = null;
+    try {
+      const key = JSON.parse(fs.readFileSync(path.join(directory, name), 'utf8').replace(/^\uFEFF/, ''));
+      createPrivateKey(key.private_key);
+      if (key.type === 'service_account' && typeof key.client_email === 'string' && key.client_email) email = key.client_email;
+    } catch { }
+    if (!email) problem(`${name} 없음·형식 오류: Google 환불 회수가 꺼진다(환불 전용 서비스 계정 JSON, 재무 데이터 보기 권한)`);
+    else {
+      notes.push(`환불 회수: Google 무효 구매 목록, 키 계정 ${email}`);
+      const receipt = typeof runtime.receiptServiceAccountEmail === 'string' ? runtime.receiptServiceAccountEmail.trim().toLowerCase() : '';
+      if (receipt && receipt === email.toLowerCase()) problem('환불 키가 영수증 검증 계정과 같다: 재무 데이터 보기만 가진 환불 전용 서비스 계정 키로 바꾼다(ECONOMY-RELEASE.md 12-27)');
+      else if (!receipt && live) errors.push('receiptServiceAccountEmail 없음: 뒤끝 콘솔의 영수증 검증 계정 이메일을 런타임에 적어야 환불 키가 전용 계정인지 확인한다');
+    }
+  }
+  return { source, errors, notes };
+}
+
 export const functionTarget = environment => ({
   profile: 'ggd-dev',
   name: environment === 'LIVE' ? 'GgdGooglePurchaseLive' : 'GgdGooglePurchase'
@@ -44,7 +97,8 @@ async function backend(args, environment = '', input = null) {
   try {
     const call = exec(command, [...args, '--json', '--non-interactive'], {
       cwd: projectRoot, windowsHide: true, timeout: 240_000,
-      env: { ...process.env, GGD_PURCHASE_ENVIRONMENT: environment, GGD_FUNCTION_BUILD: environment ? sourceBuildId(environment) : '' },
+      env: { ...process.env, GGD_PURCHASE_ENVIRONMENT: environment, GGD_FUNCTION_BUILD: environment ? sourceBuildId(environment) : '',
+        GGD_REFUND_SOURCE: environment ? String(refundSource(environment)) : '' },
     });
     if (input !== null) call.child.stdin.end(input);
     ({ stdout } = await call);
@@ -106,7 +160,7 @@ export function configureFunction(environment, databaseId, googlePlayPublicKey, 
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   const qaPurchasesFromUtc = previous?.databaseId === databaseId && previous.testAccountInDate === testAccountInDate
     && previous.qaPurchasesFromUtc ? previous.qaPurchasesFromUtc : new Date().toISOString();
-  // Keep hand-set keys (attendanceRewards, battleMaxBossProgress, battleMaxRound); dropping them disables those server paths.
+  // Keep hand-set keys (attendanceRewards, battleMaxBossProgress, battleMaxRound, economyV1Until); dropping them disables those server paths.
   fs.writeFileSync(file, JSON.stringify({ ...previous, environment, databaseId, googlePlayPublicKey, testAccountInDate, qaPurchasesFromUtc }) + '\n');
   return { environment, configured: true,
     tables: readSchema(environment).map(t => t.name) };
@@ -161,13 +215,18 @@ export const functionBuild = environment => withBuild(async () => {
   return { built: true, project, environment };
 });
 
+/** 테스트 계정(backend config 세션)으로 원격 펑션을 한 번 부르고 응답 JSON을 돌려준다. 실패하면 예외. */
+export async function invokeFunction(environment, payload) {
+  const { profile, name } = functionTarget(environment);
+  const data = await backend(['invoke', name, '--project', project, '--profile', profile, '--data', '-', '--yes'], '',
+    JSON.stringify(payload));
+  return JSON.parse(data.functionResult);
+}
+
 /** 지금 원격 펑션이 답하는 식별값. 응답이 없으면 null, 식별값이 없는 이전 빌드면 "". */
 export async function remoteBuildId(environment) {
-  const { profile, name } = functionTarget(environment);
   try {
-    const data = await backend(['invoke', name, '--project', project, '--profile', profile, '--data', '-', '--yes'], '',
-      JSON.stringify({ operation: 'status', receiptVersion: 2 }));
-    const reply = JSON.parse(data.functionResult);
+    const reply = await invokeFunction(environment, { operation: 'status', receiptVersion: 2 });
     return reply.status === 'ready' ? reply.build ?? '' : null;
   } catch { return null; }
 }
@@ -183,6 +242,8 @@ export async function functionDeployment(environment, confirm) {
     const result = await functionSetup(environment);
     if (!result.deployConfigured) throw new Error(`AUTH_REQUIRED: ${result.setupCommand}`);
     if (!result.runtimeConfigured) throw new Error('FUNCTION_SETTINGS_REQUIRED: Configure the receipt verification runtime for the selected environment.');
+    const refund = refundDeployCheck(environment);
+    if (refund.errors.length) throw new Error('REFUND_SOURCE_INVALID: ' + refund.errors.join(' / '));
     await ensureSdk();
     await backend([...args, '--yes'], environment);
     return { deployed: true, profile, function: name };

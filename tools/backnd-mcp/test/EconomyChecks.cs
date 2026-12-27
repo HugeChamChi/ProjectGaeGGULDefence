@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using BackendFunction;
+using LitJson;
 using Newtonsoft.Json.Linq;
 
 internal static class EconomyChecks
@@ -17,6 +18,17 @@ internal static class EconomyChecks
         {
             if (!condition) throw new InvalidOperationException(label);
             passed++;
+        }
+
+        Check(BFunc.ReadAuthenticatedOwner(JsonMapper.ToObject("""{"row":{"inDate":"2026-12-22T11:00:00.000Z"}}"""))
+            == "2026-12-22T11:00:00.000Z", "Use the owner returned by the authenticated member lookup");
+        Check(BFunc.ReadAuthenticatedOwner(null) == null, "A missing member response cannot identify an owner");
+        foreach (string missingOwner in new[] { "[]", "{}", """{"row":null}""", """{"row":[]}""", """{"row":{}}""",
+            """{"row":{"inDate":null}}""", """{"row":{"inDate":""}}""", """{"row":{"inDate":" "}}""",
+            """{"row":{"inDate":123}}""", """{"row":{"inDate":{}}}""" })
+        {
+            Check(BFunc.ReadAuthenticatedOwner(JsonMapper.ToObject(missingOwner)) == null,
+                "Missing or malformed member identity must be rejected: " + missingOwner);
         }
 
         var store = new Store();
@@ -40,8 +52,10 @@ internal static class EconomyChecks
             && (await store.ReadState(owner)).Revision == 2, "Repeat request returns the committed result");
         Check((string)(await service.CommitAsync(owner, winner with { InputHash = "tampered" }))["status"] == "operation_conflict",
             "Same request key is bound to the input");
-        Check((string)(await service.CommitAsync("other-account", winner))["status"] == "operation_conflict",
-            "Other account cannot replay a stored result");
+        var foreignReplay = await service.CommitAsync("other-account", winner);
+        Check((string)foreignReplay["status"] == "operation_conflict" && foreignReplay["snapshot"] == null
+            && (await store.ReadState(owner)).Revision == state.Revision && await store.ReadState("other-account") == null,
+            "Other account cannot read the stored result, change its owner, or open a wallet by replaying it");
 
         var add = new EconomyPlan("item-test", "fixture", "item-42", Items: new Dictionary<string, int> { ["unit:42"] = 3 });
         store.DropNextResponse = true;
@@ -250,7 +264,7 @@ internal static class EconomyChecks
         var attendanceRequest = Guid.NewGuid();
         Check(Status(await Attendance.ClaimAsync(service, visitor,
             new JObject { ["claimNumber"] = 1, ["requestId"] = attendanceRequest.ToString("N") }, now, null)) == "attendance_not_configured"
-            && await store.ReadOperation(EconomyService.RequestKey(visitor, attendanceRequest)) == null,
+            && await store.ReadOperation(EconomyService.RequestKey(visitor, RequestId.Parse(attendanceRequest.ToString("N"), now))) == null,
             "Unconfigured attendance does not create a retry record");
         Check(Status(await ClaimDay(1, attendanceRequest)) == "attendance_not_available", "Claim requires an observed server visit");
         await Task.WhenAll(Visit(), Visit());

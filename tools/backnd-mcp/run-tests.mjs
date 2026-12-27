@@ -236,6 +236,8 @@ async function discoverUnits() {
   const units = checksUnits(build, listed, runChecksUnit);
   for (const file of readdirSync(testDir).filter(file => file.endsWith('.test.mjs')).sort())
     units.push({ name: 'node:' + file.replace(/\.test\.mjs$/, ''), summary: `backnd-mcp 도구 ${file}`, run: () => runNodeUnit(path.join('test', file)) });
+  // 서버 배포 검사(cs:,node:)에는 들어가지 않는다. 화면 문구 문제로 펑션 배포가 막히면 안 된다.
+  units.push({ name: 'client:localization', summary: '화면 문구 키·번역표·코드에 박힌 한글', run: () => runNodeUnit('../localization/localization.test.mjs') });
   for (const [name, symbols, environment] of [['route:editor', 'UNITY_EDITOR', 'DEV'], ['route:development', 'DEVELOPMENT_BUILD', 'DEV'], ['route:release', '', 'LIVE']])
     units.push({
       name, summary: `UnitBalanceChartRoute ${symbols || '출시 빌드'} → ${environment}`,

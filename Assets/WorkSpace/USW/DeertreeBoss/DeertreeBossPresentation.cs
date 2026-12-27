@@ -323,7 +323,7 @@ public sealed class DeertreeBossPresentation : MonoBehaviour, IBossHitVisual
         textGo.transform.localScale = new Vector3(1f / (cellWidth * 1.05f), 1f / (cellWidth * .42f), 1f);
         var text = textGo.AddComponent<TextMeshPro>();
         if (_settings.SellFont != null) text.font = _settings.SellFont;
-        text.text = _settings.SellLabel; text.alignment = TextAlignmentOptions.Center;
+        text.text = L10n.Get("boss_deer_root_sell"); text.alignment = TextAlignmentOptions.Center;
         text.enableAutoSizing = false; text.fontSize = cellWidth * 2.6f; text.color = Color.white;
         text.rectTransform.sizeDelta = new Vector2(cellWidth * 1.05f, cellWidth * .42f);
         var textRenderer = text.GetComponent<MeshRenderer>();

@@ -41,7 +41,7 @@ namespace GGD.BackendCharts
     public sealed class BalanceChart
     {
         private static readonly string[] TierColumns = { "Normal", "Rare", "Epic", "Legend" };
-        private const string TutorialSceneName = "TutorialScene";
+        private const string TutorialSceneName = SceneNames.Tutorial;
         private const char ListSeparator = '|';
 
         [Serializable] private sealed class Settings { public bool UseRemote; }

@@ -138,7 +138,7 @@ public sealed class LevelUpFieldView : MonoBehaviour
         const float IconWidth = 42f;
         const float Gap = 18f;
         _label.textWrappingMode = TextWrappingModes.NoWrap;
-        _label.text = ViewingField ? "선택지로 돌아가기" : "필드 보기";
+        _label.text = ViewingField ? L10n.Get("levelup_back_to_choices") : L10n.Get("levelup_view_field");
         float width = _label.GetPreferredValues(_label.text).x;
         _label.rectTransform.sizeDelta = new Vector2(width + 8f, 86f);
         _label.rectTransform.anchoredPosition = new Vector2((IconWidth + Gap) * 0.5f, 2f);

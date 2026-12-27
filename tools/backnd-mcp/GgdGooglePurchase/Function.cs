@@ -92,6 +92,17 @@ public class BFunc
         catch (Exception) { } // 원장이 근거다. 로그가 빠져도 지급 결과는 그대로 둔다.
     }
 
+    internal static string ReadAuthenticatedOwner(LitJson.JsonData userInfo)
+    {
+        if (userInfo is not { IsObject: true } || !userInfo.ContainsKey("row")) return null;
+        var row = userInfo["row"];
+        if (row is not { IsObject: true } || !row.ContainsKey("inDate")) return null;
+        var inDate = row["inDate"];
+        if (inDate is not { IsString: true }) return null;
+        string owner = (string)inDate;
+        return string.IsNullOrWhiteSpace(owner) ? null : owner;
+    }
+
     private static async Task<JObject> RunAsync()
     {
         var requestTime = DateTimeOffset.UtcNow;
@@ -103,11 +114,22 @@ public class BFunc
         string environment = (string)runtime["environment"];
         if (!Guid.TryParse((string)runtime["databaseId"], out Guid database) || (environment != "DEV" && environment != "LIVE"))
             return Status("not_configured");
+        // 전환일 C(원장 보존 2단계): 이 시각부터 구형 앱(economyVersion 1)을 받지 않고, v1 요청 ID는 30일 뒤 기한이 끝난다.
+        // 없으면 둘 다 열어 둔다. 잘못 쓴 값은 조용히 무시하지 않고 펑션 전체를 not_configured로 막는다(배포 확인에서 드러난다).
+        DateTimeOffset? v1Until = null;
+        if (runtime["economyV1Until"] != null)
+        {
+            if (!RequestId.TryParseSwitch((string)runtime["economyV1Until"], out var until))
+                return Status("not_configured");
+            v1Until = until;
+        }
+        // 환불 회수 소스(refundSource, 없으면 google). 모르는 값은 외부 대조만 끈다(배포 전 검사가 막는다).
+        string refundSource = RefundSources.Parse(runtime["refundSource"]);
 
         var user = Backend.BMember.GetUserInfoV2();
         if (!user.IsSuccess()) return Status("account_required");
-        string owner = user.GetReturnValuetoJSON()["row"]["inDate"]?.ToString();
-        if (string.IsNullOrEmpty(owner)) return Status("account_required");
+        string owner = ReadAuthenticatedOwner(user.GetReturnValuetoJSON());
+        if (owner == null) return Status("account_required");
 
         // 모든 인증 계정을 받는다(2026-12-03 결정). owner는 호출자 인증에서만 정해져 다른 계정 지갑에 접근할 수 없다.
 
@@ -116,7 +138,7 @@ public class BFunc
         var store = new BackndEconomyStore(db);
         if (environment == "DEV") devStore = store;
         logEnvironment = environment;
-        var economy = new EconomyService(store, economyLogs.Add);
+        var economy = new EconomyService(store, economyLogs.Add, () => requestTime, v1Until?.AddDays(RequestId.ValidDays));
         string operation = (string)request["operation"];
         if (operation == "qa_cas_probe")
             return environment == "DEV" ? await store.ProbeStaleRevisionAsync(owner) : Status("live_disabled");
@@ -125,9 +147,9 @@ public class BFunc
             or ResearchUpgrade.Action or BattleRun.Entry or BattleRun.Settle or BattleRun.AdBonus or BattleRun.Refill or SpendBatch.Action or CharacterUpgrade.Action
             or RoundReward.Claim or RoundReward.StatusAction or MissionClaim.Action or MissionClaim.StatusAction)
         {
-            if ((int?)request["economyVersion"] != 1) return Status("client_update_required");
+            if (!RequestId.AcceptsClient((int?)request["economyVersion"], requestTime, v1Until)) return Status("client_update_required");
             // 스냅샷을 부르지 않는 클라이언트도 환불 뒤 다이아를 계속 쓰지 못하게, 다이아를 차감할 수 있는 행동 앞에서 하루 1회 확인한다.
-            if (IapRefund.GuardsSpend(operation)) await DailyRefundCheckAsync(db, economy, owner, environment, requestTime);
+            if (IapRefund.GuardsSpend(operation)) await DailyRefundCheckAsync(db, economy, owner, environment, refundSource, requestTime);
             if (operation is AdminMail.ListAction or AdminMail.Action or CouponClaim.ListAction or CouponClaim.Action
                 && !string.Equals(DbTables.Prefix, environment + "_", StringComparison.OrdinalIgnoreCase))
                 return Status("not_configured");
@@ -152,7 +174,7 @@ public class BFunc
                 return await CharacterUpgrade.ApplyAsync(economy, owner, request, environment, ResearchUpgrade.ReadChart);
             if (operation == SpendBatch.Action)
                 return await SpendBatch.ApplyAsync(economy, owner, request, environment, requestTime, ResearchUpgrade.ReadChart,
-                    attendanceRewards: Attendance.ParseRewards(runtime["attendanceRewards"]));
+                    attendanceRewards: Attendance.ParseRewards(runtime["attendanceRewards"]), runtime: runtime);
             if (operation == BattleRun.Entry)
                 return await BattleRun.ReserveAsync(economy, owner, request, environment, requestTime, ResearchUpgrade.ReadChart);
             if (operation == BattleRun.Settle)
@@ -173,7 +195,7 @@ public class BFunc
             var snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: true);
             // 환불 회수 확인: 서버가 계정·날짜마다 1회 연다(2026-12-17). 앱의 refundCheck 값은 쓰지 않는다(건너뛰기·연타 방지).
             // 호출 수를 늘리지 않게 스냅샷에 얹는다(요금 규칙 R2). 확인했으면 회수 여부와 관계없이 스냅샷을 다시 읽는다.
-            if ((string)snapshot["status"] == "ready" && await DailyRefundCheckAsync(db, economy, owner, environment, requestTime))
+            if ((string)snapshot["status"] == "ready" && await DailyRefundCheckAsync(db, economy, owner, environment, refundSource, requestTime))
                 snapshot = await EconomyAccountOpening.SnapshotAsync(economy, owner, allowAutoOpen: false);
             // 서버 경제 이전 패키지 구매를 계정당 한 번 서버 한도로 옮긴다. 옮긴 뒤에는 추가 조회가 없다.
             snapshot = await LegacyPackages.ImportAsync(economy, owner, snapshot, requestTime, ReadPurchaseHistory,
@@ -182,6 +204,7 @@ public class BFunc
             {
                 snapshot["spendBatchVersion"] = 1;
                 snapshot["spendBatchAttendance"] = 1; // 출석 수령도 spend_batch 항목으로 받는다(2026-12-08).
+                snapshot["spendBatchActions"] = new JArray(SpendBatch.Actions); // 목록에 없는 행동은 앱이 단건으로 보낸다(2026-12-20).
                 snapshot["upgradeBatchCharacters"] = 1; // 캐릭터 강화도 upgrade_batch 단계로 받는다(2026-12-14).
                 // 이관이 끝나지 않은 계정은 한도가 비어 보이므로 앱이 패키지 결제를 시작하지 않는다.
                 if (!LegacyPackages.IsDone(snapshot["snapshot"]?["packageCounts"] as JObject)) snapshot["packageImportPending"] = 1;
@@ -396,14 +419,22 @@ public class BFunc
     }
 
     // 하루 1회 환불 확인. 문을 연 호출만 확인하고 true. 문·확인의 실패는 본 행동을 막지 않는다(그날은 건너뛰고 다음 날 다시 확인).
-    private static async Task<bool> DailyRefundCheckAsync(Client db, EconomyService economy, string owner, string environment, DateTimeOffset now)
+    private static async Task<bool> DailyRefundCheckAsync(Client db, EconomyService economy, string owner, string environment, string refundSource,
+        DateTimeOffset now)
     {
         try
         {
             var state = await IapRefund.OpenDailyCheckAsync(economy, owner, now);
             if (state == null) return false;
+            // 환불 소스가 환불을 찾아 회수한 뒤(google: 계정들의 그날 첫 요청이 환경 전체 대조를 이어 간다, backnd: 호출 계정 목록) 복구분을 본다.
+            var started = DateTimeOffset.UtcNow;
+            var source = RefundSources.Create(refundSource);
+            if (source != null) await source.RunAsync(new RefundContext(db, economy, owner, environment));
+            else Console.WriteLine("Refund sync: unknown refundSource");
             await SyncRefundsAsync(db, economy, owner, environment, state.RemoveAds);
-            int cleaned = await economy.DeleteExpiredOperationsAsync(owner, now);
+            // 대조와 정리를 합쳐 4초 안에 끝낸다(펑션 1회 10초 제한). 남은 시간이 짧으면 정리는 다음 날로 미룬다.
+            int cleanupMs = 4000 - (int)(DateTimeOffset.UtcNow - started).TotalMilliseconds;
+            int cleaned = cleanupMs < 500 ? -2 : await economy.DeleteExpiredOperationsAsync(owner, now, Math.Min(3000, cleanupMs));
             // Lambda 로그만 남긴다. 원격 게임 로그는 동기 호출이라 정리 상한을 다시 늘린다.
             if (cleaned < 0) Console.WriteLine("Economy cleanup: " + (cleaned == -2 ? "timeout" : "failed"));
             return true;
@@ -411,56 +442,48 @@ public class BFunc
         catch (Exception) { LogPurchaseError(null, "refund_gate_failed"); return false; }
     }
 
-    // 환불 확인 실패는 스냅샷을 막지 않는다. 다음 확인 때 다시 확인한다.
-    private static async Task<int> SyncRefundsAsync(Client db, EconomyService economy, string owner, string environment, bool removeAds)
+    // 환불 소스가 쓰는 결제 조회. 계정은 호출자가 아니라 결제 행의 소유자로 정한다.
+    internal static IapRefund.PurchaseAccess RefundAccess(Client db) => new(receiptId => FindPurchase(db, receiptId),
+        (owner, excluded) => OtherRemoveAdsAsync(db, owner, excluded), purchase => VoidUngrantedAsync(db, purchase));
+
+    // 다른 게임 계정에서 복구한 광고 제거의 원구매가 환불되면 회수한다. 광고 제거가 있는 계정만 복구 기록을 읽는다(질의 1회).
+    // 실패는 스냅샷을 막지 않는다. 다음 확인 때 다시 확인한다.
+    private static async Task SyncRefundsAsync(Client db, EconomyService economy, string owner, string environment, bool removeAds)
     {
+        if (!removeAds) return;
         try
         {
-            return await IapRefund.SyncAsync(economy, owner, environment,
-                receiptId => FindPurchase(db, receiptId),
-                async receiptId =>
-                {
-                    // 같은 계정의 다른 지급 결제가 광고 제거를 주면 유지한다. 지급 이력 전체를 넘겨 본다.
-                    for (int offset = 0; ; offset += 100)
-                    {
-                        var page = await db.From<IapPurchase>().Where(x => x.Owner == owner && x.PurchaseState == "granted")
-                            .OrderBy(x => x.ReceiptId).Skip(offset).Take(100).ToList();
-                        if (page.Any(x => x.ReceiptId != receiptId && IapPurchase.TryParseGrantPayload(x.GrantPayload, out _, out _, out _, out bool ads) && ads))
-                            return true;
-                        if (page.Count < 100) return false;
-                    }
-                },
-                async (receiptId, state) =>
-                {
-                    string at = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
-                    var saved = await db.From<IapPurchase>().Where(x => x.ReceiptId == receiptId && x.Owner == owner && x.PurchaseState == state)
-                        .Set(x => x.PurchaseState, "voided").Set(x => x.StoreState, "refunded").Set(x => x.RevokedAt, at).Update();
-                    return saved.AffectedRows == 1;
-                },
-                (limit, offset) =>
-                {
-                    var response = Backend.Refund.GetRefundList(limit, offset, RefundSortOrder.DESC);
-                    if (!response.IsSuccess()) { LogPurchaseError(null, "refund_list_" + response.GetStatusCode()); return null; }
-                    return JObject.Parse(response.GetReturnValuetoJSON().ToJson());
-                },
-                orderId =>
-                {
-                    var marked = Backend.Refund.UpdateRefundStatus(orderId, RefundStatus.REFUND_COMPLETED);
-                    if (!marked.IsSuccess()) LogPurchaseError(null, "refund_mark_" + marked.GetStatusCode());
-                },
-                // 광고 제거가 있는 계정만 복구 기록을 읽는다(질의 1회).
-                !removeAds ? null : async () =>
-                {
-                    try
-                    {
-                        var operations = await db.From<EconomyOperation>()
-                            .Where(x => x.Owner == owner && x.Action == RestoreRemoveAdsOperation && x.Outcome == "committed").Take(100).ToList();
-                        return operations.Select(x => RestoredReceipt(x.Result)).Where(id => !string.IsNullOrEmpty(id)).ToArray();
-                    }
-                    catch (Exception) { LogPurchaseError(null, "restore_refund_read_failed"); throw; }
-                });
+            var operations = await db.From<EconomyOperation>()
+                .Where(x => x.Owner == owner && x.Action == RestoreRemoveAdsOperation && x.Outcome == "committed").Take(100).ToList();
+            var restored = operations.Select(x => RestoredReceipt(x.Result)).Where(id => !string.IsNullOrEmpty(id)).ToArray();
+            if (restored.Length == 0) return;
+            await IapRefund.RevokeRestoredAsync(economy, owner, environment, restored, receiptId => FindPurchase(db, receiptId),
+                (who, excluded) => OtherRemoveAdsAsync(db, who, excluded));
         }
-        catch (Exception) { LogPurchaseError(null, "refund_check_failed"); return 0; }
+        catch (Exception) { LogPurchaseError(null, "restore_refund_failed"); }
+    }
+
+    // 같은 계정의 다른 지급 결제가 광고 제거를 주는지. 지급 이력 전체를 넘겨 본다.
+    private static async Task<bool> OtherRemoveAdsAsync(Client db, string owner, string excludedReceipt)
+    {
+        for (int offset = 0; ; offset += 100)
+        {
+            var page = await db.From<IapPurchase>().Where(x => x.Owner == owner && x.PurchaseState == "granted")
+                .OrderBy(x => x.ReceiptId).Skip(offset).Take(100).ToList();
+            if (page.Any(x => x.ReceiptId != excludedReceipt && IapPurchase.TryParseGrantPayload(x.GrantPayload, out _, out _, out _, out bool ads) && ads))
+                return true;
+            if (page.Count < 100) return false;
+        }
+    }
+
+    // 지급 전 환불: 재화 변화 없이 voided로 막는다(지급 경로는 reserved·verified만 받는다).
+    private static async Task<bool> VoidUngrantedAsync(Client db, IapPurchase purchase)
+    {
+        string at = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+        string receiptId = purchase.ReceiptId, owner = purchase.Owner, state = purchase.PurchaseState;
+        var saved = await db.From<IapPurchase>().Where(x => x.ReceiptId == receiptId && x.Owner == owner && x.PurchaseState == state)
+            .Set(x => x.PurchaseState, "voided").Set(x => x.StoreState, "refunded").Set(x => x.RevokedAt, at).Update();
+        return saved.AffectedRows == 1;
     }
 
     private static string RestoredReceipt(string result)

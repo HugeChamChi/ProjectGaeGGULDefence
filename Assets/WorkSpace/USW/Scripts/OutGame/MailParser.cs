@@ -15,15 +15,15 @@ public static class MailParser
         if (string.IsNullOrEmpty(post.inDate)) throw new FormatException("Mail identity missing");
         string expiry = Text(json, "expirationDate");
         if (DateTimeOffset.TryParse(expiry, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date)) post.ExpiresAt = date.ToUnixTimeSeconds();
-        else if (type != PostType.Coupon) post.ValidationError = "만료 정보를 확인할 수 없습니다.";
+        else if (type != PostType.Coupon) post.ValidationError = L10n.Get("mail_bad_expiry");
         var items = json.IsObject && json.ContainsKey("items") ? json["items"] : null;
         if (!TryRewards(items, post.Key, config, out var reward, out string error)) post.ValidationError = error;
         else
         {
             post.Reward = reward;
-            if (reward.Gold > 0) post.postReward["Gold"] = reward.Gold;
-            if (reward.Diamond > 0) post.postReward["Dia"] = reward.Diamond;
-            if (reward.Stamina > 0) post.postReward["스태미나"] = reward.Stamina;
+            if (reward.Gold > 0) post.postReward[L10n.Get("mail_reward_gold")] = reward.Gold;
+            if (reward.Diamond > 0) post.postReward[L10n.Get("mail_reward_diamond")] = reward.Diamond;
+            if (reward.Stamina > 0) post.postReward[L10n.Get("currency_stamina")] = reward.Stamina;
         }
         post.isCanReceive = string.IsNullOrEmpty(post.ValidationError) && !post.IsExpired;
         return post;
@@ -31,7 +31,7 @@ public static class MailParser
     /// <summary>Converts every item or rejects the entire reward; never infers unknown identifiers.</summary>
     public static bool TryRewards(JsonData items, string id, MailRewardConfig config, out CouponReceipt reward, out string error)
     {
-        reward = null; error = "보상 설정 확인이 필요합니다.";
+        reward = null; error = L10n.Get("mail_reward_check");
         try
         {
             if (items == null || !items.IsArray) return false;

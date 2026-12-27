@@ -12,8 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2dd81431ba5d4c05b7d141cb8e778417, type: 3}
   m_Name: LocalNotificationConfig
   m_EditorClassIdentifier: Assembly-CSharp::LocalNotificationConfig
-  Title: 개꿀 디펜스
-  StaminaMessage: 스테미나 가득참
-  AttendanceMessage: 일일출석보상 미수령
   AttendanceHourKst: 0
   AttendanceMinute: 0

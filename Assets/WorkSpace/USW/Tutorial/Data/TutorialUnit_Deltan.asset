@@ -66,6 +66,12 @@ MonoBehaviour:
   skillData: {fileID: 11400000, guid: 37fe2e422c9d808418139b1addc3244a, type: 2}
   Hacking: {fileID: 11400000, guid: 6770f25b048611949929596efc470881, type: 2}
   SelfDestructAttackCoefficient: 0
+  LevelGrowth:
+    Attack: 0
+    AttackSpeed: 0.01
+    Food: 0
+    FoodSpeed: 0
+    LevelsPerTier: 3
   SkillGaugeMode: 0
   foodProduction:
     normal: 1.5

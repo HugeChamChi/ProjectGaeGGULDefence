@@ -27,74 +27,79 @@ internal static class BattleRun
 
     internal static string OutgameChart(string environment) => environment == "LIVE" ? "LIVE_OutgameBalance" : "DEV_OutgameBalance";
 
-    private static string EntryKey(string owner, string runId) => EconomyService.HashParts(Entry, owner, runId);
-    private static string SettleKey(string owner, string runId) => EconomyService.HashParts(Settle, owner, runId);
-    private static string AdBonusKey(string owner, string runId) => EconomyService.HashParts(AdBonus, owner, runId);
+    // 세 행 모두 출격 ID 하나에서 키와 보존 시각(RequestId.ExpiresAt)을 얻어 함께 지워진다.
+    private static string EntryKey(string owner, RequestId run) => EconomyService.HashParts(Entry, owner, run.Text);
+    private static string SettleKey(string owner, RequestId run) => EconomyService.HashParts(Settle, owner, run.Text);
+    private static string AdBonusKey(string owner, RequestId run) => EconomyService.HashParts(AdBonus, owner, run.Text);
 
     internal static async Task<JObject> ReserveAsync(EconomyService economy, string owner, JObject request, string environment,
         DateTimeOffset now, Func<string, JArray> readChart, int? expectedCost = null, bool replayFinished = false)
     {
-        string runId = ReadRunId(request);
+        var run = economy.ReadRequestId(request["runId"]);
         // mode는 2026-12-15 추가. 예약 원장의 결과에만 남기고 입력 해시에는 넣지 않아, 이전 펑션에 보냈던 예약도 그대로 재생된다.
         var mode = request["mode"];
-        if (runId == null || (mode != null && (mode.Type != JTokenType.String || (string)mode is not ("NORMAL" or "HARD"))))
+        if (run == null || (mode != null && (mode.Type != JTokenType.String || (string)mode is not ("NORMAL" or "HARD"))))
             return EconomyService.Status("invalid_request");
-        string key = EntryKey(owner, runId);
-        string input = EconomyService.HashParts(runId);
+        string key = EntryKey(owner, run);
+        string input = EconomyService.HashParts(run.Text);
         var previous = await economy.ReadOperationAsync(key);
         if (previous != null)
         {
             // A settled run cannot be entered again: the client asks for a new run ID.
-            if (!replayFinished && await economy.ReadOperationAsync(SettleKey(owner, runId)) != null)
+            if (!replayFinished && await economy.ReadOperationAsync(SettleKey(owner, run)) != null)
                 return EconomyService.Status("run_finished");
-            return WithRun(await economy.ReplayAsync(previous, owner, Entry, input), runId);
+            return WithRun(await economy.ReplayAsync(previous, owner, Entry, input), run.Text);
         }
+        if (economy.Expired(run)) return EconomyService.Status("request_expired");
         var settings = ReadSettings(readChart(OutgameChart(environment)), now.ToUnixTimeSeconds());
         if (settings == null) return EconomyService.Status("catalog_unavailable");
         if (expectedCost.HasValue && expectedCost.Value != settings.Entry.Cost)
-            return await economy.RecordOutcomeAsync(owner, key, Entry, input, "offer_changed");
+            return await economy.RecordOutcomeAsync(owner, key, Entry, input, "offer_changed", run.ExpiresAt);
         return WithRun(await economy.CommitAsync(owner, new EconomyPlan(key, Entry, input, Entry: settings.Entry,
-            Result: mode == null ? null : new JObject { ["mode"] = mode }.ToString(Formatting.None))), runId);
+            Result: mode == null ? null : new JObject { ["mode"] = mode }.ToString(Formatting.None), ExpiresAt: run.ExpiresAt)), run.Text);
     }
 
     // Diamond refill: the chart sets price and amount; the client sends only a retry ID.
     internal static async Task<JObject> RefillAsync(EconomyService economy, string owner, JObject request, string environment,
         DateTimeOffset now, Func<string, JArray> readChart, int? expectedCost = null, int? expectedAmount = null)
     {
-        if (!Guid.TryParseExact((string)request["requestId"], "N", out var id) || id == Guid.Empty)
-            return EconomyService.Status("invalid_request");
-        string key = EconomyService.HashParts(Refill, owner, id.ToString("N"));
-        string input = EconomyService.HashParts(id.ToString("N"));
+        var id = economy.ReadRequestId(request["requestId"]);
+        if (id == null) return EconomyService.Status("invalid_request");
+        string key = EconomyService.HashParts(Refill, owner, id.Text);
+        string input = EconomyService.HashParts(id.Text);
         var previous = await economy.ReadOperationAsync(key);
         if (previous != null) return await economy.ReplayAsync(previous, owner, Refill, input);
+        if (economy.Expired(id)) return EconomyService.Status("request_expired");
         var settings = ReadSettings(readChart(OutgameChart(environment)), now.ToUnixTimeSeconds());
         if (settings == null || settings.RefillAmount <= 0) return EconomyService.Status("catalog_unavailable");
         if ((expectedCost.HasValue && expectedCost.Value != settings.RefillCost)
             || (expectedAmount.HasValue && expectedAmount.Value != settings.RefillAmount))
-            return await economy.RecordOutcomeAsync(owner, key, Refill, input, "offer_changed");
+            return await economy.RecordOutcomeAsync(owner, key, Refill, input, "offer_changed", id.ExpiresAt);
         var result = new JObject { ["stamina"] = settings.RefillAmount, ["diamond"] = settings.RefillCost };
         return await economy.CommitAsync(owner, new EconomyPlan(key, Refill, input, Diamond: -settings.RefillCost,
-            Entry: settings.Entry with { Cost = -settings.RefillAmount }, Result: result.ToString(Formatting.None)));
+            Entry: settings.Entry with { Cost = -settings.RefillAmount }, Result: result.ToString(Formatting.None), ExpiresAt: id.ExpiresAt));
     }
 
     internal static async Task<JObject> SettleAsync(EconomyService economy, string owner, JObject request, string environment,
         JObject runtime, Func<string, JArray> readChart, DateTimeOffset? now = null)
     {
-        string runId = ReadRunId(request);
+        var run = economy.ReadRequestId(request["runId"]);
         string mode = (string)request["mode"];
         decimal? reported = ReadProgress(request["progress"]);
         // round(도달 라운드)는 2026-12-07 추가. 없는 구형 요청은 기존 입력 해시 그대로 재생된다.
         int? round = request["round"] == null ? null
             : request["round"] is JValue { Type: JTokenType.Integer } roundValue && (long)roundValue is >= 1 and <= 1_000_000 ? (int)roundValue : -1;
-        if (runId == null || mode is not ("NORMAL" or "HARD") || reported == null || round == -1) return EconomyService.Status("invalid_request");
+        if (run == null || mode is not ("NORMAL" or "HARD") || reported == null || round == -1) return EconomyService.Status("invalid_request");
         string progressText = reported.Value.ToString(CultureInfo.InvariantCulture);
-        string key = SettleKey(owner, runId);
-        string input = round == null ? EconomyService.HashParts(runId, mode, progressText)
-            : EconomyService.HashParts(runId, mode, progressText, round.Value.ToString(CultureInfo.InvariantCulture));
+        string key = SettleKey(owner, run);
+        string input = round == null ? EconomyService.HashParts(run.Text, mode, progressText)
+            : EconomyService.HashParts(run.Text, mode, progressText, round.Value.ToString(CultureInfo.InvariantCulture));
         var previous = await economy.ReadOperationAsync(key);
         if (previous != null) return await economy.ReplayAsync(previous, owner, Settle, input);
+        // 기한 확인을 출격 행 조회보다 먼저 해, 정리 뒤에도 run_not_found와 request_expired를 구분한다.
+        if (economy.Expired(run)) return EconomyService.Status("request_expired");
 
-        var entry = await economy.ReadOperationAsync(EntryKey(owner, runId));
+        var entry = await economy.ReadOperationAsync(EntryKey(owner, run));
         if (entry == null || entry.Owner != owner || entry.Action != Entry || entry.Outcome != "committed")
             return EconomyService.Status("run_not_found");
         decimal? cap = ReadCap(runtime?["battleMaxBossProgress"], mode);
@@ -128,19 +133,21 @@ internal static class BattleRun
         var missions = now == null ? null : MissionClaim.ForBattle(runtime, environment, readChart, entry.CommittedAt, now.Value, normalRound,
             ReadMode(entry) == mode ? mode : null);
         return await economy.CommitAsync(owner, new EconomyPlan(key, Settle, input, Gold: gold, Essence: essence,
-            Result: result.ToString(Formatting.None), Battle: new BattleProgress(experience, curve, normalRound), Missions: missions));
+            Result: result.ToString(Formatting.None), Battle: new BattleProgress(experience, curve, normalRound), Missions: missions,
+            ExpiresAt: run.ExpiresAt));
     }
 
     // Rewarded advertisement: the same amounts as the committed settlement, once per run.
     internal static async Task<JObject> ClaimAdBonusAsync(EconomyService economy, string owner, JObject request)
     {
-        string runId = ReadRunId(request);
-        if (runId == null) return EconomyService.Status("invalid_request");
-        string key = AdBonusKey(owner, runId);
-        string input = EconomyService.HashParts(runId);
+        var run = economy.ReadRequestId(request["runId"]);
+        if (run == null) return EconomyService.Status("invalid_request");
+        string key = AdBonusKey(owner, run);
+        string input = EconomyService.HashParts(run.Text);
         var previous = await economy.ReadOperationAsync(key);
         if (previous != null) return await economy.ReplayAsync(previous, owner, AdBonus, input);
-        var settled = await economy.ReadOperationAsync(SettleKey(owner, runId));
+        if (economy.Expired(run)) return EconomyService.Status("request_expired");
+        var settled = await economy.ReadOperationAsync(SettleKey(owner, run));
         if (settled == null || settled.Owner != owner || settled.Action != Settle || settled.Outcome != "committed")
             return EconomyService.Status("run_not_settled");
         JObject amounts;
@@ -150,7 +157,7 @@ internal static class BattleRun
         if (gold < 0 || essence < 0) return EconomyService.Status("review_required");
         var result = new JObject { ["gold"] = gold, ["essence"] = essence };
         return await economy.CommitAsync(owner, new EconomyPlan(key, AdBonus, input, Gold: gold, Essence: essence,
-            Result: result.ToString(Formatting.None)));
+            Result: result.ToString(Formatting.None), ExpiresAt: run.ExpiresAt));
     }
 
     // Recovers on the server clock, then spends. Leaving full capacity starts a fresh recovery interval.
@@ -189,9 +196,6 @@ internal static class BattleRun
         try { return (string)JObject.Parse(entry.Result ?? "{}")["mode"]; }
         catch (JsonException) { return null; }
     }
-
-    private static string ReadRunId(JObject request) =>
-        Guid.TryParseExact((string)request["runId"], "N", out var id) && id != Guid.Empty ? id.ToString("N") : null;
 
     // The Unity SDK Param carries the progress as an invariant decimal string.
     internal static decimal? ReadProgress(JToken token)

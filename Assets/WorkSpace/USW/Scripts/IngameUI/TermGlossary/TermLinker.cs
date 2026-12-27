@@ -35,6 +35,9 @@ public sealed class TermLinker
     public string AddLinks(string text, IReadOnlyList<string> allowedIds)
     {
         if (string.IsNullOrEmpty(text) || _glossary == null) return text;
+        var candidates = new List<(TermEntry Entry, string[] Aliases)>();
+        foreach (var entry in _glossary.Entries)
+            if (entry != null && (allowedIds == null || Contains(allowedIds, entry.Id))) candidates.Add((entry, entry.LinkAliases));
         var output = new StringBuilder(text.Length + 64);
         bool insideLink = false;
         for (int i = 0; i < text.Length;)
@@ -55,16 +58,9 @@ public sealed class TermLinker
             string match = null;
             if (!insideLink)
             {
-                foreach (var entry in _glossary.Entries)
+                foreach (var (entry, aliases) in candidates)
                 {
-                    if (entry?.Aliases == null) continue;
-                    if (allowedIds != null)
-                    {
-                        bool allowed = false;
-                        foreach (var id in allowedIds) if (id == entry.Id) { allowed = true; break; }
-                        if (!allowed) continue;
-                    }
-                    foreach (string alias in entry.Aliases)
+                    foreach (string alias in aliases)
                     {
                         if (string.IsNullOrEmpty(alias) || (match != null && alias.Length <= match.Length)) continue;
                         if (i + alias.Length <= text.Length && string.CompareOrdinal(text, i, alias, 0, alias.Length) == 0)
@@ -82,6 +78,12 @@ public sealed class TermLinker
             i += match.Length;
         }
         return output.ToString();
+    }
+
+    private static bool Contains(IReadOnlyList<string> ids, string id)
+    {
+        foreach (string candidate in ids) if (candidate == id) return true;
+        return false;
     }
 
     /// <summary>링크가 걸린 문자열에 들어 있는 용어 ID들 (순서대로, 중복 없이). 시트의 "이 카드의 다른 용어"용.</summary>

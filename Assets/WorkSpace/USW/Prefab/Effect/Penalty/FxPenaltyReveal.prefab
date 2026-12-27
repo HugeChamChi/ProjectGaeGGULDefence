@@ -119,20 +119,6 @@ MonoBehaviour:
   - "\uACF5\uACA9\uC18D\uB3C4 \uAC10\uC18C"
   - "\uBCF4\uC2A4 \uBC29\uC5B4 \uC99D\uAC00"
   - "\uBCF4\uC2A4 HP \uC99D\uAC00"
-  - "\uD328\uB110\uD2F01\uD328\uB110\uD2F01\uD328\uB110\uD2F01"
-  - "\uD328\uB110\uD2F02\uD328\uB110\uD2F02\uD328\uB110\uD2F02"
-  - "\uD328\uB110\uD2F03\uD328\uB110\uD2F03\uD328\uB110\uD2F03"
-  - "\uD328\uB110\uD2F04\uD328\uB110\uD2F04\uD328\uB110\uD2F04"
-  - "\uD328\uB110\uD2F05\uD328\uB110\uD2F05\uD328\uB110\uD2F05"
-  - "\uD328\uB110\uD2F06\uD328\uB110\uD2F06\uD328\uB110\uD2F06"
-  - "\uD328\uB110\uD2F07\uD328\uB110\uD2F07\uD328\uB110\uD2F07"
-  - "\uD328\uB110\uD2F08\uD328\uB110\uD2F08\uD328\uB110\uD2F08"
-  - "\uD328\uB110\uD2F09\uD328\uB110\uD2F09\uD328\uB110\uD2F09"
-  - "\uD328\uB110\uD2F010\uD328\uB110\uD2F010\uD328\uB110\uD2F010"
-  - "\uD328\uB110\uD2F011\uD328\uB110\uD2F011\uD328\uB110\uD2F011"
-  - "\uD328\uB110\uD2F012\uD328\uB110\uD2F012\uD328\uB110\uD2F012"
-  _landingText: "\uBD88\uAE38\uD55C \uAE30\uC6B4\uC774 \uAC10\uB3D5\uB2C8\uB2E4"
-  _tagText: "\uD328\uB110\uD2F0!"
   _rollRows: 18
   _rollBlur: 1.4
   _popIn: 0.16
@@ -240,9 +226,9 @@ MonoBehaviour:
   m_fontSize: 54
   m_fontSizeBase: 54
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 28
+  m_fontSizeMax: 54
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -254,7 +240,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -489,9 +475,9 @@ MonoBehaviour:
   m_fontSize: 58
   m_fontSizeBase: 58
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 28
+  m_fontSizeMax: 58
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -503,7 +489,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}

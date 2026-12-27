@@ -22,12 +22,12 @@ public sealed class DebuffInfoPresenter
         {
             string trigger = binding.Trigger switch
             {
-                DebuffTrigger.SkillActivated => "스킬 발동 시",
-                DebuffTrigger.ProjectileHit => "투사체 적중 시",
-                DebuffTrigger.AffectedUnitBasicAttackAttempt => "효과 범위 안 유닛의 일반 공격 시도 시",
+                DebuffTrigger.SkillActivated => L10n.Get("debuff_trigger_skill"),
+                DebuffTrigger.ProjectileHit => L10n.Get("debuff_trigger_projectile"),
+                DebuffTrigger.AffectedUnitBasicAttackAttempt => L10n.Get("debuff_trigger_attack"),
                 _ => string.Empty
             };
-            if (trigger.Length > 0) body += $"\n\n이 효과의 부여 조건\n{trigger} {binding.StacksPerApply}중첩 부여";
+            if (trigger.Length > 0) body += L10n.GetFormatted("debuff_apply_condition", trigger, binding.StacksPerApply);
         }
         model = new DebuffInfoModel(data.DisplayName, body.Trim());
         return true;
@@ -38,6 +38,8 @@ public sealed class DebuffInfoPresenter
     {
         if (string.IsNullOrEmpty(text) || !binding.IsConfigured || !TryBuild(binding.DebuffId, binding, out _)) return text;
         var data = _settings.FindPresentation(binding.DebuffId);
+        string name = data.DisplayName;
+        var aliases = data.TermAliases;
         var output = new StringBuilder(text.Length + 64);
         bool insideLink = false;
         for (int i = 0; i < text.Length;)
@@ -54,8 +56,8 @@ public sealed class DebuffInfoPresenter
             string match = null;
             if (!insideLink)
             {
-                Match(data.DisplayName);
-                foreach (string alias in data.TermAliases) Match(alias);
+                Match(name);
+                foreach (string alias in aliases) Match(alias);
             }
             if (match == null) { output.Append(text[i++]); continue; }
             output.Append("<link=\"debuff:").Append(binding.DebuffId).Append("\"><u>").Append(match).Append("</u></link>");

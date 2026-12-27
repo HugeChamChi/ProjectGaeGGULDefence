@@ -112,8 +112,8 @@ public class UpgradeManager : MonoBehaviour
     /// <summary>동일 설정에서 강화 안내 문구를 만든다.</summary>
     public string GetUpgradeDescription(string target) => _settings == null ? string.Empty
         : target == UpgradeSettings.ZeltanTarget
-            ? $"드론 1기당\n+{_settings.CurrentZeltanFoodPerDronePerLevel:0.##}/초\n최대 {_settings.ZeltanMaxLevel}단계"
-            : $"공격력 +{_settings.CurrentAttackPercentPerLevel:0.##}%\n공속 +{_settings.CurrentAttackSpeedPercentPerLevel:0.##}%";
+            ? L10n.GetFormatted("upgrade_food_effect", _settings.CurrentZeltanFoodPerDronePerLevel, _settings.ZeltanMaxLevel)
+            : L10n.GetFormatted("upgrade_attack_effect", _settings.CurrentAttackPercentPerLevel, _settings.CurrentAttackSpeedPercentPerLevel);
 
     /// <summary>현재 강화 레벨 기준 공격력 배율(1.0 = 강화 없음)을 반환합니다. 호출자가 자신의 기준 공격력에 곱해서 사용합니다.</summary>
     public float GetAtkUpgradeMultiplier(int characterId)

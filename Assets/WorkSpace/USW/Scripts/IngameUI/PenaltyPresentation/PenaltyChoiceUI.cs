@@ -25,7 +25,7 @@ public sealed class PenaltyChoiceUI : MonoBehaviour
         var frame = content.AddComponent<SafeAreaContentFrame>();
         Canvas.ForceUpdateCanvases();
         frame.Refresh();
-        Label("다음 승천 패널티를 선택하세요",content.transform,new Vector2(0,400),new Vector2(940,130),44);
+        Label(L10n.Get("penalty_choose"),content.transform,new Vector2(0,400),new Vector2(940,130),44);
         for(int i=0;i<choices.Count;i++)
         {
             var data=choices[i];
@@ -35,7 +35,7 @@ public sealed class PenaltyChoiceUI : MonoBehaviour
             Label(data.DisplayName+"\n<size=75%>"+PenaltyRevealFx.Describe(data)+"</size>",panel.transform,Vector2.zero,new Vector2(830,210),40);
             button.onClick.AddListener(()=>completion.TrySetResult(data));
         }
-        Label("선택한 패널티는 다음 라운드부터 적용됩니다",content.transform,new Vector2(0,-390),new Vector2(940,100),28);
+        Label(L10n.Get("penalty_next_round"),content.transform,new Vector2(0,-390),new Vector2(940,100),28);
         try { return await completion.Task.AttachExternalCancellation(token); }
         finally { if(_root!=null)Destroy(_root);_root=null; }
     }

@@ -20,10 +20,6 @@ public static class ThreeWaveTutorialAuthoring
         settings.TotemChoices = new[] { settings.RequiredTotem,
             AssetDatabase.LoadAssetAtPath<TotemData>("Assets/WorkSpace/USW/Resources/LevelTotems/LT2002.asset"),
             AssetDatabase.LoadAssetAtPath<TotemData>("Assets/WorkSpace/USW/Resources/LevelTotems/LT2003.asset") };
-        settings.TotemRotateSuccessInstruction = "기본 레벨 2에 토템 +2가 더해져 4레벨이 됐어요.";
-        settings.TotemRotateLevelEffectInstruction = "3레벨 효과까지 활성화돼서 더 강해졌어요!";
-        settings.ChoicePreviewInstruction = "필드 보기 버튼으로 배치와 레벨을 확인할 수 있어요.";
-        settings.CombatPracticeInstruction = "이제 보스를 물리쳐 주세요!";
         settings.DeerPreparationHpFloor = .55f; settings.PracticeConversionStones = 1;
         EditorUtility.SetDirty(settings);
         var plan = Load<IngameTutorialPlan>("FirstBattleSequence.asset"); plan.Lessons.Clear();

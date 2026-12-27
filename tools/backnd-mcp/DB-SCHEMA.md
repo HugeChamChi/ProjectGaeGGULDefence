@@ -79,7 +79,9 @@
 | 6 | `result` | string | ❌ | `{}` | 당시 결과 JSON. 우편·쿠폰은 지급한 재화와 유닛 첨부를 기록 |
 | 7 | `committedat` | string | ❌ | — | 기록 시각 (UTC ISO-8601) |
 | 8 | `revision` | int64 | ❌ | `0` | 커밋 직후 지갑 버전 |
-| 9 | `expiresat` | int64 | ❌ | `0` | 지워도 되는 UTC Unix 초. `0`은 영구. 지금은 날짜 표시 행(`refund_check`·`attendance_visit`·`mission_visit`)만 그날 종료 7일 뒤 값을 갖는다 |
+| 9 | `expiresat` | int64 | ❌ | `0` | 지워도 되는 UTC Unix 초. `0`은 영구. 날짜 표시 행(`refund_check`·`attendance_visit`·`mission_visit`)은 그날 종료 7일 뒤, v2 요청 ID(`v2.<영업일>.<hex>`)가 남기는 행은 발급 영업일 시작 + 31일(2026-12-26 2단계). 수령 자연키·결제·v1 요청 행은 `0` |
+
+예약 owner `system:google_void_sync`: 환경별 Google 환불 대조 진행 행 하나(action `google_void_sync`, 영구). 지갑이 없고 재화를 바꾸지 않는다. `result`에 진행 위치를 담고 `revision`은 이 행의 조건부 갱신 버전이다(2026-12-26).
 
 ## 4. `adminmail` — 지정 계정 관리자 우편 원본 (7개 컬럼)
 

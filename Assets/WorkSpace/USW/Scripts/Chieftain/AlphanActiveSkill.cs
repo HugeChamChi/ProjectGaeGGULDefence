@@ -19,9 +19,12 @@ public sealed class AlphanActiveSkill : IChiefActiveSkill, IInitializable, ITick
     private UnitLevelBonusController _bonuses;
     private UnitLevelSnapshot _levels;
     private float _speedRemaining;
+    private float _levelStatBonus;
     private float Bonus(UnitBonusStat stat) => _bonuses?.GetStat(stat) ?? 0f;
     public float GlobalAttackBonus => IsAvailable ? Bonus(UnitBonusStat.ChiefGlobalAttackPercent) : 0f;
     public float AttackSpeedBonus => IsAvailable && _speedRemaining > 0f ? Bonus(UnitBonusStat.ChiefSpeedPercent) : 0f;
+    /// <summary>족장 강화 레벨당 전체 유닛 보너스. 강화 화면의 "전체 능력치"와 같은 값(레벨 1 = 0).</summary>
+    public float LevelStatBonus => _levelStatBonus;
     public void ConfigureLevel(UnitLevelSnapshot levels)
     {
         _levels = levels;
@@ -31,6 +34,7 @@ public sealed class AlphanActiveSkill : IChiefActiveSkill, IInitializable, ITick
     {
         var chief = _selector?.SelectedChieftain;
         int level = chief != null ? _levels?.GetLevel(PlayerCharacterManager.ChiefId(chief.ChieftainId)) ?? 1 : 1;
+        _levelStatBonus = (level - 1) * GaeGGUL.DeckUpgrade.DeckUpgradeProgress.ChiefBonusPerLevel;
         _bonuses = new UnitLevelBonusController(UnitBonusChart.Resolve("AlphanChief", new List<UnitLevelBonusDefinition>()), level);
     }
     private void OnRallyImpact(BossBase boss)

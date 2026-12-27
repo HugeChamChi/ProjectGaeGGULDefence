@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Video;
 
@@ -31,9 +32,22 @@ public sealed class TermEntry
     /// <summary>Resolves a mode without truncating rules or changing the original entry.</summary>
     public string GetBody(DescriptionMode mode)
     {
-        string requested = mode == DescriptionMode.Detailed ? DetailedBody : BriefBody;
-        return string.IsNullOrWhiteSpace(requested) ? Body ?? string.Empty : TermFacts.FormatBody(requested, FactSource);
+        var requested = mode == DescriptionMode.Detailed ? DetailText : BriefText;
+        return string.IsNullOrWhiteSpace(requested.Source) ? Body ?? string.Empty : TermFacts.FormatBody(L10n.GetData(requested), FactSource);
     }
+
+    /// <summary>화면에 보이는 제목. DisplayName은 한국어 원문이다.</summary>
+    public string Title => L10n.GetData(TitleText);
+    /// <summary>화면에 보이는 분류. Kind는 한국어 원문이다.</summary>
+    public string KindLabel => L10n.GetData(KindText);
+    /// <summary>카드 설명에서 찾을 표기들. 번역의 표기도 들어 있다. 부를 때마다 새로 만들므로 한 번만 읽어 쓴다.</summary>
+    public string[] LinkAliases => L10n.GetAliases(AliasText);
+    private (string, string) TitleText => ($"term_{Id}_name", DisplayName);
+    private (string, string) KindText => ($"term_{Id}_kind", Kind);
+    private (string Key, string Source) BriefText => ($"term_{Id}_brief", BriefBody);
+    private (string Key, string Source) DetailText => ($"term_{Id}_detail", DetailedBody);
+    private (string, string) AliasText => ($"term_{Id}_aliases", string.Join("|", Aliases ?? Array.Empty<string>()));
+    internal IEnumerable<(string Key, string Source)> LocalizedTexts => new[] { TitleText, KindText, BriefText, DetailText, AliasText };
 
     [Header("수치 한 줄 (전투와 같은 SO에서 읽음)")]
     public TermFactKind FactKind;

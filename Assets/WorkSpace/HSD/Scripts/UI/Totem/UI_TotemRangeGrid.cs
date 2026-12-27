@@ -319,16 +319,12 @@ namespace GaeGGUL.UI.Totem
                 if (cell != null) cell.gameObject.SetActive(false);
             SetLabelActive(_caption, false);
 
-            // 문구가 비어 있으면 예전처럼 박스(Grid_List)째 숨긴다.
-            // 이 컴포넌트의 GameObject는 설명 텍스트(Stat_Area)도 품고 있어 켜져 있어야 하므로 gridLayout만 끈다.
-            bool show = !string.IsNullOrEmpty(settings.noRangeText);
-            if (gridLayout != null) gridLayout.gameObject.SetActive(show);
-            if (!show) return;
-
+            if (gridLayout == null) return;
+            gridLayout.gameObject.SetActive(true);
             _noRangeLabel = EnsureLabel(_noRangeLabel, "Range_None");
             _noRangeLabel.fontSize = Mathf.Max(UiTypography.BodySize, settings.noRangeFontSize);
             _noRangeLabel.color = settings.noRangeColor;
-            _noRangeLabel.text = settings.noRangeText;
+            _noRangeLabel.text = L10n.Get("totem_range_none");
             var rt = _noRangeLabel.rectTransform;
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
@@ -360,22 +356,15 @@ namespace GaeGGUL.UI.Totem
 
         // ── 캡션 ─────────────────────────────────────────────────────
 
-        private float CaptionReserve() =>
-            settings != null && !string.IsNullOrEmpty(settings.captionText) ? settings.captionReserve : 0f;
+        private float CaptionReserve() => settings != null ? settings.captionReserve : 0f;
 
         private void UpdateCaption()
         {
             if (gridLayout == null || settings == null) return;
-            bool show = !string.IsNullOrEmpty(settings.captionText);
-            if (!show)
-            {
-                if (_caption != null) _caption.gameObject.SetActive(false);
-                return;
-            }
             _caption = EnsureLabel(_caption, "Range_Caption");
             _caption.fontSize = Mathf.Max(UiTypography.BodySize, settings.captionFontSize);
             _caption.color = settings.captionColor;
-            _caption.text = settings.captionText;
+            _caption.text = L10n.Get("totem_range_caption");
             _caption.gameObject.SetActive(true);
 
             var crt = _caption.rectTransform;
@@ -410,9 +399,9 @@ namespace GaeGGUL.UI.Totem
 
             var legendData = new (string label, Sprite sprite)[]
             {
-                (settings.fieldLabel, settings.fieldSprite),
-                (settings.totemLabel, settings.totemSprite),
-                (settings.effectLabel, settings.effectSprite)
+                (L10n.Get("totem_range_field"), settings.fieldSprite),
+                (L10n.Get("totem_range_totem"), settings.totemSprite),
+                (L10n.Get("totem_range_area"), settings.effectSprite)
             };
 
             foreach (var data in legendData)
@@ -431,7 +420,7 @@ namespace GaeGGUL.UI.Totem
             {
                 if (group == null) continue;
                 var slot = Instantiate(legendSlotPrefab, tr_LegendParent);
-                slot.SetData(string.IsNullOrWhiteSpace(group.Label) ? "효과" : group.Label, settings.fieldSprite);
+                slot.SetData(string.IsNullOrWhiteSpace(group.Label) ? L10n.Get("totem_range_effect") : group.Label, settings.fieldSprite);
                 slot.SetColor(group.Color);
             }
         }

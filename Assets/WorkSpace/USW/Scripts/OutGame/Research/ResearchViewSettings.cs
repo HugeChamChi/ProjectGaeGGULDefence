@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// 강화 화면 모양 설정. UI3600 제작 아트를 우선 사용하며, 미연결 시 기존 도형으로 표시한다.
@@ -15,8 +16,8 @@ public class ResearchViewSettings : ScriptableObject
     public class StatInfo
     {
         public ResearchStat Stat;
-        [Tooltip("하단 패널에 보이는 이름")]
-        public string DisplayName;
+        [Tooltip("하단 패널에 보이는 이름의 문구 키 (Common.csv)")]
+        [FormerlySerializedAs("DisplayName")] public string NameKey;
         [Tooltip("true면 +2%, false면 +150")]
         public bool IsPercent = true;
     }
@@ -162,19 +163,7 @@ public class ResearchViewSettings : ScriptableObject
     [Header("알림")]
     public float ToastSeconds = 1.3f;
 
-    [Header("문구")]
-    public string TitleFormat = "강화 {0}";
-    public string UpgradeLabel = "강화";
-    public string MaxLabel = "Max";
-    public string LockedLabel = "잠김";
-    public string ChangeChoiceLabel = "선택 바꾸기";
-    public string RecommendLabel = "추천";
-    public string RecommendButtonLabel = "추천 강화";
-    public string FollowLabel = "추천 따라가기";
-    public string ToastFormat = "{0} Lv.{1}   {2}";
-    public string NotEnoughGoldMessage = "골드가 부족합니다.";
-    public string GateLabelFormat = "{0}단계, 전체 강화 {1}/{2}";
-    public string GateOpenFormat = "{0}단계 열림";
+    [Header("테스트 버튼")]
     public string LayoutButtonFormat = "구성: {0}";
     public string ResetLabel = "초기화";
 
@@ -196,7 +185,7 @@ public class ResearchViewSettings : ScriptableObject
 
     /// <summary>화면에서 사용할 짧은 항목명.</summary>
     public string GetDisplayName(ResearchTreeData tree, ResearchNodeData node) =>
-        GetPreview(tree, node)?.DisplayName ?? GetStat(node.Stat).DisplayName;
+        GetPreview(tree, node)?.DisplayName ?? L10n.Get(GetStat(node.Stat).NameKey);
 
     /// <summary>화면 검토용 수치 또는 기존 SO 수치. 검토용 수치는 게임 계산에 전달하지 않는다.</summary>
     public string FormatDisplayValue(ResearchTreeData tree, ResearchNodeData node, int level)
@@ -210,11 +199,9 @@ public class ResearchViewSettings : ScriptableObject
     /// <summary>스탯 표시 정보. 등록이 없으면 enum 이름을 쓴다.</summary>
     public StatInfo GetStat(ResearchStat stat)
     {
-        if (stat == ResearchStat.BattleGoldGain) return new StatInfo { Stat = stat, DisplayName = "전투 보상 골드 획득", IsPercent = true };
-        if (stat == ResearchStat.BattleUpgradeTokenGain) return new StatInfo { Stat = stat, DisplayName = "전투 보상 강화석 획득", IsPercent = true };
         foreach (var info in Stats)
             if (info != null && info.Stat == stat) return info;
-        return new StatInfo { Stat = stat, DisplayName = stat.ToString(), IsPercent = true };
+        return new StatInfo { Stat = stat, NameKey = stat.ToString(), IsPercent = true };
     }
 
     /// <summary>수치 표기: +2% 또는 +150.</summary>

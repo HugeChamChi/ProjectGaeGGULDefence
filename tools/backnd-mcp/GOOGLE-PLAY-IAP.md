@@ -30,15 +30,26 @@
 | 테스트 결제 | `testPurchaseContext`에서 확인 가능. 기존 함수는 이 값을 사용하지 않았습니다. | 공식 응답에 구분자가 없습니다. DEV의 지정 뒤끝 계정, Play 라이선스 테스터, 내부 트랙으로 제한합니다. 내부 트랙만 사용하면 실제로 청구될 수 있으므로 구매 화면의 테스트 결제 수단을 확인합니다. LIVE 신규 구매·지급은 비활성 상태입니다. |
 | 최초 검증 계정 | Google의 난독화 계정 ID | 현재 로그인 계정으로 원본 서명과 서버 전용 검증 행을 확인합니다. `UsedReceipt`의 `AddDetail`은 서버 생성 난수, 계정 해시, 상품과 결제 식별자가 일치해야 합니다. |
 
-운영 앱에서 테스트 주문을 자동 제외하거나, 소비·승인 상태를 지급 직전에도 조회해야 한다면 뒤끝에 공식 응답 또는 조회 API 지원을 요청하세요. 지원 전 자동화가 필요하다면 Google Developer API로 필요한 상태만 조회하는 서버 보완책이 있습니다. 사후 환불에는 뒤끝 환불 관리와 베이스 SDK의 `GetRefundList`를 검토할 수 있습니다. 이 조회가 결제 시점의 상태를 대신할 수 있는지는 별도 검증이 필요합니다. [뒤끝펑션 ValidateReceipt](https://docs.backnd.com/sdk-docs/function/backnd-features/receipt-check/validate-receipt/) · [뒤끝 Legacy 검증](https://docs.backnd.com/sdk-docs/function/backnd-features/receipt-check/google/) · [Google ProductPurchaseV2](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.productsv2) · [Play Billing 테스트](https://developer.android.com/google/play/billing/test) · [뒤끝 환불 조회](https://docs.backnd.com/en/sdk-docs/backend/base/receipt/refund/get-refund-list/)
+운영 앱에서 테스트 주문을 자동 제외하거나, 소비·승인 상태를 지급 직전에도 조회해야 한다면 뒤끝에 공식 응답 또는 조회 API 지원을 요청하세요. 지원 전 자동화가 필요하다면 Google Developer API로 필요한 상태만 조회하는 서버 보완책이 있습니다. 사후 환불은 펑션이 Google `voidedpurchases.list`로 직접 대조합니다(아래 "사후 환불 회수"). 이 목록은 결제 시점의 상태를 대신하지 않습니다. [뒤끝펑션 ValidateReceipt](https://docs.backnd.com/sdk-docs/function/backnd-features/receipt-check/validate-receipt/) · [뒤끝 Legacy 검증](https://docs.backnd.com/sdk-docs/function/backnd-features/receipt-check/google/) · [Google ProductPurchaseV2](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.productsv2) · [Play Billing 테스트](https://developer.android.com/google/play/billing/test) · [뒤끝 환불 조회](https://docs.backnd.com/en/sdk-docs/backend/base/receipt/refund/get-refund-list/)
 
 ### DEV 주문 수명주기 검사
 
-DEV 펑션에서 `qa_play_grant`와 Google Play Developer API 직접 연동을 제거했다. `qa_grant`는 지정 테스트 계정의 영수증 검증과 지급 트랜잭션을 검사하고 `confirm: false`를 반환한다. 주문 확정·소비와 사후 환불·회수는 별도 검증이 필요하다. [Play 일회성 구매 수명주기](https://developer.android.com/google/play/billing/lifecycle/one-time) · [Play Voided Purchases](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.voidedpurchases/list)
+DEV 펑션에서 `qa_play_grant`와 Google Play Developer API 직접 연동을 제거했다. `qa_grant`는 지정 테스트 계정의 영수증 검증과 지급 트랜잭션을 검사하고 `confirm: false`를 반환한다. 주문 확정·소비는 별도 검증이 필요하다. 사후 환불 회수는 2026-12-26부터 펑션이 목록 조회만 직접 한다(아래). [Play 일회성 구매 수명주기](https://developer.android.com/google/play/billing/lifecycle/one-time) · [Play Voided Purchases](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.voidedpurchases/list)
+
+## 사후 환불 회수 (2026-12-26)
+
+뒤끝 환불 관리(PRO 요금제)를 쓰지 않고, 펑션이 Google Play Developer API `purchases.voidedpurchases.list`를 직접 읽습니다. 동작과 결정은 [구현 기록](ECONOMY-RELEASE.md#2026-12-26-환불-회수를-google-무효-구매-목록으로-전환-dev-배포)에 있습니다.
+
+- 서비스 계정 키: Play Console에서 `com.GaeGGUL`의 주문 조회 권한이 있는 서비스 계정의 JSON 키를 받아 `GgdGooglePurchase/google-play-refund.DEV.local.json`과 `google-play-refund.LIVE.local.json`으로 저장합니다. `*.local.json`은 gitignore 대상이므로 **커밋하지 않습니다**(공개 저장소). 빌드가 이 파일을 펑션 DLL에 리소스로 넣으므로 `bin/`·`obj/`·`.backend/` 결과물도 키처럼 다룹니다.
+- 키를 바꾸면 그 환경의 빌드 식별값이 바뀌어 다음 배포에 포함됩니다. 파일이 없으면 배포 도구가 경고하고, 펑션은 환불 대조만 끈 채 나머지를 처리합니다.
+- 키를 폐기할 때는 Google Cloud 콘솔에서 해당 키를 삭제하고 새 키로 두 파일을 바꾼 뒤 DEV·LIVE를 다시 배포합니다.
+- 범위: 목록은 최근 30일만 줍니다. 펑션은 평소 지난 대조 끝에서 3일 겹쳐 묻고, 처음과 7일마다 28일 전체를 묻습니다. Play Console에서 환불할 때 "사용 권한 삭제"를 켜야 목록에 옵니다. 부분 수량 환불과 구독은 대상이 아닙니다.
+- 쿼터: 하루 6,000회, 30초에 30회. 펑션은 환경당 하루 토큰 1회와 목록 1~2회 정도만 씁니다.
+- 권한: 목록 조회에는 Play Console의 **재무 데이터 보기**만 있으면 됩니다. 펑션 DLL에 키가 들어가므로 LIVE 전에 이 권한만 가진 전용 서비스 계정으로 바꾸는 것을 권합니다.
 
 ## 콘솔과 테이블
 
-1. DEV 뒤끝 프로젝트의 서버 설정에서 Android 패키지 `com.GaeGGUL`과 구글 스토어의 서비스 계정 JWT JSON 및 Play Billing RSA 공개키를 확인합니다. 기존 등록은 그대로 사용할 수 있습니다. 해당 서비스 계정의 앱·주문 조회 권한을 확인합니다. 로컬 펑션 빌드에는 RSA **공개키**만 복사합니다. JWT JSON은 뒤끝 콘솔에서 관리합니다. [뒤끝 Google Play 스토어 설정](https://docs.backnd.com/guide/console-guide/server-setting/store/googlestore/)
+1. DEV 뒤끝 프로젝트의 서버 설정에서 Android 패키지 `com.GaeGGUL`과 구글 스토어의 서비스 계정 JWT JSON 및 Play Billing RSA 공개키를 확인합니다. 기존 등록은 그대로 사용할 수 있습니다. 해당 서비스 계정의 앱·주문 조회 권한을 확인합니다. 로컬 펑션 빌드에는 RSA **공개키**를 복사하고, 환불 대조용으로 같은 서비스 계정 JSON을 `GgdGooglePurchase/google-play-refund.{DEV|LIVE}.local.json`에 둡니다(아래 "사후 환불 회수"). [뒤끝 Google Play 스토어 설정](https://docs.backnd.com/guide/console-guide/server-setting/store/googlestore/)
 2. DEV 뒤끝 데이터베이스를 활성화하고 UUID를 확인합니다. [경제 스키마](ECONOMY-RELEASE.md#dev-콘솔-스키마)에 있는 모든 테이블을 만들고 클라이언트 읽기·쓰기 권한을 해제합니다. 기본 키는 자동 증가 없이 문자열로 설정합니다. 같은 Play 앱에서 지급을 활성화하는 함수는 하나의 원장을 공유해야 합니다. 서로 다른 DB에 만든 원장은 각 DB 내에서 중복을 제어합니다. [뒤끝펑션 데이터베이스](https://docs.backnd.com/sdk-docs/function/backnd-features/database/)
 
 | 테이블 | 기본 키 | 나머지 컬럼 |

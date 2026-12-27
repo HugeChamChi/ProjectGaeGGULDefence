@@ -21,8 +21,6 @@ namespace GaeGGUL.Shop.UI
         public GoldShopProduct[] GoldProducts = Array.Empty<GoldShopProduct>();
 
         [Header("Lobby shop art (UI3300)")]
-        [Tooltip("정수 = character upgrade token UpgradeTokenA.")]
-        public string EssenceName = "정수";
         public Sprite EssenceIcon;
         [Tooltip("Product art by tier within a section: small, medium, large.")]
         public Sprite[] GoldPiles = new Sprite[3];
@@ -54,6 +52,6 @@ namespace GaeGGUL.Shop.UI
             currency == CurrencyType.Gold ? GoldCostIcon : currency == CurrencyType.Diamond ? DiamondCostIcon : currency == CurrencyType.Essence ? EssenceIcon : null;
 
         public string CurrencyName(CurrencyType currency) =>
-            currency == CurrencyType.Gold ? Gold?.Name : currency == CurrencyType.Diamond ? Diamond?.Name : currency == CurrencyType.Essence ? EssenceName : null;
+            currency == CurrencyType.Gold ? Gold?.Name : currency == CurrencyType.Diamond ? Diamond?.Name : currency == CurrencyType.Essence ? L10n.Get("currency_essence") : null;
     }
 }

@@ -297,7 +297,7 @@ public class TimerController : MonoBehaviour
                 PublishGlitch(null, null, -paid, false);
                 OnSacrificePaid?.Invoke((float)paid);
                 if (_resolver != null && _resolver.TryResolve<CenterToast>(out var toast))
-                    toast.Show($"제물 -{paid:0.#}초");
+                    toast.Show(L10n.GetFormatted("battle_offering_paid", paid));
             });
             OnTimerTick?.Invoke(RemainingTime);
         }

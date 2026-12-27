@@ -55,9 +55,9 @@ public static class GoogleAccountAuth
         get
         {
 #if UNITY_EDITOR
-            return "Google 연동은 Android 기기에서 확인할 수 있어요.";
+            return L10n.Get("account_google_android_only");
 #else
-            return IsConfigured ? null : "Google 연동 준비 중이에요. (Play 게임즈 설정 필요)";
+            return IsConfigured ? null : L10n.Get("account_google_preparing");
 #endif
         }
     }

@@ -21,7 +21,7 @@ public class TotemInfoPresenter
         }
 
         string statString = BuildStatString(data, detailed);
-        _view.UpdateUI(data.icon, data.totemName, statString, data.tier, data);
+        _view.UpdateUI(data.icon, data.DisplayName, statString, data.tier, data);
     }
 
     private string BuildStatString(TotemData data, bool detailed)
@@ -45,19 +45,19 @@ public class TotemInfoPresenter
         float critChance = data.GetSimpleAmount(StatKind.CritChance);
 
         if (attack > 0)
-            sb.AppendLine($"공격력 <color=#FFD700>{attack * 100:0}%</color> 증가");
+            sb.AppendLine(L10n.GetFormatted("totem_info_attack", attack * 100));
 
         if (speed > 0)
-            sb.AppendLine($"공격 속도 <color=#FFD700>{speed * 100:0}%</color> 증가");
+            sb.AppendLine(L10n.GetFormatted("totem_info_attack_speed", speed * 100));
 
         if (foodSpeed > 0)
-            sb.AppendLine($"식량 생산 간격 <color=#FFD700>{foodSpeed * 100:0}%</color> 감소");
+            sb.AppendLine(L10n.GetFormatted("totem_info_food_interval", foodSpeed * 100));
 
         if (critDamage > 0)
-            sb.AppendLine($"치명타 데미지 <color=#FFD700>{critDamage * 100:0}%</color> 증가");
+            sb.AppendLine(L10n.GetFormatted("totem_info_crit_damage", critDamage * 100));
 
         if (critChance > 0)
-            sb.AppendLine($"치명타 확률 <color=#FFD700>{critChance * 100:0}%</color> 증가");
+            sb.AppendLine(L10n.GetFormatted("totem_info_crit_chance", critChance * 100));
 
         return sb.ToString().TrimEnd();
     }

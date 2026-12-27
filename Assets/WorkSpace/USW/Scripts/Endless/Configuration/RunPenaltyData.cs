@@ -1,8 +1,9 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>한 종류의 패널티 기본 정의. 이번 런의 누적 횟수를 저장하지 않는다.</summary>
 [CreateAssetMenu(fileName = "RunPenaltyData", menuName = "Game/Endless/Run Penalty")]
-public sealed class RunPenaltyData : ScriptableObject
+public sealed class RunPenaltyData : ScriptableObject, ILocalizedContent
 {
     [SerializeField] private string _key;
     [SerializeField] private string _displayName;
@@ -14,7 +15,9 @@ public sealed class RunPenaltyData : ScriptableObject
     /// <summary>대소문자를 구분하는 고정 키.</summary>
     public string Key => _key;
     /// <summary>플레이어에게 보여줄 이름.</summary>
-    public string DisplayName => _displayName;
+    public string DisplayName => L10n.GetData(NameText);
+    private (string, string) NameText => ($"penalty_{_key}".ToLowerInvariant(), _displayName);
+    public IEnumerable<(string Key, string Source)> LocalizedTexts => new[] { NameText };
     /// <summary>효과 대상.</summary>
     public RunPenaltyTarget Target => _target;
     /// <summary>증감값의 단위.</summary>

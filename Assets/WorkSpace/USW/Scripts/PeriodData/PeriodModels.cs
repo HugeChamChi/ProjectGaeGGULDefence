@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using LitJson;
 
 namespace GGD.Periods
@@ -27,11 +26,6 @@ namespace GGD.Periods
             return JsonMapper.ToObject<T>(json) ?? throw new FormatException("Period payload cannot be null.");
         }
 
-        public static string Key(DateTime utc, bool weekly)
-        {
-            var day = utc.AddHours(9 - DailyManager.ResetHourKst).Date;
-            if (weekly) day = day.AddDays(-((int)day.DayOfWeek + 6) % 7);
-            return day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        }
+        public static string Key(DateTime utc, bool weekly) => weekly ? BusinessDay.WeekKey(utc) : BusinessDay.Key(utc);
     }
 }

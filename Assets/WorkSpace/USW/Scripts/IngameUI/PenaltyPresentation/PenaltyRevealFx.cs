@@ -46,15 +46,8 @@ public class PenaltyRevealFx : MonoBehaviour, IFxLabPlayable
     [SerializeField] private float _flareHeight = 120f;
 
     [Header("문구")]
-    [Tooltip("슬롯이 도는 동안 스쳐 지나가는 문구 후보 (무작위 순서, 연속 중복 없음)")]
-    [SerializeField] private string[] _rollCandidates =
-    {
-        "패널티1패널티1패널티1", "패널티2패널티2패널티2", "패널티3패널티3패널티3", "패널티4패널티4패널티4",
-    };
-    [Tooltip("슬롯이 멈추며 보여 주는 중간 문구 (회색 배너)")]
-    [SerializeField] private string _landingText = "불길한 기운이 감돕니다";
-    [Tooltip("결과와 함께 배너 위에 튀어나오는 노란 문구")]
-    [SerializeField] private string _tagText = "패널티!";
+    [Tooltip("슬롯이 도는 동안 스쳐 지나가는 문구 후보 (무작위 순서, 연속 중복 없음). 실험실용이다. 게임은 WaveManager가 패널티 풀의 이름을 넣는다.")]
+    [SerializeField] private string[] _rollCandidates = Array.Empty<string>();
     [Tooltip("슬롯 줄 수 (마지막 줄 = 중간 문구). 많을수록 빨리 돈다")]
     [SerializeField] private int _rollRows = 18;
     [Tooltip("슬롯이 가장 빠를 때 문구를 세로로 늘이는 양 (1 = 두 배)")]
@@ -177,7 +170,7 @@ public class PenaltyRevealFx : MonoBehaviour, IFxLabPlayable
         ApplyBannerSize();
         FillRows();
         if (_result != null) _result.text = ResultText(penalty, stackCount);
-        if (_tag != null) _tag.text = _tagText;
+        if (_tag != null) _tag.text = L10n.Get("penalty_tag");
 
         var seq = DOTween.Sequence().SetUpdate(_useUnscaledTime).SetLink(gameObject);
 
@@ -292,7 +285,7 @@ public class PenaltyRevealFx : MonoBehaviour, IFxLabPlayable
             row.rectTransform.sizeDelta = new Vector2(_bannerSize.x - 40f, _bannerSize.y);
             row.rectTransform.localScale = Vector3.one;
             row.alpha = 1f;
-            if (i == _rows.Count - 1) { row.text = _landingText; continue; }
+            if (i == _rows.Count - 1) { row.text = L10n.Get("penalty_landing"); continue; }
             string pick = PickCandidate(last);
             row.text = pick;
             last = pick;
@@ -347,22 +340,23 @@ public class PenaltyRevealFx : MonoBehaviour, IFxLabPlayable
     /// <summary>대상·단위·증감값으로 효과 설명을 만든다. 예: 유닛 공격력 10% 감소.</summary>
     public static string Describe(RunPenaltyData penalty)
     {
-        if (penalty.Target == RunPenaltyTarget.ChoiceReduction) return $"레벨업과 토템 보상 후보 {System.Math.Abs(penalty.Delta):0}개 감소";
-        if (penalty.Target == RunPenaltyTarget.PermanentCellSeal) return $"무작위 {penalty.Delta:0}칸 영구 봉인, 점유물 작동 중단";
+        if (penalty.Target == RunPenaltyTarget.ChoiceReduction) return L10n.GetFormatted("penalty_fewer_choices", System.Math.Abs(penalty.Delta));
+        if (penalty.Target == RunPenaltyTarget.PermanentCellSeal) return L10n.GetFormatted("penalty_seal_cells", penalty.Delta);
         string target = penalty.Target switch
         {
-            RunPenaltyTarget.UnitAttack => "유닛 공격력",
-            RunPenaltyTarget.UnitAttackFrequency => "유닛 공격속도",
-            RunPenaltyTarget.ExperienceGain => "EXP 획득",
-            RunPenaltyTarget.BossHp => "보스 HP",
-            RunPenaltyTarget.BossDefense => "보스 방어력",
+            RunPenaltyTarget.UnitAttack => L10n.Get("penalty_target_attack"),
+            RunPenaltyTarget.UnitAttackFrequency => L10n.Get("penalty_target_attack_speed"),
+            RunPenaltyTarget.ExperienceGain => L10n.Get("penalty_target_experience"),
+            RunPenaltyTarget.BossHp => L10n.Get("penalty_target_boss_hp"),
+            RunPenaltyTarget.BossDefense => L10n.Get("penalty_target_boss_defense"),
             _ => penalty.DisplayName,
         };
         if (!penalty.IsConfigured || penalty.Unit == RunPenaltyUnit.Unspecified || Math.Abs(penalty.Delta) < 1e-9)
-            return $"{target} 변화 (수치 미정)";
+            return L10n.GetFormatted("penalty_undecided", target);
         string amount = Math.Abs(penalty.Delta).ToString("0.#");
-        string sign = penalty.Delta < 0 ? "감소" : "증가";
-        return penalty.Unit == RunPenaltyUnit.Percent ? $"{target} {amount}% {sign}" : $"{target} {amount} {sign}";
+        bool percent = penalty.Unit == RunPenaltyUnit.Percent;
+        return L10n.GetFormatted(penalty.Delta < 0 ? (percent ? "penalty_down_percent" : "penalty_down")
+            : percent ? "penalty_up_percent" : "penalty_up", target, amount);
     }
 
     private static Color WithAlpha(Color c, float a) { c.a = a; return c; }

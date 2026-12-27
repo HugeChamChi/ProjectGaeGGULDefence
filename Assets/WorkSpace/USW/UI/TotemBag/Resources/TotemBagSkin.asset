@@ -33,4 +33,3 @@ MonoBehaviour:
   BodyFont: {fileID: 11400000, guid: 34571da45f3f3d8419493b418172203f, type: 2}
   HeadingFont: {fileID: 11400000, guid: 539691cd3e821c14aa56931f7ccafef9, type: 2}
   NumberFont: {fileID: 11400000, guid: aaa65b78c16511f488c948aa019d2c6e, type: 2}
-  DisplayMaxLevel: 15

@@ -35,15 +35,16 @@ public static class BonusTooltipTextChecks
    var container=new GameObject("BonusRows",typeof(RectTransform)).GetComponent<RectTransform>();container.SetParent(go.transform,false);container.anchorMin=Vector2.zero;container.anchorMax=Vector2.one;container.offsetMin=container.offsetMax=Vector2.zero;
    for(int i=1;i<=5;i++)
    {
-    var row=new GameObject("LevelBonus_"+(i*3),typeof(RectTransform)).GetComponent<RectTransform>();row.SetParent(container,false);row.anchorMin=row.anchorMax=row.pivot=new Vector2(0,1);row.anchoredPosition=new Vector2(100,-500-i*140);row.sizeDelta=new Vector2(880,120);
+    var row=new GameObject("LevelBonus_"+(i-1),typeof(RectTransform)).GetComponent<RectTransform>();row.SetParent(container,false);row.anchorMin=row.anchorMax=row.pivot=new Vector2(0,1);row.anchoredPosition=new Vector2(100,-500-i*140);row.sizeDelta=new Vector2(880,120);
     var text=new GameObject("BonusDescription",typeof(RectTransform),typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();text.transform.SetParent(row,false);text.font=style.FontBold;
+    var badge=new GameObject("RequiredLevel",typeof(RectTransform));badge.transform.SetParent(row,false);((RectTransform)badge.transform).anchoredPosition=new Vector2(-390,14);new GameObject("LevelLabel",typeof(RectTransform),typeof(TextMeshProUGUI)).transform.SetParent(badge.transform,false);
    }
    view=container.gameObject.AddComponent<DeckUpgradeBonusView>();view.Build(style,go.transform);
    var cases=new[]{("델탕","UnitData_Deltan","upgrade:hacking_production","노말 +1 / 레어 +1\n에픽 +2 / 전설 +3"),("감망","UnitData_Gamman","upgrade:hacking_consumption","노말 +1 / 레어 +1\n에픽 +2 / 전설 +4"),("알팡","AlphanChief","upgrade:chief_attack_speed","10초간 전체 유닛 공격속도 20% 증가.")};
    foreach(var item in cases)
    {
     var data=item.Item2=="AlphanChief"?null:AssetDatabase.LoadAssetAtPath<UnitData>("Assets/WorkSpace/USW/Data/DroneUnits/"+item.Item2+".asset");view.Refresh(item.Item1,data);
-    var text=container.Find("LevelBonus_12/BonusDescription").GetComponent<TMP_Text>();Canvas.ForceUpdateCanvases();text.ForceMeshUpdate(true,true);
+    var text=container.Find("LevelBonus_3/BonusDescription").GetComponent<TMP_Text>();Canvas.ForceUpdateCanvases();text.ForceMeshUpdate(true,true);
     Check(Enumerable.Range(0,text.textInfo.linkCount).Any(i=>text.textInfo.linkInfo[i].GetLinkID()==item.Item3),item.Item1+" level12 has clickable effect link");
     Check(!text.text.Contains("노말")&&!text.text.Contains("갱신")&&!text.text.Contains("액티브"),item.Item1+" short description removes tier table and old terminology");
     if(item.Item2=="AlphanChief")Check(text.text.Contains("족장스킬"),"chief skill label renamed");

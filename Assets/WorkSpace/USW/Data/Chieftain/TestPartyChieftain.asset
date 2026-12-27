@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: TestPartyChieftain
   m_EditorClassIdentifier: Assembly-CSharp::ChieftainData
   ChieftainId: 0
-  DisplayName: Frog_Warrior
+  NameKey: chief_frog_warrior
   Icon: {fileID: -1054527545, guid: 188aa502517044c4d91d9ae5e000aa16, type: 3}
   LevelUpPool: {fileID: 0}
   AlphanSkill: {fileID: 0}

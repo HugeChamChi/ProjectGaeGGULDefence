@@ -42,7 +42,7 @@ public class AccountSwitchGateway
     public virtual UniTask ReturnToLoginAsync() => _scenes.TransitionToSceneAsync(AppLoadingScreen.BootSceneName);
 
     internal UniTask ReloadCurrentLobbyAsync(CancellationToken token) =>
-        _scenes.TransitionToSceneAsync("LobbyScene", beforeLoad: () =>
+        _scenes.TransitionToSceneAsync(SceneNames.Lobby, beforeLoad: () =>
         {
             token.ThrowIfCancellationRequested();
             ClearAccount();

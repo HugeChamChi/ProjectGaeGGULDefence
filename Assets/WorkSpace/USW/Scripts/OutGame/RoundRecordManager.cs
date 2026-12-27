@@ -39,7 +39,8 @@ public sealed class RoundRecordManager : Global.IClearable
     /// <summary>Whether pending values still need cloud confirmation.</summary>
     public bool IsDirty { get => _pending.Count > 0; set { } }
     /// <summary>Visible sync state; failures keep the local record and pending journal.</summary>
-    public string Status { get; private set; } = "기록 불러오는 중";
+    public string Status => _statusKey.Length == 0 ? "" : L10n.Get(_statusKey);
+    private string _statusKey = "record_loading";
     /// <summary>True only while the authenticated owner still matches this session.</summary>
     public bool OwnsAccount => _session != null && Account == _currentAccount();
 
@@ -66,7 +67,7 @@ public sealed class RoundRecordManager : Global.IClearable
     {
         Clear();
         Account = _currentAccount();
-        if (string.IsNullOrEmpty(Account)) { Status = "로그인 후 기록 확인"; OnChanged?.Invoke(); return; }
+        if (string.IsNullOrEmpty(Account)) { _statusKey = "record_need_login"; OnChanged?.Invoke(); return; }
         _session = new CancellationTokenSource();
         foreach (string mode in Modes)
         {
@@ -98,7 +99,7 @@ public sealed class RoundRecordManager : Global.IClearable
         PlayerPrefs.SetInt(Key(mode, "pending"), reachedRound);
         PlayerPrefs.SetString(Key(mode, "pendingSig"), Sign(mode, reachedRound));
         PlayerPrefs.Save();
-        Status = "기록 저장 대기";
+        _statusKey = "record_waiting";
         OnChanged?.Invoke();
         return true;
     }
@@ -116,7 +117,7 @@ public sealed class RoundRecordManager : Global.IClearable
         using var timeoutTimer = timeout.CancelAfterSlim(TimeSpan.FromSeconds(RequestTimeoutSeconds), DelayType.Realtime);
         try
         {
-            Status = IsDirty ? "기록 저장 중" : "기록 불러오는 중";
+            _statusKey = IsDirty ? "record_saving" : "record_loading";
             OnChanged?.Invoke();
             if (refresh)
                 remote = await _store.LoadAsync(account, timeout.Token);
@@ -136,12 +137,12 @@ public sealed class RoundRecordManager : Global.IClearable
                     ApplyConfirmed(mode, confirmed);
                 }
             }
-            Status = IsDirty ? "기록 저장 대기" : "";
+            _statusKey = IsDirty ? "record_waiting" : "";
         }
         catch (Exception error)
         {
             if (!IsCurrent(generation)) return;
-            Status = IsDirty ? "기록 저장 대기, 재연결 시 재시도" : "기록 조회 실패, 재시도 가능";
+            _statusKey = IsDirty ? "record_waiting_retry" : "record_load_failed";
             Debug.LogWarning("[RoundRecords] " + error.Message);
         }
         finally
@@ -159,7 +160,7 @@ public sealed class RoundRecordManager : Global.IClearable
         _generation++;
         _session?.Cancel(); _session?.Dispose(); _session = null;
         Account = null; _busy = false; _confirmed.Clear(); _pending.Clear(); _cached.Clear();
-        Status = "로그인 후 기록 확인";
+        _statusKey = "record_need_login";
         OnChanged?.Invoke();
     }
 

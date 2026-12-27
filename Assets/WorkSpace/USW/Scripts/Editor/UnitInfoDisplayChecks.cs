@@ -36,14 +36,16 @@ public static class UnitInfoDisplayChecks
             Set(panel, "statSlot_Atk", attack); Set(panel, "statSlot_AtkSpeed", speed);
             var presenter = new UI_UnitInfoPresenter(panel); Set(panel, "_presenter", presenter);
             var manager = Component<LevelUpManager>(); var drones = Component<DroneManager>(); Set(drones, "_effects", manager.Effects); Set(drones, "_chiefEffects", manager.Effects);
-            beta = Component<CombatDroneCheckProbe>(); beta.unitData = Asset<UnitData>(); beta.currentTier = Tier.Legend;
+            beta = Component<CombatDroneCheckProbe>(); beta.unitData = Asset<UnitData>();
             beta.unitData.atk.legend = 80; beta.unitData.attackSpeed.legend = 2; beta.unitData.skillCooldown.legend = 14;
-            beta.unitData.maxDroneCount.legend = 4;
+            // 드론 수는 레벨 칸을 따른다(Lv1 = normal). 레벨 보너스가 붙지 않게 Lv1에 4기를 둔다.
+            beta.unitData.maxDroneCount.normal = 4;
             beta.Init(new UnitDependencies { SelectionCombat = manager.Effects, DroneEffects = manager.Effects, SelectionChanges = manager.Effects, CombatSettings = manager.CombatConfiguration }); Set(beta, "_droneManager", drones);
+            beta.currentTier = Tier.Legend; // 레벨 유닛은 Init에서 Normal로 돌아간다. 공격력·속도는 currentTier 칸을 읽는다.
             var cell = Component<GridCell>(); Set(cell, "<Model>k__BackingField", new GridCellModel());
             Set(beta, "<currentCell>k__BackingField", cell); beta.gameObject.SetActive(true); beta.PlaceForCheck();
             presenter.SetUnitData(beta);
-            Check(atkText.text == "320" && speedText.text == "2/초", "Four drones sum, interval in seconds");
+            Check(atkText.text == "320" && speedText.text == "2/초", $"Four drones sum, interval in seconds (atk={atkText.text}, speed={speedText.text}, drones={beta.OwnedDroneCount})");
             Check(!bonus.gameObject.activeSelf, "No separate upgrade bonus label");
             var crit = Asset<LevelUpData>(); crit.chooseId = 15100; crit.primaryEffect = LevelUpEffectType.CritChancePercent; crit.primaryValue = 100;
             manager.ApplyEffect(crit);

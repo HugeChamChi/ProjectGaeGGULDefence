@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ec941a737908464292941e94f0024e4, type: 3}
   m_Name: Farmer_Party
   m_EditorClassIdentifier: 
-  partyName: "\uB18D\uBD80 \uB371"
+  NameKey: party_farmer
   isUnlock: 0
   unitDataList: []

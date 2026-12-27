@@ -36,8 +36,8 @@ internal static class ShopExchange
     {
         string action = daily ? "shop_daily" : "shop_exchange";
         string day = daily ? (string)request["day"] : "";
-        if (request["offerId"]?.Type != JTokenType.Integer || (long?)request["offerId"] is not (> 0 and <= int.MaxValue)
-            || !Guid.TryParseExact((string)request["requestId"], "N", out var id) || id == Guid.Empty
+        var id = economy.ReadRequestId(request["requestId"]);
+        if (request["offerId"]?.Type != JTokenType.Integer || (long?)request["offerId"] is not (> 0 and <= int.MaxValue) || id == null
             || request["quote"]?.Type != JTokenType.String || ((string)request["quote"]).Length is < 1 or > 96
             || (daily && !DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)))
             return EconomyService.Status("invalid_request");
@@ -47,17 +47,19 @@ internal static class ShopExchange
         string input = EconomyService.HashParts(offerId.ToString(CultureInfo.InvariantCulture), quote, day);
         var previous = await economy.ReadOperationAsync(key);
         if (previous != null) return await economy.ReplayAsync(previous, owner, action, input);
+        if (economy.Expired(id)) return EconomyService.Status("request_expired");
         if (daily && day != DailyShopPurchase.DayAt(DateTimeOffset.UtcNow))
-            return await economy.RecordOutcomeAsync(owner, key, action, input, "offer_changed");
+            return await economy.RecordOutcomeAsync(owner, key, action, input, "offer_changed", id.ExpiresAt);
 
         var offers = readOffers == null ? ReadOffers(environment, daily) : readOffers(environment, daily);
         if (offers == null) return EconomyService.Status("catalog_unavailable");
         if (!offers.TryGetValue(offerId, out var offer) || offer.Quote != quote)
-            return await economy.RecordOutcomeAsync(owner, key, action, input, "offer_changed");
+            return await economy.RecordOutcomeAsync(owner, key, action, input, "offer_changed", id.ExpiresAt);
         int Delta(string currency) => (offer.Reward == currency ? offer.Amount : 0) - (offer.Cost == currency ? offer.Price : 0);
         return await economy.CommitAsync(owner, new EconomyPlan(key, action, input, Diamond: Delta("Diamond"),
             Gold: Delta("Gold"), Essence: Delta("Essence"),
-            DailyShop: daily ? new DailyShopPurchase(day, offerId, offer.Limit, offer.Cost, offer.Price, () => DateTimeOffset.UtcNow) : null));
+            DailyShop: daily ? new DailyShopPurchase(day, offerId, offer.Limit, offer.Cost, offer.Price, () => DateTimeOffset.UtcNow) : null,
+            ExpiresAt: id.ExpiresAt));
     }
 
     internal static (string Status, PackageOffer Offer) FindPackageOffer(string environment, string productId, BFunc.Payout expected)

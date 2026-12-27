@@ -16,13 +16,13 @@ public sealed class ProfileNicknameService
     /// <summary>True while either the caller or a timed-out SDK mutation is still running.</summary>
     public bool IsBusy => _busy || _gateway.IsChanging;
     /// <summary>Displayed input guidance, with no currency cost.</summary>
-    public string Guide => $"{_config.MinimumNicknameLength}~{_config.MaximumNicknameLength}자로 입력해 주세요.";
+    public string Guide => L10n.GetFormatted("nickname_guide", _config.MinimumNicknameLength, _config.MaximumNicknameLength);
 
     /// <summary>Returns an empty string for valid names; preserves intentional internal spaces.</summary>
     public string Validate(string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || name != name.Trim()) return "닉네임 앞뒤에 공백을 넣을 수 없어요.";
-        foreach (char value in name) if (char.IsControl(value)) return "사용할 수 없는 문자가 있어요.";
+        if (string.IsNullOrWhiteSpace(name) || name != name.Trim()) return L10n.Get("nickname_no_blank");
+        foreach (char value in name) if (char.IsControl(value)) return L10n.Get("nickname_bad_character");
         int length = new StringInfo(name).LengthInTextElements;
         return length < _config.MinimumNicknameLength || length > _config.MaximumNicknameLength ? Guide : "";
     }
@@ -30,10 +30,10 @@ public sealed class ProfileNicknameService
     /// <summary>Confirms the backend result before reporting success; rejects duplicate submissions.</summary>
     public async UniTask<string> ChangeAsync(string name, CancellationToken token)
     {
-        if (IsBusy) return "변경 결과를 확인하고 있어요. 잠시 기다려 주세요.";
+        if (IsBusy) return L10n.Get("nickname_busy");
         string invalid = Validate(name); if (invalid.Length > 0) return invalid;
-        if (!_gateway.IsReady) return "계정 정보를 먼저 불러와 주세요.";
-        if (name == _gateway.Nickname) return "현재 닉네임과 같아요.";
+        if (!_gateway.IsReady) return L10n.Get("nickname_need_account");
+        if (name == _gateway.Nickname) return L10n.Get("nickname_same");
         token.ThrowIfCancellationRequested();
         _busy = true; string owner = _gateway.Owner;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -41,17 +41,17 @@ public sealed class ProfileNicknameService
         try
         {
             int status = await _gateway.ChangeAsync(name, timeout.Token);
-            if (owner != _gateway.Owner) return "계정이 변경되었어요.";
+            if (owner != _gateway.Owner) return L10n.Get("nickname_account_changed");
             if (status >= 200 && status < 300)
             {
                 bool saved = await _gateway.SaveAsync();
-                if (owner != _gateway.Owner) return "계정이 변경되었어요.";
-                return saved ? "닉네임을 변경했어요." : "닉네임을 변경했어요. 표시 정보 저장은 재시도 중이에요.";
+                if (owner != _gateway.Owner) return L10n.Get("nickname_account_changed");
+                return saved ? L10n.Get("nickname_changed") : L10n.Get("nickname_changed_save_pending");
             }
-            return status == 409 ? "이미 사용 중인 닉네임이에요." : status == 400 ? "사용할 수 없는 닉네임이에요." : "변경하지 못했어요. 잠시 후 다시 시도해 주세요.";
+            return status == 409 ? L10n.Get("nickname_taken") : status == 400 ? L10n.Get("nickname_not_allowed") : L10n.Get("nickname_failed");
         }
-        catch (OperationCanceledException) { return "변경 결과를 확인 중이에요. 잠시 후 프로필을 다시 열어 주세요."; }
-        catch (Exception) { return "변경 결과를 확인하지 못했어요. 프로필을 다시 열어 주세요."; }
+        catch (OperationCanceledException) { return L10n.Get("nickname_checking"); }
+        catch (Exception) { return L10n.Get("nickname_unknown"); }
         finally { _busy = false; }
     }
 

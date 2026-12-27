@@ -8,50 +8,48 @@ using UnityEngine.Localization.Tables;
 
 /// <summary>
 /// ILocalizationService 구현체.
-/// Unity Localization 패키지를 사용하여 StringTable을 로드하고
-/// Dictionary 캐시를 구축합니다.
+/// 한국어 표는 생성할 때 바로 읽고(LocalizationBaseTables), 다른 언어는 Unity Localization의 String Table을 받아 위에 덮는다.
+/// 번역이 비었거나 표를 받지 못하면 한국어가 나온다.
 /// </summary>
-public class LocalizationService : ILocalizationService
+public class LocalizationService : ILocalizationService, IDisposable
 {
-    // ── 캐시: 테이블별 Dictionary<Key, Value> ──
-    readonly Dictionary<ELocTable, Dictionary<string, string>> _cache = new();
+    const string BaseLocale = "ko";
 
-    // ── 테이블 이름 매핑 ──
     static readonly Dictionary<ELocTable, string> TableNames = new()
     {
         { ELocTable.Common, "Common" },
         { ELocTable.Data, "Data" }
     };
 
-    public string CurrentLocale { get; private set; }
+    readonly Dictionary<string, string> _korean;
+    Dictionary<ELocTable, Dictionary<string, string>> _translated = new(); // 한국어면 비어 있다
+    int _request;
+
+    public string CurrentLocale { get; private set; } = BaseLocale;
     public event Action<string> OnLocaleChanged;
 
-    // ────────────────────────────────────────────
-    // 초기화 — 모든 테이블을 미리 로드하여 캐시 구축
-    // ────────────────────────────────────────────
-    public async UniTask InitializeAsync()
+    public LocalizationService()
     {
-        // LocalizationSettings 초기화 대기
-        await LocalizationSettings.InitializationOperation.Task;
-
-        CurrentLocale = LocalizationSettings.SelectedLocale.Identifier.Code;
-        Debug.Log($"<color=cyan>[LocalizationService]</color> 초기화 시작 — Locale: {CurrentLocale}");
-
-        await RebuildCacheAsync();
-
-        Debug.Log($"<color=green>[LocalizationService]</color> 캐시 구축 완료 (테이블 {_cache.Count}개)");
+        var tables = Resources.Load<LocalizationBaseTables>(LocalizationBaseTables.ResourcePath);
+        if (tables == null) Debug.LogError($"[LocalizationService] Resources/{LocalizationBaseTables.ResourcePath}가 없습니다.");
+        _korean = Read(tables != null ? tables.Common : null);
+        LocalizationSettings.SelectedLocaleChanged += OnSelectedLocaleChanged;
     }
 
-    // ────────────────────────────────────────────
-    // 캐시에서 즉시 조회
-    // ────────────────────────────────────────────
+    public void Dispose() => LocalizationSettings.SelectedLocaleChanged -= OnSelectedLocaleChanged;
+
+    public async UniTask InitializeAsync()
+    {
+        await LocalizationSettings.InitializationOperation.Task;
+        await ApplyAsync(LocalizationSettings.SelectedLocale);
+    }
+
     public string Get(ELocTable table, string key)
     {
-        if (_cache.TryGetValue(table, out var dict) && dict.TryGetValue(key, out var value))
-            return value;
-
+        if (TryTranslate(table, key, out string text)) return text;
+        if (table == ELocTable.Common && _korean.TryGetValue(key, out text)) return text;
         Debug.LogWarning($"[LocalizationService] 키를 찾을 수 없습니다 — Table: {table}, Key: {key}");
-        return key; // 키 자체를 반환 (fallback)
+        return key;
     }
 
     public string GetFormatted(ELocTable table, string key, params object[] args)
@@ -68,9 +66,10 @@ public class LocalizationService : ILocalizationService
         }
     }
 
-    // ────────────────────────────────────────────
-    // Locale 변경
-    // ────────────────────────────────────────────
+    public string GetSource(string key) => _korean.TryGetValue(key, out string text) ? text : key;
+
+    public string GetData(string key, string source) => TryTranslate(ELocTable.Data, key, out string text) ? text : source;
+
     public void ChangeLocale(string localeCode)
     {
         var locale = LocalizationSettings.AvailableLocales.GetLocale(localeCode);
@@ -79,54 +78,45 @@ public class LocalizationService : ILocalizationService
             Debug.LogWarning($"[LocalizationService] 지원하지 않는 Locale: {localeCode}");
             return;
         }
-
         LocalizationSettings.SelectedLocale = locale;
-        CurrentLocale = localeCode;
-
-        // 캐시 갱신 후 이벤트 발생
-        RebuildCacheAsync().ContinueWith(() =>
-        {
-            Debug.Log($"<color=cyan>[LocalizationService]</color> Locale 변경 완료: {localeCode}");
-            OnLocaleChanged?.Invoke(localeCode);
-        }).Forget();
     }
 
-    // ────────────────────────────────────────────
-    // 내부: StringTable → Dictionary 캐시 구축
-    // ────────────────────────────────────────────
-    async UniTask RebuildCacheAsync()
+    bool TryTranslate(ELocTable table, string key, out string text)
     {
-        _cache.Clear();
+        text = null;
+        return _translated.TryGetValue(table, out var entries) && entries.TryGetValue(key, out text);
+    }
 
-        foreach (var kvp in TableNames)
+    // 설정 화면과 저장된 언어 복원은 LocalizationSettings를 바꾼다. 어디서 바꿔도 여기로 모인다.
+    void OnSelectedLocaleChanged(Locale locale) => ApplyAsync(locale).Forget();
+
+    async UniTask ApplyAsync(Locale locale)
+    {
+        int request = ++_request;
+        string code = locale != null ? locale.Identifier.Code : BaseLocale;
+        var translated = new Dictionary<ELocTable, Dictionary<string, string>>();
+        if (code != BaseLocale)
         {
-            var table = kvp.Key;
-            var tableName = kvp.Value;
-
-            var dict = new Dictionary<string, string>();
-
-            // StringTable 로드
-            var stringTable = await LocalizationSettings.StringDatabase
-                .GetTableAsync(tableName).Task;
-
-            if (stringTable == null)
+            foreach (var pair in TableNames)
             {
-                Debug.LogWarning($"[LocalizationService] StringTable '{tableName}'을 찾을 수 없습니다.");
-                _cache[table] = dict;
-                continue;
+                try { translated[pair.Key] = Read(await LocalizationSettings.StringDatabase.GetTableAsync(pair.Value, locale).Task); }
+                catch (Exception e) { Debug.LogWarning($"[LocalizationService] '{pair.Value}' 번역표를 받지 못해 한국어로 표시합니다: {e.Message}"); }
             }
-
-            // 모든 엔트리를 Dictionary로 변환
-            foreach (var entry in stringTable)
-            {
-                if (entry.Value != null && !string.IsNullOrEmpty(entry.Value.Key))
-                {
-                    dict[entry.Value.Key] = entry.Value.LocalizedValue;
-                }
-            }
-
-            _cache[table] = dict;
-            Debug.Log($"[LocalizationService] '{tableName}' 테이블 로드 완료 — {dict.Count}개 엔트리");
         }
+        if (request != _request) return; // 받는 사이 언어가 다시 바뀌었다
+        bool changed = code != CurrentLocale;
+        _translated = translated;
+        CurrentLocale = code;
+        if (changed) OnLocaleChanged?.Invoke(code);
+    }
+
+    // 빈 번역은 넣지 않는다. 조회가 한국어로 넘어간다.
+    static Dictionary<string, string> Read(StringTable table)
+    {
+        var entries = new Dictionary<string, string>();
+        if (table == null) return entries;
+        foreach (var entry in table.Values)
+            if (!string.IsNullOrEmpty(entry.LocalizedValue)) entries[entry.Key] = entry.LocalizedValue;
+        return entries;
     }
 }

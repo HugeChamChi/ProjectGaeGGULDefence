@@ -97,6 +97,12 @@ MonoBehaviour:
     Description: "\uC720\uB2DB \uCE58\uBA85\uD0C0 \uD53C\uD574 +50%p"
     Parts:
     - rid: 8251262586956021764
+  LevelGrowth:
+    Attack: 0.02
+    AttackSpeed: 0
+    Food: 0
+    FoodSpeed: 0
+    LevelsPerTier: 3
   SkillGaugeMode: 0
   foodProduction:
     normal: 1

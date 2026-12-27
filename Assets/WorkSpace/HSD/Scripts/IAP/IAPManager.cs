@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Threading;
+using BackEnd;
 using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
@@ -56,7 +57,8 @@ namespace GaeGGUL.IAP
         public event Action ProductsChanged;
         /// <summary>A purchase made in this session was granted for the first time (product ID). Recovered purchases do not raise it.</summary>
         public event Action<string> PayoutGranted;
-        public string ListingStatus { get; private set; } = "스토어 초기화 대기";
+        /// <summary>상점이 가격 자리에 보여 줄 상태의 문구 키.</summary>
+        public string ListingStatus { get; private set; } = "iap_status_waiting_init";
         private string _listingDetails = "IAP 초기화를 기다리고 있습니다.";
         private float _listingStarted;
 
@@ -74,17 +76,17 @@ namespace GaeGGUL.IAP
                 return product == null || string.IsNullOrEmpty(product.metadata.localizedPriceString);
             }).ToArray();
             if (_connected && _diamondPayouts.Count > 0 && missing.Length == 0) return "";
-            string waiting = ListingStatus == "스토어 연결 중" || ListingStatus == "가격 조회 중"
+            string waiting = ListingStatus == "iap_status_connecting" || ListingStatus == "iap_status_fetching_prices"
                 ? $" · {(int)(Time.realtimeSinceStartup - _listingStarted)}초 경과" : "";
-            return $"Google Play: {ListingStatus}{waiting}\n{_listingDetails}\n패키지: {Application.identifier}" +
+            return $"Google Play: {L10n.Get(ListingStatus)}{waiting}\n{_listingDetails}\n패키지: {Application.identifier}" +
                 (missing.Length == 0 ? "" : "\n가격 미수신: " + string.Join(", ", missing));
         }
 
         public string GetMissingPriceLabel(string productId)
         {
-            if (!_connected || _store == null || _diamondPayouts.Count == 0) return ListingStatus;
-            if (ListingStatus == "가격 조회 중") return ListingStatus;
-            return _store.GetProductById(productId) == null ? "상품 정보 없음" : "가격 정보 없음";
+            if (!_connected || _store == null || _diamondPayouts.Count == 0) return L10n.Get(ListingStatus);
+            if (ListingStatus == "iap_status_fetching_prices") return L10n.Get(ListingStatus);
+            return _store.GetProductById(productId) == null ? L10n.Get("iap_label_no_product") : L10n.Get("iap_label_no_price");
         }
 
         /// <summary>Read-only listing for the shared shop page. Never connects or starts a purchase.</summary>
@@ -115,15 +117,15 @@ namespace GaeGGUL.IAP
             restoreButton?.onClick.AddListener(OnRestoreClicked);
             if (!EditorFakeStore && (Application.platform != RuntimePlatform.Android || Application.isEditor))
             {
-                SetListingStatus("기기 테스트 필요", "에디터 또는 Android 이외 환경에서는 Google Play 연결을 실행하지 않습니다.");
+                SetListingStatus("iap_status_device_only", "에디터 또는 Android 이외 환경에서는 Google Play 연결을 실행하지 않습니다.");
                 SetStatus("Google Play 기기 테스트 필요");
                 return;
             }
-            if (!Player.PlayerData.IsReady) { SetListingStatus("로그인 대기", "계정·재화 초기화가 완료되지 않아 스토어 연결을 시작하지 않았습니다."); SetStatus("로그인과 재화 조회 후 이용 가능"); return; }
+            if (!Player.PlayerData.IsReady) { SetListingStatus("iap_status_waiting_login", "계정·재화 초기화가 완료되지 않아 스토어 연결을 시작하지 않았습니다."); SetStatus("로그인과 재화 조회 후 이용 가능"); return; }
             try { InitializeStore(); }
             catch (Exception error)
             {
-                SetListingStatus("스토어 초기화 실패", error.GetType().Name + ": " + error.Message);
+                SetListingStatus("iap_status_init_failed", error.GetType().Name + ": " + error.Message);
                 Debug.LogWarning("[IAPManager] " + _listingDetails);
             }
         }
@@ -155,7 +157,7 @@ namespace GaeGGUL.IAP
 
             RefreshDiamondText();
             SetStatus("Connecting...");
-            SetListingStatus("스토어 연결 중", "Google Play Billing 연결 응답 대기");
+            SetListingStatus("iap_status_connecting", "Google Play Billing 연결 응답 대기");
             Log("스토어 연결 시도...");
             ConnectStoreAsync(this.GetCancellationTokenOnDestroy()).Forget();
         }
@@ -165,7 +167,7 @@ namespace GaeGGUL.IAP
         {
             try { await _store.Connect().AsUniTask().AttachExternalCancellation(token); }
             catch (OperationCanceledException) { }
-            catch (Exception error) { SetListingStatus("스토어 연결 실패", error.GetType().Name + ": " + error.Message); SetStatus("스토어 연결 실패"); }
+            catch (Exception error) { SetListingStatus("iap_status_connect_failed", error.GetType().Name + ": " + error.Message); SetStatus("스토어 연결 실패"); }
         }
 
         private void OnStoreConnected()
@@ -190,10 +192,10 @@ namespace GaeGGUL.IAP
                     if (removeAds.type != ProductType.NonConsumable) throw new InvalidOperationException("remove_ads must be non-consumable.");
                     definitions.Add(new ProductDefinition(removeAds.id, removeAds.GetStoreID(GooglePlay.Name) ?? removeAds.id, ProductType.NonConsumable));
                 }
-                SetListingStatus("가격 조회 중", "연결 성공 · Google Play 상품/현지 가격 응답 대기");
+                SetListingStatus("iap_status_fetching_prices", "연결 성공 · Google Play 상품/현지 가격 응답 대기");
                 _store.FetchProducts(definitions);
             }
-            catch (Exception error) { SetListingStatus("상품 설정 오류", error.GetType().Name + ": " + error.Message); SetStatus("상품 설정 확인 필요"); Debug.LogWarning(error.Message); }
+            catch (Exception error) { SetListingStatus("iap_status_config_error", error.GetType().Name + ": " + error.Message); SetStatus("상품 설정 확인 필요"); Debug.LogWarning(error.Message); }
         }
 
         private void OnStoreDisconnected(StoreConnectionFailureDescription failure)
@@ -203,7 +205,7 @@ namespace GaeGGUL.IAP
             _purchasesLoaded = false;
             _recoveryUntil = 0;
             _paymentReady = EditorFakeStore;
-            SetListingStatus("스토어 연결 실패", $"SDK 오류: {failure.Message}\n재시도 가능: {failure.IsRetryable}");
+            SetListingStatus("iap_status_connect_failed", $"SDK 오류: {failure.Message}\n재시도 가능: {failure.IsRetryable}");
             RefreshButtons();
             SetStatus("Disconnected");
             Log($"스토어 연결 실패: {failure.Message}");
@@ -211,7 +213,7 @@ namespace GaeGGUL.IAP
 
         private void OnProductsFetched(List<Product> products)
         {
-            if (ListingStatus != "상품 조회 실패") SetListingStatus("상품 응답 수신", $"상품 {products.Count}개 응답 수신");
+            if (ListingStatus != "iap_status_fetch_failed") SetListingStatus("iap_status_received", $"상품 {products.Count}개 응답 수신");
             Log($"상품 {products.Count}개 로드 완료");
             BuildProductButtons(products);
             _productsFetched = true;
@@ -251,7 +253,7 @@ namespace GaeGGUL.IAP
 
         private void OnProductsFetchFailed(ProductFetchFailed failure)
         {
-            SetListingStatus("상품 조회 실패", "SDK 오류: " + failure.FailureReason + "\n실패 ID: " +
+            SetListingStatus("iap_status_fetch_failed", "SDK 오류: " + failure.FailureReason + "\n실패 ID: " +
                 string.Join(", ", failure.FailedFetchProducts.Select(p => p.id)));
             Log($"상품 로드 실패: {failure.FailureReason}");
         }
@@ -291,7 +293,7 @@ namespace GaeGGUL.IAP
             if (HasPendingProduct(productId))
             {
                 TryRecoverPurchases();
-                if (!AppPopups.IsShowing) await AppPopups.AlertAsync("결제 확인 중", "이전 결제를 확인하고 있어요. 잠시 후 다시 시도해 주세요.");
+                if (!AppPopups.IsShowing) await AppPopups.AlertAsync(L10n.Get("iap_checking_title"), L10n.Get("iap_checking_previous"));
                 return;
             }
             var product = _store.GetProductById(productId);
@@ -316,12 +318,13 @@ namespace GaeGGUL.IAP
                     {
                         SetStatus("재화 사용 확인 대기");
                         if (!AppPopups.IsShowing)
-                            await AppPopups.AlertAsync("결제 대기", "재화 사용을 확인하지 못했어요. 연결 상태를 확인한 뒤 결제를 다시 시도해 주세요.");
+                            await AppPopups.AlertAsync(L10n.Get("iap_pending_title"), L10n.Get("iap_spend_unconfirmed"));
                     }
                     return;
                 }
             }
             Log($"구매 시작: {productId}");
+            GameLog.Send("iap_flow", new Param { { "product", productId }, { "step", "start" }, { "reason", "" } });
             try { _store.PurchaseProduct(product); }
             catch (Exception) { _busy = false; RefreshButtons(); SetStatus("구매 요청 실패"); }
         }
@@ -384,6 +387,9 @@ namespace GaeGGUL.IAP
                     SetStatus(payoutPreviouslyApplied ? "스토어 확인 대기 · 구매 복구로 재시도" : "지급 확인 대기 · 구매 복구로 재시도");
                     ShowPurchaseDiagnostic("지급 실패: " + (DiamondPurchaseService.LastGrantStatus ?? "server_disabled")
                         + (IsCurrentAccount() ? "" : " / account_changed"));
+                    // 복구 경로(recovered)는 45초마다 다시 들어오므로 남기지 않는다(요금 규칙 R10).
+                    if (!recovered)
+                        GameLog.Send("iap_flow", new Param { { "product", product.definition.id }, { "step", "grant_fail" }, { "reason", granted ? "account_changed" : DiamondPurchaseService.LastGrantStatus ?? "server_disabled" } });
                     return;
                 }
                 if (_pending.ContainsKey(id)) _pending[id] = (order, true);
@@ -398,7 +404,11 @@ namespace GaeGGUL.IAP
             finally
             {
                 _busyProcessing = false; _busy = false; waiting?.Dispose(); RefreshButtons();
-                if (grantedProduct != null) PayoutGranted?.Invoke(grantedProduct);
+                if (grantedProduct != null)
+                {
+                    GameLog.Send("iap_flow", new Param { { "product", grantedProduct }, { "step", "granted" }, { "reason", "" } });
+                    PayoutGranted?.Invoke(grantedProduct);
+                }
             }
         }
         private bool _busyProcessing;
@@ -438,6 +448,11 @@ namespace GaeGGUL.IAP
         {
             _busy = false; RefreshButtons();
             SetStatus("구매 취소 또는 실패");
+            GameLog.Send("iap_flow", new Param
+            {
+                { "product", failedOrder.CartOrdered.Items().FirstOrDefault()?.Product.definition.id ?? "" },
+                { "step", "fail" }, { "reason", failedOrder.FailureReason.ToString() }
+            });
             // Play가 이미 보유했다고 거절하면 보유 주문을 다시 받아 지금 계정에 복구한다.
             if (failedOrder.FailureReason == PurchaseFailureReason.DuplicateTransaction) TryRecoverPurchases();
         }

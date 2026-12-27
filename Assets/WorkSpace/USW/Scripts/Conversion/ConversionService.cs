@@ -31,13 +31,13 @@ public sealed class ConversionService
     public bool CanConvert(UnitBase unit, out string reason)
     {
         reason = "";
-        if (!Offers(unit)) { reason = "변환할 수 없는 유닛입니다."; return false; }
+        if (!Offers(unit)) { reason = L10n.Get("conversion_err_unit"); return false; }
         if (_game == null || _game.CurrentState != GameManager.GameState.Playing || _game.IsTimeVaultActive)
-        { reason = "지금은 변환할 수 없습니다."; return false; }
-        if (unit.IsStunned) { reason = "묶인 유닛은 변환할 수 없습니다."; return false; }
-        if (unit.currentCell.Model.IsSealed) { reason = "봉인된 칸의 유닛은 변환할 수 없습니다."; return false; }
-        if (!_factory.HasOtherKind(unit.OriginalData)) { reason = "바꿀 수 있는 유닛이 없습니다."; return false; }
-        if (_wallet.Stones < Cost(unit)) { reason = "변환석이 부족합니다."; return false; }
+        { reason = L10n.Get("conversion_err_now"); return false; }
+        if (unit.IsStunned) { reason = L10n.Get("conversion_err_stunned"); return false; }
+        if (unit.currentCell.Model.IsSealed) { reason = L10n.Get("conversion_err_sealed"); return false; }
+        if (!_factory.HasOtherKind(unit.OriginalData)) { reason = L10n.Get("conversion_err_no_other"); return false; }
+        if (_wallet.Stones < Cost(unit)) { reason = L10n.Get("conversion_err_stones"); return false; }
         return true;
     }
 
@@ -47,13 +47,13 @@ public sealed class ConversionService
         if (!CanConvert(unit, out reason)) return false;
         var cell = unit.currentCell;
         var created = _factory.CreateRandomUnitOfTierExcluding(unit.OriginalTier, unit.OriginalData);
-        if (created == null) { reason = "바꿀 수 있는 유닛이 없습니다."; return false; }
+        if (created == null) { reason = L10n.Get("conversion_err_no_other"); return false; }
         if (unit.UsesTotemLevels && created.UsesTotemLevels)
             created.SetBaseLevel(unit.BaseLevel);
         if (!_wallet.TrySpend(Cost(unit)))
         {
             Object.Destroy(created.gameObject);
-            reason = "변환석이 부족합니다.";
+            reason = L10n.Get("conversion_err_stones");
             return false;
         }
 

@@ -14,6 +14,7 @@ namespace HSD.UI.Setting
         private AudioManager _audioManager;
         private GamePresentationSettings _settings;
         private SceneChangeManager _scenes;
+        private BattleResultPresenter _battle;
         private bool _navigationStarted;
 
         private readonly ISettingsView _view;
@@ -24,12 +25,13 @@ namespace HSD.UI.Setting
             _audioManager = audioManager;
         }
 
-        /// <summary>Awake에서 바인딩한 Presenter에 DI로 받은 서비스를 연결한다.</summary>
-        public void Configure(AudioManager audioManager, GamePresentationSettings settings, SceneChangeManager scenes)
+        /// <summary>Awake에서 바인딩한 Presenter에 DI로 받은 서비스를 연결한다. battle은 전투 씬에만 있다.</summary>
+        public void Configure(AudioManager audioManager, GamePresentationSettings settings, SceneChangeManager scenes, BattleResultPresenter battle)
         {
             _audioManager = audioManager;
             _settings = settings;
             _scenes = scenes;
+            _battle = battle;
         }
 
         public void RefreshUI()
@@ -56,11 +58,10 @@ namespace HSD.UI.Setting
             _audioManager.SetMute(group, isMute);
         }
 
-        public void OnLanguageClicked()
-        {
-            // TODO: 언어 변경 로직 구현
-            Debug.Log("[TODO] Language Change Clicked");
-        }
+        public void OnLanguageClicked(int direction) => DeviceSettingsService.StepLanguage(direction);
+
+        /// <summary>바꾼 언어의 번역표를 받은 뒤 로비를 다시 연다. 코드가 쓴 글자는 화면을 새로 그려야 바뀐다.</summary>
+        public void ReloadLobby() => NavigateAsync(SceneNames.Lobby, L10n.InitializeAsync).Forget();
 
         public void OnDamageFloaterChanged(bool isOn)
         {
@@ -77,13 +78,13 @@ namespace HSD.UI.Setting
         public void OnRestartClicked()
         {
             // View를 통해 로컬 확인 팝업 호출
-            _view.ShowConfirm("알림", $"진행중인 게임이 종료되며\n게임이 {"다시 시작".ToColor(Color.yellow)}됩니다.", () =>
+            _view.ShowConfirm(L10n.Get("ui_title_notice"), L10n.GetFormatted("settings_restart_confirm", L10n.Get("settings_restart_word").ToColor(Color.yellow)), () =>
             {
                 string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-                if (scene == "IngameScene" || scene == "HardIngameScene")
+                if (SceneNames.IsBattle(scene))
                 {
                     if (!_navigationStarted && _scenes?.IsTransitioning != true)
-                        UnityEngine.Object.FindFirstObjectByType<UIManager>()?.RequestBattleRestart();
+                        _battle?.RequestRestart();
                 }
                 else
                     NavigateAsync(scene).Forget();
@@ -93,15 +94,15 @@ namespace HSD.UI.Setting
         public void OnGoToLobbyClicked()
         {
             // View를 통해 로컬 확인 팝업 호출
-            _view.ShowConfirm("알림", $"진행중인 게임이 종료되며\n{"로비".ToColor(Color.yellow)}로 돌아갑니다.", () =>
+            _view.ShowConfirm(L10n.Get("ui_title_notice"), L10n.GetFormatted("settings_lobby_confirm", L10n.Get("ui_title_lobby").ToColor(Color.yellow)), () =>
             {
-                if (UnityEngine.Object.FindFirstObjectByType<UIManager>()?.IsBattleNavigationBusy == true)
+                if (_battle?.IsNavigationBusy == true)
                     return;
-                NavigateAsync("LobbyScene").Forget();
+                NavigateAsync(SceneNames.Lobby).Forget();
             });
         }
 
-        private async UniTaskVoid NavigateAsync(string scene)
+        private async UniTaskVoid NavigateAsync(string scene, Func<UniTask> beforeLoad = null)
         {
             if (_navigationStarted || _scenes?.IsTransitioning == true) return;
             if (_scenes == null)
@@ -110,7 +111,7 @@ namespace HSD.UI.Setting
                 return;
             }
             _navigationStarted = true;
-            try { await _scenes.TransitionToSceneAsync(scene); }
+            try { await _scenes.TransitionToSceneAsync(scene, beforeLoad); }
             catch (Exception error) { Debug.LogWarning("설정 창 씬 이동 실패: " + error.Message); }
             finally { _navigationStarted = false; }
         }

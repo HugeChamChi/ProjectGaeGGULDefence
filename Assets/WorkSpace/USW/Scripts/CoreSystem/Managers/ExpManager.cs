@@ -17,39 +17,29 @@ public class ExpManager : MonoBehaviour
     [Inject] private GameManager _gameManager;
     [Inject] private FieldPauseVisuals _fieldPause;
 
-    [Tooltip("레벨업 필요 경험치 테이블의 정본. 비워두면 아래 폴백값을 사용한다(구글 시트는 더 이상 조회하지 않음).")]
+    [Tooltip("레벨업 필요 경험치 테이블과 최대 레벨. 비워 두면(시험용 씬) ExpLevelData의 기본값을 쓴다.")]
     [SerializeField] private ExpLevelData expLevelData;
 
     public event Action<float> OnExpChanged;
     public event Action        OnLevelUp;
 
-    // expLevelData가 비어있을 때만 쓰는 최후의 폴백값
-    private static readonly float[] FallbackExpTable =
-    {
-        1, 10, 20, 30, 50,
-        100, 150, 200, 250, 300,
-        350, 400, 450, 500, 550,
-        600, 650, 700, 750, 800
-    };
-
-    public const int MaxLevel = 20;
+    private ExpLevelData Levels => expLevelData != null ? expLevelData : expLevelData = ScriptableObject.CreateInstance<ExpLevelData>();
 
     public float CurrentExp   { get; private set; }
     // Preserve sub-float remainders across differently batched visual arrivals.
     private double _expRemainder;
     private bool _endSettled;
     public int   CurrentLevel { get; private set; } = 1;
-    public bool  IsMaxLevel   => CurrentLevel >= Mathf.RoundToInt(GGD.BackendCharts.RunBalance.Number(GGD.BackendCharts.RunBalance.ExpMaxLevel, MaxLevel));
+    public bool  IsMaxLevel   => CurrentLevel >= Mathf.RoundToInt(GGD.BackendCharts.RunBalance.Number(GGD.BackendCharts.RunBalance.ExpMaxLevel, Levels.MaxLevel));
 
-    /// <summary>현재 레벨에서 다음 레벨까지 필요한 EXP. ExpLevelData(SO)가 정본이며, 미할당 시에만 FallbackExpTable을 쓴다.</summary>
+    /// <summary>현재 레벨에서 다음 레벨까지 필요한 EXP. 차트가 없으면 ExpLevelData(SO)를 쓴다.</summary>
     public float ExpToLevelUp
     {
         get
         {
             var chart = GGD.BackendCharts.RunBalance.List(GGD.BackendCharts.RunBalance.ExpRequired, null);
             if (chart != null) return chart[Mathf.Clamp(CurrentLevel - 1, 0, chart.Length - 1)];
-            if (expLevelData != null) return expLevelData.GetExpRequired(CurrentLevel);
-            return FallbackExpTable[Mathf.Min(CurrentLevel - 1, FallbackExpTable.Length - 1)];
+            return Levels.GetExpRequired(CurrentLevel);
         }
     }
 

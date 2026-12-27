@@ -23,13 +23,13 @@ public static class TermFacts
         switch (kind)
         {
             case TermFactKind.ChiefSkill when source is AlphanSkillData chief:
-                return $"기본 집결 피해 = 참가 드론 공격력 합 ×{Number(chief.CurrentRallyAttackCoefficient)}, 기본 쿨타임 {Number(chief.CurrentCooldownSeconds)}초";
+                return L10n.GetFormatted("term_fact_rally", Number(chief.CurrentRallyAttackCoefficient), Number(chief.CurrentCooldownSeconds));
             case TermFactKind.SelfDestruct when source is UnitData betan:
-                return $"기본 폭발 피해 = 베탕 공격력 ×{BombCoefficients(betan)} (일반/레어/에픽/전설)";
+                return L10n.GetFormatted("term_fact_bomb", BombCoefficients(betan));
             case TermFactKind.HackStack when source is DroneHackingData hacking:
-                return $"보스 1마리당 최대 {hacking.CurrentCapacity}개";
+                return L10n.GetFormatted("term_fact_stack_cap", hacking.CurrentCapacity);
             case TermFactKind.TimeRecovery when source is DisigmanData disigman:
-                return $"디시그망 스킬 1회당 {PerTier(disigman.CurrentSecondsRecovered)}초 회복";
+                return L10n.GetFormatted("term_fact_disigman", PerTier(disigman.CurrentSecondsRecovered));
             default:
                 return string.Empty;
         }

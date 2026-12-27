@@ -47,7 +47,8 @@ public static class TotemInventoryChecks
             check(callbacks == 1, "Reward callback exactly once");
             for (int i = 0; i < 4; i++) check(inventory.TryAdd(data), "Accept stored item " + (i + 2));
             check(!inventory.TryAdd(data) && inventory.Items.Count == 5, "Capacity five enforced");
-            var chosen = (HashSet<int>)typeof(TotemRewardUI).GetField("_chosenTotems", Private).GetValue(selection);
+            var rewardPresenter = typeof(TotemRewardUI).GetField("_presenter", Private).GetValue(selection);
+            var chosen = (HashSet<int>)typeof(TotemRewardPresenter).GetField("_chosenTotems", Private).GetValue(rewardPresenter);
             chosen.Clear();
             float beforeFood = currency.Currency;
             float fallback = (float)typeof(TotemRewardUI).GetField("_fallbackFood", Private).GetValue(selection);

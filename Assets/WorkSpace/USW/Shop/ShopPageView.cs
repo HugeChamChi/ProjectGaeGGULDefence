@@ -78,7 +78,7 @@ namespace GaeGGUL.Shop.UI
         {
             if (dailyResetLabel == null) return;
             if (left < TimeSpan.Zero) left = TimeSpan.Zero;
-            string text = left.TotalHours >= 1 ? $"{(int)left.TotalHours}시간 {left.Minutes}분" : $"{Math.Max(1, (int)Math.Ceiling(left.TotalMinutes))}분";
+            string text = left.TotalHours >= 1 ? L10n.GetFormatted("time_hours_minutes", (int)left.TotalHours, left.Minutes) : L10n.GetFormatted("time_minutes_only", Math.Max(1, (int)Math.Ceiling(left.TotalMinutes)));
             if (dailyResetLabel.text != text) dailyResetLabel.text = text;
         }
 

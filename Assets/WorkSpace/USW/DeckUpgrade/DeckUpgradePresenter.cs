@@ -27,10 +27,10 @@ namespace GaeGGUL.DeckUpgrade
             string id = GetId(index);
             var data = new DeckUpgradeItemViewData
             {
-                Index = index, Name = index < 0 ? _chief.DisplayName : _units[index].unitName,
+                Index = index, Name = index < 0 ? _chief.DisplayName : _units[index].DisplayName,
                 Level = _service.GetLevel(id), Gold = _service.GetBalance(id), Currency = _service.GetCurrency(id), Cost = _service.GetCost(id),
                 IsOwned = _service.IsOwned(id), IsBusy = _service.IsBusy || (_service.UsesAccountData && !Player.PlayerData.IsReady),
-                UpgradeStatus = _service.UsesAccountData && Player.PlayerData.HasSaveConflict ? "재접속 필요" : _service.IsBusy ? "저장 중…" : "",
+                UpgradeStatus = _service.UsesAccountData && Player.PlayerData.HasSaveConflict ? L10n.Get("deck_reconnect_needed") : _service.IsBusy ? L10n.Get("save_saving") : "",
                 ChiefBonus = _service.GetChiefBonus(GetId(-1))
             };
             if (data.IsChief) PopulateChief(data);
@@ -56,32 +56,32 @@ namespace GaeGGUL.DeckUpgrade
 
         private void PopulateChief(DeckUpgradeItemViewData data)
         {
-            data.SkillName = "액티브 스킬";
-            data.Description = $"버튼을 누르면 전투 드론들을 중앙에 모아 보스에게 일제 사격합니다.\n\n기본 피해: 참가 드론 공격력 합 × {_chief.AlphanSkill.CurrentRallyAttackCoefficient:0.##}\n기본 재사용 대기시간: {_chief.AlphanSkill.CurrentCooldownSeconds:0.#}초";
-            string next = data.IsMaxLevel ? "MAX" : "+" + ((data.ChiefBonus + DeckUpgradeProgress.ChiefBonusPerLevel) * 100).ToString("0") + "%";
-            data.CurrentStat = $"전체 공격력   +{data.ChiefBonus * 100:0}%";
-            data.CurrentSpeed = $"전체 능력치   +{data.ChiefBonus * 100:0}%";
+            data.SkillName = L10n.Get("deck_active_skill");
+            data.Description = L10n.GetFormatted("deck_chief_skill", _chief.AlphanSkill.CurrentRallyAttackCoefficient, _chief.AlphanSkill.CurrentCooldownSeconds);
+            string next = data.IsMaxLevel ? L10n.Get("ui_max") : "+" + ((data.ChiefBonus + DeckUpgradeProgress.ChiefBonusPerLevel) * 100).ToString("0") + "%";
+            data.CurrentStat = L10n.GetFormatted("deck_total_attack", data.ChiefBonus * 100);
+            data.CurrentSpeed = L10n.GetFormatted("deck_total_stats", data.ChiefBonus * 100);
             data.StatComparison = data.CurrentStat + $" → <color=#91E6A6>{next}</color>";
             data.SpeedComparison = data.CurrentSpeed + $" → <color=#91E6A6>{next}</color>";
         }
 
         private void PopulateUnit(DeckUpgradeItemViewData data, UnitData unit, string id)
         {
-            data.Name = unit.unitName;
-            data.SkillName = string.IsNullOrWhiteSpace(unit.SkillDisplayName) ? "유닛 특수 능력" : unit.SkillDisplayName;
+            data.Name = unit.DisplayName;
+            data.SkillName = string.IsNullOrWhiteSpace(unit.SkillDisplayName) ? L10n.Get("deck_unit_special") : unit.SkillDisplayName;
             data.Description = unit.GetFormattedDescription(Tier.Normal);
             bool producer = unit.foodProduction.Get(Tier.Normal) > 0;
             float basis = producer ? unit.foodProduction.Get(Tier.Normal) : unit.atk.Get(Tier.Normal);
             float multiplier = _service.GetMultiplier(id) * (1 + data.ChiefBonus);
             float nextMultiplier = (_service.GetMultiplier(id) + DeckUpgradeProgress.CurrentMultiplierPerLevel) * (1 + data.ChiefBonus);
-            string next = data.IsMaxLevel ? "MAX" : (basis * nextMultiplier).ToString("0.#");
-            data.CurrentStat = (producer ? "식량 생산   " : "공격력   ") + $"{basis * multiplier:0.#}";
+            string next = data.IsMaxLevel ? L10n.Get("ui_max") : (basis * nextMultiplier).ToString("0.#");
+            data.CurrentStat = L10n.GetFormatted(producer ? "deck_stat_food" : "deck_stat_attack", basis * multiplier);
             data.StatComparison = data.CurrentStat + $"  ›  <color=#91E6A6>{next}</color>";
             float frequency = unit.attackSpeed.Get(Tier.Normal);
             float rate = frequency * multiplier;
-            string nextRate = data.IsMaxLevel ? "MAX" : (frequency * nextMultiplier).ToString("0.0");
-            data.CurrentSpeed = $"공격속도   {rate:0.0} 회/초";
-            data.SpeedComparison = $"공격속도   {rate:0.0} → <color=#91E6A6>{nextRate}</color> <size=23>회/초</size>";
+            string nextRate = data.IsMaxLevel ? L10n.Get("ui_max") : (frequency * nextMultiplier).ToString("0.0");
+            data.CurrentSpeed = L10n.GetFormatted("deck_stat_attack_speed", rate);
+            data.SpeedComparison = L10n.GetFormatted("deck_stat_attack_speed_compare", rate, nextRate);
         }
     }
 }

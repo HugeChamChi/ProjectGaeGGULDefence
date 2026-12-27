@@ -81,9 +81,9 @@ public static class ChoiceDescriptionChecks
         foreach (var text in new[] { card.simpleDescription, card.description })
         {
             string linked = linker.AddLinks(text, card.DescriptionTerms);
-            Assert(TermLinker.LinkedIds(linked).Distinct().SequenceEqual(new[] { "detonation" }),
-                "9109 residue text must open detonation in both modes, never mana.");
-            Assert(linked.Contains("기폭</color>"), "The detonation word must be interactive.");
+            Assert(new HashSet<string>(TermLinker.LinkedIds(linked)).SetEquals(new[] { "hack_stack", "skill_charge" }),
+                "9109 must link Hacking and Skill Charge in both description modes.");
+
             Assert(!linked.Contains("<u>") && !linked.Contains("▶"), "Terms use only colors without underline or video markers.");
         }
         Assert(TermLinker.LinkedIds(linker.AddLinks("해킹 스킬, 마나")).SequenceEqual(new[] { "hack_stack", "mana" }),

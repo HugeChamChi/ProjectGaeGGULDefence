@@ -8,7 +8,7 @@ public static class UnitBalanceRuntime
     [Serializable] private sealed class Settings { public bool UseRemote; }
     private static UnitBalanceSnapshot snapshot;
     private static bool? remoteRequired;
-    private const string TutorialSceneName = "TutorialScene";
+    private const string TutorialSceneName = SceneNames.Tutorial;
     private static bool warnedBundled;
     public static bool IsLoaded => snapshot != null;
     public static UnitBalanceSnapshot.UpgradePrice UpgradeCost(string id, int target) => snapshot != null

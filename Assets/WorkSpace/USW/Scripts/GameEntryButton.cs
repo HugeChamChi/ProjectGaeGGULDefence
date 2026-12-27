@@ -27,7 +27,7 @@ public class GameEntryButton : MonoBehaviour
     {
         if (_partySelectView == null)
         {
-            _staminaInsufficientPopup?.ShowMessage("출격 화면을 준비하지 못했습니다.");
+            _staminaInsufficientPopup?.ShowMessage(L10n.Get("sortie_screen_unavailable"));
             return;
         }
         _partySelectView.StartDefaultGame();

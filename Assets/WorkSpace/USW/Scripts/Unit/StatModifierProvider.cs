@@ -17,7 +17,7 @@ public sealed class StatModifierProvider
     public StatModifierSnapshot CaptureAttack()
     {
         var r = _attack;
-        r.ReplaceSource("Account", new[] { Scale(StatStage.AccountAttackScale, _unit.AccountUpgradeMultiplier * _unit.LevelAttackGrowth) });
+        r.ReplaceSource("Account", new[] { Scale(StatStage.AccountAttackScale, _unit.AccountStatMultiplier * _unit.LevelAttackGrowth) });
         r.ReplaceSource("Level", new[] { Flat(StatStage.LevelAttackFlat, Level(UnitBonusStat.AttackFlat)), Flat(StatStage.LevelAttackRatio, Level(UnitBonusStat.AttackPercent)) });
         r.ReplaceSource("Alphan", new[] { Flat(StatStage.AlphanAttackRatio, _deps?.Alphan?.GlobalAttackBonus ?? 0f) });
         r.ReplaceSource("Upgrade", new[] { Scale(StatStage.UpgradeAttackScale, AttackUpgrade) });

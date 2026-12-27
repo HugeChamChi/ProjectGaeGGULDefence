@@ -83,7 +83,7 @@ public sealed class HackingHud : MonoBehaviour
             _totalConsumed = _runtime.TotalConsumed;
         }
         _gauge.Tick(Time.time, Vector2.zero);
-        _reserved.text = _runtime.Ledger.Reserved > 0 ? $"확보 중 {_runtime.Ledger.Reserved}" : string.Empty;
+        _reserved.text = _runtime.Ledger.Reserved > 0 ? L10n.GetFormatted("battle_hack_reserved", _runtime.Ledger.Reserved) : string.Empty;
         _reserved.rectTransform.anchoredPosition = new Vector2(max.x - 104, min.y - 330);
     }
     private void OnDestroy() { if (_parent != null) Destroy(_parent.gameObject); }

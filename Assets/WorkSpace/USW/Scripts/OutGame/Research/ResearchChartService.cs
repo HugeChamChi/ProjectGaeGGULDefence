@@ -87,6 +87,9 @@ public sealed class ResearchChartService : IDisposable
             _trees = pending; pending = null;
             completion.TrySetResult();
         }
+        // 내부 30초 제한은 취소가 아닌 실패로 알린다. 호출부는 취소를 화면 종료로 보고 재시도를 띄우지 않는다.
+        catch (OperationCanceledException) when (!_lifetime.IsCancellationRequested)
+        { completion.TrySetException(new TimeoutException("Research chart load timed out")); }
         catch (Exception error) { completion.TrySetException(error); }
         finally
         {

@@ -7,7 +7,7 @@ public static class CouponRewardParser
     /// <summary>Parses explicit Gold/Diamond/Dia/Stamina JSON or chart items with those exact currency identifiers.</summary>
     public static bool TryParse(string response, out CouponReceipt receipt, out string error)
     {
-        receipt = null; error = "쿠폰 보상 형식을 확인할 수 없습니다. 고객지원에 문의해 주세요.";
+        receipt = null; error = L10n.Get("coupon_reward_invalid");
         try
         {
             var json = JsonMapper.ToObject(response);

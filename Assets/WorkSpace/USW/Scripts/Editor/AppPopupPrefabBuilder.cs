@@ -36,8 +36,18 @@ public static class AppPopupPrefabBuilder
     {
         var copy = Object.Instantiate(source.gameObject);
         copy.name = "AppConfirmPopup";
+        var confirm = new SerializedObject(copy.GetComponent<UI_Popup_Confirm>());
+        confirm.FindProperty("_yesKey").stringValue = "ui_btn_yes";
+        confirm.ApplyModifiedPropertiesWithoutUndo();
         Label(copy.transform, "Window/Yes_Button/Label", "예");
-        Label(copy.transform, "Window/No_Button/Label", "아니요");
+        // 긴 문구는 제목은 줄이고 설명은 줄을 바꾼다
+        var title = copy.transform.Find("Window/Title").GetComponent<TMP_Text>();
+        title.rectTransform.sizeDelta = new Vector2(700, 96);
+        title.enableAutoSizing = true; title.fontSizeMin = 40; title.fontSizeMax = 60;
+        var description = copy.transform.Find("Window/TextBox/Description").GetComponent<TMP_Text>();
+        description.textWrappingMode = TextWrappingModes.Normal;
+        description.enableAutoSizing = true; description.fontSizeMin = 28; description.fontSizeMax = 40;
+        HSD.Editor.LocalizationCsv.Attach(copy.transform.Find("Window/No_Button/Label").GetComponent<TMP_Text>(), "ui_btn_no");
         Save(copy, "AppConfirmPopup");
     }
 
@@ -105,7 +115,8 @@ public static class AppPopupPrefabBuilder
         amount.rectTransform.anchoredPosition = new Vector2(0, 26);
         slot.gameObject.SetActive(false);
 
-        var hint = Text("Hint", rootRect, font, "화면을 터치하면 닫힙니다", 36, new Color(1, 1, 1, 0.85f));
+        var hint = Text("Hint", rootRect, font, "", 36, new Color(1, 1, 1, 0.85f));
+        HSD.Editor.LocalizationCsv.Attach(hint, "ui_touch_to_close");
         hint.rectTransform.sizeDelta = new Vector2(900, 60);
         hint.rectTransform.anchoredPosition = new Vector2(0, -220);
 

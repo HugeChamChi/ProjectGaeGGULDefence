@@ -100,7 +100,8 @@ async function chartUpload(args, script = 'chart-upload.mjs') {
   try { ({ stdout } = await execUpload(process.execPath, [path.join(projectRoot, 'Tools/backnd-mcp', script), ...args], { cwd: projectRoot, windowsHide: true, timeout: 400_000 })); }
   catch (error) { if (!error.stdout) throw error; stdout = error.stdout; }
   const result = JSON.parse(stdout.trim().split('\n').pop());
-  if (!result.ok) throw Error(`${result.code}: ${result.message}` + (result.tables ? '\n' + JSON.stringify(result.tables, null, 2) : ''));
+  const detail = result.tables ?? result.types; // db-table은 tables, game-log check는 types에 원인이 있다.
+  if (!result.ok) throw Error(`${result.code}: ${result.message}` + (detail ? '\n' + JSON.stringify(detail, null, 2) : ''));
   return result;
 }
 
@@ -146,6 +147,18 @@ register('delete_db_account_rows', '뒤끝 데이터베이스에서 한 계정(o
   environment: z.enum(['DEV', 'LIVE']), owner, table: ownerTable, confirmLive: z.boolean().default(false),
 }, ({ environment, owner, table, confirmLive }) => chartUpload(['delete-rows', '--env', environment, '--owner', owner,
   ...(table ? ['--table', table] : []), ...(confirmLive ? ['--confirm-live'] : [])], 'db-table.mjs'), false, true, true);
+
+const logSince = z.number().positive().max(43_200).optional().describe('최근 몇 분의 로그만 볼지. 생략하면 최신 limit건.');
+register('game_log_check', '분석용 게임 로그(tools/backnd-mcp/GAME-LOG.md)를 뒤끝 콘솔에서 읽어 명세와 대조합니다: 키 묶음·app_ver·명세 값·정수, require 종류가 기간 안에 있는지(보관 기간은 보고만). 콘솔 반영은 최대 5분 늦습니다. 읽기 전용. 뒤끝 콘솔 로그인 필요.', {
+  environment, sinceMinutes: logSince, require: z.string().regex(/^(all|[a-z_]+(,[a-z_]+)*)$/).optional().describe('쉼표로 나눈 종류 또는 all.'),
+  limit: z.number().int().min(1).max(100).default(50).describe('종류마다 받을 최신 행 수. 기간 안 행이 이보다 많으면 truncated.'),
+}, ({ environment, sinceMinutes, require, limit }) => chartUpload(['check', '--env', environment, '--limit', String(limit),
+  ...(sinceMinutes ? ['--since', String(sinceMinutes)] : []), ...(require ? ['--require', require] : [])], 'game-log.mjs'), true, true);
+
+register('game_log_rows', '분석용 게임 로그 한 종류(접두어 없이, 예: battle_end)의 최근 행(시각·필드만)을 뒤끝 콘솔에서 읽습니다. 읽기 전용. 뒤끝 콘솔 로그인 필요.', {
+  environment, type: z.string().regex(/^[a-z_]+$/), sinceMinutes: logSince, limit: z.number().int().min(1).max(100).default(20),
+}, ({ environment, type, sinceMinutes, limit }) => chartUpload(['rows', '--env', environment, '--type', type, '--limit', String(limit),
+  ...(sinceMinutes ? ['--since', String(sinceMinutes)] : [])], 'game-log.mjs'), true, true);
 
 register('backnd_function_setup', '공식 뒤끝펑션 CLI와 지정 환경의 인증 등록 상태를 확인합니다. 인증 값은 반환하지 않습니다.', {
   environment,

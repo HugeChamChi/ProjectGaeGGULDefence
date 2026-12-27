@@ -63,6 +63,8 @@ namespace HSD.UI.Setting
                 case "settings.setVibration": _presenter.OnVibrationChanged(RequireBool(argument)); break;
                 case "settings.frame.previous": if (CurrentFrame() == 60) FrameRatePreference.Set(30); break;
                 case "settings.frame.next": if (CurrentFrame() == 30) FrameRatePreference.Set(60); break;
+                case "settings.language.previous": _presenter.OnLanguageClicked(-1); break;
+                case "settings.language.next": _presenter.OnLanguageClicked(1); break;
                 case "settings.close": if (_closing) return; _closing = true; _host.Close(); break;
                 case "settings.restart": if (!_ingame) throw new InvalidOperationException("Restart is unavailable in lobby"); _presenter.OnRestartClicked(); break;
                 case "settings.lobby": if (!_ingame) throw new InvalidOperationException("Already in lobby"); _presenter.OnGoToLobbyClicked(); break;

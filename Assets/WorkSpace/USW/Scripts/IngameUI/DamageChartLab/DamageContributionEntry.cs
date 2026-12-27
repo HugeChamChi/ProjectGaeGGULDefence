@@ -14,8 +14,8 @@ public sealed class DamageContributionEntry
     /// <summary>유닛·토템·족장의 저작된 표시명.</summary>
     public string DisplayName => Source switch
     {
-        UnitData unit => unit.unitName,
-        TotemData totem => totem.totemName,
+        UnitData unit => unit.DisplayName,
+        TotemData totem => totem.DisplayName,
         ChieftainData chief => chief.DisplayName,
         _ => Source != null ? Source.name : string.Empty
     };

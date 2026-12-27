@@ -68,15 +68,15 @@ public class TitlePresenter : IInitializable, ITickable, IAsyncStartable, System
     {
         try
         {
-            _view?.SetStatus("로그인 중…");
-            await _sceneChangeManager.TransitionToSceneAsync("LobbyScene",
+            _view?.SetStatus(L10n.Get("title_logging_in"));
+            await _sceneChangeManager.TransitionToSceneAsync(SceneNames.Lobby,
                 beforeLoad: () => _initialization.InitializeAsync(_cancellation));
         }
         catch (System.OperationCanceledException) { }
         catch (System.Exception error)
         {
             Debug.LogWarning("[Title] 초기화 실패: " + error.Message);
-            if (_view != null) _view.SetStatus("연결에 실패했습니다. 화면을 눌러 다시 시도해 주세요.");
+            if (_view != null) _view.SetStatus(L10n.Get("title_connect_failed"));
         }
         finally { _isProcessing = false; }
     }

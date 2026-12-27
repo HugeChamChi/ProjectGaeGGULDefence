@@ -24,6 +24,9 @@ public sealed class AppInitialization : IDisposable
 
     /// <summary>Google 계정 선택을 이 빌드에서 쓸 수 있는지(Android + Play 게임즈 설정).</summary>
     public bool CanUseGoogle => _identity.IsAvailable;
+    /// <summary>기기에 남은 미연동 게스트는 로비에서 Google 연동 후에만 계정을 바꿀 수 있다.</summary>
+    public bool HasSavedGuest => CanUseGuest && Backend.IsInitialized && !string.IsNullOrEmpty(Backend.BMember.GetGuestID());
+    public bool CanUseGuest => !GoogleAccountAuth.PrefersIdentityLogin && !GoogleAccountAuth.PrefersGoogleLogin && !GoogleAccountAuth.SwitchPending;
 
     /// <summary>다른 기기가 같은 계정으로 로그인해 이 기기의 세션이 끊겼는지. 다시 로그인하면 해제된다.</summary>
     public bool SessionReplaced => _sessionReplaced;
@@ -31,7 +34,7 @@ public sealed class AppInitialization : IDisposable
     /// <summary>저장된 로그인(Google 연동·게스트·전환 복구)이 없어 첫 실행 선택이 필요한지.</summary>
     public bool NeedsLoginChoice()
     {
-        if (GoogleAccountAuth.PrefersIdentityLogin || GoogleAccountAuth.PrefersGoogleLogin || GoogleAccountAuth.SwitchPending) return false;
+        if (!CanUseGuest) return false;
         // 초기화 실패는 선택 대신 기존 로그인 경로가 오류로 보고한다.
         if (!Backend.IsInitialized && !Backend.Initialize().IsSuccess()) return false;
         return string.IsNullOrEmpty(Backend.BMember.GetGuestID());
@@ -58,6 +61,16 @@ public sealed class AppInitialization : IDisposable
         }
         await operation.Task.AttachExternalCancellation(cancellationToken);
     }
+
+    // 지금 뒤끝 세션이 마지막으로 연동한 계정인지. 기록이 없으면 통과시킨다.
+    private static bool IsRememberedOwner =>
+        string.IsNullOrEmpty(GoogleAccountAuth.IdentityOwner) || GoogleAccountAuth.IdentityOwner == Backend.UserInDate;
+
+    // 토큰이 없거나(400) 끊기거나(401, 다른 기기 로그인 등) 만료된(410) 경우. 같은 코드로 오는 점검과 통신 실패는 뺀다.
+    private static bool IsSessionGone(BackendReturnObject response) =>
+        response.StatusCode == 410
+        || response.StatusCode == 401 && !response.IsMaintenanceError()
+        || response.StatusCode == 400 && !response.IsClientRequestFailError();
 
     // Development 빌드는 Credential Manager 실패 사유를 함께 띄운다(기기 로그 없이 원인 확인).
     private static string GoogleSignInFailed()
@@ -97,6 +110,8 @@ public sealed class AppInitialization : IDisposable
             bool firstGoogle = start == StartLogin.Google && !identityLogin && !GoogleAccountAuth.PrefersGoogleLogin;
             if (firstGoogle)
             {
+                if (!string.IsNullOrEmpty(Backend.BMember.GetGuestID()))
+                    throw new InvalidOperationException(L10n.Get("account_logout_need_link"));
                 string idToken = await _identity.RequestIdTokenAsync(true, token);
                 RestartLimit();
                 if (string.IsNullOrEmpty(idToken)) throw new InvalidOperationException(GoogleSignInFailed());
@@ -106,23 +121,42 @@ public sealed class AppInitialization : IDisposable
             {
                 // First restore the SDK-owned Google session without showing an account picker.
                 BackendReturnObject restored = null;
-                if (!recoveringSwitch)
+                if (!recoveringSwitch && start != StartLogin.Google)
                 {
                     var restore = new UniTaskCompletionSource<BackendReturnObject>();
                     Backend.BMember.LoginWithTheBackendToken(result => restore.TrySetResult(result));
                     restored = await restore.Task.AttachExternalCancellation(token);
                     RestartLimit();
                 }
-                if (restored != null && restored.IsSuccess()) login.TrySetResult(restored);
+                bool restoredSession = restored != null && restored.IsSuccess();
+                if (restoredSession && IsRememberedOwner) login.TrySetResult(restored);
                 else
                 {
-                    string idToken = await _identity.RequestIdTokenAsync(recoveringSwitch, token);
-                    RestartLimit();
+                    if (restored != null && !restoredSession)
+                    {
+                        UnityEngine.Debug.LogWarning($"[Login] 저장된 Google 세션을 복원하지 못했습니다: {restored.GetStatusCode()} / {restored.GetErrorCode()}");
+                        if (!IsSessionGone(restored)) throw new InvalidOperationException(DescribeLoginFailure(restored));
+                    }
+                    // 자동 인증은 NoCredential로 끝나면 재시도해도 같다. 실패하거나 게임 계정이 없으면 계정 선택창으로 한 번만 더 받는다.
+                    string idToken;
+                    bool linked = false;
+                    for (bool pick = recoveringSwitch || restoredSession || start == StartLogin.Google; ; pick = true)
+                    {
+                        idToken = await _identity.RequestIdTokenAsync(pick, token);
+                        RestartLimit();
+                        if (!string.IsNullOrEmpty(idToken))
+                        {
+                            var exists = new UniTaskCompletionSource<BackendReturnObject>();
+                            Backend.BMember.CheckUserInBackend(idToken, FederationType.Google, result => exists.TrySetResult(result));
+                            var found = await exists.Task.AttachExternalCancellation(token);
+                            RestartLimit();
+                            linked = found.StatusCode == 200;
+                            if (!linked && found.StatusCode != 204) throw new InvalidOperationException(DescribeLoginFailure(found)); // 204: 미가입
+                        }
+                        if (linked || pick) break;
+                    }
                     if (string.IsNullOrEmpty(idToken)) throw new InvalidOperationException(GoogleSignInFailed());
-                    var exists = new UniTaskCompletionSource<bool>();
-                    Backend.BMember.CheckUserInBackend(idToken, FederationType.Google, result => exists.TrySetResult(result.StatusCode == 200));
-                    if (!await exists.Task.AttachExternalCancellation(token)) throw new InvalidOperationException("연동된 Google 게임 계정을 확인하지 못했습니다.");
-                    RestartLimit();
+                    if (!linked) throw new InvalidOperationException("연동된 Google 게임 계정을 확인하지 못했습니다.");
                     Backend.BMember.AuthorizeFederation(idToken, FederationType.Google, result => login.TrySetResult(result));
                 }
             }
@@ -152,7 +186,7 @@ public sealed class AppInitialization : IDisposable
             if (!response.IsSuccess()) throw new InvalidOperationException(DescribeLoginFailure(response));
             if (identityLogin)
             {
-                if (!recoveringSwitch && !string.IsNullOrEmpty(GoogleAccountAuth.IdentityOwner) && GoogleAccountAuth.IdentityOwner != Backend.UserInDate)
+                if (!recoveringSwitch && !IsRememberedOwner)
                     throw new InvalidOperationException("마지막으로 연동한 Google 계정으로 로그인해 주세요.");
                 GoogleAccountAuth.RememberIdentityLogin(); GoogleAccountAuth.SetSwitchPending(false);
             }

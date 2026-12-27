@@ -50,8 +50,6 @@ public class TotemRewardSettings : ScriptableObject
     [SerializeField, Min(10f)] private float _overviewDescriptionSize = 42f;
     [SerializeField, Min(10f)] private float _detailNameSize = 72f;
     [SerializeField, Min(10f)] private float _detailDescriptionSize = 44f;
-    [SerializeField] private string _confirmLabel = "확정";
-    [SerializeField] private string _swipeHint = "좌우로 넘겨 비교";
 
     [Header("크기 (기준 해상도 1080x1920)")]
     [SerializeField, Min(50f)] private float _overviewIconSize = 380f;
@@ -89,8 +87,6 @@ public class TotemRewardSettings : ScriptableObject
     public float OverviewDescriptionSize => _overviewDescriptionSize;
     public float DetailNameSize => _detailNameSize;
     public float DetailDescriptionSize => _detailDescriptionSize;
-    public string ConfirmLabel => _confirmLabel;
-    public string SwipeHint => _swipeHint;
     public float OverviewIconSize => _overviewIconSize;
     public float DetailIconSize => _detailIconSize;
     public TotemDisplaySettings RangeDisplaySettings => _rangeDisplaySettings;

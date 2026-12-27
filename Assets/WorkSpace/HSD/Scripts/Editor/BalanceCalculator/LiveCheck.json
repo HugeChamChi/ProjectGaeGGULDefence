@@ -1,0 +1,49 @@
+{
+    "measuredUtc": "2026-12-21T10:34:00.8375604Z",
+    "defense": 27.020621295901216,
+    "defenseScale": 500.0,
+    "entries": [
+        {
+            "name": "베탕 Lv1",
+            "calculatedDps": 135.11736060820329,
+            "measuredDps": 133.34833333333334,
+            "seconds": 90.0
+        },
+        {
+            "name": "베탕 Lv12",
+            "calculatedDps": 1230.7822686105542,
+            "measuredDps": 1266.9340369393146,
+            "seconds": 120.01666666666663
+        },
+        {
+            "name": "디시그망 Lv1",
+            "calculatedDps": 144.1686751022991,
+            "measuredDps": 137.68666666666668,
+            "seconds": 90.0
+        },
+        {
+            "name": "디시그망 Lv12",
+            "calculatedDps": 219.91623464925966,
+            "measuredDps": 227.57777777777779,
+            "seconds": 90.0
+        },
+        {
+            "name": "델탕 Lv1",
+            "calculatedDps": 119.69999651759874,
+            "measuredDps": 119.06666666666666,
+            "seconds": 60.0
+        },
+        {
+            "name": "감망 Lv1 · 스택 0",
+            "calculatedDps": 98.41999664519249,
+            "measuredDps": 97.97666666666668,
+            "seconds": 120.0
+        },
+        {
+            "name": "베탕 3 + 디시그망 2 Lv6",
+            "calculatedDps": 2071.463828926321,
+            "measuredDps": 2089.7994444444444,
+            "seconds": 90.0
+        }
+    ]
+}

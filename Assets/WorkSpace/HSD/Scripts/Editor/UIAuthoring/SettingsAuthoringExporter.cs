@@ -46,8 +46,8 @@ public static class SettingsAuthoringExporter
             BindButton(nodes, Reference<Button>(panel, "btn_BackgroundClose"), "settings.close", "backgroundClose");
             BindButton(nodes, Reference<Button>(panel, "btn_Restart"), "settings.restart", "restartButton", true);
             BindButton(nodes, Reference<Button>(panel, "btn_GoToLobby"), "settings.lobby", "lobbyButton", true);
-            var language = Reference<Button>(panel, "btn_Language");
-            if (language != null) { Find(nodes, language.transform)?.SetAttributeValue("active", "false"); Report.Add("BLOCKED incomplete language command: not exposed as a completed feature"); }
+            BindButton(nodes, Reference<Button>(panel, "btn_PreviousLanguage"), "settings.language.previous", "languagePrevious");
+            BindButton(nodes, Reference<Button>(panel, "btn_Language"), "settings.language.next", "languageNext");
             BindSwitch(nodes, Reference<UI_SlidingToggle>(panel, "toggle_Vibration"), "settings.vibration", "settings.setVibration");
             BindSwitch(nodes, Reference<UI_SlidingToggle>(panel, "toggle_DamageFloater"), "settings.damageNumbers", "settings.setDamageNumbers");
             foreach (var frame in root.GetComponentsInChildren<UI_FrameRateSelector>(true))
@@ -161,7 +161,7 @@ public static class SettingsAuthoringExporter
                     A(data, "controlWidth", layout.childControlWidth); A(data, "controlHeight", layout.childControlHeight); A(data, "expandWidth", layout.childForceExpandWidth); A(data, "expandHeight", layout.childForceExpandHeight); break;
                 case LayoutElement layout: data = new XElement("LayoutElement"); A(data, "ignore", layout.ignoreLayout); A(data, "minWidth", layout.minWidth); A(data, "minHeight", layout.minHeight); A(data, "preferredWidth", layout.preferredWidth); A(data, "preferredHeight", layout.preferredHeight); A(data, "flexibleWidth", layout.flexibleWidth); A(data, "flexibleHeight", layout.flexibleHeight); break;
                 case ContentSizeFitter fitter: data = new XElement("SizeFitter"); A(data, "horizontal", (int)fitter.horizontalFit); A(data, "vertical", (int)fitter.verticalFit); break;
-                case UI_SettingPanel_Base _: case UI_SoundSettingSlot _: case UI_FrameRateSelector _: case GaeGGUL.Animation.Anim_InOutBase _:
+                case UI_SettingPanel_Base _: case UI_SoundSettingSlot _: case UI_FrameRateSelector _: case LocalizedText _: case GaeGGUL.Animation.Anim_InOutBase _:
                     Report.Add("ADAPTER " + AnimationUtility.CalculateTransformPath(rect, _root) + " : " + component.GetType().Name); break;
                 default: if (_nativeVisual) break; throw new FormatException("Blocked unsupported component " + component.GetType().FullName + " at " + rect.name);
             }
@@ -215,7 +215,7 @@ public static class SettingsAuthoringExporter
         State("settings.damageNumbers", "bool", "true"); State("settings.vibration", "bool", "true"); State("settings.frameRate", "number", "30");
         State("settings.frame.canPrevious", "bool", "false"); State("settings.frame.canNext", "bool", "true"); State("context.ingame", "bool", "false");
         Command("settings.setDamageNumbers", "bool"); Command("settings.setVibration", "bool");
-        foreach (string key in new[] { "settings.close", "settings.restart", "settings.lobby", "settings.frame.previous", "settings.frame.next" }) Command(key, "none");
+        foreach (string key in new[] { "settings.close", "settings.restart", "settings.lobby", "settings.frame.previous", "settings.frame.next", "settings.language.previous", "settings.language.next" }) Command(key, "none");
         return catalog;
         void State(string key, string type, string value, string min = null, string max = null) { var item = new XElement("State", new XAttribute("key", key), new XAttribute("type", type), new XAttribute("default", value)); if (min != null) item.Add(new XAttribute("min", min), new XAttribute("max", max)); catalog.Add(item); }
         void Command(string key, string type) => catalog.Add(new XElement("Command", new XAttribute("key", key), new XAttribute("type", type)));

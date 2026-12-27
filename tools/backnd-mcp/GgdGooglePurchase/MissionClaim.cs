@@ -162,8 +162,9 @@ internal static class MissionClaim
     {
         string target = MailRewards.Text(request, "claimTargetId");
         var parts = target?.Split('/');
+        var attempt = economy.ReadRequestId(request["requestId"]);
         if (parts is not { Length: 3 } || target.Length > MaxKeyLength * 3 || parts[1].Length == 0 || parts[2].Length == 0
-            || !MailRewards.RetryId(request, out var attempt)) return EconomyService.Status("invalid_request");
+            || attempt == null) return EconomyService.Status("invalid_request");
         string key = ClaimKey(owner, target);
         string input = MailRewards.Input(target);
         var previous = await economy.ReadOperationAsync(key);
@@ -171,6 +172,7 @@ internal static class MissionClaim
         string binding = await economy.BindClaimRequestAsync(owner, attempt, Action, input);
         if (binding != null) return EconomyService.Status(binding);
         if (previous != null) return await economy.ReplayAsync(previous, owner, Action, input);
+        if (economy.Expired(attempt)) return EconomyService.Status("request_expired");
 
         var catalog = Load(runtime, environment, readChart);
         if (catalog == null) return EconomyService.Status("catalog_unavailable");

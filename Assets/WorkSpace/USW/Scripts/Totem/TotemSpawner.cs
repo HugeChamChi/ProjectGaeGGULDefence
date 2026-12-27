@@ -229,6 +229,6 @@ public class TotemSpawner : MonoBehaviour
         float refund = 0f;
         if (refund > 0f)
             _currencyManager.AddCurrency(refund);
-        _centerToast?.Show("토템이 판매되었습니다", CenterToastKind.Info);
+        _centerToast?.Show(L10n.Get("totem_sold"), CenterToastKind.Info);
     }
 }

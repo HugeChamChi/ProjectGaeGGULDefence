@@ -80,7 +80,7 @@ public class Drone_Deltan : HackingDroneSpawner
     {
         if (_droneManager != null && currentCell != null)
             _droneManager.Hacking.SetCapacityBonus(this, Mathf.RoundToInt(LevelStat(UnitBonusStat.HackingCapacityFlat)));
-        if (CurrentLevel < 15) { _postHackingRemaining = 0; }
+        if (LevelStat(UnitBonusStat.HackingPostSpeedPercent) <= 0f) _postHackingRemaining = 0;
     }
     protected override void OnUnitPlaced()
     {

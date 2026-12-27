@@ -72,7 +72,7 @@ public sealed class BossClearNoticeLab : MonoBehaviour, IFxLabPlayable
     internal BossClearNoticeSettings Settings => _settings;
     internal TimerBonusLab TimerLab => _timerLab;
     internal TimerBonusSprites Sprites => _sprites;
-    internal string Title => _settings.Title;
+    internal string Title => L10n.Get("boss_clear_title");
     internal string SubText => _subText;
     /// <summary>이번 프레임 진행 초 (히트스톱·정지 중 0).</summary>
     internal float Step { get; private set; }
@@ -199,7 +199,7 @@ public sealed class BossClearNoticeLab : MonoBehaviour, IFxLabPlayable
         float bonus = _timerLab.Bonus;
         if (bonus == _lastBonus) return;
         _lastBonus = bonus;
-        _subText = string.Format(CultureInfo.InvariantCulture, _settings.SubFormat, bonus.ToString("0", CultureInfo.InvariantCulture));
+        _subText = L10n.GetFormatted("boss_clear_time_bonus", bonus.ToString("0", CultureInfo.InvariantCulture));
     }
 
     private void Refresh()

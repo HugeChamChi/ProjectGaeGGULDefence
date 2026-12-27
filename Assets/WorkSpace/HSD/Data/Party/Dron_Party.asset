@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ec941a737908464292941e94f0024e4, type: 3}
   m_Name: Dron_Party
   m_EditorClassIdentifier: 
-  partyName: "\uB4DC\uB860 \uB371"
+  NameKey: party_drone
   isUnlock: 1
   unitDataList:
   - {fileID: 11400000, guid: 8ff5f3f4c238125409999a555e201aad, type: 2}

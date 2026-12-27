@@ -50,7 +50,7 @@ public sealed class WebCouponService
     /// <summary>Opens the browser exactly once per tap interval; never submits a coupon or reports success.</summary>
     public bool TryOpen(out string message)
     {
-        if (EconomyGateway.Enabled) { message = "먼저 서버 쿠폰 수령 상태를 확인해 주세요."; return false; }
+        if (EconomyGateway.Enabled) { message = L10n.Get("webcoupon_check_first"); return false; }
         return TryOpenCore(out message);
     }
 
@@ -61,18 +61,18 @@ public sealed class WebCouponService
             TryOpen(out string legacyMessage);
             return legacyMessage;
         }
-        if (!IsAuthenticated) return "로그인한 뒤 쿠폰을 등록해 주세요.";
-        if (IsBusy) return "우편을 확인하고 있습니다. 잠시 기다려 주세요.";
-        if (_gateway.Now - _lastLaunch < LaunchCooldownSeconds) return "쿠폰 페이지를 여는 중입니다.";
+        if (!IsAuthenticated) return L10n.Get("webcoupon_need_login");
+        if (IsBusy) return L10n.Get("webcoupon_mail_busy");
+        if (_gateway.Now - _lastLaunch < LaunchCooldownSeconds) return L10n.Get("webcoupon_opening");
         string owner = _gateway.Owner, uid = _gateway.Uid;
         _checkingRegistration = true;
         try
         {
             string status = await _gateway.CheckRegistrationAsync().AttachExternalCancellation(token);
             if (!IsAuthenticated || owner != _gateway.Owner || uid != _gateway.Uid)
-                return "계정이 변경되었습니다. 현재 계정으로 쿠폰 페이지를 다시 열어 주세요.";
-            if (status is "coupon_disabled" or "coupon_not_configured") return "서버 쿠폰 지급을 준비 중입니다.";
-            if (status != "ready") return "쿠폰 수령 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+                return L10n.Get("webcoupon_account_changed");
+            if (status is "coupon_disabled" or "coupon_not_configured") return L10n.Get("coupon_preparing");
+            if (status != "ready") return L10n.Get("webcoupon_status_failed");
             TryOpenCore(out string message);
             return message;
         }
@@ -82,15 +82,15 @@ public sealed class WebCouponService
 
     private bool TryOpenCore(out string message)
     {
-        if (!IsAuthenticated) { message = "로그인한 뒤 쿠폰을 등록해 주세요."; return false; }
-        if (_gateway.Now - _lastLaunch < LaunchCooldownSeconds) { message = "쿠폰 페이지를 여는 중입니다."; return false; }
+        if (!IsAuthenticated) { message = L10n.Get("webcoupon_need_login"); return false; }
+        if (_gateway.Now - _lastLaunch < LaunchCooldownSeconds) { message = L10n.Get("webcoupon_opening"); return false; }
         if (_config == null || !TryBuildUrl(_config.PageUrl, _gateway.Uid, out string url))
-        { message = "쿠폰 페이지를 준비 중입니다. 잠시 후 다시 시도해 주세요."; return false; }
+        { message = L10n.Get("webcoupon_page_preparing"); return false; }
         string owner = _gateway.Owner, uid = _gateway.Uid;
         try { _gateway.OpenUrl(url); }
-        catch (Exception) { message = "브라우저를 열지 못했습니다. 다시 시도해 주세요."; return false; }
+        catch (Exception) { message = L10n.Get("webcoupon_browser_failed"); return false; }
         _lastLaunch = _gateway.Now; _openedOwner = owner; _openedUid = uid; _awaitingReturn = true;
-        message = "웹페이지에서 등록 결과를 확인해 주세요. 등록에 성공하면 우편함에서 선물을 받을 수 있습니다.";
+        message = L10n.Get("webcoupon_check_web");
         return true;
     }
     /// <summary>Refreshes on browser return only for the account that opened the page; duplicate focus/pause events coalesce.</summary>
@@ -98,28 +98,28 @@ public sealed class WebCouponService
     {
         if (!_awaitingReturn) return null;
         if (!IsAuthenticated || _openedOwner != _gateway.Owner || _openedUid != _gateway.Uid)
-        { _awaitingReturn = false; return "계정이 변경되었습니다. 현재 계정으로 쿠폰 페이지를 다시 열어 주세요."; }
-        if (IsBusy) return "우편을 확인하고 있습니다. 잠시 기다려 주세요.";
+        { _awaitingReturn = false; return L10n.Get("webcoupon_account_changed"); }
+        if (IsBusy) return L10n.Get("webcoupon_mail_busy");
         _awaitingReturn = false;
         return await RefreshAsync(token);
     }
     /// <summary>Loads pending mail and recovers previously captured legacy receipts; never submits a coupon.</summary>
     public async UniTask<string> RefreshAsync(CancellationToken token)
     {
-        if (!IsAuthenticated) return "로그인한 뒤 우편을 확인해 주세요.";
-        if (IsBusy) return "우편을 확인하고 있습니다. 잠시 후 다시 시도해 주세요.";
+        if (!IsAuthenticated) return L10n.Get("webcoupon_mail_need_login");
+        if (IsBusy) return L10n.Get("webcoupon_mail_busy_retry");
         _refreshing = true; string owner = _gateway.Owner;
         try
         {
             string legacy = await _gateway.RecoverLegacyAsync().AttachExternalCancellation(token);
-            if (owner != _gateway.Owner || !IsAuthenticated) return "계정이 변경되었습니다. 현재 계정의 우편함을 확인해 주세요.";
+            if (owner != _gateway.Owner || !IsAuthenticated) return L10n.Get("webcoupon_mail_changed");
             await _gateway.ReloadMailAsync().AttachExternalCancellation(token);
-            if (owner != _gateway.Owner || !IsAuthenticated) return "계정이 변경되었습니다. 현재 계정의 우편함을 확인해 주세요.";
-            string status = string.IsNullOrEmpty(_gateway.MailStatus) ? "쿠폰 우편을 확인했습니다. 웹페이지의 등록 결과도 함께 확인해 주세요." : _gateway.MailStatus;
-            return string.IsNullOrEmpty(legacy) ? status : "이전 쿠폰 처리: " + legacy + "\n" + status;
+            if (owner != _gateway.Owner || !IsAuthenticated) return L10n.Get("webcoupon_mail_changed");
+            string status = string.IsNullOrEmpty(_gateway.MailStatus) ? L10n.Get("webcoupon_mail_checked") : _gateway.MailStatus;
+            return string.IsNullOrEmpty(legacy) ? status : L10n.GetFormatted("webcoupon_previous", legacy, status);
         }
-        catch (OperationCanceledException) { return "우편 확인이 중단되었습니다. 우편함을 열면 다시 확인합니다."; }
-        catch (Exception) { return "우편을 확인하지 못했습니다. 우편함을 열면 다시 확인합니다."; }
+        catch (OperationCanceledException) { return L10n.Get("webcoupon_mail_stopped"); }
+        catch (Exception) { return L10n.Get("webcoupon_mail_failed"); }
         finally { _refreshing = false; }
     }
 }

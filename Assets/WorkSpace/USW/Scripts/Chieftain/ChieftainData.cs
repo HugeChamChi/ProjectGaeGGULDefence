@@ -7,8 +7,10 @@ public sealed class ChieftainData : ScriptableObject
 {
     /// <summary>Existing backend chief ID when authored; zero means no saved-ID mapping.</summary>
     [FormerlySerializedAs("chieftainId")] public int ChieftainId;
+    /// <summary>Text key of the selection display name (Common.csv).</summary>
+    [FormerlySerializedAs("chieftainName"), FormerlySerializedAs("DisplayName")] public string NameKey;
     /// <summary>Selection display name.</summary>
-    [FormerlySerializedAs("chieftainName")] public string DisplayName;
+    public string DisplayName => L10n.Get(NameKey);
     /// <summary>Selection portrait and fallback skill icon.</summary>
     public Sprite Icon;
     /// <summary>The complete card pool for this selection.</summary>

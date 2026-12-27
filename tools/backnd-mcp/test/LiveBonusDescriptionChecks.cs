@@ -20,7 +20,8 @@ public static class LiveBonusDescriptionChecks {
   var content=new GameObject("BonusRows",typeof(RectTransform));content.transform.SetParent(canvas.transform,false);
   var texts=new TMP_Text[5];
   for(int i=0;i<5;i++){
-   var row=new GameObject("LevelBonus_"+((i+1)*3),typeof(RectTransform));row.transform.SetParent(content.transform,false);
+   var row=new GameObject("LevelBonus_"+i,typeof(RectTransform));row.transform.SetParent(content.transform,false);
+   var badge=new GameObject("RequiredLevel",typeof(RectTransform));badge.transform.SetParent(row.transform,false);new GameObject("LevelLabel",typeof(RectTransform),typeof(TextMeshProUGUI)).transform.SetParent(badge.transform,false);
    var text=new GameObject("BonusDescription",typeof(RectTransform),typeof(TextMeshProUGUI));text.transform.SetParent(row.transform,false);texts[i]=text.GetComponent<TMP_Text>();
   }
   try{

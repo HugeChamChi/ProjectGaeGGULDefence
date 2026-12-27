@@ -15,6 +15,10 @@ public class ExpLevelData : ScriptableObject
         600, 650, 700, 750, 800
     };
 
+    [Tooltip("인게임 최대 레벨 (앱 내장 값. RunBalance 차트의 Exp.MaxLevel이 우선한다)")]
+    [SerializeField, Min(1)] private int maxLevel = 20;
+    public int MaxLevel => maxLevel;
+
     public int LevelCount => expRequired?.Length ?? 0;
 
     public float GetExpRequired(int level)

@@ -37,19 +37,18 @@ public abstract class UnitBase : MonoBehaviour, IDebuffSource
         RefreshUnitLevel();
     }
     public bool UsesTotemLevels => this is Disigman || this is Drone_Betan || this is Drone_Deltan || this is Drone_Gamman || this is Drone_Zeltan;
-    public float LevelGrowthMultiplier => 1f + (CurrentLevel - 1) * (this is Drone_Deltan || this is Drone_Zeltan ? .01f : .02f);
-    public float LevelAttackGrowth => UsesTotemLevels && !(this is Drone_Deltan) && !(this is Drone_Zeltan) ? LevelGrowthMultiplier : 1f;
-    public float LevelSpeedGrowth => this is Drone_Deltan ? LevelGrowthMultiplier : 1f;
-    public float LevelFoodGrowth => this is Drone_Zeltan ? 1f + (CurrentLevel - 1) * .01f : 1f;
-    public float LevelFoodSpeedBonus => LevelStat(UnitBonusStat.FoodSpeedPercent) + (this is Drone_Zeltan ? (CurrentLevel - 1) * .01f : 0f);
+    private static readonly UnitLevelGrowth NoLevelGrowth = new();
+    private UnitLevelGrowth LevelGrowth => unitData != null ? unitData.LevelGrowth : NoLevelGrowth;
+    public float LevelAttackGrowth => 1f + (CurrentLevel - 1) * LevelGrowth.Attack;
+    public float LevelSpeedGrowth => 1f + (CurrentLevel - 1) * LevelGrowth.AttackSpeed;
+    public float LevelFoodGrowth => 1f + (CurrentLevel - 1) * LevelGrowth.Food;
+    public float LevelFoodSpeedBonus => LevelStat(UnitBonusStat.FoodSpeedPercent) + (CurrentLevel - 1) * LevelGrowth.FoodSpeed;
     public event Action OnLevelChanged;
-    /// <summary>Levels per growth step for tier-indexed tables (Betan arms and combat drones): Lv1 0, Lv3 1, Lv6 2, Lv9+ 3.</summary>
-    public const int LevelsPerGrowthStep = 3;
     /// <summary>
     /// Tier used by tier-indexed growth tables (combat drone count, Betan Spine arms). Level units grow by current level
     /// including temporary totem levels (user decision 2026-11-14); other units keep their combat tier.
     /// </summary>
-    public Tier GrowthTier => UsesTotemLevels ? (Tier)Mathf.Clamp(CurrentLevel / LevelsPerGrowthStep, (int)Tier.Normal, (int)Tier.Legend) : currentTier;
+    public Tier GrowthTier => UsesTotemLevels ? (Tier)Mathf.Clamp(CurrentLevel / Mathf.Max(1, LevelGrowth.LevelsPerTier), (int)Tier.Normal, (int)Tier.Legend) : currentTier;
     public void SetTotemLevelBonus(int amount)
     {
         _totemLevelBonus = Mathf.Max(0, amount);
@@ -244,6 +243,8 @@ public abstract class UnitBase : MonoBehaviour, IDebuffSource
     }
 
     public float AccountUpgradeMultiplier { get; private set; } = 1f;
+    /// <summary>계정 강화 배율 × (1 + 족장 강화 보너스). 공격력·식량 생산에 쓴다(강화 화면 표시와 같은 식).</summary>
+    public float AccountStatMultiplier => AccountUpgradeMultiplier * (1f + (_deps?.Alphan?.LevelStatBonus ?? 0f));
 
     public void Init(UnitDependencies deps)
     {
@@ -257,7 +258,7 @@ public abstract class UnitBase : MonoBehaviour, IDebuffSource
         AccountUpgradeMultiplier = 1f + (level - 1) * GaeGGUL.DeckUpgrade.DeckUpgradeProgress.CurrentMultiplierPerLevel;
         LevelBonuses = new UnitLevelBonusController(
             UsesTotemLevels ? GGD.BackendCharts.UnitTotemLevelBonusChart.For(this) : UnitBonusChart.Resolve(UnitBalanceRuntime.GetUnitKey(unitData.name), unitData.LevelBonuses),
-            UsesTotemLevels ? 1 : Mathf.Clamp(deps.UnitLevels?.GetLevel(characterId) ?? 1, 1, 15));
+            UsesTotemLevels ? 1 : Mathf.Max(1, deps.UnitLevels?.GetLevel(characterId) ?? 1));
         
         _stats = gameObject.AddComponent<UnitStatsModifier>();
         _resource = gameObject.AddComponent<UnitResourceComponent>();
@@ -385,7 +386,7 @@ public abstract class UnitBase : MonoBehaviour, IDebuffSource
     }
 
     public virtual float CurrentFoodProductionPerSecond => _resource?.CurrentFoodProductionPerSecond ?? 0f;
-    public virtual float GetBaseFoodPerSecond() => unitData != null ? (unitData.foodProduction.Get(currentTier) * AccountUpgradeMultiplier * LevelFoodGrowth + (LevelBonuses?.GetStat(UnitBonusStat.FoodFlat) ?? 0f)) * (1f + (LevelBonuses?.GetStat(UnitBonusStat.FoodPercent) ?? 0f)) : 0f;
+    public virtual float GetBaseFoodPerSecond() => unitData != null ? (unitData.foodProduction.Get(currentTier) * AccountStatMultiplier * LevelFoodGrowth + (LevelBonuses?.GetStat(UnitBonusStat.FoodFlat) ?? 0f)) * (1f + (LevelBonuses?.GetStat(UnitBonusStat.FoodPercent) ?? 0f)) : 0f;
     
     public int GetAttackDamage() => _stats?.GetAttackDamage() ?? 0;
     /// <summary>GetAttackDamage와 같고, 치명타 여부도 알려준다 (데미지 표시용).</summary>

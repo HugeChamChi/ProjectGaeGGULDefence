@@ -3,6 +3,7 @@ using VContainer;
 using System;
 using Cysharp.Threading.Tasks;
 using System.Threading;
+using BackEnd;
 
 // ════════════════════════════════════════════════════════
 // GameManager — InGameSingleton 교체
@@ -33,6 +34,8 @@ public class GameManager : MonoBehaviour
     private string _eventRunKey;
     private AccountExperienceTicket _battleTicket;
     private bool _savingStart;
+    private bool _battleLogged; // battle_start를 보낸 판만 battle_end를 보낸다. end 없는 run = 앱이 강제 종료됨.
+    private LevelUpManager _choices; // 씬 해제 중(quit)에는 컨테이너를 부르지 않도록 시작 때 잡아 둔다.
     public bool IsSavingBattleStart => _savingStart;
     /// <summary>Committed terminal state; late combat, reward and production callbacks must not mutate a run.</summary>
     public bool IsFinished => CurrentState == GameState.Win || CurrentState == GameState.Lose || CurrentState == GameState.Faulted;
@@ -60,7 +63,7 @@ public class GameManager : MonoBehaviour
     /// <summary>Last preparation or run failure, suitable for an input rejection notice.</summary>
     public string FailureReason { get; private set; }
     private bool IsProductionBattle => !IsEditorPreview &&
-        (gameObject.scene.name == "IngameScene" || gameObject.scene.name == "HardIngameScene");
+        SceneNames.IsBattle(gameObject.scene.name);
 
     private UIManager _uiManager;
     private WaveManager _waveManager;
@@ -112,7 +115,7 @@ public class GameManager : MonoBehaviour
         if (IsProductionBattle && (Player.PlayerData?.IsReady != true
             || string.IsNullOrEmpty(Player.PlayerData.Data.PendingEntryId)))
         {
-            FailPreparation("스태미나 출격 예약이 없습니다. 로비에서 다시 출격해 주세요.");
+            FailPreparation(L10n.Get("battle_no_reservation"));
             return;
         }
         if (!_waveManager.TryPrepareRun(out string error))
@@ -126,14 +129,14 @@ public class GameManager : MonoBehaviour
         _eventRunKey = IsProductionBattle ? Player.PlayerData.Data.PendingEntryId : null;
         // Only production endless battles contribute. Capture ownership before callbacks can outlive login.
         _recordAccount = IsProductionBattle && Player.RoundRecords.OwnsAccount ? Player.RoundRecords.Account : null;
-        _recordMode = IsProductionBattle ? (gameObject.scene.name == "HardIngameScene" ? "HARD" : "NORMAL") : null;
+        _recordMode = IsProductionBattle ? (gameObject.scene.name == SceneNames.HardIngame ? "HARD" : "NORMAL") : null;
         _battleTicket = _accountExperience.Begin(IsProductionBattle);
 
         if (IsProductionBattle)
         {
             if (_battleTicket == null)
             {
-                FailPreparation("출격 시작 상태를 만들지 못했습니다. 다시 접속해 주세요.");
+                FailPreparation(L10n.Get("battle_start_failed"));
                 return;
             }
             var player = Player.PlayerData;
@@ -151,7 +154,7 @@ public class GameManager : MonoBehaviour
             _savingStart = false;
             if (!readyToStart)
             {
-                FailPreparation("출격 시작 상태를 저장하지 못했습니다. 연결 확인 후 다시 시도해 주세요.");
+                FailPreparation(L10n.Get("battle_start_save_failed"));
                 return;
             }
         }
@@ -165,6 +168,17 @@ public class GameManager : MonoBehaviour
 
         if (startWave) _waveManager.StartWave();
         if (CurrentState == GameState.Faulted) return;
+        if (IsProductionBattle)
+        {
+            var party = GlobalData.SelectedParty;
+            _resolver.TryResolve(out _choices);
+            GameLog.Send("battle_start", new Param
+            {
+                { "run", _eventRunKey }, { "mode", _recordMode }, { "deck", party != null ? party.DeckId : -1 }, // 기본 덱과 알판 족장의 id가 0이라 없음은 -1
+                { "chief", party != null && party.Chieftain != null ? party.Chieftain.ChieftainId : -1 }
+            });
+            _battleLogged = true;
+        }
         OnGameStart?.Invoke();
     }
 
@@ -212,13 +226,14 @@ public class GameManager : MonoBehaviour
         _timerManager?.CancelTimeVault();
         if (_resolver.TryResolve<DamageContributionLedger>(out var damageLedger)) damageLedger.FinalizeRun();
         _resultSnapshot = CaptureResult();
+        SendBattleEnd(isWin ? "win" : "lose");
         if (IsProductionBattle && _recordAccount == Player.RoundRecords.Account
             && Player.PlayerData.OwnsAccountExperienceRun(_battleTicket))
         {
             try
             {
                 GGD.Events.EventDataBridge.BattleCompleted(_recordAccount, _eventRunKey,
-                    gameObject.scene.name == "HardIngameScene", _resultSnapshot.SurvivalSeconds, _resultSnapshot.Round,
+                    gameObject.scene.name == SceneNames.HardIngame, _resultSnapshot.SurvivalSeconds, _resultSnapshot.Round,
                     _battleTicket.Sequence);
             }
             catch (Exception error) { Debug.LogException(error); }
@@ -265,9 +280,6 @@ public class GameManager : MonoBehaviour
         StopAllUnits();
     }
 
-    private const int GoldRewardId = 10001;
-    private const int EssenceRewardId = 10004;
-
     /// <summary>
     /// 보스 진행량 비례 골드와 정수를 이 판의 실행 ID로 한 번 지급하고, 실제로 늘어난 양(영구 강화 보너스 포함)을 결과 보상으로 돌려준다.
     /// 지급 함수는 저장을 기다리기 전에 잔고를 바꾸므로 호출 직후 잔고 차이가 실제 지급량이다.
@@ -286,8 +298,8 @@ public class GameManager : MonoBehaviour
         if (EconomyGateway.Enabled) return SettleOnServer(player, config, catalog, progress);
         int gold = config.Gold(progress), essence = config.Essence(progress);
         var amounts = new System.Collections.Generic.List<RewardAmount>(2);
-        if (gold > 0) amounts.Add(new RewardAmount { RewardId = GoldRewardId, Amount = gold });
-        if (essence > 0) amounts.Add(new RewardAmount { RewardId = EssenceRewardId, Amount = essence });
+        if (gold > 0) amounts.Add(new RewardAmount { RewardId = catalog.Find(RewardCurrency.Gold).RewardId, Amount = gold });
+        if (essence > 0) amounts.Add(new RewardAmount { RewardId = catalog.Find(RewardCurrency.Essence).RewardId, Amount = essence });
         if (amounts.Count == 0) return Array.Empty<ResultReward>();
 
         const string token = GaeGGUL.DeckUpgrade.DeckUpgradeCurrency.Token;
@@ -306,8 +318,8 @@ public class GameManager : MonoBehaviour
         }
         return new[]
         {
-            new ResultReward(catalog.Find(GoldRewardId)?.Icon, goldGained),
-            new ResultReward(catalog.Find(EssenceRewardId)?.Icon, essenceGained),
+            new ResultReward(catalog.Find(RewardCurrency.Gold).Icon, goldGained),
+            new ResultReward(catalog.Find(RewardCurrency.Essence).Icon, essenceGained),
         };
     }
 
@@ -332,8 +344,8 @@ public class GameManager : MonoBehaviour
         if (gold <= 0 && essence <= 0) return Array.Empty<ResultReward>();
         return new[]
         {
-            new ResultReward(catalog.Find(GoldRewardId)?.Icon, gold),
-            new ResultReward(catalog.Find(EssenceRewardId)?.Icon, essence),
+            new ResultReward(catalog.Find(RewardCurrency.Gold).Icon, gold),
+            new ResultReward(catalog.Find(RewardCurrency.Essence).Icon, essence),
         };
     }
 
@@ -371,8 +383,8 @@ public class GameManager : MonoBehaviour
             return new[] { _battleGoldGained, _battleEssenceGained, 0 };
         }
         var amounts = new System.Collections.Generic.List<RewardAmount>(2);
-        if (_battleGoldGained > 0) amounts.Add(new RewardAmount { RewardId = GoldRewardId, Amount = _battleGoldGained });
-        if (_battleEssenceGained > 0) amounts.Add(new RewardAmount { RewardId = EssenceRewardId, Amount = _battleEssenceGained });
+        if (_battleGoldGained > 0) amounts.Add(new RewardAmount { RewardId = catalog.Find(RewardCurrency.Gold).RewardId, Amount = _battleGoldGained });
+        if (_battleEssenceGained > 0) amounts.Add(new RewardAmount { RewardId = catalog.Find(RewardCurrency.Essence).RewardId, Amount = _battleEssenceGained });
         const string token = GaeGGUL.DeckUpgrade.DeckUpgradeCurrency.Token;
         int goldBefore = GaeGGUL.DeckUpgrade.DeckUpgradeCurrency.Balance(player.Data, "Gold");
         int essenceBefore = GaeGGUL.DeckUpgrade.DeckUpgradeCurrency.Balance(player.Data, token);
@@ -427,6 +439,7 @@ public class GameManager : MonoBehaviour
         if (IsFinished) return;
         FailureReason = error;
         CurrentState = GameState.Faulted;
+        SendBattleEnd("fault");
         _accountExperience?.Cancel();
         if (IsProductionBattle) Player.EndBattle();
         _waveManager?.StopRun();
@@ -436,6 +449,20 @@ public class GameManager : MonoBehaviour
         _timeScale?.Pause(this);
         Debug.LogError($"[GameManager] Run stopped: {error}");
         OnRunFailed?.Invoke(error);
+    }
+
+    private void SendBattleEnd(string result)
+    {
+        if (!_battleLogged) return;
+        _battleLogged = false;
+        // quit은 씬 해제 중이라 다른 오브젝트가 먼저 파괴됐을 수 있다. 라운드·선택 이력은 C# 상태만 읽으므로 참조 비교로 확인한다.
+        GameLog.Send("battle_end", new Param
+        {
+            { "run", _eventRunKey }, { "mode", _recordMode }, { "result", result },
+            { "round", _waveManager is null ? 0 : Mathf.Max(1, _waveManager.CurrentWave + 1) },
+            { "sec", Mathf.RoundToInt(_survivalSeconds) }, { "boss_kills", _bossKills },
+            { "picks", _choices is null ? "" : string.Join(",", _choices.ChosenIds) }
+        });
     }
 
     private void UnsubscribeGameplay()
@@ -455,6 +482,9 @@ public class GameManager : MonoBehaviour
         UnsubscribeGameplay();
         _timeScale?.Release(this);
         _timeScale?.Release(_applicationPauseOwner);
+        // 끝나기 전에 씬을 떠남: 설정의 로비로·다시하기, 세션 교체 등. 앱 강제 종료는 여기 오지 않아 end가 없다.
+        // 위 정리는 보낼 값(라운드·생존 시간·선택 이력)을 바꾸지 않는다. 정리를 먼저 끝낸다.
+        SendBattleEnd("quit");
     }
 
     private void StopAllUnits()
