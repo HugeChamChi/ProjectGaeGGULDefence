@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using BackEnd;
 using Cysharp.Threading.Tasks;
 using GaeGGUL.Tutorial;
 using UnityEngine;
@@ -168,7 +169,10 @@ public sealed class AppStartupPresenter
             {
                 // 다시 받은 뒤에도 재화 사용이 확정되지 않으면 자동으로 반복하지 않고 버튼을 기다린다.
                 // 전투 정산만 남았으면 그 정산을 보류하고 로비로 들어간다. 기록은 남아 다음 시작 때 다시 보낸다.
-                if (EconomyGateway.Retry.Halted || EconomyGateway.HasUnconfirmedWallet(Player.PlayerData))
+                bool stuck = EconomyGateway.Retry.Halted || EconomyGateway.HasUnconfirmedWallet(Player.PlayerData);
+                // 끊긴 순간에는 로그도 못 보내므로 다시 로그인한 뒤에 남긴다.
+                GameLog.Send("client_error", new Param { { "code", "economy_reboot" }, { "detail", stuck ? "stuck" : "recovered" } });
+                if (stuck)
                 {
                     EconomyGateway.Retry.Halt(); // 버튼을 누르기 전에는 뒤에서도 보내지 않는다.
                     _initialization.RequireReload();
@@ -298,6 +302,8 @@ public sealed class AppStartupPresenter
         {
             string message = L10n.Get(_failedSpendReloadOwner == owner ? "boot_sync_reload_failed" : "boot_sync_reload");
             if (!await AppPopups.AlertAsync(L10n.Get("boot_sync_title"), message) || !OwnsSpendRecovery()) return;
+            // 확인을 누른 뒤에만 남긴다. 창을 못 띄우면 Tick이 매 프레임 다시 들어온다.
+            GameLog.Send("client_error", new Param { { "code", "spend_reload" }, { "detail", _failedSpendReloadOwner == owner ? "again" : "first" } });
             await Player.UpdateDirtyDataAsync();
             if (!OwnsSpendRecovery()) return;
             await _accountSwitch.ReloadCurrentLobbyAsync(_view.GetCancellationTokenOnDestroy());

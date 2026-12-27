@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Threading;
+using BackEnd;
 using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
@@ -323,6 +324,7 @@ namespace GaeGGUL.IAP
                 }
             }
             Log($"구매 시작: {productId}");
+            GameLog.Send("iap_flow", new Param { { "product", productId }, { "step", "start" }, { "reason", "" } });
             try { _store.PurchaseProduct(product); }
             catch (Exception) { _busy = false; RefreshButtons(); SetStatus("구매 요청 실패"); }
         }
@@ -385,6 +387,9 @@ namespace GaeGGUL.IAP
                     SetStatus(payoutPreviouslyApplied ? "스토어 확인 대기 · 구매 복구로 재시도" : "지급 확인 대기 · 구매 복구로 재시도");
                     ShowPurchaseDiagnostic("지급 실패: " + (DiamondPurchaseService.LastGrantStatus ?? "server_disabled")
                         + (IsCurrentAccount() ? "" : " / account_changed"));
+                    // 복구 경로(recovered)는 45초마다 다시 들어오므로 남기지 않는다(요금 규칙 R10).
+                    if (!recovered)
+                        GameLog.Send("iap_flow", new Param { { "product", product.definition.id }, { "step", "grant_fail" }, { "reason", granted ? "account_changed" : DiamondPurchaseService.LastGrantStatus ?? "server_disabled" } });
                     return;
                 }
                 if (_pending.ContainsKey(id)) _pending[id] = (order, true);
@@ -399,7 +404,11 @@ namespace GaeGGUL.IAP
             finally
             {
                 _busyProcessing = false; _busy = false; waiting?.Dispose(); RefreshButtons();
-                if (grantedProduct != null) PayoutGranted?.Invoke(grantedProduct);
+                if (grantedProduct != null)
+                {
+                    GameLog.Send("iap_flow", new Param { { "product", grantedProduct }, { "step", "granted" }, { "reason", "" } });
+                    PayoutGranted?.Invoke(grantedProduct);
+                }
             }
         }
         private bool _busyProcessing;
@@ -439,6 +448,11 @@ namespace GaeGGUL.IAP
         {
             _busy = false; RefreshButtons();
             SetStatus("구매 취소 또는 실패");
+            GameLog.Send("iap_flow", new Param
+            {
+                { "product", failedOrder.CartOrdered.Items().FirstOrDefault()?.Product.definition.id ?? "" },
+                { "step", "fail" }, { "reason", failedOrder.FailureReason.ToString() }
+            });
             // Play가 이미 보유했다고 거절하면 보유 주문을 다시 받아 지금 계정에 복구한다.
             if (failedOrder.FailureReason == PurchaseFailureReason.DuplicateTransaction) TryRecoverPurchases();
         }

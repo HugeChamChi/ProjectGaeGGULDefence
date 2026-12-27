@@ -241,7 +241,7 @@ namespace GaeGGUL.Shop.UI
                     {
                         Say(L10n.Get("shop_ad_loading"));
                         using var adLoading = AppPopups.Busy();
-                        bool watched = await ShopAds.ShowAsync(settings.RewardedAdUnitIdAndroid, this.GetCancellationTokenOnDestroy());
+                        bool watched = await ShopAds.ShowAsync(settings.RewardedAdUnitIdAndroid, "shop_daily", this.GetCancellationTokenOnDestroy());
                         if (!balances.OwnsSession(generation)) return;
                         if (!watched) { Say(L10n.Get("shop_ad_unfinished")); return; }
                     }
@@ -293,7 +293,7 @@ namespace GaeGGUL.Shop.UI
                         int generation = Player.PlayerData.SessionGeneration;
                         Say(L10n.Get("shop_ad_loading"));
                         // The reward is granted only after the SDK reports an earned reward.
-                        bool watched = await ShopAds.ShowAsync(settings.RewardedAdUnitIdAndroid, this.GetCancellationTokenOnDestroy());
+                        bool watched = await ShopAds.ShowAsync(settings.RewardedAdUnitIdAndroid, "shop_daily", this.GetCancellationTokenOnDestroy());
                         if (!Player.PlayerData.IsReady || !Player.PlayerData.OwnsSession(generation)) return;
                         if (!watched) { Say(L10n.Get("shop_ad_unfinished")); return; }
                     }

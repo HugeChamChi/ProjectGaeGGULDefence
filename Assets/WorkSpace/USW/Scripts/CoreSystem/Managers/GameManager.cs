@@ -3,6 +3,7 @@ using VContainer;
 using System;
 using Cysharp.Threading.Tasks;
 using System.Threading;
+using BackEnd;
 
 // ════════════════════════════════════════════════════════
 // GameManager — InGameSingleton 교체
@@ -33,6 +34,8 @@ public class GameManager : MonoBehaviour
     private string _eventRunKey;
     private AccountExperienceTicket _battleTicket;
     private bool _savingStart;
+    private bool _battleLogged; // battle_start를 보낸 판만 battle_end를 보낸다. end 없는 run = 앱이 강제 종료됨.
+    private LevelUpManager _choices; // 씬 해제 중(quit)에는 컨테이너를 부르지 않도록 시작 때 잡아 둔다.
     public bool IsSavingBattleStart => _savingStart;
     /// <summary>Committed terminal state; late combat, reward and production callbacks must not mutate a run.</summary>
     public bool IsFinished => CurrentState == GameState.Win || CurrentState == GameState.Lose || CurrentState == GameState.Faulted;
@@ -165,6 +168,17 @@ public class GameManager : MonoBehaviour
 
         if (startWave) _waveManager.StartWave();
         if (CurrentState == GameState.Faulted) return;
+        if (IsProductionBattle)
+        {
+            var party = GlobalData.SelectedParty;
+            _resolver.TryResolve(out _choices);
+            GameLog.Send("battle_start", new Param
+            {
+                { "run", _eventRunKey }, { "mode", _recordMode }, { "deck", party != null ? party.DeckId : 0 },
+                { "chief", party != null && party.Chieftain != null ? party.Chieftain.ChieftainId : 0 }
+            });
+            _battleLogged = true;
+        }
         OnGameStart?.Invoke();
     }
 
@@ -212,6 +226,7 @@ public class GameManager : MonoBehaviour
         _timerManager?.CancelTimeVault();
         if (_resolver.TryResolve<DamageContributionLedger>(out var damageLedger)) damageLedger.FinalizeRun();
         _resultSnapshot = CaptureResult();
+        SendBattleEnd(isWin ? "win" : "lose");
         if (IsProductionBattle && _recordAccount == Player.RoundRecords.Account
             && Player.PlayerData.OwnsAccountExperienceRun(_battleTicket))
         {
@@ -424,6 +439,7 @@ public class GameManager : MonoBehaviour
         if (IsFinished) return;
         FailureReason = error;
         CurrentState = GameState.Faulted;
+        SendBattleEnd("fault");
         _accountExperience?.Cancel();
         if (IsProductionBattle) Player.EndBattle();
         _waveManager?.StopRun();
@@ -433,6 +449,20 @@ public class GameManager : MonoBehaviour
         _timeScale?.Pause(this);
         Debug.LogError($"[GameManager] Run stopped: {error}");
         OnRunFailed?.Invoke(error);
+    }
+
+    private void SendBattleEnd(string result)
+    {
+        if (!_battleLogged) return;
+        _battleLogged = false;
+        // quit은 씬 해제 중이라 다른 오브젝트가 먼저 파괴됐을 수 있다. 라운드·선택 이력은 C# 상태만 읽으므로 참조 비교로 확인한다.
+        GameLog.Send("battle_end", new Param
+        {
+            { "run", _eventRunKey }, { "mode", _recordMode }, { "result", result },
+            { "round", _waveManager is null ? 0 : Mathf.Max(1, _waveManager.CurrentWave + 1) },
+            { "sec", Mathf.RoundToInt(_survivalSeconds) }, { "boss_kills", _bossKills },
+            { "picks", _choices is null ? "" : string.Join(",", _choices.ChosenIds) }
+        });
     }
 
     private void UnsubscribeGameplay()
@@ -452,6 +482,9 @@ public class GameManager : MonoBehaviour
         UnsubscribeGameplay();
         _timeScale?.Release(this);
         _timeScale?.Release(_applicationPauseOwner);
+        // 끝나기 전에 씬을 떠남: 설정의 로비로·다시하기, 세션 교체 등. 앱 강제 종료는 여기 오지 않아 end가 없다.
+        // 위 정리는 보낼 값(라운드·생존 시간·선택 이력)을 바꾸지 않는다. 정리를 먼저 끝낸다.
+        SendBattleEnd("quit");
     }
 
     private void StopAllUnits()

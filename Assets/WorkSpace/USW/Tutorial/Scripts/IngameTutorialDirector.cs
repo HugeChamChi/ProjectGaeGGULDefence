@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading;
+using BackEnd;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using HSD.UI.Upgrade;
@@ -145,12 +146,14 @@ namespace GaeGGUL.Tutorial
                 await Until(() => _initializer.IsReady, token);
                 var lessons = _plan.Lessons;
                 _lessonCount = lessons.Count;
+                SendStep("start"); // 0단계 = 시작. 뒤끝 퍼널은 step 값으로 단계별 이탈을 본다.
                 foreach (var asset in lessons)
                 {
                     _lessonIndex++;
                     if (asset.Kind != IngameTutorialLesson.LessonKind.GameplayRecipe)
                     {
                         await ExecuteCustomAsync(asset, token);
+                        SendStep(asset.name);
                         continue;
                     }
                     var lesson = asset.Gameplay;
@@ -174,6 +177,7 @@ namespace GaeGGUL.Tutorial
                         _time?.Release(this);
                         if (_running && _input != null) LockWorldInput();
                     }
+                    SendStep(asset.name);
                 }
                 IsComplete = true;
                 Debug.Log("[IngameTutorial] Complete", this);
@@ -185,6 +189,7 @@ namespace GaeGGUL.Tutorial
                 {
                     _game.FailPreparation(L10n.Get("tutorial_failed_battle"));
                     _loadingScreen?.ShowRetry(L10n.Get("tutorial_failed"));
+                    GameLog.Send("client_error", new Param { { "code", "tutorial_failed" }, { "detail", _lessonIndex + ":" + e.GetType().Name } });
                 }
                 Debug.LogException(e, this);
             }
@@ -204,10 +209,13 @@ namespace GaeGGUL.Tutorial
                 {
                     IsComplete = false;
                     _loadingScreen?.ShowRetry(L10n.Get("tutorial_finish_failed"));
+                    GameLog.Send("client_error", new Param { { "code", "tutorial_finish_failed" }, { "detail", e.GetType().Name } });
                     Debug.LogException(e, this);
                 }
             }
         }
+
+        private void SendStep(string lesson) => GameLog.Send("tutorial_step", new Param { { "step", _lessonIndex }, { "lesson", lesson } });
 
         private void HoldCompletionScreen()
         {

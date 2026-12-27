@@ -86,7 +86,7 @@ public sealed class BattleResultPresenter : IPostStartable, IDisposable
             if (!Player.PlayerData.HasRemoveAds)
             {
                 var ads = AdSettings;
-                bool watched = ads != null && await GaeGGUL.Shop.ShopAds.ShowAsync(ads.RewardedAdUnitIdAndroid,
+                bool watched = ads != null && await GaeGGUL.Shop.ShopAds.ShowAsync(ads.RewardedAdUnitIdAndroid, "battle_bonus",
                     _view.GetCancellationTokenOnDestroy());
                 if (!watched) return;
             }
